@@ -80,9 +80,22 @@ jobs:
       - name: Publish on the release `maps`
         env:
           GH_TOKEN: ${{ github.token }}
+          # our private key (lib/mapsig.js holds its public half): maps.json.sig beside the list, which the car checks (F338)
+          SPEEDMAPS_SIGN_KEY: ${{ secrets.SPEEDMAPS_SIGN_KEY }}
         run: |
           gh release view maps >/dev/null 2>&1 || gh release create maps --title 'Speed limit maps' --notes "Speed limit map packs for HUD's Speed limit, one per region. Map data (c) OpenStreetMap contributors, available under the Open Database License (ODbL), https://www.openstreetmap.org/copyright. Default limits: OpenStreetMap wiki, CC BY-SA 2.0. No speed cameras."
           gh release download maps -p maps.json -D old 2>/dev/null || true
           node tools/speedmaps_index.js merge old/maps.json packs > maps.json
+          if [ -n "$SPEEDMAPS_SIGN_KEY" ]; then
+            node tools/speedmaps_index.js sign maps.json > maps.json.sig
+          else
+            echo "::warning::SPEEDMAPS_SIGN_KEY is not set: maps.json goes out unsigned"
+            rm -f maps.json.sig
+          fi
           ls packs/*.p96l.gz >/dev/null 2>&1 && gh release upload maps packs/*.p96l.gz --clobber
-          gh release upload maps maps.json --clobber
+          if [ -f maps.json.sig ]; then
+            gh release upload maps maps.json maps.json.sig --clobber
+          else
+            gh release upload maps maps.json --clobber
+            gh release delete-asset maps maps.json.sig -y 2>/dev/null || true
+          fi

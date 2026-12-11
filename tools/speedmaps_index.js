@@ -7,6 +7,8 @@
  * car to offer the region it is in.
  *   node tools/speedmaps_index.js entry <pack.p96l> <id> <name>   one pack's entry (its .p96l.gz beside it), as JSON
  *   node tools/speedmaps_index.js merge <old maps.json> <dir>     the old list with the entries in <dir>/*.json put in
+ *   node tools/speedmaps_index.js sign <maps.json>                its signature (lib/mapsig.js), base64, with the private
+ *                                                                 key (PEM) in SPEEDMAPS_SIGN_KEY; never printed or logged
  * An entry: { id, name, country, region, built, file, bytes, gzBytes, sha256 (of the .gz), box: [south, west, north,
  *             east] degrees, version }
  */
@@ -14,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const S = require('../lib/speedlimit.js');
+const SIG = require('../lib/mapsig.js');
 
 const ATTRIBUTION = 'Map data (c) OpenStreetMap contributors, ODbL. Default limits: OpenStreetMap wiki, CC BY-SA 2.0.';
 const R = 6378137;
@@ -41,12 +44,25 @@ function merge(oldFile, dir) {
     return { version: 1, updated: new Date().toISOString().slice(0, 10), attribution: ATTRIBUTION, packs: packs };
 }
 
+/** The list's signature with key (PEM); refused unless our public key checks it, so a wrong key never publishes. */
+function sign(file, key) {
+    const buf = fs.readFileSync(file), s = SIG.sign(buf, key);
+    if (!SIG.verify(buf, s)) throw new Error('the key does not match the public key in lib/mapsig.js');
+    return s;
+}
+
 function main(argv) {
+    if (argv[2] === 'sign' && argv.length === 4) {
+        const key = process.env.SPEEDMAPS_SIGN_KEY;
+        if (!key) { console.error('SPEEDMAPS_SIGN_KEY is not set'); return 3; }
+        try { console.log(sign(argv[3], key)); } catch (e) { console.error('not signed: ' + e.message); return 4; }
+        return 0;
+    }
     if (argv[2] === 'entry' && argv.length === 6) { console.log(JSON.stringify(entry(argv[3], argv[4], argv[5]))); return 0; }
     if (argv[2] === 'merge' && argv.length === 5) { console.log(JSON.stringify(merge(argv[3], argv[4]), null, 1)); return 0; }
-    console.error('usage: speedmaps_index.js entry <pack.p96l> <id> <name> | merge <old maps.json> <dir>');
+    console.error('usage: speedmaps_index.js entry <pack.p96l> <id> <name> | merge <old maps.json> <dir> | sign <maps.json>');
     return 2;
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { entry, merge, ATTRIBUTION };
+module.exports = { entry, merge, sign, ATTRIBUTION };
