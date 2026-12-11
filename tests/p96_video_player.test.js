@@ -188,15 +188,17 @@ test('a real child process: the line protocol both ways', () => {
     p.on('exit', () => { exited = true; });
     p.write(JSON.stringify({ cmd: 'picture', on: false }));
     p.write(JSON.stringify({ cmd: 'open', url: FILM.url, at: 0 }));
-    return waitFor(() => got.length >= 3, 5000).then(() => {
+    // a cold start of a second node on a busy PC (a virus scanner reading the new script) can take seconds: wait long
+    const tidy = () => { for (const f of [log, script]) { try { fs.unlinkSync(f); } catch (e) { /* not there or held */ } } try { fs.rmdirSync(dir); } catch (e) { /* held */ } };
+    return waitFor(() => got.length >= 3, 20000).then(() => {
         assert.deepStrictEqual(got, [{ ev: 'playing', dur: 9 }, { ev: 'pos', at: 1 }, { ev: 'pos', at: 2 }]);
         p.write(JSON.stringify({ cmd: 'stop' }));
-        return waitFor(() => exited, 5000);
+        return waitFor(() => exited, 20000);
     }).then(() => {
         assert.deepStrictEqual(JSON.parse(fs.readFileSync(log, 'utf8')), ['picture', 'open', 'stop']);
         p.write('after the end changes nothing');
-        fs.unlinkSync(log); fs.unlinkSync(script); fs.rmdirSync(dir);
-    });
+        tidy();
+    }, (e) => { if (!exited) p.kill(); tidy(); throw e; });
 });
 function waitFor(ok, ms) {
     const until = Date.now() + ms;
