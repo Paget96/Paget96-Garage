@@ -293,7 +293,7 @@
 ],
 "10171A": [
 "Profile numbers differ in set and change",
-"Personal settings (PIA): an info entry: the profile number in SET_PROFILE differs from the one in CHANGE_PROFILE. A software update may help"
+"Personal settings (PIA): an info entry: the profile number it was asked to set differs from the one it was asked to change to. A software update may help"
 ],
 "10171B": [
 "Personal settings queries logged",
