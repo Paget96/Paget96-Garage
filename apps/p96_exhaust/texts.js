@@ -11,7 +11,7 @@ const INFO = {
         text: 'Exhaust shows what happens between the engine and the tail pipe: the flap, the particulate filter, the catalyst and the sound. An electric car has no engine and no exhaust, so the app has nothing to read or show on it.\n\nHealth, Datalog and Standby work on an electric car too.',
         note: 'Nothing is read or sent on this car.' },
     adblue: { art: 'scr', label: 'AdBlue tank', title: 'AdBlue for the SCR catalyst',
-        text: 'A diesel with SCR sprays AdBlue (a urea solution) into the exhaust before its SCR catalyst. It turns the nitrogen oxides into nitrogen and water.\n\nThe level, and how far it lasts, are the engine unit\'s own figures. With an empty tank the car will not start again until it is topped up; it warns long before.',
+        text: 'A diesel with SCR sprays AdBlue (a urea solution) into the exhaust before its SCR catalyst. It turns the nitrogen oxides into nitrogen and water.\n\nThe level, and how far it lasts, are the engine unit\'s own figures. With an empty tank the car will not start again until it is topped up; it warns long before.\n\nThe card says top up soon under 2 400 km left (where BMW\'s own message starts) or 15 % in the tank, and top up now under 1 000 km.',
         note: 'Normal: the car asks for a top up at about 2 000 km left (its own warning).' },
     nox: { art: 'scr', label: 'NOx after the SCR', title: 'What the SCR catalyst leaves',
         text: 'A diesel makes nitrogen oxides (NOx). Two sensors measure them, one before and one after the SCR catalyst, and AdBlue turns most of them into nitrogen and water in between.\n\nThe sensors need a hot exhaust: no number for the first minutes.',

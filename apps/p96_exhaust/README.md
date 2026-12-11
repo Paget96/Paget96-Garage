@@ -79,7 +79,8 @@ answer the standard OBD request for it (read on one G05 40d only).
 ## Limits
 
 - On a petrol car a regeneration is seen from the outside (the filter hot and the soot falling): the car reports no
-  status Exhaust could find, and only regenerations while the app is open are seen. On a diesel Exhaust asks for the
+  status Exhaust could find, and only regenerations while the app is open are seen. Such a regeneration ends when the
+  filter stays under its end temperature for 30 s, so a short dip does not split it in two. On a diesel Exhaust asks for the
   engine unit's own status, the km since the last regeneration and the car's average between two, so one that
   finished with the app closed is listed too, without its figures. These diesel values were not tried on a car yet.
 - The regeneration mark (about 80 %), the point where a filter counts as full of ash (45 g) and the catalyst's

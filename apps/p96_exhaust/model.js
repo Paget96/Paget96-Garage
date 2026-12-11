@@ -92,6 +92,8 @@ function decode(e, reply) {
 const REGEN_HOT = 550, REGEN_COOL = 480;
 /** Soot that must have gone from the run's highest point before it counts (filters out the sensor's wobble), g. */
 const REGEN_DROP = 0.15;
+/** The filter under the end temperature this long ends a regeneration seen from the outside (I215). */
+const REGEN_COOL_HOLD = 30000;
 /** A gap in the samples this long: the engine was off (or the screen was not shown). */
 const REGEN_GAP = 2 * MIN;
 /** The diesel's status away this long: the regeneration is over (a shorter pause goes on as the same one). */
@@ -170,7 +172,10 @@ class Regen {
             if (t - c.ranAt > REGEN_PAUSE) this._end(t, false);
             return this.cur;
         }
-        if (v.pfTemp < this.cool || t - c.lowAt > 3 * MIN) this._end(t, false);
+        // cooled: only after 30 s under the end temperature, so a short dip (a lift-off, a sensor wobble) does not
+        // split one regeneration in two (I215)
+        if (v.pfTemp < this.cool) { if (c.coolAt == null) c.coolAt = t; } else c.coolAt = null;
+        if ((c.coolAt != null && t - c.coolAt >= REGEN_COOL_HOLD) || t - c.lowAt > 3 * MIN) this._end(t, false);
         return this.cur;
     }
     /** The diesel's km counter started again: one finished, the one under way, the last one seen, or one not seen. */
@@ -603,6 +608,15 @@ function engineFor(facts, caps, setup) {
     if (has(caps, 'adblue')) f.scr = true;
     return E.profile(f);
 }
+/**
+ * The AdBlue card's level from the tank % and the km it lasts (either may be null): 'now' under 1000 km, 'soon' under
+ * 2400 km (where BMW's own message starts) or under 15 % in the tank, else 'ok' (I215).
+ */
+const ADBLUE_SOON_KM = 2400, ADBLUE_NOW_KM = 1000;
+function adblueLevel(pct, km) {
+    if (km != null && km < ADBLUE_NOW_KM) return 'now';
+    return (km != null && km < ADBLUE_SOON_KM) || (pct != null && pct < 15) ? 'soon' : 'ok';
+}
 /** The rule conditions this car can check (the Add a rule dialog offers only these). */
 function kindsFor(caps) {
     const need = { rpm: 'rpm', speed: 'speed', load: 'engLoad', gear: 'gear', mode: 'mode', coolant: 'coolant', time: null, egt: 'egt' };
@@ -612,4 +626,4 @@ function kindsFor(caps) {
 module.exports = {
     levelAt, migrateSetup, CT, CATALOG, CATALOG_DIESEL, catalogFor, regenAsked, untilByAverage, burntText, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, REGEN_TARGET, drives, BUCKETS, care, ashFuture, ASH_FULL, lightOff,
     LIGHT_OFF, COLD_COOLANT, keepDrive, coldWeek, SETUP, SETUP_DEFAULT, sound, tips, flapWeek, hm, ago, clock, fmtThousands, loadDays,
-    CAPS, ALL_CAPS, has, found, TABS, HOME, tabsFor, pagesFor, groupsFor, kindsFor, capsForCar, engineFor, DAY, WEEK, MIN };
+    CAPS, ALL_CAPS, has, found, TABS, HOME, tabsFor, pagesFor, groupsFor, kindsFor, capsForCar, engineFor, DAY, WEEK, MIN, adblueLevel };

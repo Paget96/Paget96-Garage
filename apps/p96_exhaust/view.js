@@ -143,12 +143,12 @@ function now(cv, S, V, A, t) {
         color: v.load != null && v.load >= 80 ? 'warm' : 'ok', history: h.load, minSpan: 4, seq: h.seq, every: 1000, info: info('opfLoad') }));
     else if (has(S, 'soot')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: fname() + ' soot', value: v.soot, decimals: 1, unit: 'g', sub: 'in the particulate filter', color: 'ok', info: info('opfLoad') }));
     // the AdBlue tank in %, with how far it lasts where the car says so; a car that says only that shows the distance
-    const left = has(S, 'adblueKm') ? v.adblueKm : null, low = (v.adblue != null && v.adblue < 15) || (left != null && left < 2000);
+    const left = has(S, 'adblueKm') ? v.adblueKm : null, level = M.adblueLevel(v.adblue, left), low = level !== 'ok';
     if (has(S, 'adblue') || has(S, 'adblueKm')) {
-        const pct = has(S, 'adblue');
-        const sub = v.adblue == null && left == null ? 'reading' : pct && left != null ? 'for about ' + dist(left, 10) + (low ? ', top up soon' : '') : low ? 'low: top up soon' : 'for the SCR catalyst';
+        const pct = has(S, 'adblue'), tell = level === 'now' ? 'top up now' : 'top up soon';
+        const sub = v.adblue == null && left == null ? 'reading' : pct && left != null ? 'for about ' + dist(left, 10) + (low ? ', ' + tell : '') : low ? 'low: ' + tell : 'for the SCR catalyst';
         cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: pct ? 'AdBlue tank' : 'AdBlue lasts', value: pct ? v.adblue : left == null ? null : U.dist(left), decimals: 0, unit: pct ? '%' : U.distU,
-            sub: sub, color: low ? 'warm' : 'info', info: info('adblue') }));
+            sub: sub, color: level === 'now' ? 'bad' : low ? 'warm' : 'info', info: info('adblue') }));
     }
     if (has(S, 'noxOut')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'NOx after the SCR', value: v.noxOut == null ? null : Math.max(0, v.noxOut), decimals: 0, unit: 'ppm',
         sub: v.noxOut == null ? 'the sensor is warming up' : (has(S, 'noxIn') && v.noxIn != null ? 'before it ' + Math.round(Math.max(0, v.noxIn)) : '') + (has(S, 'scrClean') && v.scrClean != null ? (has(S, 'noxIn') && v.noxIn != null ? ', ' : '') + 'cleans ' + Math.round(v.scrClean) + ' % on average' : ''),

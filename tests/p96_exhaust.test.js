@@ -376,6 +376,28 @@ test('regeneration under way: burn rate, calibrating, progress and time left dow
     n = reg.now(t0 + 720000, M.REGEN_TARGET);
     assert.ok(Math.abs(n.rate - 0.5) < 0.01, 'rate again ' + n.rate);
 });
+test('regeneration: a dip under the end temperature shorter than 30 s does not split one in two (I215)', () => {
+    const reg = new M.Regen([]), t0 = Date.UTC(2026, 10, 20, 8);
+    drive(reg, t0, 30, (m) => {
+        const burning = m > 5 && m < 23, dip = m >= 12 && m < 12.4;      // 20 s at 470 C (under 480) in the middle
+        const soot = m <= 5 ? 9.1 : m < 23 ? 9.1 - (m - 5) * 0.35 : 2.8;
+        return { pfTemp: dip ? 470 : burning ? 600 : 430, soot: soot, load: soot / 9.1 * 80 };
+    });
+    assert.strictEqual(reg.history.length, 1, JSON.stringify(reg.history));
+    assert.ok(!reg.history[0].cut && reg.history[0].mins >= 16, JSON.stringify(reg.history[0]));
+    // under it for 30 s: over
+    const two = new M.Regen([]);
+    drive(two, t0, 12, (m) => ({ pfTemp: m > 2 && m < 8 ? 610 : 450, soot: m > 2 ? Math.max(6, 9 - (m - 2) * 0.3) : 9, load: 80 }));
+    assert.strictEqual(two.cur, null);
+    assert.ok(two.history.length === 1 && two.history[0].end - (t0 + 8 * MIN) >= 30000 && two.history[0].end - (t0 + 8 * MIN) <= 40000, JSON.stringify(two.history));
+});
+test('AdBlue level: soon under 2400 km or 15 %, now under 1000 km (I215)', () => {
+    assert.strictEqual(M.adblueLevel(60, 6200), 'ok');
+    assert.strictEqual(M.adblueLevel(null, 2399), 'soon');
+    assert.strictEqual(M.adblueLevel(14, null), 'soon');
+    assert.strictEqual(M.adblueLevel(30, 999), 'now');
+    assert.strictEqual(M.adblueLevel(null, null), 'ok');
+});
 test('regeneration: a hot filter alone is not one, nor a small wobble', () => {
     const reg = new M.Regen([]), t0 = Date.UTC(2026, 10, 20, 8);
     drive(reg, t0, 20, (m) => ({ pfTemp: 640, soot: 9 + 0.05 * Math.sin(m * 3), load: 70 }));
