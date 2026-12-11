@@ -114,6 +114,25 @@ function ccSays(on, names, re) {
     return on.some((k) => !names.get(k)) ? null : false;
 }
 
+/**
+ * The VIN in a 22 F190 reply (62 F1 90 + 17 bytes), or null. Only 17 of A-Z and 0-9 without I, O and Q count: a
+ * reply padded, cut short or with other bytes in it is no VIN, never one with the odd bytes left out (I271).
+ */
+function vinOf(r) {
+    if (!r || r[0] !== 0x62 || r[1] !== 0xF1 || r[2] !== 0x90 || r.length < 20) return null;
+    const v = String.fromCharCode.apply(null, Array.from(r.slice(3, 20)));
+    return /^[A-HJ-NPR-Z0-9]{17}$/.test(v) ? v : null;
+}
+/**
+ * The car's VIN from the engine unit (0x12) and the body unit (0x40), each a vinOf result or null (I271). Both the
+ * same, or only one answered: that VIN. Both answered and they differ (a unit from another car): no VIN, and the two
+ * kept as mismatch, so nothing is remembered under the wrong car.
+ */
+function vinPick(engine, body) {
+    if (engine && body && engine !== body) return { vin: null, mismatch: [engine, body] };
+    return { vin: engine || body || null, mismatch: null };
+}
+
 /** OBD mode 0A (permanent emission faults): 4A <count> [hi lo]... as P0420 style codes. */
 function parsePermanent(uds) {
     const out = { ok: false, dtcs: [] };
@@ -944,7 +963,7 @@ function derive(S, values, textOf) {
 }
 
 module.exports = {
-    ccListed, ccStayed, ccSays, CC_STAYS_MS,
+    ccListed, ccStayed, ccSays, CC_STAYS_MS, vinOf, vinPick,
     faultCost, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,

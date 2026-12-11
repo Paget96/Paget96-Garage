@@ -92,6 +92,29 @@ test('fault replies: a status bit outside the availability mask means nothing (F
     assert.strictEqual(z.dtcs[0].status, 0x09);
 });
 
+test('VIN from the engine and the body unit: only a clean 17 character VIN, a mismatch takes neither (I271)', () => {
+    const reply = (s) => [0x62, 0xF1, 0x90].concat(Array.from(s).map((c) => c.charCodeAt(0)));
+    const A = 'WBATEST0000000001', B = 'WBATEST0000000002';
+    assert.strictEqual(M.vinOf(reply(A)), A);
+    assert.strictEqual(M.vinOf(Buffer.from(reply(A))), A, 'a Buffer reply too');
+    assert.strictEqual(M.vinOf(reply(A + '\0\0')), A, 'padding after the 17 is not read');
+    assert.strictEqual(M.vinOf(reply('WBATEST000000000')), null, 'cut short');
+    assert.strictEqual(M.vinOf(reply('WBATEST000000000O')), null, 'O is never in a VIN');
+    assert.strictEqual(M.vinOf(reply('WBATEST' + '\0' + '000000001')), null, 'an odd byte is not left out');
+    assert.strictEqual(M.vinOf([0x7F, 0x22, 0x31]), null);
+    assert.strictEqual(M.vinOf([0x62, 0xF1, 0x50].concat(reply(A).slice(3))), null, 'another identifier');
+    assert.strictEqual(M.vinOf(null), null);
+    assert.deepStrictEqual(M.vinPick(A, A), { vin: A, mismatch: null });
+    assert.deepStrictEqual(M.vinPick(A, null), { vin: A, mismatch: null });
+    assert.deepStrictEqual(M.vinPick(null, B), { vin: B, mismatch: null });
+    assert.deepStrictEqual(M.vinPick(null, null), { vin: null, mismatch: null });
+    assert.deepStrictEqual(M.vinPick(A, B), { vin: null, mismatch: [A, B] });
+    // main.js reads both units, once per start, and no longer once ever
+    const main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert.ok(/M\.vinPick\(await read\(ENGINE\), await read\(BODY\)\)/.test(main));
+    assert.ok(!/P\.vinRead\s*=\s*true/.test(main));
+});
+
 test('Check Control from the cluster\' own list: empty places, hints and unnamed messages', () => {
     const msg = (a, b, c) => ({ numberCheckControlMessage1: a, numberCheckControlMessage2: b, numberCheckControlMessage3: c });
     assert.deepStrictEqual(M.ccListed(msg(0, 65534, 65534)), []);

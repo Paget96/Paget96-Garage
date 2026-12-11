@@ -54,6 +54,7 @@ const PL = require('./plausible');          // each unit: answers in time, value
 const BC = require('./buscheck');           // what the car sends by itself, against itself (T124)
 const UN = require('./garage_units');
 const { HealthLink, ENGINE } = require('./diaglink');
+const BODY = 0x40;                     // the body unit (BDC), the second VIN (I271)
 const CHG = require('./charging');         // how the 12 V battery is charged (owner 2026-12-10)
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();   // Comfort, Sport, Eco Pro
 
@@ -116,6 +117,7 @@ mgu.run({
             if (P.dcCaps) Object.keys(P.dcCaps).forEach((k) => { if (P.dcCaps[k] === false) delete P.dcCaps[k]; });
             P.capsV = 2;
         }
+        delete P.vinRead;       // the VIN is now read once per start (I271), not once ever
         /** A unit's own "no such value" (not busy, not "not now"): the only answer that says "not on this car". */
         const refusal = Reads.none;
         let saveTimer = null;
@@ -425,7 +427,7 @@ mgu.run({
         const u16 = (r) => (r && r[0] === 0x62 && r.length >= 5 ? (r[3] << 8) | r[4] : null);
         const u32 = (r, at) => (r && r[0] === 0x62 && r.length >= 3 + at + 4 ? ((r[3 + at] << 24) | (r[4 + at] << 16) | (r[5 + at] << 8) | r[6 + at]) >>> 0 : null);
         /** Where this car's 12 V voltage comes from, found once and kept per car. */
-        let voltsOf = null, voltsCar = null;
+        let voltsOf = null, voltsCar = null, vinDone = false, vinTries = 0;
         const volts = () => {
             if (!voltsOf || voltsCar !== P.carKey) { voltsCar = P.carKey; voltsOf = new Volts.Volts({ saved: caps().voltSource, confirm: 1 }); }
             return voltsOf;
@@ -435,17 +437,27 @@ mgu.run({
             if (useDemo() || !shown) return;
             await getLink();
             try {
-                if (!P.vinRead) {
-                    const r = await link.read(ENGINE, 0xF190);
-                    if (r && r[0] === 0x62 && r.length >= 20) {
-                        const vin = String.fromCharCode.apply(null, r.slice(3, 20)).replace(/[^A-Z0-9]/g, '');
-                        if (vin.length === 17 && vin !== P.carKey) {
+                /*
+                 * The VIN from the engine and the body unit, once per start (I271, F256): a head unit moved to another car
+                 * reads the new one; a start where neither answered asks again, up to three times. When the two differ
+                 * (a unit from another car) Health keeps the car it had, takes neither, and the change list says so once.
+                 */
+                if (!vinDone && vinTries < 3) {
+                    vinTries++;
+                    const read = (unit) => link.read(unit, 0xF190).then(M.vinOf, () => null);
+                    const pick = M.vinPick(await read(ENGINE), await read(BODY));
+                    if (pick.mismatch) {
+                        vinDone = true;
+                        if (!P.vinMismatch) { P.vinMismatch = true; change('warm', 'The engine unit and the body unit report different VINs: one of them may come from another car'); }
+                    } else if (pick.vin) {
+                        vinDone = true; P.vinMismatch = false;
+                        if (pick.vin !== P.carKey) {
                             // a new car (or the first time the VIN is read): keep what was found so far for it
-                            if (P.carKey === 'car' && P.caps.car) { P.caps[vin] = Object.assign(P.caps[vin] || {}, P.caps.car); delete P.caps.car; }
-                            P.carKey = vin; save();
+                            if (P.carKey === 'car' && P.caps.car) { P.caps[pick.vin] = Object.assign(P.caps[pick.vin] || {}, P.caps.car); delete P.caps.car; }
+                            P.carKey = pick.vin;
                         }
+                        save();
                     }
-                    P.vinRead = true;
                 }
                 // oil level, oil and plug km in one round (lib/reads.js); not asked once the car did not answer
                 const want = [['oilLevel', 0x5811], ['oilKm', 0x4404], ['plugKm', 0x4163]].filter((q) => caps()[q[0]] !== false);
