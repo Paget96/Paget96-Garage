@@ -185,7 +185,24 @@ class MhdEthanol {
     }
 }
 
-const PRIVATE = new WeakMap();      // MhdLink -> { diag, ro, ready }
+const WAKE_MIN_MS = 2000, WAKE_MAX_MS = 16000;
+/**
+ * May a read go to the engine unit now? (F372) The kit's read-only link stops asking a unit after 5 misses in a row
+ * until the car wakes again, so a DME quiet for a few seconds while driving stayed dropped for the whole drive. A unit
+ * the link holds back is woken (as lib/reads.js does) at once the first time, then after 2 s, doubling up to 16 s;
+ * an answer starts the gaps from the beginning (heard()). ro: { silent(unit), wake(unit) }; w: { at, gap }.
+ */
+function mayAsk(ro, w, now) {
+    if (!ro.silent(ECU)) return true;
+    if (now < w.at) return false;
+    w.gap = w.gap ? Math.min(WAKE_MAX_MS, w.gap * 2) : WAKE_MIN_MS;
+    w.at = now + w.gap;
+    ro.wake(ECU);
+    return true;
+}
+function heard(w) { w.at = 0; w.gap = 0; }
+
+const PRIVATE = new WeakMap();      // MhdLink -> { diag, ro, ready, wake }
 /** The link: reads through the kit's read-only link, the probe, define and clear through check(). */
 class MhdLink {
     constructor(signals, log) {
@@ -194,14 +211,18 @@ class MhdLink {
         const { ReadOnlyDiag } = kit('readonly-diag');
         const diag = new Diag(signals, log);
         diag.quiet = true;
-        PRIVATE.set(this, { diag: diag, ro: new ReadOnlyDiag(signals, log), ready: null });
+        PRIVATE.set(this, { diag: diag, ro: new ReadOnlyDiag(signals, log), ready: null, wake: { at: 0, gap: 0 } });
     }
     init() {
         const p = PRIVATE.get(this);
         if (!p.ready) p.ready = Promise.all([p.diag.init(), p.ro.init()]).then(() => this);
         return p.ready;
     }
-    read(did) { return PRIVATE.get(this).ro.read(ECU, did, 1500); }
+    read(did) {
+        const p = PRIVATE.get(this);
+        if (!mayAsk(p.ro, p.wake, p.ro.now())) return Promise.resolve(null);
+        return p.ro.read(ECU, did, 1500).then((r) => { if (r) heard(p.wake); return r; });
+    }
     send(sid, data) {
         check(ECU, sid, data);
         const echo = data.slice(0, 3);
@@ -213,4 +234,4 @@ class MhdLink {
     clear(slot) { return this.send(0x2C, clearData(slot)); }
 }
 
-module.exports = { MhdEthanol, MhdLink, check, parseProbe, familyOf, parseShare, verdict, defineData, clearData, FAMILIES, SLOTS, ECU, READ_MS, STALE_MS };
+module.exports = { MhdEthanol, MhdLink, mayAsk, heard, check, parseProbe, familyOf, parseShare, verdict, defineData, clearData, FAMILIES, SLOTS, ECU, READ_MS, STALE_MS };

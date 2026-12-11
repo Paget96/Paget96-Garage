@@ -140,7 +140,8 @@ with `22 F3 03` every 2 s and cleared with `2C 03 F3 03` when Datalog is hidden 
 written to the unit's memory, and the unit forgets the block at ignition off anyway. Only F303, then F301, and only one
 nobody else uses (MHD's phone app uses the same): one that already answers is never redefined or cleared. Fuel mix then
 shows the sensor's share, the map's, and says when the map has no flex fuel or is still blending. Any other map family
-says "not supported yet" and gets no block. Not tested by us: the owner's car has no MHD map.
+says "not supported yet" and gets no block. An engine unit that stops answering for a while is asked again after 2 s,
+then less often up to every 16 s, never left out for the rest of the drive. Not tested by us: the owner's car has no MHD map.
 
 **DSC and DTC on the Drift page (Settings, Drift).** Off by default; turning it on shows a warning that must be
 confirmed. Then the Drift page has three buttons: DSC on, DTC and DSC off. DTC and DSC off are sent only while the car

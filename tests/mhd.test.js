@@ -132,6 +132,24 @@ test('a good read after an ignition cycle starts the count again', async () => {
     assert.strictEqual(c.h.again, 0);
 });
 
+test('F372: an engine unit the kit link holds back is woken, at once, then after 2, 4, 8, 16, 16 s; an answer starts again', () => {
+    // the kit's own silent() and wake() on a bare object: 5 misses in a row and the unit is skipped until woken
+    const P = RO.ReadOnlyDiag.prototype, ro = { misses: {}, silentAfter: 5, silent: P.silent, wake: P.wake }, w = { at: 0, gap: 0 };
+    assert.strictEqual(H.mayAsk(ro, w, 0), true);                // answering: asked, nothing woken
+    assert.strictEqual(w.gap, 0);
+    const quiet = () => { ro.misses[H.ECU] = 5; assert.strictEqual(ro.silent(H.ECU), true); };
+    quiet();
+    assert.strictEqual(H.mayAsk(ro, w, 1000), true);             // the first time at once
+    assert.strictEqual(ro.silent(H.ECU), false);
+    const woke = [];
+    for (let t = 1100; t < 60000; t += 100) { quiet(); if (H.mayAsk(ro, w, t)) woke.push(t); }
+    assert.deepStrictEqual(woke, [3000, 7000, 15000, 31000, 47000]);
+    H.heard(w);
+    quiet();
+    assert.strictEqual(H.mayAsk(ro, w, 60000), true);            // answered once: at once again
+    assert.strictEqual(w.gap, 2000);
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e)); }
