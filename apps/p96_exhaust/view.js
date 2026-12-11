@@ -575,7 +575,15 @@ function opf(cv, S, V, A, t) {
     }
     const pairs = [];
     if (rn) {
-        pairs.push(['Running for', rn.mins + ' min'], ['Soot burnt so far', rn.burnt == null ? '--' : rn.burnt.toFixed(1) + ' g'], ['Keep driving', '10 to 15 more minutes, steady, above 2 000 rpm'], ['Do not', 'switch off now if you can avoid it']);
+        // the burn rate from the soot of the last minutes (model.js Regen.now); on a diesel progress and time left too (I131)
+        const rate = rn.calibrating ? ', rate: calibrating' : rn.rate != null ? ', ' + rn.rate.toFixed(2) + ' g a minute' : '';
+        pairs.push(['Running for', rn.mins + ' min'], ['Soot burnt so far', (rn.burnt == null ? '--' : rn.burnt.toFixed(1) + ' g') + rate]);
+        if (rn.target != null) {
+            const left = rn.calibrating ? 'calibrating: a minute of samples first' : rn.minsLeft != null ? 'about ' + Math.max(1, Math.round(rn.minsLeft)) + ' min' + (rn.kmLeft != null ? ', about ' + dist(Math.max(1, rn.kmLeft)) : '') + ' (estimate)' : 'the soot is not falling now';
+            pairs.push(['Left, down to about ' + rn.target + ' g' + (rn.progress != null ? ': ' + Math.round(rn.progress * 100) + ' % done' : ''), left]);
+            pairs.push(['Do not', 'switch off now if you can avoid it: keep driving steadily, above 2 000 rpm']);
+            if (rn.progress != null) UI.bar(cv, bx, TOP + 138, bw, 8, rn.progress, 'warm', 'ex|regenbar');
+        } else pairs.push(['Keep driving', '10 to 15 more minutes, steady, above 2 000 rpm'], ['Do not', 'switch off now if you can avoid it']);
     } else {
         const u = S.until, last = (S.regens || [])[0], gap = M.averageGap(S.regens), byCar = M.untilByAverage(v.sinceKm, v.gapKm);
         pairs.push(['Until the next one', byCar != null ? (byCar ? 'about ' + dist(byCar) + ', by the car\'s own average' : 'due, by the car\'s own average') : u && u.km != null ? 'about ' + dist(u.km) + ', if you drive like the last weeks' : u ? 'about ' + Math.round(u.left) + ' % more load' : '--']);
@@ -819,10 +827,13 @@ const APP_ROWS = [
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
     { key: 'leftIs', group: 'Flap control', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
+    // a diesel's regeneration: the soot it is taken to end near, for its progress and time left (I131; 6 g from one upstream app)
+    { key: 'regenEnd', group: 'Particulate filter', label: 'Regeneration ends near', hint: 'The soot a diesel\'s regeneration is taken to end at: its progress and time left', type: 'choice', default: '6',
+        options: [['3', '3 g'], ['6', '6 g'], ['9', '9 g'], ['12', '12 g']] },
     UNITS.ROW,
 ];
 function appRowsFor(S) {
-    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));
+    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));
 }
 
 /* ---------- one frame ---------- */

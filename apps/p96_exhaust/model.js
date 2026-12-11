@@ -23,7 +23,7 @@ function need(local, repo) {
 const E = need('./garage_engine', '../../lib/engine');
 const CT = need('./garage_time', '../../lib/cartime');   // the car's time (the head unit keeps UTC)
 
-const DAY = 86400000, WEEK = 7 * DAY, MIN = 60000;
+const DAY = 86400000, WEEK = 7 * DAY, MIN = 60000, HOUR = 60 * MIN;
 
 /**
  * The values, in the order they are tried: the first identifier that answers is used from then on. t: s16, u16, u8;
@@ -152,8 +152,13 @@ class Regen {
         c.peak = Math.max(c.peak, v.pfTemp);
         c.temp = v.pfTemp;
         if (v.load != null) c.load = v.load;
+        if (v.odo != null) {
+            if (c.odo0 == null) { c.odo0 = v.odo; c.odoAt = t; }
+            c.odo = v.odo; c.odoT = t;
+        }
         if (v.soot != null) {
             c.now = v.soot;
+            c.pts = (c.pts || []).concat([[t, v.soot]]).filter((p) => t - p[0] <= RATE_SPAN);
             if (c.low == null) { c.low = v.soot; c.sootBefore = v.soot; }
             if (v.soot < c.low - 0.02) { c.low = v.soot; c.lowAt = t; }
         }
@@ -189,13 +194,49 @@ class Regen {
             sootAfter: c.low, peak: Math.round(c.peak), km: c.km, cut: !!cut });
         this.history = this.history.slice(0, 20);
     }
-    /** The one under way: { mins, burnt, temp, from, to } or null. */
-    now(t) {
+    /**
+     * The one under way: { mins, burnt, temp, from, to, rate, calibrating, target, progress, minsLeft, kmLeft } or null.
+     * target: the soot it is taken to end at, g (a diesel's, I131; null: no progress or time left). rate: g burnt a
+     * minute, from a straight line through the soot of the last 3 minutes; null while calibrating (under 6 samples or
+     * under a minute of them) or when the soot is not falling. kmLeft from the speed driven since it started.
+     */
+    now(t, target) {
         const c = this.cur;
         if (!c) return null;
-        return { mins: Math.max(0, Math.round((t - c.start) / MIN)), burnt: c.sootBefore == null ? null : Math.max(0, c.sootBefore - (c.now != null ? c.now : c.low)),
-            temp: c.temp != null ? c.temp : c.peak, from: c.sootBefore, to: c.now != null ? c.now : c.low };
+        const to = c.now != null ? c.now : c.low;
+        const out = { mins: Math.max(0, Math.round((t - c.start) / MIN)), burnt: c.sootBefore == null ? null : Math.max(0, c.sootBefore - to),
+            temp: c.temp != null ? c.temp : c.peak, from: c.sootBefore, to: to, rate: null, calibrating: true, target: null, progress: null, minsLeft: null, kmLeft: null };
+        const pts = (c.pts || []).filter((p) => t - p[0] <= RATE_SPAN);
+        const slope = pts.length >= RATE_MIN_N && pts[pts.length - 1][0] - pts[0][0] >= RATE_MIN_SPAN ? fitSlope(pts) : null;
+        if (slope != null) {
+            out.calibrating = false;
+            const rate = -slope * MIN;
+            out.rate = rate >= RATE_MIN ? rate : null;
+        }
+        if (target != null && target > 0 && to != null) {
+            out.target = target;
+            if (c.sootBefore != null && c.sootBefore > target) out.progress = Math.max(0, Math.min(1, (c.sootBefore - to) / (c.sootBefore - target)));
+            else if (to <= target) out.progress = 1;
+            if (out.rate != null) {
+                out.minsLeft = Math.max(0, (to - target) / out.rate);
+                const h = c.odo0 != null && c.odoT - c.odoAt >= MIN ? (c.odoT - c.odoAt) / HOUR : null, kmh = h ? (c.odo - c.odo0) / h : null;
+                if (kmh != null && kmh >= 5) out.kmLeft = kmh * out.minsLeft / 60;
+            }
+        }
+        return out;
     }
+}
+/** The burn rate: the soot of the last 3 minutes, at least 6 samples over at least 1 minute; under 0.01 g a minute is no burning. */
+const RATE_SPAN = 3 * MIN, RATE_MIN_N = 6, RATE_MIN_SPAN = MIN, RATE_MIN = 0.01;
+/** A diesel's regeneration is taken to end near this soot, g (I131; the setting "Regeneration ends near"). */
+const REGEN_TARGET = 6;
+/** Least squares slope of [[t, v]], v a ms. */
+function fitSlope(pts) {
+    const n = pts.length, t0 = pts[0][0];
+    let st = 0, sv = 0, stt = 0, stv = 0;
+    pts.forEach((p) => { const x = p[0] - t0; st += x; sv += p[1]; stt += x * x; stv += x * p[1]; });
+    const den = n * stt - st * st;
+    return den > 0 ? (n * stv - st * sv) / den : null;
 }
 
 /**
@@ -566,6 +607,6 @@ function kindsFor(caps) {
 }
 
 module.exports = {
-    levelAt, migrateSetup, CT, CATALOG, CATALOG_DIESEL, catalogFor, regenAsked, untilByAverage, burntText, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, drives, BUCKETS, care, ashFuture, ASH_FULL, lightOff,
+    levelAt, migrateSetup, CT, CATALOG, CATALOG_DIESEL, catalogFor, regenAsked, untilByAverage, burntText, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, REGEN_TARGET, drives, BUCKETS, care, ashFuture, ASH_FULL, lightOff,
     LIGHT_OFF, COLD_COOLANT, keepDrive, coldWeek, SETUP, SETUP_DEFAULT, sound, tips, flapWeek, hm, ago, clock, fmtThousands, loadDays,
     CAPS, ALL_CAPS, has, found, TABS, HOME, tabsFor, pagesFor, groupsFor, kindsFor, capsForCar, engineFor, DAY, WEEK, MIN };

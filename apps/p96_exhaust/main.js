@@ -330,7 +330,7 @@ mgu.run({
         let lastSootAt = 0, lastLoadAt = 0, lastLoadKm = -1e9, lastAshKm = -1e9;
         function afterRead() {
             const now = Date.now();
-            regen.feed(now, { pfTemp: fresh('pfTemp'), soot: fresh('soot'), load: fresh('load'), km: Math.round(P.km),
+            regen.feed(now, { pfTemp: fresh('pfTemp'), soot: fresh('soot'), load: fresh('load'), km: Math.round(P.km), odo: P.km,
                 state: fresh('regenState'), sinceKm: fresh('sinceKm', 5000) });
             if (regen.changed) { regen.changed = false; P.regens = regen.history; save(); }
             // the counter is kept, so one that finished with the app closed is noticed at the next start
@@ -502,7 +502,7 @@ mgu.run({
         }), 1000);
         const values = () => {
             const o = {};
-            VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { const x = settings.get(r.key); if (x !== undefined) o[r.key] = r.key === 'closeLimit' || r.key === 'leftIs' ? String(x) : x; });
+            VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { const x = settings.get(r.key); if (x !== undefined) o[r.key] = r.key === 'closeLimit' || r.key === 'leftIs' || r.key === 'regenEnd' ? String(x) : x; });
             return o;
         };
         let demoS = null, demoAt = 0, demoSetup = null;
@@ -524,7 +524,7 @@ mgu.run({
                     egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: fresh('dp1', 120000), dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000),
                     regenState: fresh('regenState', 10000), sinceKm: fresh('sinceKm', 120000), gapKm: fresh('gapKm', 120000),
                     adblueKm: fresh('adblueKm', 120000), noxIn: fresh('noxIn', 10000), noxOut: fresh('noxOut', 10000), scrClean: fresh('scrClean', 120000) },
-                    hist: hist, regens: P.regens, regen: regen.now(now), loads: P.loads, soots: P.soots || [], loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),
+                    hist: hist, regens: P.regens, loads: P.loads, soots: P.soots || [], loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),
                     warm: P.warm, warmWhen: P.warmWhen, warmOutside: P.warmOutside, lightOffs: P.lightOffs, starts: P.starts,
                     flapLog: P.flapLog, flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
             }
@@ -540,7 +540,10 @@ mgu.run({
             const sideMode = {};
             ctl.sides().forEach((s) => { sideMode[s] = d ? (demoModes[s] || demoModes.both || 'AUTO') : modeOf(s); });
             S.flap = { sides: ctl.sides(), views: views, decided: Object.assign({}, decided), mode: sideMode[ctl.sides()[0]], sideMode: sideMode, armed: !d && armed() };
-            if (d && V.regenDemo) S.regen = DEMO.regenNow();
+            // a diesel's regeneration: progress and time left down to the soot it ends near (Settings, I131)
+            const regenEnd = S.engine && S.engine.filter === 'dpf' ? Number(settings.get('regenEnd') || M.REGEN_TARGET) || M.REGEN_TARGET : null;
+            if (!d) S.regen = regen.now(now, regenEnd);
+            else if (V.regenDemo) S.regen = DEMO.regenNow(regenEnd);
             return S;
         }
 

@@ -114,7 +114,16 @@ function state(now, car) {
     };
 }
 
-/** The regeneration screen in demo: one under way for 6 minutes. */
-function regenNow() { return { mins: 6, burnt: 2.5, temp: 640, from: 9.1, to: 6.6 }; }
+/**
+ * The regeneration screen in demo: one under way for 6 minutes. target: a diesel's end soot (progress and time left
+ * as model.js Regen.now gives them, at 0.55 g a minute and 70 km/h), null on a petrol car (the burn rate only).
+ */
+function regenNow(target) {
+    const r = { mins: 6, burnt: 2.5, temp: 640, from: 9.1, to: 6.6, rate: 0.42, calibrating: false, target: null, progress: null, minsLeft: null, kmLeft: null };
+    if (target == null) return r;
+    const left = Math.max(0, (10.9 - target) / 0.55);
+    return Object.assign(r, { burnt: 3.3, from: 14.2, to: 10.9, rate: 0.55, target: target, progress: Math.max(0, Math.min(1, 3.3 / Math.max(0.1, 14.2 - target))),
+        minsLeft: left, kmLeft: 70 * left / 60 });
+}
 
 module.exports = { state, values, setupFor, regenNow, rules: R.defaults };

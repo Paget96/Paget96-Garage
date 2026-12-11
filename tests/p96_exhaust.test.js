@@ -351,6 +351,31 @@ test('regeneration: hot filter and falling soot, complete', () => {
     assert.ok(r.loadBefore > 78 && r.loadAfter < 30);
     assert.strictEqual(reg.cur, null);
 });
+test('regeneration under way: burn rate, calibrating, progress and time left down to the target (I131)', () => {
+    const fig = { hot: 550, cool: 450 }, reg = new M.Regen([], fig, 640), t0 = Date.UTC(2026, 10, 20, 8);
+    // a diesel says it runs; soot from 20 g falling 0.5 g a minute, driven at 60 km/h, read every 5 s
+    const at = (s) => ({ pfTemp: 620, state: 2, soot: 20 - 0.5 * s / 60, load: 60, km: Math.round(1000 + s / 60), odo: 1000 + s / 60, sinceKm: 640 + s / 60 });
+    for (let s = 0; s <= 30; s += 5) reg.feed(t0 + s * 1000, at(s));
+    let n = reg.now(t0 + 30000, M.REGEN_TARGET);
+    assert.ok(n.calibrating && n.rate == null && n.minsLeft == null, 'under a minute of samples: calibrating ' + JSON.stringify(n));
+    for (let s = 35; s <= 240; s += 5) reg.feed(t0 + s * 1000, at(s));
+    n = reg.now(t0 + 240000, M.REGEN_TARGET);
+    assert.ok(!n.calibrating && Math.abs(n.rate - 0.5) < 0.01, 'rate ' + n.rate);
+    // 18 g now, 12 g left to 6 g at 0.5 g a minute: 24 min; at 60 km/h 24 km
+    assert.ok(Math.abs(n.minsLeft - 24) < 0.5 && Math.abs(n.kmLeft - 24) < 1, JSON.stringify(n));
+    assert.ok(Math.abs(n.progress - 2 / 14) < 0.01 && n.target === 6, 'progress ' + n.progress);
+    // a petrol car (no target): the rate only
+    const p = reg.now(t0 + 240000, null);
+    assert.ok(p.rate != null && p.progress == null && p.minsLeft == null && p.target == null);
+    // soot no longer falling: no rate and no time left, never a negative one
+    for (let s = 245; s <= 480; s += 5) reg.feed(t0 + s * 1000, Object.assign(at(240), { odo: 1000 + s / 60 }));
+    n = reg.now(t0 + 480000, M.REGEN_TARGET);
+    assert.ok(!n.calibrating && n.rate == null && n.minsLeft == null && n.progress > 0, JSON.stringify(n));
+    // the soot falls again: only the last 3 minutes count, so the flat stretch before is soon out of the line
+    for (let s = 485; s <= 720; s += 5) reg.feed(t0 + s * 1000, Object.assign(at(s - 240), { odo: 1000 + s / 60 }));
+    n = reg.now(t0 + 720000, M.REGEN_TARGET);
+    assert.ok(Math.abs(n.rate - 0.5) < 0.01, 'rate again ' + n.rate);
+});
 test('regeneration: a hot filter alone is not one, nor a small wobble', () => {
     const reg = new M.Regen([]), t0 = Date.UTC(2026, 10, 20, 8);
     drive(reg, t0, 20, (m) => ({ pfTemp: 640, soot: 9 + 0.05 * Math.sin(m * 3), load: 70 }));
