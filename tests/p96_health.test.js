@@ -102,6 +102,13 @@ test('Tyre warning at: shown in psi when the Units say psi, still stored in bar 
     assert.strictEqual(p.row.decimals, 1);
     assert.ok(Math.abs(p.show(0.1) - 1.45) < 0.01, '0.1 bar shows as 1.5 psi');
     row.steps.forEach((s, i) => assert.ok(Math.abs(p.store(p.row.steps[i]) - s) < 1e-6, 'each stop comes back to its bar value'));
+    // the tyre texts follow the same Units; the numbers stay in bar
+    const now = { FL: 2.0, FR: 2.3, RL: 2.3, RR: 2.3 };
+    const bar = M.tyreCheck(now, {}, 0.1), psi = M.tyreCheck(now, {}, 0.1, 'metric_psi');
+    assert.strictEqual(bar.text, 'Front left is 0.30 bar lower than the others.');
+    assert.strictEqual(psi.text, 'Front left is 4.4 psi lower than the others.');
+    assert.strictEqual(psi.lowBy, 0.3);
+    assert.strictEqual(psi.lowByText, '4.4 psi');
 });
 
 test('VIN from the engine and the body unit: only a clean 17 character VIN, a mismatch takes neither (I271)', () => {

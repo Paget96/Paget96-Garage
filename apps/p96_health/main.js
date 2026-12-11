@@ -1139,7 +1139,7 @@ mgu.run({
             const due = [];
             (S0.service || []).forEach((s) => { if (s.color !== 'ok') due.push(s.name + ': ' + s.left); });
             (S0.ours || []).forEach((o) => { if (o.remindText) due.push(o.name + ': ' + o.remindText); else if (o.frac != null && o.frac < 0.1) due.push(o.name + ' (your interval): ' + o.leftText); });
-            if (S0.tyres && S0.tyres.leak) due.push(M.WHEEL_NAMES[S0.tyres.leak] + ' tyre: losing about ' + S0.tyres.perWeek.toFixed(2) + ' bar a week more than the others');
+            if (S0.tyres && S0.tyres.leak) due.push(M.WHEEL_NAMES[S0.tyres.leak] + ' tyre: losing about ' + S0.tyres.perWeekText + ' a week more than the others');
             const bv = M.batteryVerdict(S0.battery && S0.battery.rest, S0.values.batteryWarn);
             if (bv.color === 'warm' || bv.color === 'bad') due.push('12 V battery: ' + bv.word.toLowerCase());
             return due;

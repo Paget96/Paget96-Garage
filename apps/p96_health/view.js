@@ -195,7 +195,7 @@ function overviewCards(S) {
         { cap: 'cbs', label: 'Service', info: 'service', color: svc ? svc.color : 'dim', value: svc ? (svc.kmLeft != null ? M.fmtThousands(UNITS.of((S.values || {}).units).dist(svc.kmLeft)) : String(svc.monthsLeft)) : '--',
             unit: svc ? (svc.kmLeft != null ? UNITS.of((S.values || {}).units).distU : 'months') : '', frac: svc ? svc.frac : null, sub: svc ? svc.name.toLowerCase() + ' is next' : 'no service list yet' },
         { cap: 'tpms', label: 'Tyres', info: 'tyres', color: ty.color || 'dim', value: low || (ty.color === 'ok' ? 'OK' : '--'),
-            unit: low ? (pr[low] != null && ty.lowBy ? ty.lowBy.toFixed(2) + ' bar low' : 'losing air') : '',
+            unit: low ? (pr[low] != null && ty.lowBy ? ty.lowByText + ' low' : 'losing air') : '',
             sub: low ? 'others fine' : ty.color === 'ok' ? 'all four hold' : 'no pressures yet' },
         { cap: 'cc', label: 'Check Control', info: 'cc', color: S.cc == null ? 'dim' : S.cc ? 'warm' : 'ok', value: S.cc == null ? '--' : String(S.cc), unit: 'messages',
             sub: S.cc == null ? 'not heard yet' : S.cc ? 'see the cluster' : 'dashboard is clear' },

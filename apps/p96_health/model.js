@@ -634,10 +634,12 @@ const WHEEL_NAMES = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: 
 /**
  * Tyres: which one is low now (warn bar below the average of the others) and which one loses air over the weeks
  * faster than the other three (the weather moves all four alike). cold: { FL: [[t, bar]] ... } daily cold pressures. Returns
- * { low: wheel | null, lowBy, leak: wheel | null, perWeek, slopes, color, text, hint }.
+ * { low: wheel | null, lowBy, lowByText, leak: wheel | null, perWeek, perWeekText, slopes, color, text, hint }; units: the
+ * Units setting, for the texts only (bar or psi, lib/units.js); every number stays in bar.
  */
-function tyreCheck(now, cold, warn) {
+function tyreCheck(now, cold, warn, units) {
     warn = warn || 0.1;
+    const pu = UN.of(units), pt = (b) => pu.press(b).toFixed(pu.pressD) + ' ' + pu.pressU;
     const out = { low: null, lowBy: 0, leak: null, perWeek: 0, slopes: {}, color: 'dim', text: 'no pressures yet', hint: '' };
     const have = WHEELS.filter((w) => now && now[w] != null);
     if (have.length === 4) {
@@ -662,14 +664,15 @@ function tyreCheck(now, cold, warn) {
         if (rel <= -0.02 && rel < rate) { rate = rel; leak = w; }
     });
     if (leak) { out.leak = leak; out.perWeek = Math.round(-rate * 100) / 100; }
+    out.lowByText = pt(out.lowBy); out.perWeekText = pt(out.perWeek);
     if (!have.length) return out;
     if (out.leak) {
         out.color = 'warm';
-        out.text = 'Losing about ' + out.perWeek.toFixed(2) + ' bar a week more than the others.';
+        out.text = 'Losing about ' + out.perWeekText + ' a week more than the others.';
         out.hint = 'A slow leak is likely: check the valve and tread for a nail.';
     } else if (out.low) {
         out.color = 'warm';
-        out.text = WHEEL_NAMES[out.low] + ' is ' + out.lowBy.toFixed(2) + ' bar lower than the others.';
+        out.text = WHEEL_NAMES[out.low] + ' is ' + out.lowByText + ' lower than the others.';
         out.hint = 'Check it cold and fill it to the door pillar value.';
     } else {
         out.color = 'ok';
@@ -947,7 +950,7 @@ function derive(S, values, textOf) {
     // the engine's own items only where the car has that engine: no plugs on a diesel, no oil or air filter on an EV
     const eng = S.engine;
     if (eng && eng.fuel) S.ours = S.ours.filter((o) => !(o.key === 'plugs' && !eng.petrol) && !((o.key === 'oil' || o.key === 'air') && eng.engine === false));
-    S.tyres = has(caps, 'tpms') ? tyreCheck(S.pressures, S.cold, vals.tyreWarn || 0.1) : null;
+    S.tyres = has(caps, 'tpms') ? tyreCheck(S.pressures, S.cold, vals.tyreWarn || 0.1, vals.units) : null;
     const fl = S.units && has(caps, 'faults') ? listOf(S.units, 'fault').concat(has(caps, 'perm') ? listOf(S.units, 'perm') : []) : null;
     const oil = !has(caps, 'oilLevel') || !S.fluids || S.fluids.oilCl == null ? null : S.fluids.oilCl < 20 ? 'low' : 'ok';
     const bat = has(caps, 'volts') && S.battery ? S.battery.rest : null;
