@@ -48,6 +48,7 @@ const GearOil = (function () { try { return require('./garage_gearoil'); } catch
 const Volts = (function () { try { return require('./garage_volts'); } catch (e) { return require('../../lib/volts'); } })();   // the 12 V voltage's source, per car (F136)
 const DC = require('./drivecheck');
 const ML = require('./misfires');
+const EV = require('./events');
 const MON = require('./monitors');
 const Variant = require('./variant');   // the cluster and head unit variant, from two files (I146)
 const Storage = require('./storage');   // the wear of the head unit's eMMC, from two kernel files (I459)
@@ -614,6 +615,8 @@ mgu.run({
          * not asked again on this car (caps). At the engine's stop the drive's findings and what it learned are kept.
          */
         const misfires = new ML.MisfireLog(P.misfires);
+        // what happened to the engine, one after the other, with the seconds before it (events.js; owner 2026-12-11)
+        const evlog = new EV.EventLog(P.events);
         let dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }), dcStart = null, readingDrive = false;
         const DRIVE_DIDS = M.DRIVE_DIDS;       // with the targets of the camshafts, mixture and fuel pressure (F199)
         async function sampleDrive() {
@@ -661,6 +664,8 @@ mgu.run({
                 dc.feed(x);
                 x.drive = dcStart;
                 if (misfires.feed(x)) { P.misfires = misfires.save(); save(); }
+                evlog.diesel = !!p.diesel;
+                if (evlog.feed(x)) { P.events = evlog.save(); save(); }
                 plaus.feed(x, p, unitFmt());
             } catch (e) { log.warn('drive check: ' + e); } finally { readingDrive = false; changed(); }
         }
@@ -797,7 +802,7 @@ mgu.run({
             let S;
             if (d) {
                 if (!demo || now - demoAt > 60000 || demo.carId !== settings.get('demoCar')) { demo = DEMO.state(now, demoCar()); demo.carId = settings.get('demoCar'); demoAt = now; }
-                S = Object.assign({}, demo, { demo: true, live: false, eng: DEMO.engineValues(now, demoCar()), dc: DEMO.driveCheck(now, demoCar(), UN.of(settings.get('units'))), misfires: DEMO.misfires(now, demoCar()) });
+                S = Object.assign({}, demo, { demo: true, live: false, eng: DEMO.engineValues(now, demoCar()), dc: DEMO.driveCheck(now, demoCar(), UN.of(settings.get('units'))), misfires: DEMO.misfires(now, demoCar()), events: DEMO.events(now, demoCar()) });
                 S.used = demo.used;
             } else {
                 const coolantLow = live.cc == null ? null : M.ccSays(Array.from(live.ccOn.keys()), live.ccNames, /coolant|kuehlm|kühlm/i);
@@ -819,7 +824,7 @@ mgu.run({
                     pressures: live.pressures, tyreTemps: Date.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, cold: P.cold, coldNow: parkedNow(),
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow },
                     warm: P.warm ? { oil: P.warm.oil, coolant: P.warm.coolant, minutes: Math.max(1, P.warm.oil.length / 2), when: M.ago(P.warm.at, now) } : null,
-                    scores: P.scores, changes: P.changes, obd: P.obd, eng: eng, misfires: misfires.list,
+                    scores: P.scores, changes: P.changes, obd: P.obd, eng: eng, misfires: misfires.list, events: evlog.list,
                     // the engine unit stopped answering (lib/live.js): the Engine page names it and says it is asked again
                     engineQuiet: unitWatch.quiet(ENGINE, now) ? Live.unitName(ENGINE) : null,
                     dc: { checks: dc.checks(), findings: dc.findings(), drives: P.dcDrives, readings: dc.n, minutes: dcStart ? Math.round((now - dcStart) / 60000) : 0, driving: live.rpm > 400,
@@ -879,6 +884,8 @@ mgu.run({
             tab: (i) => { V.page = i; V.detail = null; watchReadiness(); watchEngine(); watchCharging(); changed(); },
             cyl: (k) => { V.cyl = k; changed(); },
             misfires: (off) => { V.mfOff = off; changed(); },
+            evSel: (i) => { V.evSel = i; changed(); },
+            events: (off) => { V.evOff = off; V.evSel = off; changed(); },
             mem: (m) => { V.mem = m; V.first = 0; V.detail = null; changed(); },
             unit: (a) => { V.unit = V.unit === a ? null : a; V.first = 0; V.detail = null; if (V.mem === 'history') V.mem = 'fault'; changed(); },
             scroll: (d) => { V.first = Math.max(0, V.first + d); changed(); },

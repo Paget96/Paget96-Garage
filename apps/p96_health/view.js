@@ -27,7 +27,7 @@ const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Misfires', 'Charging'];
+const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging'];
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
@@ -774,78 +774,75 @@ function engine(cv, S, V, A, t) {
     }
     const lw = views.length ? (hasRight ? 1000 : X1 - X0) : 0, rx = X0 + (lw ? lw + 14 : 0), rw = X1 - rx;
     if (views.length) {
-        // the cylinders drawn as the engine has them (owner, 2026-11-27 02:48: more pictorial, with an explanation):
-        // a row of bores, each in the colour of its worst value, then one line in plain words of what stands out, then
-        // a band per value, its bars measured from the others so the odd one is the one that sticks out
-        UI.card(cv, X0, TOP, lw, UI.hh(), 'Per cylinder', { info: info(CYL_FMT[views[0][0]].info) });
-        const banks = E.cylinderBanks(p), nums = [].concat.apply([], banks.map((b) => b.cylinders));
-        const n = Math.max(1, nums.length), gapB = banks.length > 1 ? 30 : 0, x0 = X0 + UI.pw(250), x1 = X0 + lw - 24;
-        const cw = (x1 - x0 - gapB) / n, cxOf = (i) => x0 + i * cw + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + cw / 2;
+        // one value at a time, as a bar per cylinder (owner 2026-12-11: with more cylinders the bands of numbers were
+        // crowded and the driver could not tell what he was looking at): a choice of the value at the top, one line of
+        // what stands out, then the cylinders as the engine has them (bank by bank), the normal band shaded behind them
+        const H = UI.hh(), kind = views.some((vw) => vw[0] === V.cyl) ? V.cyl : views[0][0], f = CYL_FMT[kind], vals = cyl[kind] || {};
+        UI.card(cv, X0, TOP, lw, H, 'Per cylinder', { info: info(f.info) });
+        if (views.length > 1) UI.segmented(cv, X0 + lw - 64, TOP + 34, views, kind, A.cyl, 'cylview');
+        const banks = E.cylinderBanks(p), nums = [].concat.apply([], banks.map((b) => b.cylinders)), n = Math.max(1, nums.length);
         const rank = { dim: 0, ok: 1, warm: 2, bad: 3 }, worst = {}, why = {};
         // what is normal for this engine's misfire counters (I55): an estimate per family, none when the family is not known
-        const norm = byDrive ? M.DRIVE_NORM : M.misfireNorm(p), normOf = (kind) => (kind === 'misfire' ? norm : null);
+        const norm = byDrive ? M.DRIVE_NORM : M.misfireNorm(p), normOf = (k) => (k === 'misfire' ? norm : null);
         views.forEach((vw) => {
-            const kind = vw[0], vals = cyl[kind] || {};
+            const k = vw[0], vs = cyl[k] || {};
             nums.forEach((c) => {
-                const st = M.cylStatus(kind, vals[c], vals, normOf(kind));
+                const st = M.cylStatus(k, vs[c], vs, normOf(k));
                 if ((rank[st] || 0) > (rank[worst[c]] || 0)) worst[c] = st;
-                if (st === 'warm' || st === 'bad') (why[c] = why[c] || []).push(kind === 'misfire' ? vals[c] + (vals[c] === 1 ? ' misfire' : ' misfires') : kind === 'rough' ? 'runs rougher' : 'later spark than the others');
+                if (st === 'warm' || st === 'bad') (why[c] = why[c] || []).push(k === 'misfire' ? vs[c] + (vs[c] === 1 ? ' misfire' : ' misfires') : k === 'rough' ? 'runs rougher' : 'later spark than the others');
             });
         });
-        // the engine: its bores in a block, numbered, a piston in each at the height of a turning crank
-        const by = TOP + 50, bh = 58, bw = Math.min(70, cw - 14);
-        // the words stop before the first cylinder (on a V8 at the larger size they ran under cylinder 1)
-        const room = cxOf(0) - bw / 2 - (X0 + 24) - 12;
-        UI.fitText(cv, banks.length > 1 ? 'The engine, bank 1 and bank 2' : 'The engine', X0 + 24, by + 26, 19, C.text, { font: 'bold', literal: true }, room);
-        UI.fitText(cv, 'each cylinder in the colour of its worst value', X0 + 24, by + 48, 14, C.dim, { literal: true }, room);
-        nums.forEach((c, i) => {
-            const cx = cxOf(i), st = worst[c] || 'dim', col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
-            const fill = st === 'bad' ? [255, 70, 60, 60] : st === 'warm' ? [255, 176, 0, 55] : st === 'ok' ? [70, 210, 130, 40] : UI.ink(14);
-            cv.roundRect(cx - bw / 2, by, bw, bh, 10, fill);
-            cv.strokeRoundRect(cx - bw / 2, by, bw, bh, 10, 2, col);
-            const ph = 14 + 10 * (0.5 + 0.5 * Math.sin(t * 6 + i * Math.PI * 2 / n * (n > 4 ? 2 : 1)));
-            cv.roundRect(cx - bw / 2 + 6, by + bh - 6 - ph, bw - 12, 10, 4, [200, 206, 214, 150]);
-            cv.text(String(c), cx, by + 26, 20, C.text, { font: 'bold', align: 'center', literal: true });
-        });
-        // what stands out, in words
+        // what stands out, over every value (not only the one shown), so nothing hides behind the choice
         const odd = nums.filter((c) => why[c]);
         const say = S.engineQuiet ? quietWords(S.engineQuiet) + ': Health asks it again. These are the last values it gave.'
             : !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
             : !odd.length ? 'All cylinders in step: none fires, turns or sparks differently from the others.'
             : odd.slice(0, 3).map((c) => 'Cylinder ' + c + ': ' + why[c].join(', ')).join('.   ') + '.';
-        const misNote = views.some((vw) => vw[0] === 'misfire') && !S.engineQuiet && Object.keys(worst).some((c) => worst[c] !== 'dim')
-            ? '   Misfires: ' + M.misfireNormWords(norm) + '.' : '';
-        UI.fitText(cv, say + misNote, X0 + 24, by + bh + 30, 16, odd.length || S.engineQuiet ? C.amber : C.green, { literal: true }, lw - 48);
-        const top = by + bh + 46, band = (TOP + UI.hh() - 10 - top) / views.length;
-        views.forEach((vw, k) => {
-            const kind = vw[0], f = CYL_FMT[kind], vals = cyl[kind] || {}, y = top + k * band;
-            cv.fillRect(X0 + 20, Math.round(y), lw - 40, 1, UI.ink(24));
-            cv.text(vw[1], X0 + 24, y + band / 2 - 2, 18, C.text, { font: 'bold', literal: true });
-            UI.fitText(cv, kind === 'misfire' ? M.misfireNormWords(norm) : f.means, X0 + 24, y + band / 2 + 18, 13, C.dim, { literal: true }, Math.max(120, x0 - (cxOf(0) - x0 < 70 ? 70 : 0) - X0 - 34));
-            if (cv.target) cv.target(X0 + 12, y + 4, 220, band - 8, () => A.cyl(kind), 'cylband|' + kind, 14);
-            const all = nums.map((c) => vals[c]).filter((v) => typeof v === 'number');
-            nums.forEach((c, i) => {
-                const cx = cxOf(i), v = vals[c], st = M.cylStatus(kind, v, vals, normOf(kind)), col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
-                cv.text(v == null ? '--' : v.toFixed(f.decimals) + (f.short || ''), cx, y + band / 2 - 2, n > 8 ? 15 : 18, v == null ? C.dim : C.text, { font: 'num', align: 'center', literal: true });
-                // the bar: misfires from 0; rough running from even (0); the ignition angle from the others' middle
-                const tw = Math.min(120, cw - 24), ty = y + band / 2 + 8;
-                const others = all.filter((x, j) => j !== nums.indexOf(c)).sort((a, b) => a - b), mid = others.length ? others[Math.floor(others.length / 2)] : v;
-                const lo = kind === 'ignition' ? -8 : f.lo, hi = kind === 'ignition' ? 8 : kind === 'misfire' && byDrive ? 120 : f.hi, val = kind === 'ignition' && v != null ? v - mid : v;
-                cv.roundRect(cx - tw / 2, ty, tw, 8, 4, C.track);
-                if (lo < 0) cv.fillRect(Math.round(cx) - 1, ty - 3, 2, 14, UI.ink(60));
-                if (val != null) {
-                    const at = (q) => cx - tw / 2 + tw * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), z = lo < 0 ? 0 : lo;
-                    const a0 = Math.min(at(z), at(val)), a1 = Math.max(at(z), at(val));
-                    cv.roundRect(a0, ty, Math.max(8, a1 - a0), 8, 4, col);
-                }
-                // the top of what is usual for this engine, beside each cylinder's bar (none when the band is not known)
-                if (kind === 'misfire' && norm) {
-                    const nx = cx - tw / 2 + tw * Math.max(0, Math.min(1, (norm.max - lo) / (hi - lo)));
-                    cv.fillRect(Math.round(nx) - 1, ty - 4, 2, 16, C.green);
-                }
-            });
+        UI.fitText(cv, say, X0 + 24, TOP + 84, 17, odd.length || S.engineQuiet ? C.amber : C.green, { font: 'bold', literal: true }, lw - 48);
+        // the chart: a gutter for the scale at the left, then a slot per cylinder, the banks apart
+        const all = nums.map((c) => vals[c]).filter((v) => typeof v === 'number');
+        const mean = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
+        const shown = (v) => (v == null ? null : kind === 'ignition' ? v - mean : v);       // the ignition angle against the others
+        const big = Math.max.apply(null, all.map((v) => Math.abs(shown(v))).concat([0]));
+        const lo = kind === 'misfire' ? 0 : -Math.max(kind === 'rough' ? 6 : 8, Math.ceil(big * 1.15));
+        const hi = kind === 'misfire' ? Math.max(byDrive ? 120 : 10, norm ? norm.max * 3 : 0, Math.ceil(big * 1.15)) : -lo;
+        const band = kind === 'misfire' ? (norm ? [0, norm.max] : null) : kind === 'rough' ? [-2, 2] : [-3, 3];
+        const gx = X0 + 24, gw = 92, cx0 = gx + gw, cx1 = X0 + lw - 24, gapB = banks.length > 1 ? 44 : 0;
+        const slot = (cx1 - cx0 - gapB) / n, cxOf = (i) => cx0 + i * slot + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + slot / 2;
+        const ct = TOP + 136, cb = TOP + H - 92, yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
+        if (band) cv.roundRect(cx0 - 8, yOf(band[1]), cx1 - cx0 + 16, Math.max(2, yOf(band[0]) - yOf(band[1])), 6, UI.withAlpha(C.green, 0.1));
+        cv.fillRect(cx0 - 8, Math.round(base), cx1 - cx0 + 16, 1, UI.ink(70));
+        // the scale: its top, its zero (or the others' average) and its bottom, each in the value's unit
+        const fmt = (q) => (q > 0 && lo < 0 ? '+' : '') + q.toFixed(kind === 'misfire' ? 0 : 1);
+        const unitS = kind === 'misfire' ? (byDrive ? 'this drive' : 'since cleared') : f.unit;
+        cv.text(fmt(hi), gx, ct + 6, 14, C.dim, { font: 'num', literal: true });
+        cv.text(kind === 'ignition' ? 'average' : kind === 'rough' ? '0 even' : '0', gx, base + 5, 14, C.dim, { literal: true });
+        if (kind === 'ignition') cv.text(mean.toFixed(1) + ' °', gx, base + 23, 14, C.dim, { font: 'num', literal: true });
+        if (lo < 0) cv.text(fmt(lo), gx, cb + 6, 14, C.dim, { font: 'num', literal: true });
+        const bw = Math.min(54, slot * 0.56), vs = n > 8 ? 15 : 18;
+        nums.forEach((c, i) => {
+            const cx = cxOf(i), v = vals[c], q = shown(v), st = M.cylStatus(kind, v, vals, normOf(kind));
+            const col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? UI.withAlpha(C.green, 0.7) : C.dim;
+            if (q != null) {
+                const h = UI.glide('hcyl|' + kind + '|' + c, yOf(q) - base, null, 10), y0 = Math.min(base, base + h), bh = Math.max(3, Math.abs(h));
+                cv.roundRect(cx - bw / 2, h < 0 ? base - bh : y0, bw, bh, Math.min(6, bw / 4), col);
+            }
+            // the value at the end of its bar, in its unit (the angle itself, not the difference)
+            const vy = q == null ? base - 10 : q >= 0 ? yOf(q) - 10 : yOf(q) + 22;
+            cv.text(v == null ? '--' : v.toFixed(f.decimals) + (f.short || ''), cx, Math.max(ct - 4, Math.min(cb + 22, vy)), vs, v == null ? C.dim : st === 'warm' ? C.amber : st === 'bad' ? C.red : C.text, { font: 'num', align: 'center', literal: true });
+            cv.text(String(c), cx, cb + 40, vs, st === 'warm' || st === 'bad' ? (st === 'bad' ? C.red : C.amber) : C.text, { font: 'bold', align: 'center', literal: true });
+            if (cv.target) cv.target(cx - slot / 2, ct - 20, slot, cb - ct + 70, () => A.cylPick && A.cylPick(c), 'cyl|' + c, 10);
         });
-        void V;
+        // the banks, named under their cylinders
+        if (banks.length > 1) banks.forEach((b, k) => {
+            const i0 = nums.indexOf(b.cylinders[0]), i1 = nums.indexOf(b.cylinders[b.cylinders.length - 1]), a = cxOf(i0) - slot / 2 + 6, z = cxOf(i1) + slot / 2 - 6;
+            cv.fillRect(a, cb + 52, z - a, 1, UI.ink(50));
+            cv.text('Bank ' + b.bank, (a + z) / 2, cb + 72, 14, C.dim, { align: 'center', literal: true });
+        });
+        // what the value is, in words, and what the shaded band means
+        const words = (kind === 'misfire' ? 'Misfires, ' + M.misfireNormWords(norm) : kind === 'rough' ? 'Rough running in ' + f.unitLong + ', within 2 is normal' : 'Ignition angle in ' + f.unitLong + ', bars against the average')
+            + (band ? '. The shaded band is normal.' : '.');
+        UI.fitText(cv, words, X0 + 24, TOP + 112, 14, C.dim, { literal: true }, lw - 48);
     }
     if (railOnly) {
         UI.card(cv, rx, TOP, rw, UI.hh(), 'Fuel rail pressure', { info: info('rail') });
@@ -942,40 +939,80 @@ function misfireAt(e, U) {
     if (e.coolant != null) b.push('coolant ' + Math.round(U.temp(e.coolant)) + ' ' + U.tempU);
     return b.join(', ') || 'conditions not known';
 }
-function misfirePage(cv, S, V, A, t) {
-    const U = UNITS.of((S.values || {}).units), list = S.misfires || [], p = MF.pattern(list, S.at), lw = UI.pw(560), H = UI.hh();
-    UI.card(cv, X0, TOP, lw, H, 'Last 90 days', { info: info('misfireLog') });
-    cv.text(String(p.total), X0 + 24, TOP + 106, 52, p.cyl ? C.amber : C.text, { font: 'bold', literal: true });
-    cv.text((p.total === 1 ? 'misfire seen' : 'misfires seen') + (p.drives ? ' in ' + p.drives + (p.drives === 1 ? ' drive' : ' drives') : ''), X0 + 24, TOP + 134, 15, C.dim, { literal: true });
-    // one column per cylinder, with its count above it
-    const nums = [].concat.apply([], E.cylinderBanks(S.engine || {}).map((b) => b.cylinders));
-    const cyls = nums.length ? nums : Object.keys(p.by).map(Number).sort((a, b) => a - b);
-    const max = Math.max(1, Math.max.apply(null, cyls.map((c) => p.by[c] || 0).concat([1]))), base = TOP + 286, cw = (lw - 48) / Math.max(1, cyls.length);
-    cyls.forEach((c, i) => {
-        const n = p.by[c] || 0, h = UI.glide('hmf|' + c, n / max * 96, null, 10), x = X0 + 24 + i * cw, bw = Math.min(64, cw - 14);
-        if (h > 2) cv.roundRect(x + (cw - bw) / 2, base - h, bw, h, 6, c === p.cyl ? C.amber : C.green);
-        cv.text(String(n), x + cw / 2, base - h - 8, 16, C.text, { font: 'bold', align: 'center', literal: true });
-        cv.text('cyl ' + c, x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
-    });
-    cv.fillRect(X0 + 24, base, lw - 48, 1, C.hair);
-    UI.wrap(cv, p.words, 16, lw - 48).slice(0, 4).forEach((ln, i) => cv.text(ln, X0 + 24, base + 54 + i * 21, 16, p.cyl ? C.amber : C.text, { literal: true }));
-    // each one, newest first
-    const rx = X0 + lw + 14, rw = X1 - rx, per = Math.floor((H - 70) / 52), off = Math.min(V.mfOff || 0, Math.max(0, list.length - per));
-    UI.card(cv, rx, TOP, rw, H, 'Each one, newest first', { info: info('misfireLog') });
-    if (!list.length) cv.text('None seen yet: Health looks while it is open and the engine runs.', rx + 24, TOP + 92, 17, C.dim, { literal: true });
-    const more = list.length > per;
-    list.slice(off, off + per - (more ? 1 : 0)).forEach((e, i) => {
-        const y = TOP + 64 + i * 52;
-        cv.text('Cylinder ' + e.cyl + (e.n > 1 ? ', ' + e.n + ' times' : ''), rx + 24, y + 12, 18, C.text, { font: 'bold', literal: true });
-        cv.text(M.ago(e.t, S.at) + ', ' + UI.T.hhmm(e.t), rx + rw - 24, y + 12, 15, C.dim, { align: 'right', literal: true });
-        UI.fitText(cv, misfireAt(e, U), rx + 24, y + 33, 15, C.dim, { literal: true }, rw - 48);
-        cv.fillRect(rx + 24, y + 42, rw - 48, 1, C.hair);
+/* ---------- Events: what happened to the engine, one after the other (owner 2026-12-11) ---------- */
+
+const EV_KIND = { misfire: 'Misfire', knock: 'Knock control', lean: 'Running lean', rich: 'Running rich', rough: 'Rough running', rail: 'Fuel rail low', hot: 'Running hot' };
+/** An event's title: 'Misfire, cylinder 3, 2 times'. */
+function eventTitle(e) {
+    return (EV_KIND[e.kind] || e.kind) + (e.cyl ? ', cylinder ' + e.cyl : '') + (e.n > 1 ? ', ' + e.n + ' times' : '') +
+        (e.kind === 'knock' && e.at && e.at.knock != null ? ', ' + e.at.knock.toFixed(1) + ' ° back' : '');
+}
+function eventsPage(cv, S, V, A, t) {
+    const U = UNITS.of((S.values || {}).units), list = S.events || [], H = UI.hh(), lw = UI.pw(600);
+    // the list, newest first: a mark in the colour of how bad it was, what, when, and the revs, load and gear of that moment
+    UI.card(cv, X0, TOP, lw, H, 'What happened, newest first', { info: info('events') });
+    // under the list, what the misfires of the last 90 days have in common (misfires.js), when there were any
+    const mp = (S.misfires || []).length ? MF.pattern(S.misfires, S.at) : null, foot = mp ? 58 : 0;
+    const per = Math.max(1, Math.floor((H - 64 - foot) / 64)), more = list.length > per, rows = more ? per - 1 : per;
+    const off = Math.max(0, Math.min(V.evOff || 0, Math.max(0, list.length - rows))), sel = Math.max(off, Math.min(list.length - 1, V.evSel || 0));
+    if (!list.length) UI.wrap(cv, 'Nothing yet. While Health is open and the car drives, every misfire, knock and lean or rich moment is kept here with the values of that moment.', 17, lw - 48).forEach((ln, i) => cv.text(ln, X0 + 24, TOP + 92 + i * 25, 17, C.dim, { literal: true }));
+    const shown = list.slice(off, off + rows);
+    shown.forEach((e, k) => {
+        const i = off + k, y = TOP + 58 + k * 64, on = i === sel, col = e.level === 'bad' ? C.red : C.amber;
+        if (on) cv.roundRect(X0 + 12, y - 4, lw - 24, 60, 10, UI.ink(16));
+        cv.circle(X0 + 32, y + 15, 6, col);
+        if (k < shown.length - 1) cv.line(X0 + 32, y + 27, X0 + 32, y + 66, 2, UI.ink(40));
+        UI.fitText(cv, eventTitle(e), X0 + 50, y + 20, 18, C.text, { font: 'bold', literal: true }, lw - 230);
+        cv.text(M.ago(e.t, S.at) + ', ' + UI.T.hhmm(e.t), X0 + lw - 28, y + 20, 15, C.dim, { align: 'right', literal: true });
+        UI.fitText(cv, misfireAt(e.at || {}, U), X0 + 50, y + 43, 15, C.dim, { literal: true }, lw - 90);
+        if (cv.target) cv.target(X0 + 12, y - 4, lw - 24, 60, () => A.evSel(i), 'hev|' + i, 10);
     });
     if (more) {
-        const by = UI.bottom() - 58, step = per - 1;
-        if (off > 0) UI.button(cv, rx + 20, by, 'Newer', () => A.misfires(Math.max(0, off - step)), { key: 'hmfnew' });
-        if (off + step < list.length) UI.button(cv, rx + rw - 130, by, 'Older', () => A.misfires(off + step), { key: 'hmfold' });
+        const by = TOP + 58 + rows * 64 + 4;
+        if (off > 0) UI.button(cv, X0 + 20, by, 'Newer', () => A.events(Math.max(0, off - rows)), { key: 'hevnew' });
+        if (off + rows < list.length) UI.button(cv, X0 + lw - 130, by, 'Older', () => A.events(off + rows), { key: 'hevold' });
     }
+    if (mp) {
+        cv.fillRect(X0 + 20, TOP + H - foot, lw - 40, 1, UI.ink(30));
+        UI.wrap(cv, 'Misfires, 90 days: ' + mp.total + (mp.cyl ? '. ' + mp.words : '. ' + mp.words.charAt(0).toLowerCase() + mp.words.slice(1)), 14, lw - 48).slice(0, 2)
+            .forEach((ln, i) => cv.text(ln, X0 + 24, TOP + H - foot + 22 + i * 19, 14, mp.cyl ? C.amber : C.dim, { literal: true }));
+    }
+    const e = list[sel], rx = X0 + lw + 14, rw = X1 - rx;
+    UI.card(cv, rx, TOP, rw, H, e ? eventTitle(e) : 'The moment', { info: info('events') });
+    if (!e) return;
+    const a = e.at || {};
+    // the values of that moment, each in its unit
+    const cells = [['Revs', a.rpm, 0, 'rpm'], ['Load', a.load, 0, '%'], ['Gear', a.gear, 0, ''], ['Speed', a.speed == null ? null : U.speed ? U.speed(a.speed) : a.speed, 0, U.speedU || 'km/h'],
+        ['Coolant', a.coolant == null ? null : U.temp(a.coolant), 0, U.tempU], ['Knock', a.knock, 1, '° back'], ['Lambda', a.lambda, 2, ''],
+        ['Fuel rail', a.rail == null ? null : U.press(a.rail), 0, U.pressU], ['Boost', a.boost == null ? null : U.press(a.boost), 1, U.pressU], ['Intake air', a.intake == null ? null : U.temp(a.intake), 0, U.tempU]]
+        .filter((c) => c[1] != null);
+    const cols = 5, cw = (rw - 40) / cols;
+    cells.forEach((c, i) => {
+        const x = rx + 20 + (i % cols) * cw, y = TOP + 70 + Math.floor(i / cols) * 58;
+        cv.text(c[0], x, y, 13, C.dim, { literal: true });
+        const vw = cv.text(String(c[1].toFixed ? c[1].toFixed(c[2]) : c[1]).replace(/(\d)(\d{3})$/, '$1 $2'), x, y + 26, 22, C.text, { font: 'num', literal: true });
+        if (c[3]) cv.text(c[3], x + vw + 5, y + 26, 13, C.dim, { literal: true });
+    });
+    // what led to it: the 20 s before, revs and load (and knock or lambda when that was the event), the moment at the right
+    const b = e.before || [], gx = rx + 20, gw = rw - 40, gy = TOP + 252, gh = Math.max(90, TOP + H - 46 - gy);
+    cv.text('What led to it, the 20 s before', gx, gy - 14, 15, C.text, { font: 'bold', literal: true });
+    cv.fillRect(gx, gy + gh, gw, 1, UI.ink(50));
+    const third = e.kind === 'knock' || (b[0] && b[0].knock != null) ? ['knock', 'Knock, ° back', 0, 6, C.amber] : b[0] && b[0].lambda != null ? ['lambda', 'Lambda', 0.85, 1.15, C.amber] : null;
+    const lines = [['rpm', 'Revs', 0, 7000, C.text], ['load', 'Load', 0, 100, C.blue]].concat(third ? [third] : []);
+    const X = (dt) => gx + gw * (dt + 20) / 20;
+    lines.forEach((ln) => {
+        const pts = b.filter((s) => s[ln[0]] != null).map((s) => [X(s.dt), gy + gh - gh * Math.max(0, Math.min(1, (s[ln[0]] - ln[2]) / (ln[3] - ln[2])))]);
+        if (pts.length > 1) cv.polyline(pts, 3, ln[4]);
+    });
+    cv.fillRect(Math.round(X(0)) - 1, gy - 2, 2, gh + 4, e.level === 'bad' ? C.red : C.amber);
+    cv.text('-20 s', gx, gy + gh + 18, 13, C.dim, { literal: true });
+    cv.text('-10 s', X(-10), gy + gh + 18, 13, C.dim, { align: 'center', literal: true });
+    cv.text('the moment', X(0), gy + gh + 18, 13, e.level === 'bad' ? C.red : C.amber, { align: 'right', literal: true });
+    // the legend; what Health makes of it, in words, sits above the chart
+    let lx = gx + 270;
+    lines.forEach((ln) => { cv.roundRect(lx, gy - 21, 14, 4, 2, ln[4]); const w = cv.text(ln[1], lx + 20, gy - 14, 13, C.dim, { literal: true }); lx += 20 + w + 22; });
+    UI.wrap(cv, e.words || '', 16, rw - 40).slice(0, 2).forEach((ln, i) => cv.text(ln, rx + 20, TOP + 186 + i * 22, 16, e.level === 'bad' ? C.amber : C.text, { literal: true }));
+    void t;
 }
 
 /* ---------- History ---------- */
@@ -1067,7 +1104,7 @@ function appRowsFor(S) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, misfirePage, chargingPage];
+const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, eventsPage, chargingPage];
 
 /** Records one frame of Health on cv. t: seconds (for the animations). */
 function draw(cv, S, V, A, t) {

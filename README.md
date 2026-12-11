@@ -415,14 +415,14 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Service: reset one of the car's items | ![](docs/media/p96_health/service-reset.png) |
 | Tyres: pressures and the 4 week trend | ![](docs/media/p96_health/tyres.png) |
 | Fluids: levels and warm-up | ![](docs/media/p96_health/fluids.png) |
-| Engine: a bar per cylinder (misfires, rough running, ignition), knock, camshafts, lambda, rail | ![](docs/media/p96_health/engine.png) |
+| Engine: one value at a time (misfires, rough running, ignition), a bar per cylinder bank by bank, the normal band shaded; knock, camshafts, lambda, rail | ![](docs/media/p96_health/engine.png) |
 | History: score over 12 weeks, what changed | ![](docs/media/p96_health/history.png) |
 | Share: the report as a QR code | ![](docs/media/p96_health/share.png) |
 | A reminder when something is due | ![](docs/media/p96_health/reminder.png) |
 | Info popup (every card has an (i)) | ![](docs/media/p96_health/popup.png) |
 | How to use | ![](docs/media/p96_health/help.png) |
 | Drive check | ![](docs/media/p96_health/drive-check.png) |
-| Misfires: each one with its cylinder, revs, load and gear, over many drives | ![](docs/media/p96_health/misfires.png) |
+| Events: what happened to the engine one after the other (misfire, knock, lean or rich, low rail, hot), every value of that moment and the 20 s before it | ![](docs/media/p96_health/events.png) |
 | Settings | ![](docs/media/p96_health/settings.png) |
 
 Every card's info popup is in [docs/media/p96_health/popups/](docs/media/p96_health/popups/).

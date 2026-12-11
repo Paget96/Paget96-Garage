@@ -34,8 +34,8 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Service: reset one of the car's items | ![](../../docs/media/p96_health/service-reset.png) |
 | Tyres: pressures and the 4 week trend | ![](../../docs/media/p96_health/tyres.png) |
 | Fluids: levels and warm-up | ![](../../docs/media/p96_health/fluids.png) |
-| Engine: a bar per cylinder (misfires, rough running, ignition), knock, camshafts, lambda, rail | ![](../../docs/media/p96_health/engine.png) |
-| Misfires: each one with its cylinder, revs, load and gear, over many drives | ![](../../docs/media/p96_health/misfires.png) |
+| Engine: one value at a time (misfires, rough running, ignition), a bar per cylinder bank by bank, the normal band shaded; knock, camshafts, lambda, rail | ![](../../docs/media/p96_health/engine.png) |
+| Events: what happened to the engine one after the other (misfire, knock, lean or rich, low rail, hot), every value of that moment and the 20 s before it | ![](../../docs/media/p96_health/events.png) |
 | History: score over 12 weeks, what changed | ![](../../docs/media/p96_health/history.png) |
 | Share: the report as a QR code | ![](../../docs/media/p96_health/share.png) |
 | A reminder when something is due | ![](../../docs/media/p96_health/reminder.png) |
@@ -102,8 +102,14 @@ never by themselves:
   again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
   value counts as missing only when the unit answers without it (`lib/live.js`).
 - Misfires are written down only while Health is open and the engine runs (revs, load, gear and coolant are those of
-  the reading a few seconds later at most). What the engine unit counted while Health was closed is listed by number
-  only, and is a minimum where the unit starts its count again at every engine start. The last 400 are kept.
+  the reading a few seconds later at most). What the engine unit counted while Health was closed is counted by number
+  only, and is a minimum where the unit starts its count again at every engine start. The last 400 are kept, for the
+  90 day pattern under the Events list.
+- Events (`events.js`) are kept from the same Drive check samples, about every 3 s while the car drives and Health is
+  open: a misfire count that grew, knock control 3 ° back or more (bad from 6 °), lambda 0.06 leaner than its target
+  under load on a warm petrol engine, 0.08 richer than its target (only where the car gives the target), the fuel rail
+  under 80 % of its target, the coolant at 115 °C or more. Each keeps every value of that moment and the samples of the
+  20 s before it; the same thing again within 15 s is the same event. The last 200 are kept. All estimates.
 - The Drive check's Found card starts with one plain sentence per unit Health reads from: how fast it answers (late
   above 0.7 s a question on average, over its last 20 questions), how many questions it left unanswered, and values
   that cannot be right at all (a mixture far off lambda 1 on a warm petrol engine under load, boost at idle, oil cold
@@ -162,8 +168,8 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>1. Drive check</b><br><br>While you drive with Health open it compares what must agree: the cylinders with each other, the mixture, camshafts, fuel pressure and boost with their targets, the charging, the cooling, the gearbox and the tyres.<br><br>A finding only after it comes back three times, in plain words, with where and how often.<br><br><b>Reads only. It learns your own car's normal.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/misfires.gif" width="400" alt="Misfires"></td>
-<td><b>2. Misfires</b><br><br>Misfires keeps every misfire Health saw, over many drives: which cylinder, when, and what the engine was doing.<br><br>On the left, the last 90 days per cylinder and what they have in common; on the right, each one.<br><br><b>Shown on engines whose engine unit counts misfires per cylinder.</b></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/events.gif" width="400" alt="Events"></td>
+<td><b>2. Events</b><br><br>Events keeps what happened to the engine while you drove, newest first: misfires, knock, a lean or rich mixture, a low fuel rail, a hot engine.<br><br>Tap one: every value of that moment, what it means, and the 20 s that led to it. Under the list, what the misfires of the last 90 days have in common.<br><br><b>Reads only, while Health is open.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/read-the-score.gif" width="400" alt="Read the score"></td>
@@ -191,7 +197,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/the-engine-per-cylinder.gif" width="400" alt="The engine, per cylinder"></td>
-<td><b>9. The engine, per cylinder</b><br><br>Engine shows a bar for each of the car's cylinders, as many as its engine unit lists (3, 4, 6 or 8; a V8's two banks side by side): misfires, rough running and, on a petrol, the ignition angle. Beside it the knock control, the camshafts, lambda and the fuel rail.<br><br>A diesel shows rough running and the rail with its own scale; glow plugs, DPF and AdBlue are in Service and in Exhaust. An electric car has no Engine page.<br><br><b>Read only while the Engine page is shown.</b></td>
+<td><b>9. The engine, per cylinder</b><br><br>Engine shows one value at a time, chosen at the top: misfires, rough running and, on a petrol, the ignition angle. A bar for each of the car's cylinders, as many as its engine unit lists (a V8 bank by bank), the normal band shaded; the odd one is amber or red, and the line above names it. Beside it the knock control, the camshafts, lambda and the fuel rail.<br><br>A diesel shows rough running and the rail with its own scale; glow plugs, DPF and AdBlue are in Service and in Exhaust. An electric car has no Engine page.<br><br><b>Read only while the Engine page is shown.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>

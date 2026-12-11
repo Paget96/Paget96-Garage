@@ -460,8 +460,8 @@ test('capabilities: found once, a miss never takes a yes back, pages follow them
     assert.strictEqual(M.found(c, 'tpms', false), false);
     assert.strictEqual(c.tpms, true);
     // the engine pages stay until the engine unit has answered (a tap on them must open them, owner 2026-11-27 12:01)
-    assert.deepStrictEqual(M.pagesFor({}, {}), [0, 8, 9, 6, 7]);
-    assert.deepStrictEqual(M.pagesFor({ faults: true, soc: true }, {}), [0, 1, 2, 8, 9, 6, 7]);
+    assert.deepStrictEqual(M.pagesFor({}, {}), [0, 8, 9, 10, 6, 7]);
+    assert.deepStrictEqual(M.pagesFor({ faults: true, soc: true }, {}), [0, 1, 2, 8, 9, 10, 6, 7]);
     const none = {}; M.ENGINE_CAPS.forEach((k) => { none[k] = false; });
     assert.deepStrictEqual(M.pagesFor(none, {}), [0, 6, 7]);
     assert.deepStrictEqual(M.pagesFor({ knock: true }, { engine: { engine: false } }), [0, 6, 7]);
@@ -804,7 +804,8 @@ test('misfires from the standard monitors, where the unit refuses the BMW counte
     assert.strictEqual(asked.length, 6);
     // what the pages make of it
     const caps = Object.assign({}, M.capsForCar(E.demoCar('b48')), { misfire: false });
-    assert.strictEqual(M.pagesFor(caps, {}).indexOf(10), -1);
+    // Events (what happened to the engine) is there with or without a misfire counter: knock and the mixture count too
+    assert.ok(M.pagesFor(caps, {}).indexOf(10) >= 0);
     caps.misfireWay = 'obd12';
     assert.ok(M.pagesFor(caps, {}).indexOf(10) >= 0);
     assert.deepStrictEqual([3, 49, 50, 100].map((v) => M.cylStatus('misfire', v, {}, M.DRIVE_NORM)), ['ok', 'ok', 'warm', 'bad']);

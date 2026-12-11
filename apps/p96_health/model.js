@@ -889,8 +889,7 @@ function pagesFor(caps, S) {
     // answered they stay, and the pages say they are still waiting for the engine unit
     const engineNo = ENGINE_CAPS.every((k) => caps && caps[k] === false) && !caps.misfireWay;
     if (!engineNo && !(S && S.engine && S.engine.engine === false)) {
-        out.push(8, 9);   // Engine, Drive check
-        if (has(caps, 'misfire') || (caps && caps.misfireWay)) out.push(10);   // Misfires
+        out.push(8, 9, 10);   // Engine, Drive check, Events (what happened, one after the other)
     }
     out.push(6, 7);
     return out;
