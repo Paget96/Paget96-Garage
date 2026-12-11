@@ -1,0 +1,462 @@
+{
+"025D00": [
+"Energy saving mode on",
+"Front camera: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"025D03": [
+"External test condition not met",
+"Front camera: a condition needed from outside for its self test was not met when the test ran. Often just the car's state at the time; if it stays, have a workshop check"
+],
+"025D04": [
+"Internal self test failed",
+"Front camera: its own internal self test failed. A fault inside the unit or its supply; check the 12 V battery, and have a workshop read it if it returns"
+],
+"025D08": [
+"Not coded",
+"Front camera: the unit holds no coding for this car. It needs to be coded by a workshop, often after a replacement or a failed programming"
+],
+"025D09": [
+"Coding transfer failed",
+"Front camera: an error happened while the coding data was being written. Coding or programming was probably interrupted; check the 12 V battery and have it coded again"
+],
+"025D0A": [
+"Coding signature invalid",
+"Front camera: the signature of the coding data is not valid, so the unit does not trust it. Needs a workshop to code it again with correct data"
+],
+"025D0B": [
+"Coding does not fit the car",
+"Front camera: the coding data does not match this vehicle. Often a unit from another car or wrong data; a workshop should code it for this car"
+],
+"025D0C": [
+"Implausible coding data",
+"Front camera: the coding data was not plausible while it was being written. Programming may have gone wrong; check the 12 V battery and code it again"
+],
+"025D0D": [
+"Coding data not qualified",
+"Front camera: the coding data was not accepted as qualified. Usually after incomplete coding or programming; a workshop should repeat it"
+],
+"025D22": [
+"Ethernet collective fault",
+"Front camera: a general fault on its Ethernet data link to the rest of the car. Check the wiring and plugs and the 12 V battery; a workshop check is advised"
+],
+"025D23": [
+"Flash memory collective fault",
+"Front camera: a general fault of the unit's flash memory, where its software and data are kept. Often needs the unit reprogrammed or replaced by a workshop"
+],
+"025D26": [
+"Hardware collective fault",
+"Front camera: a general hardware fault inside the unit. Check the 12 V battery and wiring; if it stays, the unit needs a workshop check"
+],
+"025D29": [
+"Software collective fault",
+"Front camera: a general software fault inside the unit. A workshop can check for a software update or reprogram it"
+],
+"02FF5D": [
+"Test entry (dummy)",
+"Front camera: a dummy entry in the component fault area, made only for testing. A note, not a real fault"
+],
+"5D0001": [
+"Event entry",
+"Front camera: a general internal event entry in the info memory. Not a fault by itself; it only helps a workshop when tracing a problem"
+],
+"5D0002": [
+"Event entry, secondary",
+"Front camera: a secondary internal event entry in the info memory. Not a fault by itself; it only helps a workshop when tracing a problem"
+],
+"5D0010": [
+"Climate control active",
+"Front camera: info memory note that its climate control (heating or cooling of the camera) was active. A note, not a fault"
+],
+"5D0020": [
+"Give way warner input fault",
+"Front camera: info memory entry, the input data for its give way warning function was faulty. Not a fault memory entry; a workshop may look at it if the function misbehaves"
+],
+"5D0021": [
+"Give way warner logic fault",
+"Front camera: info memory entry, an internal logic problem in its give way warning function. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0022": [
+"Road model input fault",
+"Front camera: info memory entry, the input data for its road model (road layout) was faulty. Not a fault memory entry; a workshop may look at it if road based functions misbehave"
+],
+"5D0023": [
+"Road model logic fault",
+"Front camera: info memory entry, an internal logic problem in its road model (road layout). Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0024": [
+"Electronic horizon input fault",
+"Front camera: info memory entry, the input data for its electronic horizon (look ahead road data) was faulty. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0025": [
+"Electronic horizon logic fault",
+"Front camera: info memory entry, an internal logic problem in its electronic horizon (look ahead road data). Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0028": [
+"Traffic sign fusion input fault",
+"Front camera: info memory entry, the input data for combining traffic sign sources was faulty. Not a fault memory entry; a workshop may look at it if sign display misbehaves"
+],
+"5D0029": [
+"Traffic sign fusion logic fault",
+"Front camera: info memory entry, an internal logic problem in combining traffic sign sources. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D002A": [
+"Speed limit condition input fault",
+"Front camera: info memory entry, the input data for judging when a speed limit applies was faulty. Not a fault memory entry; a workshop may look at it if limits show wrongly"
+],
+"5D002B": [
+"Speed limit condition logic fault",
+"Front camera: info memory entry, an internal logic problem in judging when a speed limit applies. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D002C": [
+"Road description input fault",
+"Front camera: info memory entry, the input data for building the road description was faulty. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D002D": [
+"Road description logic fault",
+"Front camera: info memory entry, an internal logic problem in building the road description. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0030": [
+"Camera view blocked",
+"Front camera: info memory entry, its view was blocked at some point. Check that the windscreen in front of the camera is clean and not covered by a sticker, dirt or snow"
+],
+"5D0031": [
+"Camera view disturbed by weather",
+"Front camera: info memory entry, its view was disturbed by weather at some point. Check that the windscreen in front of the camera is clean and clear"
+],
+"5D0032": [
+"Traffic sign input error",
+"Front camera: info memory entry, the input data for traffic sign recognition was faulty. Not a fault memory entry; a workshop may look at it if sign display misbehaves"
+],
+"5D0033": [
+"Traffic sign country code input",
+"Front camera: info memory entry about the country code input used for traffic signs. Not a fault memory entry; a workshop may look at it if signs show wrongly abroad"
+],
+"5D0034": [
+"Lane detection static data error",
+"Front camera: info memory entry, the fixed input data for lane detection was wrong. Not a fault memory entry; a workshop may check the coding if lane functions misbehave"
+],
+"5D0035": [
+"Vehicle detection static data error",
+"Front camera: info memory entry, the fixed input data for detecting other vehicles was wrong. Not a fault memory entry; a workshop may check the coding if it misbehaves"
+],
+"5D0050": [
+"Temporary internal software fault",
+"Front camera: info memory entry, a short lived internal software fault. Not a fault memory entry; if it repeats, a workshop can check for a software update"
+],
+"5D0051": [
+"Imager control error",
+"Front camera: info memory entry, an error in controlling the camera's image sensor. Not a fault memory entry; if it repeats, a workshop check"
+],
+"5D0052": [
+"Free space development error",
+"Front camera: info memory entry from the free space (drivable area) detection, flagged as a development error. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0060": [
+"Communication handler input fault",
+"Front camera: info memory entry, the input data for its communication handling was faulty. Not a fault memory entry; check the 12 V battery if other faults appear"
+],
+"5D0061": [
+"Communication handler logic fault",
+"Front camera: info memory entry, an internal logic problem in its communication handling. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0062": [
+"Input check disabled",
+"Front camera: info memory entry, the check of its input data was switched off. Normally a development or workshop setting; a workshop should confirm it is back to normal"
+],
+"5D0063": [
+"Customer function error handling disabled",
+"Front camera: info memory entry, the error handling for the functions the driver uses was switched off. Normally a development or workshop setting; a workshop should confirm it is back to normal"
+],
+"5D0064": [
+"Image path start fault, silent restart",
+"Front camera: info memory entry, the picture processing path failed at start up and restarted by itself. Not a fault memory entry; if it repeats, check the 12 V battery and have a workshop look"
+],
+"5D0065": [
+"Coarse calibration fallback",
+"Front camera: info memory entry, the camera fell back to a rough calibration. Check the windscreen is clean; if assistance seems off, a workshop should recalibrate"
+],
+"5D0100": [
+"Vehicle security fault",
+"Front camera: info memory entry about a vehicle security fault, for example a failed security check on data. Not a fault memory entry; a workshop should read it if it repeats"
+],
+"800A00": [
+"Internal communication disturbed",
+"Front camera: the unit's internal communication was disturbed. Check the 12 V battery and wiring; if it returns, a workshop should check the unit"
+],
+"800A01": [
+"View disturbed by weather",
+"Front camera: its view was disturbed by weather. Check that the windscreen in front of the camera is clean and clear (fog, ice, rain, dirt); it should clear when the view does"
+],
+"800A02": [
+"Internal voltage out of range",
+"Front camera: an internal voltage measurement was outside its range. Check the 12 V battery and its connections; if it stays, the unit needs a workshop check"
+],
+"800A03": [
+"Static input data error",
+"Front camera: the fixed input data the unit relies on is wrong or missing. Often a coding or software matter; a workshop should check and code it"
+],
+"800A04": [
+"Factory mode on, all functions off",
+"Front camera: the unit is in factory (production) mode and all its assistance functions are switched off. A workshop must end this mode"
+],
+"800A20": [
+"Sensitivity changed",
+"Front camera: its sensitivity setting was changed or is off. A workshop should check the unit and its calibration"
+],
+"800A22": [
+"Internal unit fault",
+"Front camera: an internal fault in the control unit. Check the 12 V battery and wiring; if it returns, a workshop should check the unit"
+],
+"800AB8": [
+"Overvoltage",
+"Front camera: its supply voltage was too high. Check the 12 V battery and charging; a workshop check is advised if it returns"
+],
+"800AB9": [
+"Undervoltage",
+"Front camera: its supply voltage was too low. Check the 12 V battery, its terminals and the wiring to the unit"
+],
+"800ABB": [
+"Camera to unit link fault",
+"Front camera: the data link between the camera and its control unit failed. Check the wiring and plugs; a workshop check is advised"
+],
+"800ABC": [
+"Image processing path fault",
+"Front camera: a fault in the path that processes the camera picture. A workshop should check the unit; check the 12 V battery first"
+],
+"800ABD": [
+"Image processing fault",
+"Front camera: an error in the image processing. A workshop should check the unit, and for a software update"
+],
+"800ABE": [
+"Camera blind",
+"Front camera: the camera cannot see enough, as if blinded. Check that the windscreen in front of the camera is clean and not covered or fogged; if not, a workshop check"
+],
+"800AC0": [
+"Shut off by overheating",
+"Front camera: it switched itself off because it got too hot. Often after strong sun or heat; it should recover once it cools. If it keeps coming back, a workshop check"
+],
+"800AC1": [
+"Golddust shut off by overheating",
+"Front camera: part of the unit (Golddust) switched off because it got too hot. It should recover once it cools; if it keeps coming back, have a workshop check"
+],
+"800AC4": [
+"Camera calibration failed",
+"Front camera: the camera could not be calibrated. Needed after a windscreen or camera change; check the windscreen is clean and the camera is mounted right, then a workshop should recalibrate"
+],
+"800AC5": [
+"Screen heater short to plus or open",
+"Front camera: the heater of the windscreen area in front of the camera has a short to plus or a break in its circuit. Check its wiring and plug; a workshop check is advised"
+],
+"800AC6": [
+"Screen heater internal fault",
+"Front camera: an internal fault in the control of the windscreen heater in front of the camera. A workshop should check the unit"
+],
+"800AC7": [
+"Screen heater short to ground",
+"Front camera: the heater of the windscreen area in front of the camera has a short to ground. Check its wiring and plug; a workshop check is advised"
+],
+"E04601": [
+"Ethernet CRC error",
+"Front camera: info memory entry, data on the Ethernet link arrived damaged (CRC check failed). Not a fault memory entry; if it repeats, check the wiring and plugs"
+],
+"E04602": [
+"Ethernet link quality low",
+"Front camera: the Ethernet link to the rest of the car is of low quality. Check the wiring and plugs; a workshop check is advised if it returns"
+],
+"E04603": [
+"Ethernet link lost by unit reset",
+"Front camera: the Ethernet link dropped because the unit restarted itself. Check the 12 V battery and wiring; if it returns, a workshop check"
+],
+"E04605": [
+"Ethernet packet loss",
+"Front camera: info memory entry, some data was lost on the Ethernet link. Not a fault memory entry; if it repeats, check the wiring and plugs"
+],
+"E04606": [
+"Ethernet physical fault, link off",
+"Front camera: a physical fault on the Ethernet link, which is off. Check the wiring and plugs between the camera unit and the car; a workshop check is advised"
+],
+"E04BFF": [
+"Test entry (dummy)",
+"Front camera: a dummy entry in the network fault area, made only for testing. A note, not a real fault"
+],
+"E04C00": [
+"Ultrasonic CAN bus off",
+"Front camera: the CAN bus link to the parking (ultrasonic) control module was switched off by a bus fault. Check the wiring and the 12 V battery; a workshop check is advised"
+],
+"E05400": [
+"Speed and acceleration message missing",
+"Front camera: the message with vehicle speed and acceleration did not arrive in time. Check the 12 V battery and wiring; look also for faults in the sending unit"
+],
+"E05401": [
+"Vehicle dynamics critical fault",
+"Front camera: its own vehicle motion (dynamics) estimate has a critical fault. Look for faults in the speed and steering signals; a workshop check is advised"
+],
+"E05402": [
+"Speed and acceleration signal invalid",
+"Front camera: the speed and acceleration data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E05404": [
+"Wiper message protection error",
+"Front camera: the wiper message failed its safety check on the data link. Check the 12 V battery and wiring; look for faults in the wiper or body unit"
+],
+"E05406": [
+"Driving vector message missing",
+"Front camera: the message with the driving direction and motion did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05408": [
+"Vehicle dynamics non critical fault",
+"Front camera: info memory entry, its vehicle motion (dynamics) estimate had a fault that is not critical. Not a fault memory entry; a workshop can look at it if it repeats"
+],
+"E05409": [
+"Light message missing",
+"Front camera: the message with the light status did not arrive in time. Check the 12 V battery and wiring; look for faults in the light control unit"
+],
+"E0540B": [
+"Light signal invalid",
+"Front camera: the light status data it received is not valid. Look for faults in the light control unit; a workshop check is advised"
+],
+"E0540C": [
+"Wiper message missing",
+"Front camera: the wiper message did not arrive in time. Check the 12 V battery and wiring; look for faults in the wiper or body unit"
+],
+"E0540D": [
+"Speed message protection error",
+"Front camera: the speed and acceleration message failed its safety check on the data link. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E0540E": [
+"Wiper signal invalid",
+"Front camera: the wiper data it received is not valid. Look for faults in the wiper or body unit; a workshop check is advised"
+],
+"E0540F": [
+"Vehicle model message protection error",
+"Front camera: the vehicle model message failed its safety check on the data link. Check the 12 V battery and wiring; a workshop check is advised"
+],
+"E05410": [
+"Vehicle model message missing",
+"Front camera: the vehicle model message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05411": [
+"Vehicle model signal invalid",
+"Front camera: the vehicle model data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E05418": [
+"Wheel torque message missing",
+"Front camera: the wheel torque message did not arrive in time. Check the 12 V battery and wiring; look for faults in the drive or brake unit"
+],
+"E0541A": [
+"Wheel torque signal invalid",
+"Front camera: the wheel torque data it received is not valid. Look for faults in the drive or brake unit; a workshop check is advised"
+],
+"E0541B": [
+"Stability control message missing",
+"Front camera: the message from the vehicle stability control did not arrive in time. Check the 12 V battery and wiring; look for faults in the stability unit"
+],
+"E0541D": [
+"Stability control signal invalid",
+"Front camera: the data it received from the vehicle stability control is not valid. Look for faults in that unit; a workshop check is advised"
+],
+"E0541E": [
+"Steering angle message missing",
+"Front camera: the steering angle message did not arrive in time. Check the 12 V battery and wiring; look for faults in the steering angle sensor or steering unit"
+],
+"E0541F": [
+"Steering angle protection error",
+"Front camera: the steering angle message failed its safety check on the data link. Check the 12 V battery and wiring; look for faults in the steering unit"
+],
+"E05420": [
+"Steering angle signal invalid",
+"Front camera: the steering angle data it received is not valid. Look for faults in the steering angle sensor or steering unit; a workshop check is advised"
+],
+"E05421": [
+"High beam message missing",
+"Front camera: the main beam message did not arrive in time. Check the 12 V battery and wiring; look for faults in the light or high beam assistant unit"
+],
+"E05422": [
+"High beam signal invalid",
+"Front camera: the main beam data it received is not valid. Look for faults in the light or high beam assistant unit; a workshop check is advised"
+],
+"E05424": [
+"Assistance control message missing",
+"Front camera: the driver assistance control and status message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05426": [
+"Assistance control signal invalid",
+"Front camera: the driver assistance control and status data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E05427": [
+"Assistance comfort message missing",
+"Front camera: the driver assistance comfort and safety message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05428": [
+"Assistance comfort protection error",
+"Front camera: the driver assistance comfort and safety message failed its safety check on the data link. Check the 12 V battery and wiring; a workshop check is advised"
+],
+"E05429": [
+"Assistance comfort signal invalid",
+"Front camera: the driver assistance comfort and safety data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E0542D": [
+"Assistance display message missing",
+"Front camera: the message from the infotainment unit for the driver assistance display did not arrive in time. Check the 12 V battery and wiring; look for faults there"
+],
+"E0542E": [
+"Assistance display signal invalid",
+"Front camera: the driver assistance data from the infotainment unit is not valid. Look for faults in the head unit; a workshop check is advised"
+],
+"E05435": [
+"Display status signal fault",
+"Front camera: the display status data from the infotainment unit has a signal fault. Look for faults in the head unit or display; a workshop check is advised"
+],
+"E05439": [
+"Vehicle condition message missing",
+"Front camera: the vehicle condition message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E0543A": [
+"Vehicle condition protection error",
+"Front camera: the vehicle condition message failed its safety check on the data link. Check the 12 V battery and wiring; a workshop check is advised"
+],
+"E0543B": [
+"Vehicle condition signal invalid",
+"Front camera: the vehicle condition data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E0543D": [
+"Environment info signal invalid",
+"Front camera: the environment information (such as outside conditions) it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E0543F": [
+"Environment info message missing",
+"Front camera: the environment information message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05445": [
+"Vehicle information message missing",
+"Front camera: the vehicle information message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05447": [
+"Vehicle information signal invalid",
+"Front camera: the vehicle information data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
+],
+"E05449": [
+"Input signal quality insufficient",
+"Front camera: info memory entry, the quality of an input signal was not good enough. Not a fault memory entry; a workshop can look at it if assistance functions misbehave"
+],
+"E0544A": [
+"Energy status signal invalid",
+"Front camera: info memory entry, the energy status data it received was not valid. Not a fault memory entry; check the 12 V battery if other faults appear"
+],
+"E0544B": [
+"Accelerator pedal message missing",
+"Front camera: the accelerator pedal message did not arrive in time. Check the 12 V battery and wiring; look for faults in the engine or drive control unit"
+],
+"E0544C": [
+"Accelerator pedal protection error",
+"Front camera: the accelerator pedal message failed its safety check on the data link. Check the 12 V battery and wiring; a workshop check is advised"
+],
+"E0544D": [
+"Accelerator pedal signal invalid",
+"Front camera: the accelerator pedal data it received is not valid. Look for faults in the engine or drive control unit; a workshop check is advised"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Front camera: a fault was stored for which the unit has no known location. A workshop should read it with a diagnostic tool"
+]
+}
