@@ -21,6 +21,7 @@ const M = require('./model');
 const T = require('./texts');
 const MF = require('./misfires');
 const CHGV = require('./charging');
+const NetIp = require('./netip');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
 const { artFor, setEngine } = require('./art');
@@ -1069,7 +1070,12 @@ function share(cv, S, V, A, t) {
     const rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, TOP, rw, UI.hh(), 'What the report says', { info: info('qr') });
     const lines = text.split('\n').slice(1);
-    lines.forEach((ln, i) => UI.fitText(cv, ln, rx + 20, TOP + 66 + i * 30, 17, C.text, { literal: true }, rw - 40));
+    // the head unit's own address for SSH users: on screen only, never in the report or its QR code (T551, Q62)
+    const ipLine = NetIp.line(S.ip);
+    // the report's lines share the room above the notes at the bottom: closer together when there are many
+    const last = TOP + (ipLine ? 322 : 340), step = lines.length > 1 ? Math.min(30, Math.floor((last - (TOP + 66)) / (lines.length - 1))) : 30;
+    lines.forEach((ln, i) => UI.fitText(cv, ln, rx + 20, TOP + 66 + i * step, step < 24 ? 15 : 17, C.text, { literal: true }, rw - 40));
+    if (ipLine) UI.fitText(cv, ipLine + ' (on screen only, not in the report)', rx + 20, TOP + 346, 15, C.dim, { literal: true }, rw - 40);
     cv.text(S.savedText || 'Plain text: any phone camera reads it, no app needed. Show it to your mechanic.', rx + 20, TOP + 370, 16, C.dim, { literal: true });
 }
 

@@ -81,6 +81,9 @@ never by themselves:
   needs the internet: the MGU Store's uplink installed and connected, for example to a phone's hotspot (the app asks
   for it with "mguInternet"). Nothing about the car is sent, not even the codes; the words are kept on the head unit
   for when it is offline. Codes not in the list yet are named; they are added as they turn up.
+- **Head unit IP for SSH**: the Share page lists the head unit's own IPv4 addresses with the interface each is on
+  (at most three), as the unit lists them, for people who reach it over SSH. On screen only: the address is never
+  in the report or its QR code. Not shown in the demo.
 - **Reset a service item** (oil, front or rear brakes, brake fluid, vehicle check) in the instrument cluster, the
   workshop's own CBS reset, and only when the cluster itself says the item may be reset now. Afterwards the item is
   read again.
