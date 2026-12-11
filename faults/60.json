@@ -1,0 +1,1806 @@
+{
+"026000": [
+"Energy saving mode on",
+"Cluster: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"026008": [
+"Cluster not coded",
+"Cluster: the unit has no coding data. It needs to be coded in a workshop or with coding software before it works as it should"
+],
+"026009": [
+"Coding data transfer failed",
+"Cluster: an error happened while coding data was being written. Try the coding again; keep the 12 V battery supported during programming"
+],
+"02600A": [
+"Coding data signature invalid",
+"Cluster: the signature on the coding data was not accepted. The data may be damaged or not from a valid source; code it again"
+],
+"02600B": [
+"Coding data does not fit the car",
+"Cluster: the coding data does not match this car. The cluster may be from another car or coded wrongly; a workshop check is needed"
+],
+"02600D": [
+"Coding data not qualified",
+"Cluster: the coding data was not accepted as qualified. Code the unit again with correct data"
+],
+"02FF60": [
+"Test entry (dummy fault)",
+"Cluster: a dummy fault entry that exists only for testing the fault memory. A test entry, not a real fault"
+],
+"B7F60C": [
+"Personal profile configuration error",
+"Cluster: a note in the info memory: the personal profile settings could not be set up correctly. Check the coding and the profile settings"
+],
+"B7F60F": [
+"Total mileage cannot be restored",
+"Cluster: the total distance counter could not be restored from its stored copy. A workshop should check the mileage data"
+],
+"B7F640": [
+"Display temperature sensor shorted to ground",
+"Cluster: the temperature sensor of the display inside the cluster reads a short circuit to ground. Info memory entry; a workshop should check the cluster"
+],
+"B7F641": [
+"Display temperature sensor shorted to supply",
+"Cluster: the temperature sensor of the display inside the cluster reads a short circuit to supply voltage. Info memory entry; a workshop should check the cluster"
+],
+"B7F643": [
+"Light sensor shorted to supply voltage",
+"Cluster: the photodiode (light sensor) inside the cluster is shorted to supply voltage. Display dimming may be off; the cluster may need a workshop check"
+],
+"B7F644": [
+"Trip reset button shorted",
+"Cluster: the trip distance reset button is shorted to ground or to supply voltage. Check the button, its wiring and plug; it may be stuck"
+],
+"B7F654": [
+"Outside temperature sensor shorted to ground",
+"Outside temperature sensor: its signal is shorted to ground. Check the sensor, its wiring and plug; the outside temperature may be wrong"
+],
+"B7F655": [
+"Outside temperature sensor shorted to supply",
+"Outside temperature sensor: its signal is shorted to supply voltage. Check the sensor, its wiring and plug; the outside temperature may be wrong"
+],
+"B7F660": [
+"Vehicle total distance not restorable",
+"Cluster: the vehicle's total distance could not be restored from its stored copy. A workshop should check the mileage data"
+],
+"B7F661": [
+"Total distance faulty",
+"Cluster: the total distance value is faulty. A workshop should check the mileage data"
+],
+"B7F662": [
+"Redundant mileage not restorable",
+"Cluster: the backup copy of the total mileage could not be restored. A workshop should check the mileage data"
+],
+"B7F663": [
+"Backup data taken from partner unit",
+"Cluster: a note in the info memory: backup data was copied back from the partner control unit. Often seen after replacing or programming a unit; not a fault by itself"
+],
+"B7F664": [
+"VIN comparison failed",
+"Cluster: the vehicle identification number (VIN) check did not match. The cluster may be from another car or coded wrongly; a workshop check is needed"
+],
+"B7F665": [
+"Backup data stored in partner unit",
+"Cluster: a note in the info memory: backup data was saved in the partner control unit. A routine entry, not a fault by itself"
+],
+"B7F666": [
+"Service data not restorable",
+"Cluster: the condition based service (CBS) data could not be restored. Service intervals may show wrongly; a workshop can check them"
+],
+"B7F667": [
+"System time could not be stored",
+"Cluster: info memory entry: saving the system time failed. Check the 12 V battery and whether the clock keeps its time"
+],
+"B7F668": [
+"System time was reset",
+"Cluster: info memory entry: the system time was reset. Often follows a disconnected or very low 12 V battery; set the clock again"
+],
+"B7F669": [
+"Info entry 1",
+"Cluster: a spare info memory entry (number 1) set by the cluster software. A note, not a fault"
+],
+"B7F66A": [
+"Info entry 2",
+"Cluster: a spare info memory entry (number 2) set by the cluster software. A note, not a fault"
+],
+"B7F66B": [
+"Info entry 3",
+"Cluster: a spare info memory entry (number 3) set by the cluster software. A note, not a fault"
+],
+"B7F66C": [
+"Info entry 4",
+"Cluster: a spare info memory entry (number 4) set by the cluster software. A note, not a fault"
+],
+"B7F66D": [
+"Info entry 5",
+"Cluster: a spare info memory entry (number 5) set by the cluster software. A note, not a fault"
+],
+"B7F66E": [
+"Info entry 6",
+"Cluster: a spare info memory entry (number 6) set by the cluster software. A note, not a fault"
+],
+"B7F66F": [
+"Info entry 7",
+"Cluster: a spare info memory entry (number 7) set by the cluster software. A note, not a fault"
+],
+"B7F670": [
+"Info entry 8",
+"Cluster: a spare info memory entry (number 8) set by the cluster software. A note, not a fault"
+],
+"B7F671": [
+"Info entry 9",
+"Cluster: a spare info memory entry (number 9) set by the cluster software. A note, not a fault"
+],
+"B7F672": [
+"Info entry 10",
+"Cluster: a spare info memory entry (number 10) set by the cluster software. A note, not a fault"
+],
+"B7F676": [
+"Overvoltage detected",
+"Cluster: the supply voltage was too high. Check the 12 V battery and the charging system"
+],
+"B7F678": [
+"Display backlight dimmed by heat",
+"Cluster: info memory entry: the display backlight was turned down because the cluster got too hot. Check for strong sun or poor cooling; the display may look dimmer"
+],
+"B7F67C": [
+"CAN input buffer lost data",
+"Cluster: info memory entry: the cluster lost some incoming data from the CAN bus because its input buffer was full. Check the bus wiring and other units on the bus"
+],
+"B7F67F": [
+"EEPROM address error",
+"Cluster: info memory entry: an address error in the cluster's internal EEPROM memory. If it comes back, a workshop should check the cluster"
+],
+"B7F680": [
+"EEPROM range error",
+"Cluster: info memory entry: a range error in the cluster's internal EEPROM memory. If it comes back, a workshop should check the cluster"
+],
+"B7F681": [
+"Memory use reached level 1",
+"Cluster: info memory entry: the cluster's memory use reached its first warning level. A workshop can check the software if it repeats"
+],
+"B7F682": [
+"Memory use reached level 2",
+"Cluster: info memory entry: the cluster's memory use reached its second warning level. A workshop can check the software if it repeats"
+],
+"B7F685": [
+"Undervoltage detected",
+"Cluster: the supply voltage was too low. Check the 12 V battery, its terminals and the charging system"
+],
+"B7F690": [
+"Backup data checksum wrong",
+"Cluster: the checksum of the redundant (backup) data is wrong. Stored data may be damaged; a workshop check is advised"
+],
+"B7F694": [
+"Display backlight shorted to supply",
+"Cluster: the display backlight is shorted to supply voltage. Check the cluster and its plug; a workshop check may be needed"
+],
+"B7F695": [
+"Display backlight shorted to ground",
+"Cluster: the display backlight is shorted to ground. Check the cluster and its plug; a workshop check may be needed"
+],
+"B7F6A1": [
+"Standing time shut-off reached",
+"Cluster: info memory entry: the cluster switched off after the car had stood for its set time limit. A note, not a fault"
+],
+"B7F6A3": [
+"Terminal 30 supply lost",
+"Cluster: the permanent power supply (terminal 30) failed. Check the 12 V battery, the fuse, the wiring and the cluster plug"
+],
+"B7F6A4": [
+"Terminal 30B supply lost",
+"Cluster: the 30B power supply failed. Check the 12 V battery, the fuse, the wiring and the cluster plug"
+],
+"B7F6A5": [
+"Cluster voltage monitoring failed",
+"Cluster: info memory entry: the cluster's own supply voltage monitoring stopped working. Check the 12 V battery; if it repeats, a workshop should check the cluster"
+],
+"B7F6B6": [
+"Electronics unit supply fault",
+"Cluster: info memory entry: a fault in the power supply of the cluster's electronics part. Check the 12 V battery, the cluster plug and the supply wiring"
+],
+"B7F6B7": [
+"Display unit supply fault",
+"Cluster: info memory entry: a fault in the power supply of the cluster's display part. Check the 12 V battery, the cluster plug and the supply wiring"
+],
+"B7F6C4": [
+"Unknown EEPROM version",
+"Cluster: the version of the cluster's stored data memory (EEPROM) is not known to the software. Usually after programming; a workshop should check it"
+],
+"B7F6C6": [
+"Mileage range writable",
+"Cluster: the mileage memory area is still open for writing. A workshop note on the mileage memory; have it checked"
+],
+"B7F6C7": [
+"Undefined value in coding data",
+"Cluster: info memory entry: an undefined value was found in the cluster's coding data (CAF). Check the coding after programming"
+],
+"B7F6D2": [
+"Undefined value from CAN bus",
+"Cluster: info memory entry: a value the cluster does not know was received from the CAN bus. Another unit may have newer software or wrong coding"
+],
+"B7F6D4": [
+"Display software: event queue overflow",
+"Cluster: info memory entry: an internal display (HMI) software fault, an event queue overflowed. A workshop can check the software if it repeats"
+],
+"B7F6D7": [
+"Display software: no timer free",
+"Cluster: info memory entry: an internal display (HMI) software fault, no timer was free. A workshop can check the software if it repeats"
+],
+"B7F6D9": [
+"Display software: state machine contradiction",
+"Cluster: info memory entry: an internal display (HMI) software fault, the state machine hit a contradiction. A workshop can check the software if it repeats"
+],
+"B7F6DA": [
+"Display software: signal queue overflow",
+"Cluster: info memory entry: an internal display (HMI) software fault, a signal queue overflowed. A workshop can check the software if it repeats"
+],
+"B7F6DB": [
+"Display software: scheduler full",
+"Cluster: info memory entry: an internal display (HMI) software fault, the scheduler was full. A workshop can check the software if it repeats"
+],
+"B7F6DC": [
+"Display software: no filter free",
+"Cluster: info memory entry: an internal display (HMI) software fault, no filter was free. A workshop can check the software if it repeats"
+],
+"B7F6DD": [
+"Display software: event handling error",
+"Cluster: info memory entry: an internal display (HMI) software fault in handling an event. A workshop can check the software if it repeats"
+],
+"B7F6E0": [
+"HUD temperature sensor faulty",
+"Head-up display: its temperature sensor is faulty. A workshop should check the head-up display"
+],
+"B7F6E1": [
+"HUD supply voltage too low",
+"Head-up display: its supply voltage was below the minimum. Check the 12 V battery, the wiring and the plug"
+],
+"B7F6E3": [
+"HUD does not answer",
+"Head-up display: communication failed, the unit does not answer. Check its power, wiring and plug"
+],
+"B7F6E4": [
+"HUD backlight fault",
+"Head-up display: a fault in its display backlight. A workshop should check the head-up display"
+],
+"B7F6E5": [
+"HUD flash data checksum error",
+"Head-up display: info memory entry: the checksum of its stored flash data is wrong. A workshop may need to reprogram or replace the head-up display"
+],
+"B7F6E6": [
+"HUD mirror motor failed",
+"Head-up display: the motor that moves its mirror has failed. A workshop should check the head-up display"
+],
+"B7F6E7": [
+"HUD warping data fault",
+"Head-up display: a fault in the warping data (picture correction). A workshop should check or recode the head-up display"
+],
+"B7F6E8": [
+"HUD brightness reduced by heat",
+"Head-up display: info memory entry: its brightness was lowered because it got too hot. Sun on the windscreen can cause this; a note, not a fault"
+],
+"B7F6E9": [
+"HUD backlight off from heat",
+"Head-up display: its backlight was switched off because it got too hot. Let it cool down; if it repeats, have it checked"
+],
+"B7F6EA": [
+"HUD undervoltage",
+"Head-up display: its supply voltage was too low. Check the 12 V battery, the wiring and the plug"
+],
+"B7F6EB": [
+"HUD variant unknown",
+"Head-up display: info memory entry: the cluster does not know which variant of head-up display is fitted. Check the part number and coding"
+],
+"B7F6EC": [
+"HUD got faulty picture data",
+"Head-up display: it received faulty picture data from the cluster. A workshop should check the cluster and the head-up display link"
+],
+"B7F6EF": [
+"HUD overvoltage",
+"Head-up display: info memory entry: the supply voltage at the head-up display was too high. Check the 12 V battery and charging system"
+],
+"B7F700": [
+"Tank level versus used fuel compared",
+"Cluster: info memory entry: a check comparing the fuel tank level with the fuel used was logged. Look at the fuel level sensor if the gauge seems wrong"
+],
+"B7F70B": [
+"Fuel level sender implausible",
+"Cluster: the fuel level signal does not make sense. Check the fuel level sender, its wiring and plug; the fuel gauge may be wrong"
+],
+"B7F70E": [
+"Internal software: CAN timeout",
+"Cluster: info memory entry: an internal software message about a CAN timeout. A workshop can check the cluster if it repeats"
+],
+"B7F70F": [
+"Internal software: CAN transmit buffer full",
+"Cluster: info memory entry: an internal software message that the CAN send buffer was full. A workshop can check the cluster if it repeats"
+],
+"B7F711": [
+"Internal software: CAN network send error",
+"Cluster: info memory entry: an internal software message about a send error in the CAN network management. A workshop can check the cluster if it repeats"
+],
+"B7F712": [
+"Internal software: CAN network init failed",
+"Cluster: info memory entry: an internal software message that the CAN network management failed to start. A workshop can check the cluster if it repeats"
+],
+"B7F714": [
+"Internal software: CAN network send path failed",
+"Cluster: info memory entry: an internal software message that the CAN network management send path failed. A workshop can check the cluster if it repeats"
+],
+"B7F719": [
+"Internal software: RAM check failed",
+"Cluster: info memory entry: an internal software message that a RAM memory check failed. A workshop should check the cluster if it repeats"
+],
+"B7F71B": [
+"Internal software: clock failure",
+"Cluster: info memory entry: an internal software message about a clock failure in the processor. A workshop should check the cluster if it repeats"
+],
+"B7F71C": [
+"Internal software: stored data integrity failed",
+"Cluster: info memory entry: an internal software message that stored data failed its integrity check. A workshop can check the cluster if it repeats"
+],
+"B7F71D": [
+"Internal software: memory request failed",
+"Cluster: info memory entry: an internal software message that a memory request failed. A workshop can check the cluster if it repeats"
+],
+"B7F720": [
+"Internal software: watchdog disable refused",
+"Cluster: info memory entry: an internal software message that a request to disable the watchdog was refused. A workshop can check the cluster if it repeats"
+],
+"B7F721": [
+"Internal software: watchdog mode switch failed",
+"Cluster: info memory entry: an internal software message that a watchdog mode switch failed. A workshop can check the cluster if it repeats"
+],
+"B7F723": [
+"Internal software: watchdog manager set mode",
+"Cluster: info memory entry: an internal software message from the watchdog manager about setting a mode. A workshop can check the cluster if it repeats"
+],
+"B7F725": [
+"Internal software: CAN mode change failed",
+"Cluster: info memory entry: an internal software message that a CAN network mode change failed. A workshop can check the cluster if it repeats"
+],
+"B7F727": [
+"Internal software: CAN transceiver mode failed",
+"Cluster: info memory entry: an internal software message that setting the CAN transceiver mode failed. Check the bus wiring; a workshop can check the cluster if it repeats"
+],
+"B7F730": [
+"Display software: state change error",
+"Cluster: info memory entry: an internal display (HMI) software fault in a state change. A workshop can check the software if it repeats"
+],
+"B7F731": [
+"Display software: general error",
+"Cluster: info memory entry: a general internal display (HMI) software fault. A workshop can check the software if it repeats"
+],
+"B7F732": [
+"Display software: graphics general error",
+"Cluster: info memory entry: a general internal graphics fault in the display software. A workshop can check the software if it repeats"
+],
+"B7F733": [
+"Display software: graphics clipping error",
+"Cluster: info memory entry: a graphics clipping error in the display software. A workshop can check the software if it repeats"
+],
+"B7F734": [
+"Display software: safety check error",
+"Cluster: info memory entry: a safety (ASIL) check error in the display software. A workshop should check the cluster if it repeats"
+],
+"B7F73A": [
+"Display software: debug assert",
+"Cluster: info memory entry: a debug check inside the display software was triggered. Mostly a developer note; a workshop can check the software if it repeats"
+],
+"B7F73B": [
+"Display software: navigation list general error",
+"Cluster: info memory entry: a general fault in the display software's navigation item list. A workshop can check the software if it repeats"
+],
+"B7F73C": [
+"Display software: navigation list buffer full",
+"Cluster: info memory entry: the display software's navigation item list buffer was full. A workshop can check the software if it repeats"
+],
+"B7F73D": [
+"Display software: navigation list too many nodes",
+"Cluster: info memory entry: the display software's navigation item list had too many nodes. A workshop can check the software if it repeats"
+],
+"B7F73E": [
+"Display software: navigation list bad reference",
+"Cluster: info memory entry: the display software's navigation item list held an invalid reference. A workshop can check the software if it repeats"
+],
+"B7F744": [
+"No APIX communication",
+"Cluster: info memory entry: no communication on the APIX display link. Check the cluster plug and display link wiring, and the 12 V battery"
+],
+"B7F745": [
+"Temperature sensor value out of range",
+"Cluster: info memory entry: a temperature sensor value was outside the valid range. A workshop should check the cluster if it repeats"
+],
+"B7F746": [
+"Temperature sensor value out of range (2)",
+"Cluster: info memory entry: a second temperature sensor value was outside the valid range. A workshop should check the cluster if it repeats"
+],
+"B7F747": [
+"Brightness sensor value out of range",
+"Cluster: info memory entry: the brightness sensor value was outside the valid range. Check that the sensor is not covered; a workshop can check it if it repeats"
+],
+"B7F749": [
+"Flash data block checksum wrong",
+"Cluster: info memory entry: the checksum of a flash data block is wrong. Often after an interrupted programming; a workshop may need to reprogram the cluster"
+],
+"B7F751": [
+"Backlight too hot, shut-off level reached",
+"Cluster: info memory entry: the filtered backlight temperature reached its shut-off level. Let the car cool down; a workshop can check it if it repeats"
+],
+"B7F752": [
+"Supply voltage too high",
+"Cluster: info memory entry: the filtered supply voltage was above the valid range. Check the 12 V battery and charging system"
+],
+"B7F753": [
+"Supply voltage too low",
+"Cluster: info memory entry: the filtered supply voltage was below the valid range. Check the 12 V battery, its terminals and charging"
+],
+"B7F755": [
+"Display variant ID unknown",
+"Cluster: info memory entry: the cluster's variant ID (DFE) is not known. Check the part number, coding and software version"
+],
+"B7F756": [
+"External vsync error",
+"Cluster: info memory entry: the external display sync signal (Vsync) had an error. Check the display link wiring; a workshop can check the cluster if it repeats"
+],
+"B7F757": [
+"Service data reset detected",
+"Cluster: info memory entry: a reset of the condition based service (CBS) data was detected. Often after coding or programming; a note"
+],
+"B7F758": [
+"Software function error (FSCSM)",
+"Cluster: info memory entry: an error in the internal software function FSCSM. A workshop can check the cluster software if it repeats"
+],
+"B7F761": [
+"Internal software: stored data redundancy lost",
+"Cluster: info memory entry: an internal software message that the backup copy of stored data was lost. A workshop can check the cluster if it repeats"
+],
+"B7F762": [
+"Internal software: memory queue overflow",
+"Cluster: info memory entry: an internal software message that the memory write queue overflowed. A workshop can check the cluster if it repeats"
+],
+"B7F764": [
+"Internal software: memory verify failed",
+"Cluster: info memory entry: an internal software message that verifying stored data failed. A workshop can check the cluster if it repeats"
+],
+"B7F765": [
+"Internal software: memory write protected",
+"Cluster: info memory entry: an internal software message that a write to protected memory was tried. A workshop can check the cluster if it repeats"
+],
+"B7F767": [
+"Internal software: configuration data inconsistent",
+"Cluster: info memory entry: an internal software message that its configuration data does not match. Check coding and software after programming"
+],
+"B7F768": [
+"Internal software: improper caller",
+"Cluster: info memory entry: an internal software message that a function was called from the wrong place. A workshop can check the cluster if it repeats"
+],
+"B7F770": [
+"Internal software: watchdog improper caller",
+"Cluster: info memory entry: an internal software message that the watchdog manager was called from the wrong place. A workshop can check the cluster if it repeats"
+],
+"B7F771": [
+"Internal software: watchdog monitoring",
+"Cluster: info memory entry: an internal software message from the watchdog monitoring. A workshop can check the cluster if it repeats"
+],
+"B7F773": [
+"Internal software: SPI hardware error",
+"Cluster: info memory entry: an internal software message of a hardware error on the cluster's SPI link. A workshop should check the cluster if it repeats"
+],
+"B7F774": [
+"Internal software: EEPROM compare failed",
+"Cluster: info memory entry: an internal software message that an EEPROM compare failed. A workshop can check the cluster if it repeats"
+],
+"B7F775": [
+"Internal software: EEPROM erase failed",
+"Cluster: info memory entry: an internal software message that an EEPROM erase failed. A workshop can check the cluster if it repeats"
+],
+"B7F776": [
+"Internal software: EEPROM read failed",
+"Cluster: info memory entry: an internal software message that an EEPROM read failed. A workshop can check the cluster if it repeats"
+],
+"B7F777": [
+"Internal software: EEPROM write failed",
+"Cluster: info memory entry: an internal software message that an EEPROM write failed. A workshop can check the cluster if it repeats"
+],
+"B7F778": [
+"Warning lamp failure",
+"Cluster: info memory entry: a warning lamp in the cluster failed. Look at which lamp does not light; a workshop may need to check the cluster"
+],
+"B7F779": [
+"Odometer not plausible",
+"Cluster: info memory entry: the stored odometer reading does not look plausible. A workshop should check the cluster and its mileage data"
+],
+"B7F780": [
+"KSS reset",
+"Cluster: info memory entry: the KSS part of the cluster processor was reset. A workshop can check the cluster if it repeats"
+],
+"B7F781": [
+"GSS reset",
+"Cluster: info memory entry: the GSS part of the cluster processor was reset. A workshop can check the cluster if it repeats"
+],
+"B7F782": [
+"GSS alive signal missing",
+"Cluster: info memory entry: the alive signal of the GSS part of the cluster processor was missing. A workshop can check the cluster if it repeats"
+],
+"B7F783": [
+"Indigo2 watchdog",
+"Cluster: info memory entry: the watchdog of the Indigo2 graphics part triggered. A workshop can check the cluster if it repeats"
+],
+"B7F784": [
+"Internal link timeout",
+"Cluster: info memory entry: a timeout on the cluster's internal link between processors (IPC). A workshop can check the cluster if it repeats"
+],
+"B7F785": [
+"Internal link alive signal missing",
+"Cluster: info memory entry: the alive signal on the cluster's internal link between processors (IPC) was missing. A workshop can check the cluster if it repeats"
+],
+"B7F786": [
+"Internal link checksum error",
+"Cluster: info memory entry: a checksum error on the cluster's internal link between processors (IPC). A workshop can check the cluster if it repeats"
+],
+"B7F787": [
+"Graphics chip temperature invalid",
+"Cluster: info memory entry: the graphics chip (GPU) temperature reading was not valid. A workshop can check the cluster if it repeats"
+],
+"B7F788": [
+"Graphics chip too hot",
+"Cluster: info memory entry: the graphics chip (GPU) temperature limit was exceeded. Let the car cool down; a workshop can check it if it repeats"
+],
+"B7F789": [
+"Cluster identifier not plausible",
+"Cluster: info memory entry: the cluster's identifier does not look plausible. Check the part number, coding and software after any programming"
+],
+"B7F791": [
+"EEPROM emulation: compare failed",
+"Cluster: info memory entry: the flash driver that imitates EEPROM reported a failed compare. A workshop can check the cluster if it repeats"
+],
+"B7F792": [
+"EEPROM emulation: error corrected",
+"Cluster: info memory entry: the flash driver that imitates EEPROM corrected a memory (ECC) error. A workshop can check the cluster if it repeats"
+],
+"B7F793": [
+"EEPROM emulation: error detected",
+"Cluster: info memory entry: the flash driver that imitates EEPROM detected a memory (ECC) error. A workshop can check the cluster if it repeats"
+],
+"B7F794": [
+"EEPROM emulation: erase failed",
+"Cluster: info memory entry: the flash driver that imitates EEPROM reported a failed erase. A workshop can check the cluster if it repeats"
+],
+"B7F795": [
+"EEPROM emulation: read failed",
+"Cluster: info memory entry: the flash driver that imitates EEPROM reported a failed read. A workshop can check the cluster if it repeats"
+],
+"B7F796": [
+"EEPROM emulation: unexpected flash ID",
+"Cluster: info memory entry: the flash driver that imitates EEPROM found an unexpected flash chip ID. A workshop can check the cluster if it repeats"
+],
+"B7F797": [
+"EEPROM emulation: write failed",
+"Cluster: info memory entry: the flash driver that imitates EEPROM reported a failed write. A workshop can check the cluster if it repeats"
+],
+"B7F798": [
+"Flash EEPROM emulation: free pages available",
+"Cluster: info memory entry: the flash EEPROM emulation reported free pages are available. Looks like a status note rather than a fault"
+],
+"B7F79A": [
+"Electric range hidden",
+"Cluster: info memory entry: the electric range display was hidden. Check related messages from the electric drive units"
+],
+"B7F79B": [
+"ARH communication failure",
+"Cluster: info memory entry: communication with the ARH function failed. Check cluster wiring and the 12 V battery; a workshop can check it if it repeats"
+],
+"B7F79C": [
+"Gear display link checksum error",
+"Cluster: info memory entry: a checksum error on the internal messages for the gear display. A workshop can check the cluster if it repeats"
+],
+"B7F79D": [
+"Gear display link alive error",
+"Cluster: info memory entry: an alive counter error on the internal messages for the gear display. A workshop can check the cluster if it repeats"
+],
+"B7F79E": [
+"Check control link checksum error",
+"Cluster: info memory entry: a checksum error on the internal check control (CCM) messages. A workshop can check the cluster if it repeats"
+],
+"B7F79F": [
+"Check control link alive error",
+"Cluster: info memory entry: an alive counter error on the internal check control (CCM) messages. A workshop can check the cluster if it repeats"
+],
+"B7F7A1": [
+"Fuel sender versus consumption compared",
+"Cluster: info memory entry: a check comparing the fuel sender with the consumption signal was logged. Look at the fuel level sender if the gauge seems wrong"
+],
+"B7F7A2": [
+"Display alive signal error",
+"Cluster: info memory entry: the hardware alive signal from the display to the controller was wrong. A workshop should check the cluster display if it repeats"
+],
+"B7F7A3": [
+"5 V supply voltage error",
+"Cluster: info memory entry: a fault in the cluster's internal 5 V supply. Check the 12 V battery; a workshop should check the cluster if it repeats"
+],
+"B7F7A4": [
+"Display supply voltage error",
+"Cluster: info memory entry: a fault in the voltage supplying the display. Check the 12 V battery; a workshop should check the cluster if it repeats"
+],
+"B7F7A5": [
+"Safety shift register init test failed",
+"Cluster: info memory entry: the start-up test of a safety shift register chip (ROHM) failed. A workshop should check the cluster if it repeats"
+],
+"B7F7A6": [
+"Safety shift register LED open test failed",
+"Cluster: info memory entry: the LED open test of a safety shift register chip (ROHM) failed. A workshop should check the cluster if it repeats"
+],
+"B7F7A7": [
+"Safety shift register error while running",
+"Cluster: info memory entry: a safety shift register chip (ROHM) reported an error while running. A workshop should check the cluster if it repeats"
+],
+"B7F7A8": [
+"Graphics core collective error",
+"Cluster: info memory entry: a collective fault in the graphics core (display register, layer enable or ALU test). A workshop should check the cluster if it repeats"
+],
+"B7F7A9": [
+"Internal core self-test error",
+"Cluster: info memory entry: an internal processor self-test fault (core test, register bus or memory protection). A workshop should check the cluster if it repeats"
+],
+"B7F7AA": [
+"Watchdog error",
+"Cluster: info memory entry: a watchdog error in the cluster. A workshop can check the cluster if it repeats"
+],
+"B7F7AB": [
+"Cluster switched off after repeated safety errors",
+"Cluster: info memory entry: the cluster front end was switched off after the same safety error repeated. A workshop should check the cluster"
+],
+"B7F7AC": [
+"Register test failed (Halo)",
+"Cluster: info memory entry: a register test (Halo) reported an error. A workshop can check the cluster if it repeats"
+],
+"B7F7BE": [
+"Reserved entry 1",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7BF": [
+"Reserved entry 2",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C0": [
+"Reserved entry 3",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C1": [
+"Reserved entry 4",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C2": [
+"Reserved entry 5",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C3": [
+"Reserved entry 6",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C4": [
+"Reserved entry 7",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C5": [
+"Reserved entry 8",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C6": [
+"Reserved entry 9",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C7": [
+"Reserved entry 10",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C8": [
+"Reserved entry 11",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7C9": [
+"Reserved entry 12",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7CA": [
+"Reserved entry 13",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7CB": [
+"Reserved entry 14",
+"Cluster: a reserved info memory entry still to be defined by the display software maker and BMW. A note, not a fault"
+],
+"B7F7D6": [
+"Safety flex ECC parity error",
+"Cluster: info memory entry: a memory parity (ECC) error in the cluster's safety flex memory. A workshop should check the cluster if it repeats"
+],
+"E1040A": [
+"FA-CAN bus off",
+"Cluster: the FA-CAN bus (a car data network) has switched off for the cluster. Check the 12 V battery, the bus wiring and the other modules on it"
+],
+"E10600": [
+"Ethernet link lost",
+"Cluster: the Ethernet connection to its partner was lost. Check the Ethernet wiring and plugs and the 12 V battery"
+],
+"E10601": [
+"Ethernet CRC error",
+"Cluster: info memory entry: a checksum (CRC) error on the Ethernet data link. Check the Ethernet wiring and plugs; a one-off may be harmless"
+],
+"E10602": [
+"Ethernet link quality low",
+"Cluster: the quality of the Ethernet connection is low. Check the Ethernet wiring and plugs"
+],
+"E10603": [
+"Ethernet link lost by module reset",
+"Cluster: the Ethernet link dropped because a module restarted. Often seen after programming or a low battery; check the 12 V battery"
+],
+"E10604": [
+"Unexpected Ethernet link",
+"Cluster: an Ethernet link came up when it was not expected. Often after programming or a restart; a workshop can check it"
+],
+"E10BFF": [
+"Test entry (dummy network fault)",
+"Cluster: a dummy network fault entry that exists only for testing. A test entry, not a real fault"
+],
+"E11420": [
+"Service call cannot run",
+"Cluster: a service call (a request to a service module) could not be carried out. A workshop can check it with a diagnosis tool"
+],
+"E11421": [
+"Engine oil service message lost",
+"Cluster: the service message from the engine oil (CBS) module is missing. Check that module, its wiring and the 12 V battery"
+],
+"E11422": [
+"Engine oil service signal error",
+"Cluster: the service message from the engine oil (CBS) module has a signal error. Check that module and its wiring"
+],
+"E11454": [
+"Raw fuel level message missing",
+"Cluster: the raw fuel level message from the junction box or body control module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11455": [
+"Central locking message missing",
+"Cluster: the central locking and flap status message from the car access or body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11456": [
+"Steering column switch message missing",
+"Cluster: the steering column switch message from the switch centre or body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11457": [
+"Dimming message missing",
+"Cluster: the dimming (lighting brightness) message from the footwell or body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11458": [
+"Indicator message missing",
+"Cluster: the turn indicator (blinking) message from the body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11459": [
+"Lamp status message missing",
+"Cluster: the lamp status message from the body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1145A": [
+"Speed conversion message missing",
+"Cluster: the speed conversion figure message from the stability control (DSC) is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1145B": [
+"Seat belt and seat message missing",
+"Cluster: the seat belt buckle and seat occupancy message from the crash safety module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1145C": [
+"Engine speed message missing",
+"Cluster: the engine speed message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1145E": [
+"Powertrain data message missing",
+"Cluster: the powertrain data message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11460": [
+"Gearbox display message missing",
+"Cluster: the gearbox display data message from the gearbox control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11461": [
+"Gearbox display message checksum wrong",
+"Cluster: the gearbox display data message from the gearbox control arrived with a wrong checksum. Check that module, its wiring and the 12 V battery"
+],
+"E11462": [
+"Gearbox display message outdated",
+"Cluster: the gearbox display data message from the gearbox control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11464": [
+"Vehicle speed message missing",
+"Cluster: the vehicle speed message from the stability control (DSC) is not arriving. Speed display may fail; check that module, its wiring and the 12 V battery"
+],
+"E11465": [
+"CAN communication fault",
+"Cluster: a general fault in the CAN bus (car data network) communication. Check the 12 V battery, the bus wiring and the modules on it"
+],
+"E11466": [
+"Vehicle speed message outdated",
+"Cluster: the vehicle speed message from the stability control (DSC) is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11467": [
+"Accelerator pedal message missing",
+"Cluster: the accelerator pedal angle message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1146F": [
+"Stability control status missing",
+"Cluster: the stability control (DSC) status message is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11474": [
+"Parking brake warning message missing",
+"Cluster: the warning message (Check Control bypass) from the electric parking brake is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11475": [
+"Parking brake warning checksum wrong",
+"Cluster: the warning message (Check Control bypass) from the electric parking brake arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11476": [
+"Parking brake warning outdated",
+"Cluster: the warning message (Check Control bypass) from the electric parking brake is not being refreshed. Check that module and its wiring"
+],
+"E11477": [
+"Engine speed message checksum wrong",
+"Cluster: the engine speed message from the engine control arrived with a wrong checksum. Check that module, its wiring and the 12 V battery"
+],
+"E11478": [
+"Engine speed message outdated",
+"Cluster: the engine speed message from the engine control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E1147A": [
+"Fuel consumption message missing",
+"Cluster: the engine fuel consumption message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11490": [
+"Stability warning message missing",
+"Cluster: the warning message (Check Control bypass) from the stability control (DSC) is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11491": [
+"Stability warning checksum wrong",
+"Cluster: the warning message (Check Control bypass) from the stability control (DSC) arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11492": [
+"Stability warning message outdated",
+"Cluster: the warning message (Check Control bypass) from the stability control (DSC) is not being refreshed. Check that module and its wiring"
+],
+"E11498": [
+"Auto start stop status missing",
+"Cluster: the engine auto start stop status message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1149B": [
+"Distance travelled message missing",
+"Cluster: the distance travelled message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1149C": [
+"Distance travelled checksum wrong",
+"Cluster: the distance travelled message from the stability control arrived with a wrong checksum. Check that module, its wiring and the 12 V battery"
+],
+"E1149D": [
+"Distance travelled message outdated",
+"Cluster: the distance travelled message from the stability control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E1149E": [
+"Traffic sign message missing",
+"Cluster: the traffic sign recognition message from the camera assistance unit is not arriving. Check that unit, its wiring and the 12 V battery"
+],
+"E114A3": [
+"Seat belt message checksum wrong",
+"Cluster: the seat belt buckle and seat occupancy message from the crash safety module arrived with a wrong checksum. Check that module and its wiring"
+],
+"E114A4": [
+"Seat belt message outdated",
+"Cluster: the seat belt buckle and seat occupancy message from the crash safety module is not being refreshed. Check that module and its wiring"
+],
+"E114A5": [
+"Coach door speed limit missing",
+"Cluster: the coach door speed limit message from the coach door module is not arriving. Only for cars that have coach doors; check that module and its wiring"
+],
+"E114A6": [
+"Ambient brightness message missing",
+"Cluster: the ambient brightness message from the body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114A7": [
+"Coach door speed limit outdated",
+"Cluster: the coach door speed limit message from the coach door module is not being refreshed. Only for cars that have coach doors; check that module"
+],
+"E114A8": [
+"High beam assistant status missing",
+"Cluster: the high beam assistant status message from the body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114A9": [
+"Driving light status missing",
+"Cluster: the driving light status message from the junction box or body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114AA": [
+"Vehicle state message missing",
+"Cluster: the vehicle state message from the junction box or body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114AC": [
+"Passenger seat backrest lock missing",
+"Cluster: the passenger seat backrest lock status message from the seat module is not arriving. Check that module, its wiring and plug"
+],
+"E114AE": [
+"Passenger seat backrest lock outdated",
+"Cluster: the passenger seat backrest lock status message from the seat module is not being refreshed. Check that module, its wiring and plug"
+],
+"E114B0": [
+"Driver seat backrest lock missing",
+"Cluster: the driver seat backrest lock status message from the seat module is not arriving. Check that module, its wiring and plug"
+],
+"E114B2": [
+"Driver seat backrest lock outdated",
+"Cluster: the driver seat backrest lock status message from the seat module is not being refreshed. Check that module, its wiring and plug"
+],
+"E114B8": [
+"Driving dynamics warning missing",
+"Cluster: the coordinated driving dynamics warning (Check Control) message from the stability control or chassis module is not arriving. Check that module and its wiring"
+],
+"E114B9": [
+"Driving dynamics warning checksum wrong",
+"Cluster: the driving dynamics warning (Check Control) message from the stability control or chassis module arrived with a wrong checksum. Check that module"
+],
+"E114BA": [
+"Driving dynamics warning outdated",
+"Cluster: the driving dynamics warning (Check Control) message from the stability control or chassis module is not being refreshed. Check that module"
+],
+"E114BD": [
+"Powertrain data 2 message outdated",
+"Cluster: the second powertrain data message from the engine control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E114BE": [
+"Gearbox display signal invalid",
+"Cluster: the gearbox display data signal from the gearbox control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E114C0": [
+"Reverse gear status missing",
+"Cluster: the reverse gear status message from the footwell or body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114C8": [
+"Emergency call status missing",
+"Cluster: the emergency call status message from the telematics unit is not arriving. Check that unit, its wiring and the 12 V battery"
+],
+"E114CA": [
+"Emergency call status outdated",
+"Cluster: the emergency call status message from the telematics unit is not being refreshed. Check that unit, its wiring and the 12 V battery"
+],
+"E114CB": [
+"Gateway alive message missing",
+"Cluster: the alive message from the central gateway module is not arriving. Check the gateway, its wiring and the 12 V battery"
+],
+"E114CD": [
+"Gateway alive message outdated",
+"Cluster: the alive message from the central gateway module is not being refreshed. Check the gateway, its wiring and the 12 V battery"
+],
+"E114CE": [
+"Crankshaft torque message missing",
+"Cluster: the crankshaft torque message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114D0": [
+"M Drive 2 status missing",
+"Cluster: the M Drive 2 status message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114D2": [
+"M Drive 2 status outdated",
+"Cluster: the M Drive 2 status message from the engine control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E114D4": [
+"Convertible roof status missing",
+"Cluster: the convertible roof status message from the roof module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114D6": [
+"Convertible roof status outdated",
+"Cluster: the convertible roof status message from the roof module is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E114D8": [
+"Hybrid state message missing",
+"Cluster: the hybrid state display message from the electric drive electronics is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114D9": [
+"Handbrake contact message missing",
+"Cluster: the handbrake contact status message from the body module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114DB": [
+"Front brake service message lost",
+"Cluster: the service message from the front brake (CBS) module is missing. Check that module, its wiring and the 12 V battery"
+],
+"E114DC": [
+"Rear brake service message lost",
+"Cluster: the service message from the rear brake (CBS) module is missing. Check that module, its wiring and the 12 V battery"
+],
+"E114E0": [
+"Tyre status message missing",
+"Cluster: the tyre status message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114E1": [
+"Tyre status message outdated",
+"Cluster: the tyre status message from the stability control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E114E2": [
+"Rear spoiler status missing",
+"Cluster: the rear spoiler status message from the rear lid module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E114E3": [
+"Rear spoiler status outdated",
+"Cluster: the rear spoiler status message from the rear lid module is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E114E7": [
+"Vehicle condition message missing",
+"Cluster: the vehicle condition message from the central gateway is not arriving. Check the gateway, its wiring and the 12 V battery"
+],
+"E114E8": [
+"Driver assist warning missing",
+"Cluster: the driver assistance warning (Check Control) message is not arriving from the chassis or driver assistance module. Check that module and its wiring"
+],
+"E114E9": [
+"Driver assist warning checksum wrong",
+"Cluster: the driver assistance warning (Check Control) message arrived with a wrong checksum from the chassis or driver assistance module. Check that module"
+],
+"E114EA": [
+"Driver assist warning outdated",
+"Cluster: the driver assistance warning (Check Control) message is not being refreshed by the chassis or driver assistance module. Check that module"
+],
+"E114EB": [
+"Parking assist warning missing",
+"Cluster: the parking assistant warning (Check Control) message is not arriving from the chassis or driver assistance module. Check that module and its wiring"
+],
+"E114EC": [
+"Parking assist warning checksum wrong",
+"Cluster: the parking assistant warning (Check Control) message arrived with a wrong checksum. Check the chassis or driver assistance module and its wiring"
+],
+"E114ED": [
+"Parking assist warning outdated",
+"Cluster: the parking assistant warning (Check Control) message is not being refreshed. Check the chassis or driver assistance module and its wiring"
+],
+"E11502": [
+"Parking assistant status missing",
+"Cluster: the parking assistant status message from the parking assistant module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11503": [
+"Parking assistant status outdated",
+"Cluster: the parking assistant status message from the parking assistant module is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11504": [
+"Road slope message missing",
+"Cluster: the road slope message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11505": [
+"Warning bypass 02 missing",
+"Cluster: the Check Control bypass 02 warning message from its sending module (AAG) is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11506": [
+"Warning bypass 02 checksum wrong",
+"Cluster: the Check Control bypass 02 warning message from its sending module (AAG) arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11507": [
+"Warning bypass 02 outdated",
+"Cluster: the Check Control bypass 02 warning message from its sending module (AAG) is not being refreshed. Check that module and its wiring"
+],
+"E11508": [
+"Charge status message missing",
+"Cluster: the charge status message from the electric drive electronics is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11509": [
+"Charge status 2 message missing",
+"Cluster: the second charge status message from the electric drive electronics is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1150A": [
+"Electric drive status missing",
+"Cluster: the electric vehicle drive system status message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1150B": [
+"Range data message missing",
+"Cluster: the range calculation data message from the electric drive electronics is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1150C": [
+"Range data 2 message missing",
+"Cluster: the second range calculation data message from the electric drive electronics is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1150D": [
+"Charging port status missing",
+"Cluster: the charging port status message from the charging interface module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11510": [
+"Climate standby status missing",
+"Cluster: the climate control standby function status message from the climate control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11513": [
+"Driving experience mode missing",
+"Cluster: the driving experience mode message from the body domain controller is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11516": [
+"Vehicle sound status missing",
+"Cluster: the vehicle sound status message from the sound generator is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11517": [
+"Vehicle sound status outdated",
+"Cluster: the vehicle sound status message from the sound generator is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11518": [
+"M systems display control missing",
+"Cluster: the M systems display control message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11524": [
+"Look ahead display message missing",
+"Cluster: the look ahead (preview) display message from the stability control or driver assistance module is not arriving. Check that module and its wiring"
+],
+"E11525": [
+"Longitudinal assist message outdated",
+"Cluster: the driver assistance (longitudinal control) display message is not being refreshed by the stability control or driver assistance module. Check that module"
+],
+"E11526": [
+"Longitudinal assist checksum wrong",
+"Cluster: the driver assistance (longitudinal control) display message arrived with a wrong checksum. Check the stability control or driver assistance module"
+],
+"E11527": [
+"Longitudinal assist message missing",
+"Cluster: the driver assistance (longitudinal control) display message is not arriving from the stability control or driver assistance module. Check that module"
+],
+"E11528": [
+"Rear steering warning outdated",
+"Cluster: the active rear steering warning (Check Control) message from the vertical dynamics module is not being refreshed. Check that module and its wiring"
+],
+"E11529": [
+"Rear steering warning checksum wrong",
+"Cluster: the active rear steering warning (Check Control) message from the vertical dynamics module arrived with a wrong checksum. Check that module"
+],
+"E11530": [
+"Rear steering warning missing",
+"Cluster: the active rear steering warning (Check Control) message from the vertical dynamics module is not arriving. Check that module and its wiring"
+],
+"E11531": [
+"Ride height warning outdated",
+"Cluster: the ride height control warning (Check Control) message from the vertical dynamics module is not being refreshed. Check that module and its wiring"
+],
+"E11532": [
+"Ride height warning checksum wrong",
+"Cluster: the ride height control warning (Check Control) message from the vertical dynamics module arrived with a wrong checksum. Check that module"
+],
+"E11533": [
+"Ride height warning missing",
+"Cluster: the ride height control warning (Check Control) message from the vertical dynamics module is not arriving. Check that module and its wiring"
+],
+"E11534": [
+"Power steering warning outdated",
+"Cluster: the power steering warning (Check Control) message is not being refreshed by the steering module. Check that module, its wiring and the 12 V battery"
+],
+"E11535": [
+"Power steering warning checksum wrong",
+"Cluster: the power steering warning (Check Control) message arrived with a wrong checksum from the steering module. Check that module and its wiring"
+],
+"E11536": [
+"Power steering warning missing",
+"Cluster: the power steering warning (Check Control) message from the steering module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11537": [
+"Vehicle dynamics warning outdated",
+"Cluster: the vehicle dynamics control warning (Check Control) message from the vertical dynamics module is not being refreshed. Check that module and its wiring"
+],
+"E11538": [
+"Vehicle dynamics warning checksum wrong",
+"Cluster: the vehicle dynamics control warning (Check Control) message from the vertical dynamics module arrived with a wrong checksum. Check that module"
+],
+"E11539": [
+"Vehicle dynamics warning missing",
+"Cluster: the vehicle dynamics control warning (Check Control) message from the vertical dynamics module is not arriving. Check that module and its wiring"
+],
+"E11540": [
+"Fast car access status missing",
+"Cluster: the high speed vehicle access activation status message from the central gateway is not arriving. Check the gateway, its wiring and the 12 V battery"
+],
+"E11541": [
+"Combustion engine status missing",
+"Cluster: the combustion engine status message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11543": [
+"Crash status message missing",
+"Cluster: the crash status message from the crash safety module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11544": [
+"Crash status message outdated",
+"Cluster: the crash status message from the crash safety module is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11545": [
+"Climate request message missing",
+"Cluster: the air conditioning request message from the climate control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11546": [
+"Wheel torque message missing",
+"Cluster: the drive wheel torque message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11550": [
+"Gearbox warning message missing",
+"Cluster: the gearbox warning (Check Control) message from the gearbox control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11551": [
+"Gearbox warning message outdated",
+"Cluster: the gearbox warning (Check Control) message from the gearbox control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11552": [
+"Gearbox warning checksum wrong",
+"Cluster: the gearbox warning (Check Control) message from the gearbox control arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11553": [
+"Central functions warning missing",
+"Cluster: the central functions warning (Check Control) message from the body domain controller is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11554": [
+"Central functions warning outdated",
+"Cluster: the central functions warning (Check Control) message from the body domain controller is not being refreshed. Check that module and its wiring"
+],
+"E11555": [
+"Central functions warning checksum wrong",
+"Cluster: the central functions warning (Check Control) message from the body domain controller arrived with a wrong checksum. Check that module"
+],
+"E11556": [
+"Wheel speed message missing",
+"Cluster: the unsecured wheel speed message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11557": [
+"GPS time message missing",
+"Cluster: the GPS time message on the CAN bus from the ATM module is not arriving. The clock may not set itself; check that module and its wiring"
+],
+"E11558": [
+"Drive power display message missing",
+"Cluster: the drive power display message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11560": [
+"Warning brake sound request missing",
+"Cluster: the warning brake acoustic request message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11561": [
+"Warning brake sound outdated",
+"Cluster: the warning brake acoustic request message from the stability control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11562": [
+"Warning brake sound checksum wrong",
+"Cluster: the warning brake acoustic request message from the stability control arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11563": [
+"Warning brake display request missing",
+"Cluster: the warning brake display request message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11564": [
+"Warning brake display outdated",
+"Cluster: the warning brake display request message from the stability control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11565": [
+"Warning brake display checksum wrong",
+"Cluster: the warning brake display request message from the stability control arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11566": [
+"Warning bypass 03 missing",
+"Cluster: the Check Control bypass 03 warning message from the roof module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11567": [
+"Warning bypass 03 outdated",
+"Cluster: the Check Control bypass 03 warning message from the roof module is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11568": [
+"Warning bypass 03 checksum wrong",
+"Cluster: the Check Control bypass 03 warning message from the roof module arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11569": [
+"High voltage battery data missing",
+"Cluster: the high voltage battery display data message from the electric drive electronics is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11570": [
+"Look ahead 2 message missing",
+"Cluster: the second look ahead (preview) display message from the stability control or driver assistance module is not arriving. Check that module and its wiring"
+],
+"E11573": [
+"Lateral assist message missing",
+"Cluster: the driver assistance (lateral control, steering) display message is not arriving from the driver assistance module. Check that module and its wiring"
+],
+"E11574": [
+"Lateral assist message outdated",
+"Cluster: the driver assistance (lateral control, steering) display message is not being refreshed by the driver assistance module. Check that module"
+],
+"E11575": [
+"Lateral assist checksum wrong",
+"Cluster: the driver assistance (lateral control, steering) display message arrived with a wrong checksum from the driver assistance module. Check that module"
+],
+"E11576": [
+"Driving personalisation status missing",
+"Cluster: the driving behaviour personalisation status message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11577": [
+"Particulate filter service message lost",
+"Cluster: the service message from the diesel particulate filter (CBS) module is missing. Check that module, its wiring and the 12 V battery"
+],
+"E11578": [
+"Inductive charging status missing",
+"Cluster: the inductive (wireless) charging status message from the charging module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11579": [
+"M systems status missing",
+"Cluster: the M systems status message from the stability control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E1157A": [
+"Vehicle condition message outdated",
+"Cluster: the vehicle condition message from the central gateway is not being refreshed. Check the gateway, its wiring and the 12 V battery"
+],
+"E1157B": [
+"Vehicle condition checksum wrong",
+"Cluster: the vehicle condition message from the central gateway arrived with a wrong checksum. Check the gateway and its wiring"
+],
+"E1157C": [
+"Driver seat state missing",
+"Cluster: the driver seat state message from the seat module is not arriving. Check that module, its wiring and plug"
+],
+"E1157D": [
+"Driver seat state outdated",
+"Cluster: the driver seat state message from the seat module is not being refreshed. Check that module, its wiring and plug"
+],
+"E1157E": [
+"Passenger seat state missing",
+"Cluster: the passenger seat state message from the seat module is not arriving. Check that module, its wiring and plug"
+],
+"E1157F": [
+"Passenger seat state outdated",
+"Cluster: the passenger seat state message from the seat module is not being refreshed. Check that module, its wiring and plug"
+],
+"E11580": [
+"Seat belt warning display missing",
+"Cluster: the seat belt warning display message from the crash safety module is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11581": [
+"Chime player availability missing",
+"Cluster: the chime (gong) player availability message is not arriving from the sound module. Check that module, its wiring and the 12 V battery"
+],
+"E11582": [
+"Chime player availability outdated",
+"Cluster: the chime (gong) player availability message is not being refreshed by the sound module. Check that module, its wiring and the 12 V battery"
+],
+"E11583": [
+"Emergency stop request missing",
+"Cluster: the emergency stop request message from the driver assistance module (2018 type) is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11584": [
+"Indicator control message missing",
+"Cluster: the indicator (blinking) function control message from the body domain controller is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11585": [
+"Drive function warning missing",
+"Cluster: the drive functions warning (Check Control) message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11586": [
+"Drive function warning checksum wrong",
+"Cluster: the drive functions warning (Check Control) message from the engine control arrived with a wrong checksum. Check that module and its wiring"
+],
+"E11587": [
+"Drive function warning outdated",
+"Cluster: the drive functions warning (Check Control) message from the engine control is not being refreshed. Check that module, its wiring and the 12 V battery"
+],
+"E11588": [
+"Exterior light switch status missing",
+"Cluster: the exterior light switch status message from the body domain controller is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11590": [
+"Driving dynamics switch missing",
+"Cluster: the driving dynamics switch display message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11591": [
+"Indicator lamp control missing",
+"Cluster: the warning lamp control message from the body domain controller is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E11592": [
+"Longitudinal assist 2 missing",
+"Cluster: the second driver assistance (longitudinal control) display message is not arriving from the stability control or driver assistance module. Check that module"
+],
+"E11593": [
+"GPS date message missing",
+"Cluster: the GPS date message on the CAN bus from the ATM module is not arriving. The date may not set itself; check that module and its wiring"
+],
+"E11597": [
+"Assistance config message missing",
+"Cluster: the driver assistance configuration control message from the body domain controller is not arriving. Check that module, its wiring and the 12 V battery"
+],
+"E12C00": [
+"Left fuel sender shorted to ground",
+"Cluster: the left fuel level sender is shorted to ground. Check the sender, its wiring and plug; the fuel gauge may be wrong"
+],
+"E12C01": [
+"Left fuel sender shorted to supply",
+"Cluster: the left fuel level sender is shorted to supply voltage. Check the sender, its wiring and plug; the fuel gauge may be wrong"
+],
+"E12C02": [
+"Right fuel sender shorted to ground",
+"Cluster: the right fuel level sender is shorted to ground. Check the sender, its wiring and plug; the fuel gauge may be wrong"
+],
+"E12C03": [
+"Right fuel sender shorted to supply",
+"Cluster: the right fuel level sender is shorted to supply voltage. Check the sender, its wiring and plug; the fuel gauge may be wrong"
+],
+"E12C10": [
+"Gearbox display signal invalid",
+"Cluster: the gearbox display data signal from the gearbox control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C11": [
+"Vehicle speed signal invalid",
+"Cluster: the vehicle speed signal from the stability control is invalid. Speed display may be affected; check that module and its wiring"
+],
+"E12C14": [
+"Engine speed signal invalid",
+"Cluster: the engine speed signal from the engine control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C15": [
+"Indicator signal invalid",
+"Cluster: the turn indicator (blinking) signal from the body module is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C16": [
+"Dimming signal invalid",
+"Cluster: the dimming signal from the footwell or body module is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C17": [
+"Speed conversion signal invalid",
+"Cluster: the speed conversion figure signal from the stability control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C19": [
+"Seat belt and seat signal invalid",
+"Cluster: the seat belt buckle and seat occupancy signal from the crash safety module is invalid. Check that module and its wiring"
+],
+"E12C1A": [
+"Central locking signal invalid",
+"Cluster: the central locking and flap state signal from the car access or body module is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C1C": [
+"Powertrain data 2 signal invalid",
+"Cluster: the second powertrain data signal from the engine control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C1F": [
+"Distance travelled signal invalid",
+"Cluster: the distance travelled signal from the stability control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C20": [
+"Traffic sign signal invalid",
+"Cluster: the traffic sign recognition signal from the camera assistance unit is invalid. Check that unit, its wiring and the 12 V battery"
+],
+"E12C21": [
+"Fuel consumption signal invalid",
+"Cluster: the engine fuel consumption signal from the engine control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C22": [
+"High beam assistant signal invalid",
+"Cluster: the high beam assistant status signal from the body module is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C24": [
+"Driving light signal invalid",
+"Cluster: the driving light status signal from the body module is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C25": [
+"Passenger seat lock signal invalid",
+"Cluster: the passenger seat backrest lock status signal from the seat module is invalid. Check that module, its wiring and plug"
+],
+"E12C26": [
+"Driver seat lock signal invalid",
+"Cluster: the driver seat backrest lock status signal from the seat module is invalid. Check that module, its wiring and plug"
+],
+"E12C27": [
+"Crankshaft torque signal invalid",
+"Cluster: the crankshaft torque signal from the engine control is invalid. Check that module, its wiring and the 12 V battery"
+],
+"E12C28": [
+"Invalid signal: reverse gear status",
+"Cluster: the reverse gear status message from the rear light and body control unit (FRM or BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C2A": [
+"Invalid signal: engine speed display",
+"Cluster: the engine speed message from the engine control unit (DME or DDE) arrived with an invalid value. Check the engine control unit, its wiring and the 12 V battery"
+],
+"E12C2C": [
+"Invalid signal: hybrid state display",
+"Cluster: the hybrid state message from the electric drive electronics (EME or AE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C2D": [
+"Faulty signal: trip computer operation",
+"Cluster: info memory entry: the trip computer operation message from the head unit (HU) was faulty. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C2E": [
+"Faulty signal: time and date operation",
+"Cluster: info memory entry: the time and date operation message from the head unit (HU) was faulty. Check the head unit and set the clock again"
+],
+"E12C2F": [
+"Faulty signal: cluster request acknowledgement",
+"Cluster: info memory entry: the head unit's (HU) acknowledgement of a cluster request was faulty. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C30": [
+"Faulty signal: service call status",
+"Cluster: info memory entry: the teleservice call status from the head unit (HU) was faulty. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C31": [
+"Faulty signal: service due date",
+"Cluster: info memory entry: the condition based service due date message from the head unit (HU) was faulty. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C32": [
+"Invalid signal: ambient brightness",
+"Cluster: the ambient brightness message from the body control unit (FEM or BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C33": [
+"Invalid signal: handbrake contact",
+"Cluster: the handbrake contact status from the body control unit (FEM or BDC) arrived with an invalid value. Check that unit, the handbrake switch wiring and the 12 V battery"
+],
+"E12C35": [
+"Invalid signal: steering column stalk buttons",
+"Cluster: the steering column stalk button operation from the column switch or body control unit arrived with an invalid value. Check the stalk, its plug and wiring"
+],
+"E12C36": [
+"Invalid signal: M Drive status",
+"Cluster: the M Drive status message from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C38": [
+"Invalid signal: accelerator pedal angle",
+"Cluster: the accelerator pedal angle message from the engine control unit (DME) arrived with an invalid value. Check the engine control unit, its wiring and the 12 V battery"
+],
+"E12C39": [
+"Invalid signal: DSC stability status",
+"Cluster: the stability control status message from the DSC unit arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C3B": [
+"Invalid signal: engine start stop status",
+"Cluster: the auto start stop status message from the engine control unit (DME or DDE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C3C": [
+"Invalid signal: engine fuel consumption",
+"Cluster: the fuel consumption message from the engine control unit (DME or DDE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C3D": [
+"Invalid signal: service message from DSC (front)",
+"Cluster: a condition based service message from the DSC unit (front brake part) arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C3E": [
+"Invalid signal: service message from DSC (rear)",
+"Cluster: a condition based service message from the DSC unit (rear brake part) arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C46": [
+"Invalid signal: driver seat memory",
+"Cluster: the seat memory adjustment message from the driver seat module arrived with an invalid value. Check that module, its wiring and the 12 V battery"
+],
+"E12C47": [
+"Invalid signal: vehicle state from gateway",
+"Cluster: the vehicle state message from the central gateway (ZGW) arrived with an invalid value. Check the gateway, its wiring and the 12 V battery"
+],
+"E12C4C": [
+"Invalid signal: parking assistant status",
+"Cluster: the parking assistant status message arrived with an invalid value. Check the parking assistant unit, its wiring and the 12 V battery"
+],
+"E12C4D": [
+"Invalid signal: road incline",
+"Cluster: the road incline message from the DSC unit arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C4E": [
+"Invalid signal: charge status",
+"Cluster: the charge status message from the electric drive electronics (AE or EME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C4F": [
+"Invalid signal: charge status 2",
+"Cluster: the second charge status message from the electric drive electronics (AE or EME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C50": [
+"Invalid signal: electric drive system status",
+"Cluster: the electric drive system status message from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C51": [
+"Invalid signal: range calculation data",
+"Cluster: the range calculation data from the electric drive electronics (AE or EME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C52": [
+"Invalid signal: range calculation data 2",
+"Cluster: the second set of range calculation data from the electric drive electronics (AE or EME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C56": [
+"Invalid signal: climate standing functions",
+"Cluster: the climate control standing function status (such as parked heating or ventilation) arrived with an invalid value. Check the climate unit, its wiring and the 12 V battery"
+],
+"E12C57": [
+"Invalid signal: driving experience mode",
+"Cluster: the driving experience mode message from the body control unit (BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C60": [
+"Invalid signal: vehicle sound status",
+"Cluster: the vehicle sound status message from the sound generator (VSG) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C61": [
+"Invalid signal: M system display control",
+"Cluster: the message that controls the M system displays from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C62": [
+"Invalid signal: shift light control",
+"Cluster: the message that controls the shift lights from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C64": [
+"Invalid signal: look ahead display",
+"Cluster: the look ahead display message from the DSC or driver assistance control unit (SAS) arrived with an invalid value. Check those units, their wiring and the 12 V battery"
+],
+"E12C65": [
+"Invalid signal: longitudinal assist display",
+"Cluster: the driver assistance display message for speed and distance control (DSC or SAS) arrived with an invalid value. Check those units, their wiring and the 12 V battery"
+],
+"E12C66": [
+"Invalid signal: high speed access activation",
+"Cluster: the high speed vehicle access activation status from the central gateway (ZGW) arrived with an invalid value. Check the gateway, its wiring and the 12 V battery"
+],
+"E12C67": [
+"Invalid signal: combustion engine status",
+"Cluster: the combustion engine status message from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C70": [
+"Invalid signal: air conditioning request 1",
+"Cluster: the air conditioning request message from the climate unit (IHKA) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C71": [
+"Invalid signal: drive wheel torque 1",
+"Cluster: the drive wheel torque message from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C72": [
+"Invalid signal: cluster setup operation 4",
+"Cluster: a cluster setup operation message from the infotainment link (MOST) arrived with an invalid value. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C73": [
+"Invalid signal: driving experience personalising",
+"Cluster: the driving experience personalising message from the navigation head unit arrived with an invalid value. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C74": [
+"Invalid signal: head-up display operation 3",
+"Cluster: a head-up display operation message from the infotainment link (MOST) arrived with an invalid value. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C75": [
+"Invalid signal: raw wheel speed",
+"Cluster: the unchecked wheel speed message from the DSC unit arrived with an invalid value. Check the DSC unit, the wheel speed sensors and the 12 V battery"
+],
+"E12C76": [
+"Invalid signal: gearbox display data",
+"Cluster: the gearbox display data from the transmission control unit (EGS or DKG) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C77": [
+"Invalid signal: drive power display",
+"Cluster: the drive power display message from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C78": [
+"Invalid signal: gearbox display data (2)",
+"Cluster: the gearbox display data from the transmission control unit (EGS or DKG) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C79": [
+"Invalid signal: engine speed display (2)",
+"Cluster: the engine speed message from the engine control unit (DME or DDE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C80": [
+"Invalid signal: warning brake sound request",
+"Cluster: the audible warning brake request from the DSC unit arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C81": [
+"Invalid signal: warning brake display request",
+"Cluster: the warning brake display request from the DSC unit arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C82": [
+"Invalid signal: high voltage battery data",
+"Cluster: the high voltage battery display data from the electric motor electronics (EME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C83": [
+"Invalid signal: look ahead display 2",
+"Cluster: the second look ahead display message from the DSC or driver assistance control unit (SAS) arrived with an invalid value. Check those units, their wiring and the 12 V battery"
+],
+"E12C84": [
+"Invalid signal: driving style control 2",
+"Cluster: the driving style control message from the navigation head unit arrived with an invalid value. Check the head unit, its wiring and the 12 V battery"
+],
+"E12C85": [
+"Invalid signal: lateral assist display",
+"Cluster: the driver assistance display message for steering and lane control (SAS) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C86": [
+"Invalid signal: vehicle state",
+"Cluster: the vehicle state message from the body control unit (JBE, FEM or BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C87": [
+"Invalid signal: driving behaviour personalising",
+"Cluster: the driving behaviour and driving experience status from the DSC unit arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C88": [
+"Faulty check control messages",
+"Cluster: the check control message handling (CCM) is faulty. Have the cluster coding and software checked in a workshop"
+],
+"E12C89": [
+"Invalid signal: charging interface status",
+"Cluster: info memory entry: the charging interface status from the charging module (LIM) arrived with an invalid value. Check that module, its wiring and the 12 V battery"
+],
+"E12C90": [
+"Invalid signal: look ahead display (2)",
+"Cluster: the look ahead display message from the DSC or driver assistance control unit (SAS) arrived with an invalid value. Check those units, their wiring and the 12 V battery"
+],
+"E12C91": [
+"Invalid signal: range calculation data 2 (b)",
+"Cluster: the second set of range calculation data from the electric drive electronics (AE or EME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C92": [
+"Invalid signal: hybrid state display (2)",
+"Cluster: the hybrid state message from the electric drive electronics (EME or AE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C94": [
+"Invalid signal: units operation",
+"Cluster: info memory entry: the units setting message (such as km or miles) from the navigation head unit arrived with an invalid value. Check the head unit and its wiring"
+],
+"E12C96": [
+"Invalid signal: engine fuel consumption (2)",
+"Cluster: the fuel consumption message from the engine control unit (DME or DDE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C97": [
+"Invalid signal: service message from DPF",
+"Cluster: a condition based service message from the diesel particulate filter part arrived with an invalid value. Check the engine control unit, its wiring and the 12 V battery"
+],
+"E12C98": [
+"Check control messages not coded active",
+"Cluster: info memory entry: the check control messages (CCM) are not coded as active. Often a coding note after programming; check the coding"
+],
+"E12C99": [
+"Invalid signal: wireless charging status",
+"Cluster: the wireless (inductive) charging status from the charging module (CPM) arrived with an invalid value. Check that module, its wiring and the 12 V battery"
+],
+"E12C9B": [
+"Invalid signal: engine speed display (3)",
+"Cluster: the engine speed message from the engine control unit (DME or DDE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C9D": [
+"Invalid signal: driving experience mode (2)",
+"Cluster: the driving experience mode message from the body control unit (BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12C9E": [
+"Invalid signal: M systems status",
+"Cluster: the M systems status message from the DSC unit arrived with an invalid value. Check the DSC unit, its wiring and the 12 V battery"
+],
+"E12C9F": [
+"Invalid signal: chassis domain unit",
+"Cluster: info memory entry: the chassis domain control unit message from the central gateway (ZGW) arrived with an invalid value. Check the gateway, its wiring and the 12 V battery"
+],
+"E12CA0": [
+"Invalid signal: seat belt warning display",
+"Cluster: the seat belt warning display status from the crash safety module (ACSM) arrived with an invalid value. Check that module, its wiring and the 12 V battery"
+],
+"E12CA1": [
+"Invalid signal: gong player availability",
+"Cluster: the message saying whether the gong (warning chime) player is available arrived with an invalid value. Check the sound unit, its wiring and the 12 V battery"
+],
+"E12CA2": [
+"Invalid signal: emergency stop request",
+"Cluster: the emergency stop request from the driver assistance control unit (SAS) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CA3": [
+"Invalid signal: indicator function control",
+"Cluster: the indicator (turn signal) control message from the body control unit (BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CA5": [
+"Invalid signal: lateral assist display (2)",
+"Cluster: the driver assistance display message for steering and lane control (SAS) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CA6": [
+"Invalid signal: gong status",
+"Cluster: the gong (warning chime) status message arrived with an invalid value. Check the sound unit, its wiring and the 12 V battery"
+],
+"E12CA7": [
+"Invalid signal: lateral assist display (3)",
+"Cluster: the driver assistance display message for steering and lane control (SAS) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CA8": [
+"Invalid signal: exterior light switch status",
+"Cluster: the exterior light operation status from the body control unit (BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CAA": [
+"Invalid signal: driving dynamics switch display",
+"Cluster: the driving dynamics switch display message from the engine control unit (DME) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CAF": [
+"Invalid signal: warning lamp control",
+"Cluster: the warning lamp control message from the body control unit (BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"E12CB0": [
+"Invalid signal: longitudinal assist display 2",
+"Cluster: the second driver assistance display message for speed and distance control (DSC or SAS) arrived with an invalid value. Check those units, their wiring and the 12 V battery"
+],
+"E12CB7": [
+"Invalid signal: driver assistance setup 5",
+"Cluster: a driver assistance setup message from the body control unit (BDC) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Cluster: a fault was stored but its source is not known to the cluster. Read all fault memories and have it checked in a workshop"
+]
+}
