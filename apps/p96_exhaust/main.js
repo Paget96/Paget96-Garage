@@ -52,6 +52,12 @@ const ORD = ['', '1st', '2nd', '3rd'];
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);         // the layout setting, and touch in the Standard layout
         const t0 = Date.now();
         // the car on Home turns with a finger, sideways only, 35 degrees either way (owner 2026-12-01 22:35, 23:13: 70 in all)
@@ -461,7 +467,7 @@ mgu.run({
                 }
             });
         }
-        setInterval(flapTick, 250);
+        setInterval(safe('flap', flapTick), 250);
 
         /**
          * With the screen closed, AUTO keeps working (D25): the values a switched-on rule needs from the engine unit (load,
@@ -485,15 +491,15 @@ mgu.run({
             } catch (e) { log.warn('background values: ' + e); }
             bgBusy = false;
         }
-        setInterval(bgTick, 1000);
+        setInterval(safe('background values', bgTick), 1000);
 
         /* ---------- the state the pages draw ---------- */
         const hist = { egt: [], load: [], rpm: [], seq: 0 };
-        setInterval(() => {
+        setInterval(safe('history', () => {
             if (useDemo()) return;
             [['egt', 'egt'], ['load', 'load'], ['rpm', 'rpm']].forEach((q) => { const a = hist[q[0]]; a.push(fresh(q[1], 10000)); if (a.length > 60) a.shift(); });
             hist.seq++;
-        }, 1000);
+        }), 1000);
         const values = () => {
             const o = {};
             VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { const x = settings.get(r.key); if (x !== undefined) o[r.key] = r.key === 'closeLimit' || r.key === 'leftIs' ? String(x) : x; });

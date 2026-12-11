@@ -42,6 +42,12 @@ const SOH_EVERY = 7 * 86400000;
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);
         const cfg = ctx.spec.config || {}, SC = cfg.scaling || {};
         const sc = (k, raw) => { const c = SC[k]; if (!c || typeof raw !== 'number' || raw === c.invalid) return null; return raw * c.factor + (c.offset || 0); };
@@ -311,7 +317,7 @@ mgu.run({
         let histAt = 0, shareAt = 0;
         const SHARE = E.ELECTRIC_SHARE;
         const state = () => buildState(now());
-        setInterval(() => {
+        setInterval(safe('drive energy', () => {
             const t = now();
             if (!usingDemo()) {
                 const kwOk = M.isNum(live.kw) && t - live.kwT < 10000;
@@ -332,9 +338,9 @@ mgu.run({
                     fs.renameSync(SHARE + '.tmp', SHARE);
                 } catch (e) { /* another app reads it when it can */ }
             }
-            poll();
-        }, 250);
-        setInterval(() => { if (drives.cur) dirty = true; save(); }, 60000);
+            return poll();
+        }), 250);
+        setInterval(safe('save', () => { if (drives.cur) dirty = true; save(); }), 60000);
 
         /* ---------- the state the pages draw ---------- */
         function buildState(t) {

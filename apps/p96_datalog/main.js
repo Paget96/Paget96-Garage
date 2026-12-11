@@ -42,6 +42,12 @@ const SCREEN = 'MAIN';
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);         // the layout setting, and touch in the Standard layout
         CT.source(() => settings.get('timeZone'));   // times shown in the car's zone (Display card, Time zone)
         CT.watchCluster(ctx.signals, log);           // Auto: the offset of the cluster's own clock, once it sends it
@@ -129,7 +135,7 @@ mgu.run({
             onChange: () => UI.frameWake() });
         ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusDSCSwitchHMI: (v) => ds.state(v, Date.now()) }, log)
             .then((s) => log.info('signal DSC state ' + (s.error ? 'error: ' + s.error : 'subscribed')));
-        setInterval(() => ds.tick(Date.now()), 500);
+        setInterval(safe('stability', () => ds.tick(Date.now())), 500);
 
         // where the car is, for the lap timer (laps.js): the navigation's own position, degrees, about three a second. It
         // is only used while a session runs, never logged and never in a report
@@ -192,12 +198,12 @@ mgu.run({
             if (detector && detector.facts.units === 2 && shown && !m.isDemo()) { if (!bank2) bank2 = new Bank2Reader(link, { onValues: onBank2, units: dmeUnits }); bank2.start(); }
         }
         // the gearbox oil from its own unit, only until the car's broadcast proves itself (lib/gearoil.js says when)
-        setInterval(() => {
+        setInterval(safe('gearbox oil', () => {
             if (!shown || !dme || m.isDemo()) return;
-            gearOil.poll((unit, did) => link.read(unit, did, 1500), Date.now())
+            return gearOil.poll((unit, did) => link.read(unit, did, 1500), Date.now())
                 .catch((e) => log.warn('gearbox oil: ' + (e && e.message ? e.message : e)))
                 .then(() => { L.gearbox = gearOil.value(Date.now()); });
-        }, 1000);
+        }), 1000);
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         ui.onVisible((name, v) => {
             if (name !== SCREEN) return;
@@ -237,12 +243,12 @@ mgu.run({
         // while the hold is armed, the car's values asked for once a second: a standing car with the engine off sends
         // nothing new, and an old speed or rpm is no value (F275, F260)
         let xdAsked = 0;
-        setInterval(() => {
+        setInterval(safe('xDrive hold', () => {
             if (!xd.active) { xd.reset(); return; }
             const t = Date.now();
             if (car && car.refresh && !m.isDemo() && t - xdAsked >= 1000) { xdAsked = t; car.refresh(); }
-            xd.poll();
-        }, XD.POLL_MS);
+            return xd.poll();
+        }), XD.POLL_MS);
         /* ---------- the xDrive page (xdview.js): reads only; the page only on a car whose transfer case answers ---------- */
         const XV = require('./xdview');
         const xvFile = path.join(ctx.dataDir, 'xdview.json');
@@ -252,13 +258,14 @@ mgu.run({
                 get: () => { try { return JSON.parse(fs.readFileSync(xvFile, 'utf8')); } catch (e) { return null; } },
                 set: (r) => { fs.writeFileSync(xvFile, JSON.stringify(r) + '\n'); },
             } });
-        setInterval(() => {
+        setInterval(safe('xDrive page', () => {
             if (m.isDemo()) return;
             const had = xv.view().has;
-            xv.detect().then(() => { if (xv.view().has !== had) UI.frameWake(); });
+            const d = xv.detect().then(() => { if (xv.view().has !== had) UI.frameWake(); });
             const was = xv.view().state;
-            xv.poll(shown && m.ui.view === 'main' && m.ui.page === 'xDrive').then(() => { if (xv.view().state !== was) UI.frameWake(); });
-        }, 1000);
+            const p = xv.poll(shown && m.ui.view === 'main' && m.ui.page === 'xDrive').then(() => { if (xv.view().state !== was) UI.frameWake(); });
+            return Promise.all([d, p]);
+        }), 1000);
 
         /* ---------- the ethanol share from an MHD map (T326, mhd.js): Off by default, nothing sent while Off ---------- */
         const MHD = require('./mhd');
@@ -266,21 +273,23 @@ mgu.run({
         const mhd = m.mhd = new MHD.MhdEthanol({ log,
             link: async () => { if (!mhdLink) { mhdLink = new MHD.MhdLink(ctx.signals, log); await mhdLink.init(); } return mhdLink; } });
         let mhdRan = false;
-        setInterval(() => {
+        setInterval(safe('MHD ethanol', () => {
             const want = shown && !m.isDemo() && m.setting('mhdEthanol') === true;
-            if (want) { mhdRan = true; mhd.step(Date.now()); } else if (mhdRan) { mhdRan = false; mhd.stop(); }
+            let r = null;
+            if (want) { mhdRan = true; r = mhd.step(Date.now()); } else if (mhdRan) { mhdRan = false; r = mhd.stop(); }
             m.ui.mhd = want ? mhd.view(Date.now()) : null;
-        }, 500);
+            return r;
+        }), 500);
 
         /* ---------- the model's clock: runs, demo, history ---------- */
-        setInterval(() => {
+        setInterval(safe('clock', () => {
             m.tick(Date.now());
             // values the units stopped sending turn old, then go (also while nothing new comes)
             if (!m.isDemo()) applyDme(Date.now());
             // the demo came or went (Settings, or the car answered): reads follow it
             if (dme) { if (m.isDemo() && dme.on) dmeOff(); else if (!m.isDemo() && shown && !dme.on) dmeOn(); }
             else if (shown && !m.isDemo() && !opening) dmeOn();
-        }, 50);
+        }), 50);
 
         /* ---------- drawing: every screen refresh, at the frame rate set ---------- */
         const t0 = Date.now();
@@ -385,7 +394,7 @@ mgu.run({
          */
         const SND = (function () { try { return require('./garage_sound'); } catch (e) { return require('../../lib/sound'); } })();
         let snd = null, revsOver = false, chimedAt = 0;
-        setInterval(() => {
+        setInterval(safe('chime', () => {
             if (settings.get('warmChime') !== 'on' || UI.demoOn(settings.get('demo'))) { revsOver = false; return; }
             if (!snd) { snd = new SND.Sound({ signals: ctx.signals, log, dir: ctx.dataDir }); snd.start(); }
             const rpm = m.v && m.v.rpm, st = typeof rpm === 'number' ? m.warmup() : null;
@@ -394,7 +403,7 @@ mgu.run({
                 revsOver = true;
                 if (Date.now() - chimedAt > 10000) { chimedAt = Date.now(); log.info('chime: ' + Math.round(rpm) + ' rpm over the safe ' + st.rpm); snd.chime(); }
             } else if (revsOver && rpm < st.rpm - 300) revsOver = false;
-        }, 250);
+        }), 250);
 
         /* ---------- the home-screen widget (T45): the safe rev limit now, from m.warmup() ---------- */
         if (ctx.widget) {

@@ -92,7 +92,9 @@ class Scene {
     pulse(col) { this.pulses.push({ t: this.clock, col: col }); if (this.pulses.length > 4) this.pulses.shift(); }
 
     step(now, d) {
-        const dt = this.t === null ? 0 : clamp((now - this.t) / 1000, 0, 0.1), gap = this.t !== null && now - this.t > 1000;
+        // the time between two pictures, at most 0.5 s: at 0.1 s the car eased 2.5 times too slowly at 4 pictures a
+        // second (F229); from 1 s on it is a gap, and the marks and smoke start again
+        const dt = this.t === null ? 0 : clamp((now - this.t) / 1000, 0, 0.5), gap = this.t !== null && now - this.t > 1000;
         this.t = now;
         if (gap) { this.marks = [[], []]; this.smoke = []; }
         this.advance(dt, d);

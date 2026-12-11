@@ -136,4 +136,16 @@ test('without the pack, or with one cut off, the page still draws', () => {
     assert(cv.words().length > 100);
 });
 
+test('F229: at 4 pictures a second the car turns into the slide about as fast as at 20, a gap of a second starts again', () => {
+    const { Scene } = require(path.join(APP, 'driftscene'));
+    const after = (ms, steps) => { const sc = new Scene(); for (let i = 0; i <= steps; i++) sc.step(1000 + i * ms, { angle: 30, heading: 0, road: 0, kmh: 50, rear: 30, brake: false }); return sc; };
+    const fast = after(50, 6), slow = after(250, 1);           // 0.3 s each way
+    assert(fast.beta > 20, 'at 20 a second ' + fast.beta);
+    assert(Math.abs(slow.beta - fast.beta) < 3, 'at 4 a second ' + slow.beta + ' against ' + fast.beta);
+    const gap = after(50, 20);
+    assert(gap.marks[0].length > 0);
+    gap.step(1000 + 20 * 50 + 1500, { angle: 30, heading: 0, road: 0, kmh: 50, rear: 30, brake: false });
+    assert(gap.marks[0].length <= 1, 'a gap of 1.5 s starts the marks again');
+});
+
 process.exit(failed ? 1 : 0);
