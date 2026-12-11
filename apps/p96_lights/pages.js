@@ -435,7 +435,7 @@ function pageOutside(cv, v, st, t, act) {
         const rh = Math.min(72, (UI.hh() - 150) / OUTSIDE.length);
         OUTSIDE.forEach((r, i) => {
             const y = T + 56 + i * rh, cur = o[r.key], mid = y + rh / 2;
-            if (i) cv.fillRect(x, Math.round(y), w, 1, C.line);
+            if (i) cv.fillRect(x, Math.round(y), w, 1, C.hair);
             cv.text(r.label, x + 4, mid - 4, 18, C.text, { font: 'label', literal: true });
             cv.text(cur == null ? r.hint : 'In the car now: ' + cur, x + 4, mid + 18, 14, C.sub, lit);
             UI.segmented(cv, x + w, mid, r.options, want[r.key] || null, (val) => act.outside(r.key, val), 'lout|' + r.key);
@@ -447,7 +447,7 @@ function pageOutside(cv, v, st, t, act) {
         if (!rows.length) cv.text(live.note || 'Reading...', x + 4, T + 90, 16, C.sub, lit);
         rows.forEach((r, i) => {
             const y = T + 80 + i * 34;
-            if (i) cv.fillRect(x, y - 24, w, 1, C.line);
+            if (i) cv.fillRect(x, y - 24, w, 1, C.hair);
             cv.text(r[0], x + 4, y, 16, C.text, lit);
             cv.text(r[1], x + w - 4, y, 17, r[2] ? C.green : C.sub, { font: 'bold', align: 'right', literal: true });
         });
@@ -528,7 +528,7 @@ function pageCoding(cv, v, st, t, act) {
     const list = (c.list || []).slice(0, nList);
     if (ch && !(s && s.running)) {
         const cy = T + 80 + nList * 34 + 6;
-        cv.fillRect(x + 20, cy - 22, w - 40, 1, C.line);
+        cv.fillRect(x + 20, cy - 22, w - 40, 1, C.hair);
         cv.text(ch.length ? 'Changed since the read before' : 'Nothing changed since the read before', x + 20, cy, 16, ch.length ? C.green : C.dim, { font: 'bold', literal: true });
         ch.slice(0, 4).forEach((cc, i) => UI.fitText(cv, require('./coding').changeLine(cc), x + 20, cy + 28 + i * 26, 15, C.text, lit, w - 40));
         if (ch.length > 4) cv.text('and ' + (ch.length - 4) + ' more, in the app\'s log', x + 20, cy + 28 + 4 * 26, 14, C.dim, lit);

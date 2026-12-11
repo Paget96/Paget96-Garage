@@ -366,7 +366,7 @@ function pageDrive(cv, v, st) {
             const y = T + 76 + i * 52;
             cv.text(r[0], L + 20, y, 18, C.dim, lit);
             cv.text(r[1], L + lw - 20, y, 22, C.text, { font: 'bold', align: 'right', literal: true });
-            if (i < rows.length - 1) cv.fillRect(L + 20, y + 22, lw - 40, 1, C.line);
+            if (i < rows.length - 1) cv.fillRect(L + 20, y + 22, lw - 40, 1, C.hair);
         });
     }
     const rx = L + lw + 14, rw = R - rx;

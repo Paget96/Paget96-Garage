@@ -15,7 +15,7 @@ function bars(cv, x, y, w, h, vals, names) {
     const top = Math.max.apply(null, vals.concat([1])), slot = w / vals.length, bw = Math.min(54, slot * 0.6), ph = h - 50;
     vals.forEach((v, i) => {
         const cx = x + slot * (i + 0.5), bh = v > 0 ? Math.max(4, v / top * ph) : 0, now = i === vals.length - 1;
-        cv.fillRect(cx - bw / 2, y + 24 + ph, bw, 1, C.line);
+        cv.fillRect(cx - bw / 2, y + 24 + ph, bw, 1, C.hair);
         if (bh) cv.roundRect(cx - bw / 2, y + 24 + ph - bh, bw, bh, Math.min(6, bh / 2), now ? C.accent : UI.withAlpha(C.accent, 0.45));
         cv.text(v > 0 ? String(Math.round(v)) : '0', cx, y + 16 + ph - bh, 15, now ? C.text : C.dim, { align: 'center', font: 'bold', literal: true });
         cv.text(names[i], cx, y + h - 4, 15, now ? C.text : C.dim, { align: 'center', literal: true });
@@ -45,7 +45,7 @@ function draw(cv, v, st, o) {
         rows.forEach((r, i) => {
             const y = y0 + i * pitch, d = o.carTime(r.s), col = r.live ? C.accent : C.text;
             if (!sc.shows(y - 28, pitch - 6)) return;
-            if (i) cv.fillRect(o.x0 + 22, y - 30, lw - 44, 1, C.line);
+            if (i) cv.fillRect(o.x0 + 22, y - 30, lw - 44, 1, C.hair);
             cv.text(same(d, today) ? 'Today' : DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()], X[0], y, 18, r.live ? C.accent : C.dim, lit);
             cv.text(o.time(r.s) + (r.live ? ', driving' : ' to ' + o.time(r.e)), X[1], y, 18, col, lit);
             cv.text(dist(r.km, r.km < 100 ? 1 : 0), X[2] + 20, y, 20, col, { font: 'bold', align: 'right', literal: true });
