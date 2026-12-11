@@ -431,6 +431,8 @@ const APP_ROWS = [
     // the warning chime (lib/sound.js, I98): off until the driver turns it on (D69)
     { key: 'warmChime', label: 'Chime over the safe revs', hint: 'While the oils warm, a chime from the speakers once the revs pass the safe limit. The volume knob sets it while it plays', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     { key: 'lapMap', label: 'Map under the track', hint: 'The roads round a learned track, from the OpenStreetMap pack the HUD keeps for its speed limit', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
+    // the Cockpit's G tile: speeding up on top (the car's own way) or braking on top, where the weight goes (T554, I462)
+    { key: 'gTop', label: 'G meter', hint: 'Which way the dot moves up on the Cockpit\'s G tile', type: 'choice', default: 'accel', options: [['accel', 'Speeding up on top'], ['brake', 'Braking on top']] },
     { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     U.ROW,

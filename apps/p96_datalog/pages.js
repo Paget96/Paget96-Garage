@@ -362,14 +362,16 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
         const gen = UI.enter(x, y), gx = x, gy = y + gen.dy, gw = w, rh = h;
         if (gen.a < 1) cv.alpha(gen.a);
         UI.tileFace(cv, gx, gy, gw, rh);
-        const gl = isNum(v.gLong) ? v.gLong : 0, gt = isNum(v.gLat) ? v.gLat : 0, gc = { x: gx + gw / 2, y: gy + rh * 0.42 }, gr = Math.min(rh * 0.3, 60, gw * 0.16);
+        // braking on top (Settings, G meter, T554): the dot goes up on a brake, as the weight goes to the front wheels
+        const up = m.setting('gTop') === 'brake' ? -1 : 1;
+        const gl = (isNum(v.gLong) ? v.gLong : 0) * up, gt = isNum(v.gLat) ? v.gLat : 0, gc = { x: gx + gw / 2, y: gy + rh * 0.42 }, gr = Math.min(rh * 0.3, 60, gw * 0.16);
         for (let k = 3; k >= 1; k--) cv.arc(gc.x, gc.y, gr * k / 3 - 0.75, gr * k / 3 + 0.75, 0, 360, withA(C.accent, 0.18 + 0.12 * (3 - k)));
         cv.line(gc.x - gr - 12, gc.y, gc.x + gr + 12, gc.y, 1.5, withA(C.accent, 0.4));
         cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(C.accent, 0.4));
         [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, C.accent));
         const dx = gc.x + UI.glide('dlck|gx', Math.max(-1, Math.min(1, gt))) * gr, dyy = gc.y - UI.glide('dlck|gy', Math.max(-1, Math.min(1, gl))) * gr;
         // where the dot was in the last second and a half
-        (m.gTrail || []).forEach((q, i, a) => { if (i % 2 === 0) cv.circle(gc.x + Math.max(-1, Math.min(1, q[0])) * gr, gc.y - Math.max(-1, Math.min(1, q[1])) * gr, 2.5, withA(C.accent, Math.round(40 * (i + 1) / a.length) / 100)); });
+        (m.gTrail || []).forEach((q, i, a) => { if (i % 2 === 0) cv.circle(gc.x + Math.max(-1, Math.min(1, q[0])) * gr, gc.y - Math.max(-1, Math.min(1, q[1] * up)) * gr, 2.5, withA(C.accent, Math.round(40 * (i + 1) / a.length) / 100)); });
         for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(C.accent, 0.12));
         cv.circle(dx, dyy, 6, UI.mix(C.accent, '#ffffff', 0.5));
         const gtxt = (val, cap, sx) => {

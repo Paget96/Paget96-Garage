@@ -245,6 +245,8 @@ Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), D
 
 **Map under the track** (Settings, off by default): on the Laps page, the roads round a learned track under it, from the OpenStreetMap map pack the HUD keeps for its speed limit (or a pack in Datalog's own maps/ folder). Reads only: nothing is fetched or sent, and the track's place never leaves the car. Map data (c) OpenStreetMap contributors, ODbL.
 
+**G meter** (Settings, Speeding up on top by default): on the Cockpit's G tile the dot goes up when the car speeds up; Braking on top turns it round, so the dot goes up on a brake, the way the weight moves to the front wheels.
+
 **Chime over the safe revs** (Settings, off by default): while the oils warm, one chime from the car's speakers when the revs pass the safe limit Warm-up shows, over the music and without stopping it; again only after they came back under it. The app never sets a volume: the chime's loudness is in its sound, and the volume knob moves it while it plays.
 mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
 and Units (metric or imperial).

@@ -847,6 +847,28 @@ test('T115: a V8 whose banks are more than 0.2 bar apart under boost is said, no
     assert.strictEqual(i.feed(3000, 1.2, undefined), null);
 });
 
+test('Cockpit G tile: braking on top turns the dot round (Settings, G meter, T554)', () => {
+    const { Model, APP_ROWS } = require(path.join(APP, 'model'));
+    const P = require(path.join(APP, 'pages'));
+    const { Recorder } = require(path.join(ROOT, 'kit', 'runtime', 'record'));
+    const ys = (gTop) => {
+        const vals = { demo: 'on', gTop: gTop }, m = new Model({ settings: { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } }, demo: () => true });
+        m.tick(1000);
+        m.ui.page = 'Cockpit';
+        // one braking point in the trail (0.8 g slowing down, nothing sideways): the trail is drawn as it is, no glide
+        m.gTrail = [[0, -0.8]];
+        const r = new Recorder(1920, 720), dots = [], circle = r.circle;
+        r.circle = function (x, y, rad) { if (rad === 2.5) dots.push(y); return circle.apply(this, arguments); };
+        P.draw(r, m, 1);
+        return dots;
+    };
+    const plain = ys(undefined), accel = ys('accel'), brake = ys('brake');
+    assert.strictEqual(plain.length, 1, 'the G tile is on the demo Cockpit and draws the trail point (' + plain.length + ')');
+    assert.deepStrictEqual(plain, accel, 'Speeding up on top is the default');
+    assert(brake[0] < accel[0], 'braking on top: the braking point is above, not below (' + brake[0] + ' vs ' + accel[0] + ')');
+    assert.deepStrictEqual(APP_ROWS.find((r) => r.key === 'gTop').options.map((o) => o[0]), ['accel', 'brake']);
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }
