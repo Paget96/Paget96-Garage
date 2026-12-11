@@ -61,6 +61,20 @@ test('m3u: names from EXTINF, relative addresses resolved, junk left out', () =>
     assert.strictEqual(M.parseM3U(big.join('\n')).length, 2000);
     assert.deepStrictEqual(M.parseM3U(''), []);
 });
+test('m3u: quoted commas, pictures and groups, HLS is one stream, nothing guessed or protected', () => {
+    const l = M.parseM3U('#EXTM3U\n#EXTINF:-1 tvg-logo="https://img.example/a,b.png" group-title="News, world",News 24\nhttps://tv.example/n.m3u8\n' +
+        '#EXTINF:1512 tvg-logo="javascript:x",Garage build, part 3\nfilms/garage-3.mkv\n' +
+        '#EXTINF:-1,Netflix\nhttps://www.netflix.com/watch/1\njavascript:alert(1)\n/abs/path.mp4\n', 'https://tv.example/lists/all.m3u');
+    assert.deepStrictEqual(l, [
+        { name: 'News 24', url: 'https://tv.example/n.m3u8', logo: 'https://img.example/a,b.png', group: 'News, world' },
+        { name: 'Garage build, part 3', url: 'https://tv.example/lists/films/garage-3.mkv' },
+        { name: 'path', url: 'https://tv.example/abs/path.mp4' }]);
+    const hls = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1280000\nlow/index.m3u8\n';
+    assert.ok(M.isHLS(hls) && !M.isHLS('#EXTM3U\nhttps://x.example/a.mp4\n'));
+    assert.deepStrictEqual(M.parseM3U(hls, 'https://x.example/a.m3u'), [], 'an HLS playlist is played as one stream');
+    assert.deepStrictEqual(M.parseM3U('relative.mp4\nx.example/b.mp4\nhttps://x.example/c.mp4'), [{ name: 'c', url: 'https://x.example/c.mp4' }],
+        'without a base a relative address is not taken for a site');
+});
 test('names and times', () => {
     assert.strictEqual(M.nameFrom('https://media.example.com/a/Holiday_2025.mp4'), 'Holiday 2025');
     assert.strictEqual(M.nameFrom('https://tv.example.com/live/index.m3u8'), 'tv.example.com');

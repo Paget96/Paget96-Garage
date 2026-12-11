@@ -6,7 +6,8 @@
  *
  *   kindOf(url)       what a link is: a video file, a live stream (m3u8), a whole list (m3u), YouTube, another site,
  *                     a protected service that cannot play, or no link at all
- *   parseM3U(text)    the entries of a list, relative addresses resolved against the list's own
+ *   parseM3U(text)    the entries of a list with their pictures and groups, relative addresses resolved against the
+ *                     list's own; isHLS(text) says when it is one live stream instead
  *   Links             the links kept in the car: add, rename, favourite, folder, remove, where each one stopped
  *   Park              the picture only while parked: the car standing still, by its own speed, for a few seconds
  *
@@ -79,20 +80,50 @@ function refusal(k) {
 /* ---------- a list (m3u, m3u8 master lists are streams, not lists) ---------- */
 
 const MAX_ENTRIES = 2000;
-/** The entries of an m3u list: [{ name, url }], each address resolved against base. */
+const lines = (text) => String(text || '').replace(/^﻿/, '').split(/\r?\n/);
+/** An HLS playlist (#EXT-X- tags, an m3u8 even when its name ends in m3u) is one stream to play, not a list. */
+function isHLS(text) { return lines(text).some((l) => /^#EXT-X-/i.test(l.trim())); }
+/**
+ * An #EXTINF line: its name after the first comma outside quotes (a group-title="News, world" does not cut it), the
+ * picture (tvg-logo) and the group (group-title).
+ */
+function extinf(line) {
+    const body = line.slice(line.indexOf(':') + 1);
+    let quote = false, cut = -1;
+    for (let i = 0; i < body.length && cut < 0; i++) {
+        if (body[i] === '"') quote = !quote;
+        else if (body[i] === ',' && !quote) cut = i;
+    }
+    const head = cut < 0 ? body : body.slice(0, cut), attrs = {}, re = /([a-z0-9_-]+)="([^"]*)"/gi;
+    let m;
+    while ((m = re.exec(head))) attrs[m[1].toLowerCase()] = m[2];
+    return { name: cut < 0 ? null : body.slice(cut + 1).trim(), logo: normalize(attrs['tvg-logo']), group: cleanName(attrs['group-title']) };
+}
+/**
+ * The entries of an m3u list: [{ name, url, logo?, group? }], each address resolved against base. Left out: an HLS
+ * playlist (one stream, see isHLS), lines that are no address, a relative address without a base to read it against,
+ * and what does not play (protected services).
+ */
 function parseM3U(text, base) {
     const out = [];
-    let name = null;
-    String(text || '').replace(/^﻿/, '').split(/\r?\n/).some((raw) => {
+    if (isHLS(text)) return out;
+    let info = null;
+    lines(text).some((raw) => {
         const line = raw.trim();
         if (!line) return false;
-        if (/^#EXTINF:/i.test(line)) { const c = line.indexOf(','); name = c >= 0 ? line.slice(c + 1).trim() : null; return false; }
+        if (/^#EXTINF:/i.test(line)) { info = extinf(line); return false; }
         if (line[0] === '#') return false;
+        const i = info;
+        info = null;
+        if (/\s/.test(line) || (!base && !/^https?:\/\//i.test(line))) return false;
         let abs = line;
         if (base) { try { abs = new URL(line, base).href; } catch (e) { abs = null; } }
         const full = normalize(abs);
-        if (full) out.push({ name: cleanName(name) || nameFrom(full), url: full });
-        name = null;
+        if (!full || refusal(kindOf(full))) return false;
+        const e = { name: cleanName(i && i.name) || nameFrom(full), url: full };
+        if (i && i.logo) e.logo = i.logo;
+        if (i && i.group) e.group = i.group;
+        out.push(e);
         return out.length >= MAX_ENTRIES;
     });
     return out;
@@ -245,4 +276,4 @@ const Demo = {
     },
 };
 
-module.exports = { isNum, clamp, normalize, kindOf, refusal, parseM3U, cleanName, nameFrom, fmtTime, Links, Park, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS };
+module.exports = { isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U,cleanName, nameFrom, fmtTime, Links, Park, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS };
