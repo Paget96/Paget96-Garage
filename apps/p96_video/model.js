@@ -351,14 +351,24 @@ const USB_FILTER = 'USB stick';
  * What My links shows: the links kept in the car, and the stick's videos under the filter USB stick while one with
  * videos is in. Everything else (adding, removing, favourites) is the links' own.
  */
+// found: what a YouTube search found (youtube.js Found, ids 'yt:'): opened like a link, never kept and no place kept
 class Shelf {
-    constructor(links, usb) { this.links = links; this.usb = usb; }
+    constructor(links, usb, found) { this.links = links; this.usb = usb; this.found = found || null; }
     get list() { return this.links.list; }   // Links.remove gives it a new array
     filters() { const f = this.links.filters(); if (this.usb && this.usb.list.length) f.push(USB_FILTER); return f; }
     shown(filter) { return filter === USB_FILTER ? (this.usb ? this.usb.list.slice() : []) : this.links.shown(filter); }
-    get(id) { return /^usb:/.test(String(id)) ? (this.usb ? this.usb.get(id) : null) : this.links.get(id); }
-    resumeAt(id) { return /^usb:/.test(String(id)) ? (this.usb ? this.usb.resumeAt(id) : 0) : this.links.resumeAt(id); }
-    position(id, sec, dur, now) { return /^usb:/.test(String(id)) ? !!this.usb && this.usb.position(id, sec, dur, now) : this.links.position(id, sec, dur, now); }
+    get(id) {
+        const s = String(id);
+        if (/^yt:/.test(s)) return this.found ? this.found.get(s) : null;
+        return /^usb:/.test(s) ? (this.usb ? this.usb.get(id) : null) : this.links.get(id);
+    }
+    resumeAt(id) { return /^yt:/.test(String(id)) ? 0 : /^usb:/.test(String(id)) ? (this.usb ? this.usb.resumeAt(id) : 0) : this.links.resumeAt(id); }
+    position(id, sec, dur, now) {
+        if (/^yt:/.test(String(id))) return false;
+        return /^usb:/.test(String(id)) ? !!this.usb && this.usb.position(id, sec, dur, now) : this.links.position(id, sec, dur, now);
+    }
+    /** Is this address one of the links kept in the car already. */
+    kept(url) { const u = normalize(url); return !!u && this.links.list.some((l) => l.url === u); }
     add(o, now) { return this.links.add(o, now); }
     remove(id) { return this.links.remove(id); }
     favourite(id, on) { return this.links.favourite(id, on); }

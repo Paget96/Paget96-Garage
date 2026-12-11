@@ -13,6 +13,10 @@
  *   KombiIF.statusShowTimeDate            the cluster's clock, for the car's time zone (lib/cartime.js)
  *   ComfortFunctionIuK, FES               the ambient colour (the shared look)
  *
+ * A YouTube link (and a site's) is first asked of yt-dlp for the address the player opens, and the YouTube page searches
+ * through it without signing in (youtube.js); yt-dlp is p96-ytdlp beside main.js, in the app's package once it is built.
+ * Until it is there, the YouTube page and a YouTube link's page say so. The search words are not logged or kept.
+ *
  * The player itself (decoding, the picture to the renderer, the sound to the car) is a native program that comes in
  * its own step; player.js is how the app speaks to it. Until the program is there, Play says so and nothing else
  * changes. The picture is allowed only while parked, checked four times a second whether the screen shows or not.
@@ -28,9 +32,11 @@ const M = require('./model');
 const P = require('./pages');
 const { PhonePage } = require('./phone');
 const PL = require('./player');
+const YT = require('./youtube');
 const { spawn } = require('child_process');
 
 const PLAYER = 'p96-player';   // the native player, beside main.js once it is built
+const YTDLP = 'p96-ytdlp';     // yt-dlp, beside main.js once the package carries it
 
 mgu.run({
     async start(ctx) {
@@ -50,7 +56,7 @@ mgu.run({
         const USB_FILE = path.join(ctx.dataDir, 'usb.json');
         let usbSaved = null;
         try { usbSaved = JSON.parse(fs.readFileSync(USB_FILE, 'utf8')); } catch (e) { /* first start */ }
-        const usb = new M.UsbFiles(usbSaved), shelf = new M.Shelf(links, usb);
+        const usb = new M.UsbFiles(usbSaved), found = new YT.Found(), shelf = new M.Shelf(links, usb, found);
         let demo = null, dirty = false, usbDirty = false;
         function write(file, o) {
             try { fs.writeFileSync(file + '.tmp', JSON.stringify(o)); fs.renameSync(file + '.tmp', file); } catch (e) { log.warn('save: ' + e); }
@@ -59,7 +65,7 @@ mgu.run({
             if (dirty) { dirty = false; write(FILE, links.toJSON()); }
             if (usbDirty) { usbDirty = false; write(USB_FILE, usb.toJSON()); }
         }
-        const shownLinks = () => (usingDemo() ? (demo = demo || new M.Shelf(M.Demo.links(), null)) : shelf);
+        const shownLinks = () => (usingDemo() ? (demo = demo || new M.Shelf(M.Demo.links(), null, YT.Found.demo())) : shelf);
 
         /* ---------- the car's speed, for the picture ---------- */
         const park = new M.Park();
@@ -96,8 +102,22 @@ mgu.run({
             return hasPlayer;
         };
         const pl = new PL.Player({ log: log, start: () => (playerReady() ? PL.program(path.join(__dirname, PLAYER), spawn) : null) });
-        const player = () => (playerReady() ? { ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at,
-            dur: pl.dur, live: pl.live, says: pl.says(now()) } : { ready: false, why: 'The player comes in a later version of Video: links can be kept already.' });
+        // yt-dlp: looked for like the player; a link through it is 'finding' until its address comes
+        let hasYt = false, ytLookedAt = 0;
+        const ytReady = () => {
+            if (now() - ytLookedAt > 10000) { ytLookedAt = now(); hasYt = fs.existsSync(path.join(__dirname, YTDLP)); }
+            return hasYt;
+        };
+        const yt = new YT.YouTube({ log: log, now: now, run: (args, ms) => YT.run(path.join(__dirname, YTDLP), args, ms, spawn) });
+        let finding = null;   // { id, busy, why }: a link whose address is being asked of yt-dlp, or why it was not given
+        const player = () => {
+            if (!playerReady()) return { ready: false, why: 'The player comes in a later version of Video: links can be kept already.' };
+            if (finding) {
+                return { ready: true, id: finding.id, active: true, state: finding.busy ? 'finding' : 'failed', at: 0, dur: 0, live: false,
+                    says: finding.busy ? 'Finding the video...' : finding.why };
+            }
+            return { ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at, dur: pl.dur, live: pl.live, says: pl.says(now()) };
+        };
         // where a link stopped, kept every 10 s while it plays and when it stops (only the car's own links, not the demo's)
         let keptAt = 0;
         function keep(force) {
@@ -109,7 +129,46 @@ mgu.run({
                 if (force) save();
             }
         }
-        function stopPlayer() { if (pl.id) { keep(true); pl.stop(); } }
+        function stopPlayer() { finding = null; if (pl.id) { keep(true); pl.stop(); } }
+        /** Play a link from at: straight to the player, or first its address from yt-dlp (YouTube, a playlist, a site). */
+        function start(l, at) {
+            const direct = () => { if (pl.open(l, at, now())) log.info('play: ' + l.kind + (at ? ', from the place it stopped' : '')); };
+            if (!YT.needs(l.kind)) { direct(); return; }
+            const site = l.kind === 'site';
+            if (!ytReady()) {
+                // a site's link may be a stream itself; YouTube needs the YouTube part
+                if (site) direct(); else finding = { id: l.id, busy: false, why: 'YouTube plays once the YouTube part is in Video, in a later version.' };
+                return;
+            }
+            const ask = finding = { id: l.id, busy: true, why: null };
+            yt.resolve(l.url, site).then((r) => {
+                if (finding !== ask) return;   // stopped, or another one started meanwhile
+                if (!r.ok && r.unsupported && site) { finding = null; direct(); return; }
+                if (!r.ok) { ask.busy = false; ask.why = r.why; return; }
+                finding = null;
+                const from = r.live ? 0 : at;
+                if (pl.open({ id: l.id, url: r.url, live: r.live, dur: r.dur || l.dur }, from, now())) {
+                    log.info('play: ' + l.kind + ' through yt-dlp' + (from ? ', from the place it stopped' : ''));
+                }
+            });
+        }
+
+        /* ---------- the YouTube page: a search without signing in ---------- */
+        const ys = { busy: false, why: null, query: '', searched: false, seq: 0 };
+        function search(words) {
+            const w = YT.cleanWords(words);
+            if (!w || !ytReady()) return;
+            const ask = ++ys.seq;
+            ys.busy = true; ys.why = null; ys.query = w;
+            yt.search(w).then((r) => {
+                if (ask !== ys.seq) return;
+                ys.busy = false; ys.searched = true;
+                if (r.ok) found.set(r.list); else { ys.why = r.why; found.set([]); }
+                ys.seq++;
+            });
+        }
+        const ytShown = () => (usingDemo() ? { ready: true, busy: false, why: null, query: YT.DEMO_WORDS, searched: true, list: shownLinks().found.list }
+            : { ready: ytReady(), busy: ys.busy, why: ys.why, query: ys.query, searched: ys.searched, list: found.list });
         // the picture only while parked, the player's retries and the place it stopped: whether the screen shows or not
         setInterval(() => {
             const t = now();
@@ -148,37 +207,50 @@ mgu.run({
             play: (id) => {
                 const l = shownLinks().get(id);
                 if (!playerReady() || !l) return;
-                if (pl.id === l.id && (pl.state === 'playing' || pl.state === 'paused')) { pl.toggle(); return; }
+                if (!finding && pl.id === l.id && (pl.state === 'playing' || pl.state === 'paused')) { pl.toggle(); return; }
+                if (finding && finding.id === l.id && finding.busy) return;   // its address is on the way
                 stopPlayer();
-                const at = val('resume') !== false ? shownLinks().resumeAt(l.id) : 0;
-                if (pl.open(l, at, now())) log.info('play: ' + l.kind + (at ? ', from the place it stopped' : ''));
+                start(l, val('resume') !== false ? shownLinks().resumeAt(l.id) : 0);
             },
             skip: (d) => { pl.skip(d); },
             // previous or next in the list My links shows; Previous a few seconds in starts this one again
             step: (id, d) => {
-                const fs = shownLinks().filters(), list = shownLinks().shown(fs.indexOf(V.filter) >= 0 ? V.filter : 'All');
+                const sh = shownLinks(), fs = sh.filters();
+                const list = /^yt:/.test(String(id)) ? sh.found.list : sh.shown(fs.indexOf(V.filter) >= 0 ? V.filter : 'All');
                 const to = PL.neighbour(list, id, d, pl.id === id ? pl.at : 0);
                 if (!to) return;
                 if (to === id) { if (pl.id === id) pl.seek(0); return; }
-                const was = pl.id === id && pl.busy();
+                const was = (pl.id === id && pl.busy()) || !!(finding && finding.id === id);
                 stopPlayer();
                 V.sel = to; V.ask = null;
                 if (was) act.play(to);
             },
             // an address typed on the screen: the same check as one from the phone (model.js Links.add)
-            type: () => { V.page = 'type'; V.typed = { text: '', caps: false, sym: false, why: null }; },
-            typeKey: (k) => { const e = V.typed; if (e) { e.text = M.typeKey(e.text, k); e.why = null; } },
+            type: () => { V.page = 'type'; V.typed = { text: '', caps: false, sym: false, why: null, mode: 'link' }; },
+            typeKey: (k) => { const e = V.typed; if (e) { e.text = e.mode === 'search' ? YT.typeWords(e.text, k) : M.typeKey(e.text, k); e.why = null; } },
             typeCaps: () => { const e = V.typed; if (e) { e.caps = !e.caps; e.sym = false; } },
             typeSym: () => { const e = V.typed; if (e) e.sym = !e.sym; },
-            typeCancel: () => { V.page = 'main'; V.tab = 1; V.typed = null; },
+            typeCancel: () => { V.page = 'main'; V.tab = V.typed && V.typed.mode === 'search' ? 2 : 1; V.typed = null; },
             typeSave: () => {
                 const e = V.typed;
                 if (!e || !e.text) return;
+                if (e.mode === 'search') { act.typeCancel(); if (!usingDemo()) search(e.text); return; }
                 const r = shownLinks().add({ url: e.text }, now());
                 if (!r.ok) { e.why = r.why; return; }
                 if (own()) { dirty = true; save(); log.info('link typed: ' + r.link.kind); }
                 added = { ok: true, why: null, name: r.link.name, at: now() };
                 act.typeCancel();
+            },
+            // the YouTube page: the keyboard for the words (the last ones again), and one video found saved as a link
+            search: () => {
+                if (!usingDemo() && !ytReady()) return;
+                V.page = 'type'; V.typed = { text: usingDemo() ? YT.DEMO_WORDS : ys.query, caps: false, sym: false, why: null, mode: 'search' };
+            },
+            saveFound: (id) => {
+                const l = shownLinks().get(id);
+                if (!l || !l.yt) return;
+                const r = shownLinks().add({ url: l.url, name: l.name }, now());
+                if (r.ok && own()) { dirty = true; save(); log.info('link saved from YouTube'); }
             },
         };
         ui.onClick('BTN_PAGE', () => go(V.tab + 1));
@@ -231,11 +303,11 @@ mgu.run({
                 // the demo shows the parked page without a speed, never while the car moves
                 park: d && park.state(t) === 'unknown' ? 'parked' : park.state(t), phone: { address: phone.address(), on: phone.running(),
                     why: phone.closed ? 'Too many wrong codes: open this page again for a new one.' : null },
-                added: added, player: player(), report: report };
+                added: added, player: player(), report: report, yt: ytShown() };
             if (V.ask && t - askAt > 4000) V.ask = null;
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
-            const ps = S.player, pv = [ps.state, Math.floor(ps.at || 0), ps.dur, ps.says];
-            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv,
+            const ps = S.player, pv = [ps.id, ps.state, Math.floor(ps.at || 0), ps.dur, ps.says], yv = [S.yt.ready, S.yt.busy, S.yt.why, S.yt.query, ys.seq];
+            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv, yv,
                 L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(','), usbSeq]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

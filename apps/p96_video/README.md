@@ -10,7 +10,8 @@ folder, a star for your favourites and the place where you stopped.
 - A video file from a link: MP4, MKV, WebM.
 - A live stream: m3u8.
 - A whole list: m3u, each entry its own video.
-- YouTube: a video, a playlist or a channel.
+- YouTube: a video, a playlist or a channel (a playlist or a channel starts with its first video). Videos that need
+  a sign in do not play.
 
 Netflix, HBO, Disney+, Prime and other protected services do not play: their video is encrypted and needs a licensed
 player, and a link does not change that.
@@ -27,6 +28,9 @@ player, and a link does not change that.
   code every time, and it closes after 10 wrong codes. Without a phone, **Type the link** opens a keyboard on the
   screen for a finger or the iDrive controller, with keys for the pieces every address has (https://, www., .com) and
   a line that says what the address is before it is saved.
+- **YouTube**: search YouTube without signing in. Tap Search, type what to look for on the screen's keyboard, and the
+  videos found show as tiles with their channel and length. Tap one to play it; **Save to my links** keeps it with
+  your links. A search is not kept.
 - **USB stick**: with a stick in, My links gets the filter USB stick with the video files on it (MP4, MKV, WebM, MOV,
   TS, AVI), up to 300, a few folders deep. They are read from the stick and never
   written to; they are not kept as links and go when the stick is taken out, but each one continues where it stopped
@@ -43,7 +47,8 @@ the picture while driving.
 Only the speed (for the picture), day or night and the cluster's clock, and the ambient light's colour for the shared
 look. It asks no control unit anything and writes nothing to the car. The links are kept in the app's own folder in the
 car and are sent nowhere. From a USB stick it only reads the list of video files; where the head unit mounts a stick
-is not known yet, so the app looks in a few usual places and its log says which ones it found.
+is not known yet, so the app looks in a few usual places and its log says which ones it found. A YouTube search goes
+to YouTube and nowhere else; its words are not kept in the car or written to the log.
 
 ## Settings
 
@@ -53,6 +58,7 @@ Continue where I stopped (on by default), and the settings every Paget96 Garage 
 
 - The player program itself: until it comes, the player's row is shown but cannot be pressed and the page says so.
   Links can be added and kept already.
-- YouTube search inside the app.
+- The YouTube part itself (yt-dlp) in the app's package: until it is there, the YouTube page and a YouTube link's page
+  say so. When YouTube changes something, YouTube can stop working for a while, until Video is updated.
 - A USB stick on a car: the places the app looks for one are a guess until a drive with a stick in shows in the log
   where the head unit mounts it.

@@ -8,11 +8,13 @@
  *   draw(cv, S, V, t, act)
  *     S:   { links (model.Links), status, statusColor, demo, now, settings, park: 'parked' | 'driving' | 'unknown',
  *            phone: { address, on, why }, added: { ok, why, name, at } | null,
- *            player: { ready, why, id, active, state, at, dur, live, says }, report }
+ *            player: { ready, why, id, active, state, at, dur, live, says }, report,
+ *            yt: { ready, busy, why, query, searched, list } (the YouTube page: what the last search found) }
  *     V:   { page: 'main' | 'help' | 'settings' | 'video' | 'type', tab, filter, more, sel, topic, ask,
- *            typed: { text, caps, sym, why } (the address typed on the screen) }
+ *            typed: { text, caps, sym, why, mode } (the address typed on the screen; mode 'search': YouTube's words) }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), demoOff(), filter(name), more(d), open(id), close(),
- *            fav(id), remove(id), play(id), skip(s), step(id, d), type(), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel() }
+ *            fav(id), remove(id), play(id), skip(s), step(id, d), type(), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel(),
+ *            search(), saveFound(id) }
  *     t:   seconds, for the illustrations
  *
  * The picture shows only while parked; while driving the sound goes on and the page says the picture comes back when
@@ -24,7 +26,7 @@ const QR = (function () { try { return require('./garage_qr'); } catch (e) { ret
 const M = require('./model');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 const TITLE = 'VIDEO';
-const TABS = ['My links', 'Add a link'];
+const TABS = ['My links', 'Add a link', 'YouTube'];
 const lit = { literal: true }, right = { align: 'right', literal: true }, mid = { align: 'center', literal: true };
 const PER_PAGE = 8;
 
@@ -140,6 +142,37 @@ function pageAdd(cv, S, V, act, t) {
     }
 }
 
+/* ---------- YouTube: a search without signing in ---------- */
+
+function note(cv, x, y, w, h, title, a, b) {
+    UI.card(cv, x, y, w, h, title);
+    UI.fitText(cv, a, x + w / 2, y + h / 2, 22, C.text, mid, w - 60);
+    if (b) UI.fitText(cv, b, x + w / 2, y + h / 2 + 34, 18, C.dim, mid, w - 60);
+}
+function pageYouTube(cv, S, V, act) {
+    const y = S.yt || {}, on = !!y.ready, w = R - L, sw = 170, fw = w - sw - 14 - 210, words = y.query || '';
+    cv.roundRect(L, T, fw, 46, 12, UI.withAlpha(C.text, 0.08));
+    UI.fitText(cv, words || 'Search YouTube', L + 20, T + 31, 22, words ? C.text : C.dim, lit, fw - 40);
+    if (on && cv.target) cv.target(L, T, fw, 46, act.search, 'vysfield', 12);
+    UI.button(cv, L + fw + 14, T, 'Search', act.search, { filled: true, key: 'vysearch', disabled: !on || !!y.busy });
+    cv.text('without signing in', R, T + 30, 17, C.dim, right);
+    const top = T + 58, h = UI.hh() - 58;
+    if (!on) {
+        note(cv, L, top, w, h, 'YouTube', 'YouTube search comes with a later version of Video.', 'YouTube links can be kept already: add one in Add a link.');
+        return;
+    }
+    if (y.busy) { note(cv, L, top, w, h, 'YouTube', 'Looking on YouTube...', null); return; }
+    if (y.why) { note(cv, L, top, w, h, 'YouTube', y.why, null); return; }
+    const list = y.list || [];
+    if (!list.length) {
+        note(cv, L, top, w, h, 'YouTube', y.searched ? 'Nothing found for "' + words + '".' : 'Tap Search and type what to look for.',
+            'Nothing is signed in, and a video is kept in My links only when you save it.');
+        return;
+    }
+    const cols = 4, g = 14, th = (h - 14) / 2, tw = (w - g * (cols - 1)) / cols;
+    list.slice(0, PER_PAGE).forEach((l, i) => tile(cv, L + (i % cols) * (tw + g), top + Math.floor(i / cols) * (th + g), tw, th, l, act));
+}
+
 /* ---------- Type a link: the keyboard on the car's screen, for the touch screen and the iDrive controller ---------- */
 
 // the head unit gives an app no keyboard of its own; these rows hold what an address needs
@@ -159,8 +192,9 @@ function key(cv, x, y, w, label, run, k, on) {
     if (cv.target) cv.target(x, y, w, KH, run, k, 10);
 }
 /** The verdict under the field: what the typed address is, or why it is not kept. */
-function typedSays(text, why) {
+function typedSays(text, why, mode) {
     if (why) return [why, C.amber];
+    if (mode === 'search') return ['Words to look for on YouTube. Nothing is signed in.', C.dim];
     if (!text) return ['For example example.com/video.mp4 or youtu.be/... Upper case with ABC.', C.dim];
     const k = M.kindOf(text), no = M.refusal(k);
     if (k.kind === 'bad') return ['Not a whole address yet.', C.dim];
@@ -176,8 +210,9 @@ function pageType(cv, S, V, act) {
     cv.fillRect(L + 22 + tw, T + 13, 2, 30, C.accent);
     let bx = L + fw + 14;
     bx += UI.button(cv, bx, T + 2, 'Cancel', act.typeCancel, { key: 'vtcancel' }) + 12;
-    UI.button(cv, bx, T + 2, 'Save', act.typeSave, { filled: true, key: 'vtsave', disabled: !e.text });
-    const say = typedSays(e.text, e.why);
+    const search = e.mode === 'search';
+    UI.button(cv, bx, T + 2, search ? 'Search' : 'Save', act.typeSave, { filled: true, key: 'vtsave', disabled: !e.text });
+    const say = typedSays(e.text, e.why, e.mode);
     UI.fitText(cv, say[0], L + 4, T + 88, 18, say[1], lit, w - 8);
     const rows = KEYS[e.sym ? 'symbols' : 'letters'], kw = Math.min(120, Math.floor((w - 11 * KG) / 12)), top = T + 104;
     rows.forEach((row, r) => {
@@ -195,6 +230,8 @@ function pageType(cv, S, V, act) {
     const y = top + rows.length * (KH + KG), pw = Math.floor((w - (PIECES.length + 1) * KG) / (PIECES.length + 2));
     let x = L;
     key(cv, x, y, pw * 2, 'ABC', act.typeCaps, 'vtcaps', !!e.caps && !e.sym); x += pw * 2 + KG;
+    // a search has words: one wide space key in place of the pieces of an address
+    if (search) { key(cv, x, y, R - x, 'space', () => act.typeKey(' '), 'vtp|space'); return; }
     PIECES.forEach((p) => { key(cv, x, y, pw, p, () => act.typeKey(p), 'vtp|' + p); x += pw + KG; });
 }
 
@@ -285,12 +322,15 @@ function pageVideo(cv, S, V, act, t) {
     if (say) UI.fitText(cv, say, tx, T + 136, 19, C.text, lit, tw);
     const by = T + 150;
     let bx = tx;
-    // a video on the stick is the stick's: no star and nothing removed from it
-    if (!l.usb) {
+    // a video on the stick is the stick's: no star and nothing removed from it; one YouTube found is saved or not
+    if (l.yt) {
+        const kept = !!(S.links.kept && S.links.kept(l.url));
+        bx += UI.button(cv, bx, by, kept ? 'In my links' : 'Save to my links', () => act.saveFound(l.id), { key: 'vsave', disabled: kept }) + 12;
+    } else if (!l.usb) {
         bx += UI.button(cv, bx, by, l.fav ? 'Unfavourite' : 'Favourite', () => act.fav(l.id), { key: 'vfav' }) + 12;
         bx += UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' }) + 12;
     }
-    UI.button(cv, bx, by, 'Back to my links', () => act.close(), { key: 'vback' });
+    UI.button(cv, bx, by, l.yt ? 'Back to YouTube' : 'Back to my links', () => act.close(), { key: 'vback' });
     controls(cv, L + 24, Math.max(T + 215, T + h - 110), w - 48, l, S);
     transport(cv, L + w / 2, T + h - 34, S, l, act);
 }
@@ -354,6 +394,11 @@ const TOPICS = [
     { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text + '\n\nWithout a phone: Type the link opens a keyboard on the screen, for a finger or the iDrive controller. ' +
         'The line under the address says what it is before you save it.' },
     { title: 'What plays', draw: kindsArt, text: INFO.kinds.text + '\n\nYouTube can stop working for a while when YouTube changes something, until the app is updated.' },
+    { title: 'YouTube', draw: kindsArt,
+        text: 'The YouTube page searches YouTube without signing in: tap Search, type what to look for, and the videos found show as tiles. Tap one to play it, ' +
+            'and Save to my links keeps it with your links. A search is not kept.\n\n' +
+            'YouTube links play the same way; a playlist or a channel starts with its first video. Videos that need a sign in do not play. ' +
+            'When YouTube changes something, it can stop working for a while, until Video is updated. Until the YouTube part is in Video, the page says so.' },
     { title: 'Only while parked', draw: parkArt, text: INFO.park.text },
     { title: 'Internet', draw: phoneArt,
         text: 'Links play over the car\'s internet: its own, your Wi-Fi or a phone\'s hotspot. Without it nothing from a link can play; videos on a USB stick need no internet.\n\n' +
@@ -392,6 +437,7 @@ function draw(cv, S, V, t, act) {
         if (V.page === 'video') pageVideo(cv, S, V, act, t);
         else if (V.page === 'type') pageType(cv, S, V, act);
         else if ((V.tab || 0) === 1) pageAdd(cv, S, V, act, t);
+        else if (V.tab === 2) pageYouTube(cv, S, V, act);
         else pageLinks(cv, S, V, act);
     }
     UI.overlay(cv, t);
