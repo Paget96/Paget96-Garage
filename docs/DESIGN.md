@@ -305,7 +305,8 @@ ever writes another app's files. Every app has the Units row (Datalog, Health, E
 A setting that holds a pressure, a volume or a price per volume says so with `measure: 'press'`, `'vol'` or `'perVol'` on
 its row: the Settings page then shows it, its options and its steps in the driver's units (psi, US gallons, a price per
 gallon) and still stores it metric (`lib/units.js` `rowIn()`); `shown: { step, decimals }` sets the step in the other
-unit. The UK keeps litres. Boost scale and Fuel rail scale (`lib/engine.js` `LIMIT_ROWS`) do this.
+unit. The UK keeps litres. Rows that do this: Boost scale and Fuel rail scale (`lib/engine.js` `LIMIT_ROWS`),
+Datalog's Boost target, Tyre target and Fuel tank, Health's Tyre warning at and Electric's Fuel price.
 
 | Key | Setting | Choices | Default |
 |---|---|---|---|
