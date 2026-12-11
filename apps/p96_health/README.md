@@ -110,6 +110,14 @@ never by themselves:
   with the coolant hot or the reverse, intake air much colder than outside, fuel pressure below half the engine's
   lowest, a value exactly the same for 90 s while the revs moved). Each needs three moments 8 s apart before it is
   said. The limits are estimates, not BMW figures.
+- Before those lines, what the car sends by itself and does not agree with itself (`buscheck.js`, no request to any
+  unit): the revs per km/h in the gear the gearbox reports, learned after 20 s steady and judged, both above 30 km/h and
+  1 200 rpm (more than 6 % off for 3 s: a slipping clutch or converter, or a wrong revs or speed signal); the forward
+  g against the change of speed over 2 s above 20 km/h (0.15 g apart three windows in a row; a steep hill does this
+  too); the oil or coolant jumping more than 15 °C between two readings, or the oil still more than 30 °C under a warm
+  coolant after 20 min; the outside temperature jumping more than 5 °C within 2 s; the forward g quiet for five times
+  its usual gap while the speed changed. Each needs three moments 8 s apart and says that two values disagree, never
+  which one is wrong. The gears learned are kept for the next drive. The limits are estimates, not BMW figures.
 - Units (Metric, Metric with psi, Mph with °C, Imperial) are shared with the other Garage apps (`lib/units.js`): tyre pressures and
   temperatures, the oil temperature, the warm-up chart and every distance (service items, your intervals, where a fault
   was seen, the report) follow the choice. The interval steppers in a service item's dialog stay in km (500 km steps); Settings offers the engine oil intervals in 1000 km steps, and a value set in between in the dialog is kept.

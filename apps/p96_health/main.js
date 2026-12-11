@@ -51,6 +51,7 @@ const ML = require('./misfires');
 const MON = require('./monitors');
 const ClusterGear = require('./kit/cluster-gear');
 const PL = require('./plausible');          // each unit: answers in time, values that make sense (T55)
+const BC = require('./buscheck');           // what the car sends by itself, against itself (T124)
 const UN = require('./garage_units');
 const { HealthLink, ENGINE } = require('./diaglink');
 const CHG = require('./charging');         // how the 12 V battery is charged (owner 2026-12-10)
@@ -127,7 +128,7 @@ mgu.run({
         };
 
         /* ---------- live values ---------- */
-        const bus = Bus.start(ctx, log, ['boost']);
+        const bus = Bus.start(ctx, log, ['boost', 'gLong']);   // gLong: the forward g, for the Drive check (T124)
         const live = { rpm: null, rpmAt: 0, speed: null, speedAt: 0, oil: null, coolant: null, soc: null, pressures: {}, pAt: 0, tyreTemps: {}, tAt: 0,
             cbs: null, cc: null, ccNames: new Map(), ccOn: new Map(), units: null, oilCl: null, oilKm: null, plugKm: null, volts: null };
         const gearOil = new GearOil();
@@ -148,6 +149,8 @@ mgu.run({
         const getLink = () => linkReady || (linkReady = link.init().catch((e) => { log.warn('diagnostic link: ' + e); return link; }));
         const unitWatch = new Live.Units();            // which unit answers (lib/live.js, T51)
         const plaus = new PL.Plausible();              // each unit's timing and odd values (T55)
+        const busc = new BC.BusCheck(P.busLearned);    // the car's own broadcasts against each other, no requests (T124)
+        bus.onChange((id, v) => { if (id === 'gLong') busc.feed('gLong', v, Date.now()); });
         const reader = new Reads.Reader({
             // a read while the screen is not shown is not sent (undefined): it never counts as a unit that does not answer
             read: (addr, did) => (link.shown ? link.read(addr, did) : Promise.resolve(undefined)),
@@ -170,14 +173,14 @@ mgu.run({
             [FES, { statusFESVehicleDynamicSwitchHMI: (x) => { const raw = x && x.actualValueModeDrivingExperience; if (raw !== undefined && raw !== null && raw !== '' && raw !== 'SIGNAL_UNBEFUELLT') driveMode.fromCar(raw, DM.modeClass(raw) !== null); } }],
             [MDRIVE, { controlDisplayMSystems: (x) => { driveMode.fromM(x); } }],
             // the gear, for the misfire log: the gearbox's own, else (a manual) the one the cluster shows
-            [VI, { statusGearboxDrive: (x) => { const g = gearOf(x && x.statusActualGearDrive); if (g !== undefined) { live.gear = g; live.ownGear = true; } } }],
-            [PT, { dataDisplayGearboxSecure: (x) => { if (live.ownGear) return; const g = ClusterGear.read(x); live.gear = g ? g.gear : null; } }],
+            [VI, { statusGearboxDrive: (x) => { const g = gearOf(x && x.statusActualGearDrive); if (g !== undefined) { live.gear = g; live.ownGear = true; busc.feed('gear', g, Date.now()); } } }],
+            [PT, { dataDisplayGearboxSecure: (x) => { if (live.ownGear) return; const g = ClusterGear.read(x); live.gear = g ? g.gear : null; busc.feed('gear', live.gear, Date.now()); } }],
             [CDS, {
                 statusEngineSpeed2: (v) => {
                     const r = v && v.actualValueRPMEngineCrankshaft;
                     if (typeof r !== 'number' || r === 65535) return;
                     const rpm = r * 0.25 < ENGINE_STOPPED_RPM ? 0 : r * 0.25, was = live.rpm;
-                    live.rpm = rpm; live.rpmAt = Date.now();
+                    live.rpm = rpm; live.rpmAt = Date.now(); busc.feed('rpm', rpm, live.rpmAt);
                     if (rpm > 0) { P.lastDriveEnd = null; ranSinceStart = true; }
                     if (rpm === 0 && was > 0) { P.lastDriveEnd = Date.now(); join.stopped(P.lastDriveEnd); keepDrive(P.lastDriveEnd); save(); }
                     if (rpm > 0 && was === 0) {
@@ -189,8 +192,8 @@ mgu.run({
                 statusEngineTemperature: (v) => {
                     const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
                     const oc = E.engineTemp(o, 'oil'), cc = E.engineTemp(c, 'coolant');   // F307: out of range is no value
-                    if (oc !== null) { live.oil = oc; if (!caps().oilTemp) found('oilTemp', true); }
-                    if (cc !== null) { live.coolant = cc; if (!caps().coolantTemp) found('coolantTemp', true); }
+                    if (oc !== null) { live.oil = oc; busc.feed('oil', oc, Date.now()); if (!caps().oilTemp) found('oilTemp', true); }
+                    if (cc !== null) { live.coolant = cc; busc.feed('coolant', cc, Date.now()); if (!caps().coolantTemp) found('coolantTemp', true); }
                 },
                 statusBattery2: (v) => {
                     const c = v && v.conditionBatteryChargingCondition;
@@ -207,7 +210,7 @@ mgu.run({
                     if (typeof s !== 'number' || s === 65535) return;
                     const kmh = s * 0.015625, now = Date.now();
                     if (lastSpeedT && now - lastSpeedT < 5000 && kmh > 0.5) { P.km += kmh * (now - lastSpeedT) / HOUR; if (Math.random() < 0.02) save(); }
-                    lastSpeedT = now; live.speed = kmh; live.speedAt = now; join.speed(now, kmh);
+                    lastSpeedT = now; live.speed = kmh; live.speedAt = now; join.speed(now, kmh); busc.feed('speed', kmh, now);
                     if (!caps().speed) found('speed', true);
                 },
             }],
@@ -234,7 +237,7 @@ mgu.run({
             }],
             // the Drive check's outside air and gearbox oil (as Datalog reads them)
             ['de.bmw.infrastructure.EnvironmentalInformation', {
-                ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) live.outside = raw * 0.5 - 40; },
+                ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) { live.outside = raw * 0.5 - 40; busc.feed('outside', live.outside, Date.now()); } },
             }],
             ['de.bmw.infrastructure.analytics.BasicDataSet', {
                 basicDataSet: (v) => {
@@ -645,19 +648,21 @@ mgu.run({
          */
         let dcSaid = {};
         function keepDrive(at) {
+            P.busLearned = busc.learned();
             if (dc.n < 20) return;
             const f = dc.findings();
             const entry = { start: dcStart, at: at, minutes: Math.round((at - (dcStart || at)) / 60000), readings: dc.n,
-                findings: f.map((q) => ({ check: q.check, words: q.words, evidence: q.evidence })) };
+                findings: f.map((q) => ({ check: q.check, words: q.words, evidence: q.evidence }))
+                    .concat(busc.found(unitFmt()).map((q) => ({ check: 'bus|' + q.key, words: q.words, evidence: '' }))) };
             if (P.dcDrives[0] && dcStart != null && P.dcDrives[0].start === dcStart) P.dcDrives[0] = entry;
             else P.dcDrives.unshift(entry);
             P.dcDrives = P.dcDrives.slice(0, 10);
             P.dcLearned = dc.learned();
-            f.forEach((q) => { if (!dcSaid[q.words]) { dcSaid[q.words] = true; change('warm', q.words); } });
+            entry.findings.forEach((q) => { if (!dcSaid[q.words]) { dcSaid[q.words] = true; change('warm', q.words); } });
             log.info('drive check: ' + dc.n + ' readings, ' + f.length + ' findings');
         }
         /** A new drive: a fresh Drive check from what was learned. */
-        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; plaus.clear(); }
+        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; plaus.clear(); busc.clear(); }
         setInterval(sampleDrive, 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */
@@ -790,7 +795,8 @@ mgu.run({
                     // the engine unit stopped answering (lib/live.js): the Engine page names it and says it is asked again
                     engineQuiet: unitWatch.quiet(ENGINE, now) ? Live.unitName(ENGINE) : null,
                     dc: { checks: dc.checks(), findings: dc.findings(), drives: P.dcDrives, readings: dc.n, minutes: dcStart ? Math.round((now - dcStart) / 60000) : 0, driving: live.rpm > 400,
-                        units: plaus.lines(now, { quiet: quietNow, name: Live.unitName }) },
+                        // what the car's own signals disagree on first: the per-unit lines that are fine come after
+                        units: busc.lines(now, unitFmt()).concat(plaus.lines(now, { quiet: quietNow, name: Live.unitName })) },
                 };
             }
             S.engine = engineNow();
