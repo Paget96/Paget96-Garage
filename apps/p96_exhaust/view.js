@@ -341,11 +341,11 @@ function home(cv, S, V, A, t) {
         const ch = vTop - TOP, bh = Math.max(120, Math.round(ch * (big ? 1.85 : 1.3)));
         // the box about the car's middle, wider than the page's room: the picture's own margins are see-through
         const mid = (bx - 60 + X1) / 2 + (big ? 34 : 0), bw = Math.max(X1 - bx + 60, bh * 839 / 372);
-        const box = { x: Math.round(mid - bw / 2), y: Math.round(TOP + ch / 2 - bh / 2 - (big ? 28 : 0)), w: Math.round(bw), h: bh };
+        const box = { x: Math.round(mid - bw / 2), y: Math.round(TOP + ch / 2 - bh / 2 - (big ? 88 : 0)), w: Math.round(bw), h: bh };
         // a finger turns the car only right of the choice field and above the values (the picture's box is wider)
         carBox.box = { x: bx, y: TOP, w: X1 - bx, h: Math.max(40, vTop - TOP - 8) };
-        const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 14, pitch: 70 },
-            { fit: true, maxFit: 1.02, spread: big ? [1.4, 2] : [1.3, 1.6],
+        const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 5, pitch: 70 },
+            { fit: true, maxFit: 1.45, spread: big ? [1.4, 2] : [1.3, 1.6],
                 // on the light page a paler pool, so the values' labels in it keep their contrast
                 floor: UI.look.theme === 'light' && UI.floorLight ? UI.floorLight([70, 210, 230]).map((c) => Math.round(c * 0.55 + 255 * 0.2)) : undefined });
         exhaustSmoke(cv, car, fs2, v.rpm, t);
