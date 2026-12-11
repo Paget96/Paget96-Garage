@@ -110,6 +110,21 @@ test('a large g; the cool-down; at most KEEP clips', () => {
     assert.ok(store.clips[2].at > store.clips[0].at, 'oldest first, the newest kept');
 });
 
+test('F371: one bump saves nothing, two samples in a row do; no hard brake under 30 km/h', () => {
+    const tr = new Clip.Trigger();
+    assert.strictEqual(tr.check(1000, { speed: 80, gLong: -1.1 }), null, 'one sample alone');
+    assert.strictEqual(tr.check(1100, { speed: 80, gLong: 0 }), null);
+    assert.strictEqual(tr.check(1200, { speed: 80, gLong: -1.1 }), null, 'a bump again, alone');
+    assert.strictEqual(tr.check(1300, { speed: 80, gLong: -0.9 }), 'hard brake', 'two in a row');
+    const slow = new Clip.Trigger();
+    assert.strictEqual(slow.check(0, { speed: 20, gLong: -1 }), null);
+    assert.strictEqual(slow.check(100, { speed: 20, gLong: -1 }), null, 'under 30 km/h no hard brake');
+    const late = new Clip.Trigger();
+    late.check(0, { speed: 60, gLat: 1.2 });
+    assert.strictEqual(late.check(900, { speed: 60, gLat: 1.2 }), null, 'the sample before too old');
+    assert.strictEqual(late.check(1000, { speed: 60, gLat: 1.2 }), 'high g');
+});
+
 test('Datalog: Off by default, the Clips page draws a saved clip', () => {
     const APP = path.join(__dirname, '..', 'apps', 'p96_datalog');
     const { Model, DEFAULTS } = require(path.join(APP, 'model'));
