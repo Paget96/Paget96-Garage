@@ -70,4 +70,16 @@ class Heading {
     }
 }
 
-module.exports = { view, Heading, AHEAD, BEHIND, SIDE };
+/**
+ * The layout the glass shows (I458): the chosen one, Turn while a route's next turn can be read (not over the Map, which
+ * shows the turn itself), and with Map on the HUD set to With a route, Minimal while no route runs, so the map is not on
+ * the glass on a drive the driver knows.
+ *   o: { turn: a turn can be read and The next turn is on, route: a route runs (the demo counts as one), mapWhen }
+ */
+function glassLayout(chosen, o) {
+    o = o || {};
+    if (chosen === 'map') return o.mapWhen === 'route' && !o.route ? 'minimal' : 'map';
+    return o.turn ? 'turn' : chosen;
+}
+
+module.exports = { view, Heading, glassLayout, AHEAD, BEHIND, SIDE };

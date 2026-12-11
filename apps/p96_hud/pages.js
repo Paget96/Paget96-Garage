@@ -36,6 +36,8 @@ const APP_ROWS = [
     // the road's limit from an OpenStreetMap map pack in the car (limit.js, T303): off until turned on, no cameras
     { key: 'clusterLook', label: 'Instrument cluster', hint: 'Our own dials, or six values between BMW\'s. BMW\'s gear, lamps and messages stay', type: 'choice', default: 'off', options: [['off', 'BMW\'s own'], ['theme', 'Our dials'], ['tiles', 'Six values']] },
     { key: 'clusterWhen', label: 'Cluster picture in', hint: 'Comfort and Eco Pro give BMW\'s cluster back', type: 'choice', default: 'sport', options: [['sport', 'Sport only'], ['always', 'Every mode']] },
+    // the Map layout only while a route runs (I458): Minimal on the glass otherwise
+    { key: 'mapWhen', label: 'Map layout shows', hint: 'With a route: the gear and the speed while no route runs', type: 'choice', default: 'always', options: [['always', 'Always'], ['route', 'With a route']] },
     { key: 'speedLimit', label: 'Speed limit', hint: 'From an OpenStreetMap map in the car. No cameras', type: 'bool', default: false },
     { key: 'limitOver', label: 'Limit in red over', hint: 'How far over the limit the sign turns red', type: 'choice', default: 10, options: [[5, '5 km/h'], [10, '10 km/h'], [15, '15 km/h'], [20, '20 km/h']] },
 ];

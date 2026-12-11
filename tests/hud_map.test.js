@@ -67,4 +67,19 @@ const mn = L.mapNow();
 assert.ok(mn && mn.pack && mn.way === null && mn.pos.lat === lat, 'parked: the pack and the position, no way matched yet');
 assert.strictEqual(M.view(mn.pack, mn.pos, 0, mn.way).n, 1, 'the map draws from it');
 fs.unlinkSync(path.join(dir, 'xx.p96l')); fs.rmdirSync(dir);
-console.log('ok   hud_map: roads heading up, the way marked, the heading held, the picture');
+
+// the layout on the glass (I458): Map always, or only while a route runs with Minimal otherwise; Turn never over the Map
+const G = M.glassLayout;
+assert.strictEqual(G('map', { mapWhen: 'always', route: false }), 'map', 'Always: the map without a route');
+assert.strictEqual(G('map', {}), 'map', 'no setting yet: the map always');
+assert.strictEqual(G('map', { mapWhen: 'route', route: false }), 'minimal', 'With a route, none runs: the gear and the speed');
+assert.strictEqual(G('map', { mapWhen: 'route', route: true, turn: true }), 'map', 'With a route, one runs: the map, with its own turn');
+assert.strictEqual(G('drive', { turn: true, mapWhen: 'route', route: false }), 'turn', 'another layout: Turn while a turn can be read');
+assert.strictEqual(G('drive', { turn: false }), 'drive', 'another layout, no turn: as chosen');
+const P = require('../apps/p96_hud/pages');
+const row = P.APP_ROWS.filter((r) => r.key === 'mapWhen')[0];
+const app = JSON.parse(fs.readFileSync(path.join(__dirname, '../apps/p96_hud/app.json'), 'utf8'));
+const jrow = app.settings.filter((r) => r.key === 'mapWhen')[0];
+assert.ok(row && jrow && row.default === 'always' && jrow.default === 'always', 'the setting in Settings and in app.json, Always by default');
+assert.deepStrictEqual(jrow.options, row.options, 'the same choices in both');
+console.log('ok   hud_map: roads heading up, the way marked, the heading held, the picture, the map only with a route');

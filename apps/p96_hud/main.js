@@ -189,7 +189,9 @@ mgu.run({
             // while a route runs and its turn can be read, the Turn layout (setting: the next turn while a route runs)
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             // the glass shows the shared Units choice (T52) like the screen
-            const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv && val('hudLayout') !== 'map' ? 'turn' : val('hudLayout') });
+            // the Map only while a route runs where the driver wants it so (I458): Minimal otherwise
+            const layout = HudMap.glassLayout(val('hudLayout'), { turn: !!nv, route: !live || nav.active(), mapWhen: val('mapWhen') });
+            const f = Object.assign(P.shown(frame(t), val('units')), { layout: layout });
             glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f);
         }, true), 33);
 
