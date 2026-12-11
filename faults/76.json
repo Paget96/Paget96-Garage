@@ -1,0 +1,1502 @@
+{
+"027600": [
+"Energy saving mode on",
+"Dampers: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"027608": [
+"Unit not coded",
+"Dampers: the control unit has not been coded for the car. Needs coding in the workshop"
+],
+"027609": [
+"Coding data transfer failed",
+"Dampers: an error happened while the coding data was being written. Usually during programming or coding; repeat the coding in the workshop"
+],
+"02760A": [
+"Coding data signature invalid",
+"Dampers: the signature on the coding data is not valid, so the unit does not trust it. Needs correct coding in the workshop"
+],
+"02760B": [
+"Coding data does not fit car",
+"Dampers: the coding data does not match this car. Wrong data or a swapped unit; needs recoding in the workshop"
+],
+"02760D": [
+"Coding data not approved",
+"Dampers: the coding data has not been approved (qualified). Needs correct coding in the workshop"
+],
+"02FF76": [
+"Test entry (dummy)",
+"Dampers: a dummy fault memory entry made only for testing. A note, not a real fault"
+],
+"030C42": [
+"Wheel accel sensor front left implausible",
+"Dampers: the front left wheel acceleration sensor gives a signal that does not make sense. Check the sensor and its wiring in the workshop"
+],
+"030C43": [
+"Wheel accel sensor front right implausible",
+"Dampers: the front right wheel acceleration sensor gives a signal that does not make sense. Check the sensor and its wiring in the workshop"
+],
+"030C44": [
+"Wheel accel sensor rear left implausible",
+"Dampers: the rear left wheel acceleration sensor gives a signal that does not make sense. Check the sensor and its wiring in the workshop"
+],
+"030C45": [
+"Wheel accel sensor rear right implausible",
+"Dampers: the rear right wheel acceleration sensor gives a signal that does not make sense. Check the sensor and its wiring in the workshop"
+],
+"030C46": [
+"Roll stabilization power reduced (supply limit)",
+"Dampers: active roll stabilization works with less power because the car's power supply is limiting it. Check the 12 V battery and charging"
+],
+"030C47": [
+"Roll stabilization power strongly reduced",
+"Dampers: active roll stabilization works with much less power because the car's power supply is strongly limiting it. Check the 12 V battery and charging"
+],
+"030C48": [
+"Roll stabilization slightly reduced, energy limit",
+"Dampers: active roll stabilization (ARS) gave slightly less force because the car's power supply was limited from outside. An info memory entry; check the 12 V battery and charging if it repeats"
+],
+"030C49": [
+"Wrong damper map",
+"Dampers: the vertical dynamics control found the wrong damper characteristic map in use. An info memory entry; a workshop should check the coding and software"
+],
+"030C4B": [
+"Coding data faulty",
+"Dampers: the coding data is faulty or invalid. Needs recoding in the workshop"
+],
+"030C4C": [
+"Rear roll actuator not following command",
+"Dampers: the rear roll stabilization actuator did not react, or reacted wrongly, to its command. Workshop check needed"
+],
+"030C4D": [
+"Front roll actuator not following command",
+"Dampers: the front roll stabilization actuator did not react, or reacted wrongly, to its command. Workshop check needed"
+],
+"030C4E": [
+"Roll actuators torque split critical, shut off",
+"Dampers: the torque split between the roll stabilization actuators became critical, so the system was switched off for safety. Workshop check needed"
+],
+"030C4F": [
+"Rear roll actuator torque too high, shut off",
+"Dampers: the rear roll stabilization actuator produced too much torque, so the system was switched off for safety. Workshop check needed"
+],
+"030C50": [
+"Warning message buffer overflow",
+"Dampers: the dashboard warning (Check Control) message buffer overflowed, so some messages were lost. An info memory entry about the unit's internal messaging"
+],
+"030C51": [
+"Unknown warning message requested",
+"Dampers: a dashboard warning (Check Control) message with an unknown ID was requested. An info memory entry about the unit's internal messaging; the software may not match"
+],
+"030C52": [
+"Warning message buffer level",
+"Dampers: an info memory entry noting how full the dashboard warning (Check Control) message buffer was. A note for the workshop, not a part failure"
+],
+"030C54": [
+"Front roll actuator torque too low, shut off",
+"Dampers: the front roll stabilization actuator produced too little torque, so the system was switched off for safety. Workshop check needed"
+],
+"030C56": [
+"Rear roll actuator off from target",
+"Dampers: the rear roll stabilization actuator is too far from its target value. Workshop check needed"
+],
+"030C57": [
+"Front roll actuator off from target",
+"Dampers: the front roll stabilization actuator is too far from its target value. Workshop check needed"
+],
+"030C58": [
+"Warning request refused, task running",
+"Dampers: a dashboard warning (Check Control) request was refused because that task was already running. An info memory entry about the unit's internal messaging"
+],
+"030C59": [
+"Roll actuators reduced, too hot",
+"Dampers: the roll stabilization actuators were cut back because they got too hot. Often eases once they cool down"
+],
+"030C5A": [
+"Ride height sensor front left implausible",
+"Ride height sensor: the front left signal does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"030C5B": [
+"Ride height sensor front right implausible",
+"Ride height sensor: the front right signal does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"030C5C": [
+"Ride height sensor rear left implausible",
+"Ride height sensor: the rear left signal does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"030C5D": [
+"Ride height sensor rear right implausible",
+"Ride height sensor: the rear right signal does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"030C5E": [
+"Roll actuators strongly reduced, too hot",
+"Dampers: the roll stabilization actuators were strongly cut back because they got too hot. Often eases once they cool down"
+],
+"030C5F": [
+"Roll stabilizer slightly reduced, too hot",
+"Dampers: active roll stabilization (ARS) actuators gave slightly less force because they got too hot. An info memory entry; the force returns when they cool down"
+],
+"030C61": [
+"Roll stabilizer started in a bend",
+"Dampers: active roll stabilization (ARS) started up while the car was cornering, so it ran reduced for a while with a warning message. An info memory entry"
+],
+"030C63": [
+"Front roll actuator off target, shut off",
+"Dampers: the front roll stabilization actuator was too far from its target, so the system was switched off. Workshop check needed"
+],
+"030C64": [
+"ARS battery voltage often low",
+"Dampers: the voltage at the active roll stabilization (ARS) battery was low many times. An info memory entry; check the 12 V battery, its terminals and charging"
+],
+"030C65": [
+"Fault on an actuator signal",
+"Dampers: a fault was seen on the signal of an actuator in the active roll stabilization system. An info memory entry; the workshop should read the related faults and check wiring"
+],
+"030C66": [
+"Roll actuator reduced, low voltage",
+"Dampers: the roll stabilization actuator was cut back because of low supply voltage. Check the 12 V battery and charging"
+],
+"030C68": [
+"Roll stabilization reduced, lateral accel not set",
+"Dampers: roll stabilization was cut back because the sideways acceleration signal has not been calibrated. Needs calibration in the workshop"
+],
+"48287F": [
+"Security request while locked",
+"Dampers: the unit received a security diagnosis request while it was locked. An info memory entry from diagnostic access, not a part failure"
+],
+"482883": [
+"Wheel accel sensor rear left: signal line fault",
+"Dampers: the rear left digital wheel acceleration sensor has a fault on its signal line. Check the plug and wiring in the workshop"
+],
+"482887": [
+"Wheel accel sensor rear left: sensor fault",
+"Dampers: the rear left digital wheel acceleration sensor reports an internal fault. The sensor may need replacing"
+],
+"482889": [
+"Control unit software fault",
+"Dampers: the control unit has found a fault in its own software. Workshop check or update needed"
+],
+"48288A": [
+"Control unit hardware fault",
+"Dampers: the control unit has found a fault in its own electronics. The unit may need replacing"
+],
+"48288E": [
+"Wheel accel sensor rear left: no communication",
+"Dampers: the rear left digital wheel acceleration sensor does not communicate properly. Check the plug and wiring in the workshop"
+],
+"48288F": [
+"Wheel accel sensor rear right: signal line fault",
+"Dampers: the rear right digital wheel acceleration sensor has a fault on its signal line. Check the plug and wiring in the workshop"
+],
+"482890": [
+"Wheel accel sensor rear right: sensor fault",
+"Dampers: the rear right digital wheel acceleration sensor reports an internal fault. The sensor may need replacing"
+],
+"482891": [
+"Wheel accel sensor rear right: no communication",
+"Dampers: the rear right digital wheel acceleration sensor does not communicate properly. Check the plug and wiring in the workshop"
+],
+"482892": [
+"Wheel accel sensor front left: signal line fault",
+"Dampers: the front left digital wheel acceleration sensor has a fault on its signal line. Check the plug and wiring in the workshop"
+],
+"482898": [
+"Wheel accel sensor front left: sensor fault",
+"Dampers: the front left digital wheel acceleration sensor reports an internal fault. The sensor may need replacing"
+],
+"482899": [
+"Wheel accel sensor front left: no communication",
+"Dampers: the front left digital wheel acceleration sensor does not communicate properly. Check the plug and wiring in the workshop"
+],
+"48289A": [
+"Wheel accel sensor front right: signal line fault",
+"Dampers: the front right digital wheel acceleration sensor has a fault on its signal line. Check the plug and wiring in the workshop"
+],
+"48289B": [
+"Wheel accel sensor front right: sensor fault",
+"Dampers: the front right digital wheel acceleration sensor reports an internal fault. The sensor may need replacing"
+],
+"48289C": [
+"Wheel accel sensor front right: no communication",
+"Dampers: the front right digital wheel acceleration sensor does not communicate properly. Check the plug and wiring in the workshop"
+],
+"48289D": [
+"Control unit too hot",
+"Dampers: the control unit got too hot. Often eases after it cools down; if it returns, a workshop check is needed"
+],
+"4828E0": [
+"Front right rebound valve failed online test",
+"Front right damper rebound valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"4828E1": [
+"Rebound valve front right: current implausible",
+"Front right damper valve (rebound coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"4828E3": [
+"Rebound valve front right: current not calibrated",
+"Front right damper valve (rebound coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"4828E4": [
+"Rebound valve front right: short to ground",
+"Front right damper valve (rebound coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"4828E5": [
+"Rebound valve front right: open circuit",
+"Front right damper valve (rebound coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"4828E6": [
+"Rebound valve front right: short to supply",
+"Front right damper valve (rebound coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"4828E7": [
+"Rebound valve front right: output not enabled",
+"Front right damper valve (rebound coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"4828E8": [
+"Front left rebound valve failed online test",
+"Front left damper rebound valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"4828E9": [
+"Rebound valve front left: current implausible",
+"Front left damper valve (rebound coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"4828EB": [
+"Rebound valve front left: current not calibrated",
+"Front left damper valve (rebound coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"4828EC": [
+"Rebound valve front left: open circuit",
+"Front left damper valve (rebound coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"4828ED": [
+"Rebound valve front right: valve short circuit",
+"Front right damper valve (rebound coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"4828EE": [
+"Rebound valve front left: valve short circuit",
+"Front left damper valve (rebound coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"4828EF": [
+"Rebound valve front left: short to ground",
+"Front left damper valve (rebound coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"4828F0": [
+"Rebound valve front left: short to supply",
+"Front left damper valve (rebound coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"4828F1": [
+"Rebound valve front left: output not enabled",
+"Front left damper valve (rebound coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"4828F2": [
+"Rear right rebound valve failed online test",
+"Rear right damper rebound valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"4828F3": [
+"Rebound valve rear right: current implausible",
+"Rear right damper valve (rebound coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"4828F4": [
+"Air spring valve rear right: current implausible",
+"Rear right air spring valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"4828F5": [
+"Rebound valve rear right: current not calibrated",
+"Rear right damper valve (rebound coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"4828F6": [
+"Rebound valve rear right: open circuit",
+"Rear right damper valve (rebound coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"4828F7": [
+"Rebound valve rear right: valve short circuit",
+"Rear right damper valve (rebound coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"4828F8": [
+"Rebound valve rear right: short to ground",
+"Rear right damper valve (rebound coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"4828F9": [
+"Rebound valve rear right: short to supply",
+"Rear right damper valve (rebound coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"4828FA": [
+"Rebound valve rear right: output not enabled",
+"Rear right damper valve (rebound coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"4828FB": [
+"Rear left rebound valve failed online test",
+"Rear left damper rebound valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"4828FC": [
+"Rebound valve rear left: current implausible",
+"Rear left damper valve (rebound coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"4828FD": [
+"Air spring valve rear left: current implausible",
+"Rear left air spring valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"4828FE": [
+"Rebound valve rear left: current not calibrated",
+"Rear left damper valve (rebound coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"4828FF": [
+"Rebound valve rear left: open circuit",
+"Rear left damper valve (rebound coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482900": [
+"Rebound valve rear left: valve short circuit",
+"Rear left damper valve (rebound coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"482901": [
+"Rebound valve rear left: short to ground",
+"Rear left damper valve (rebound coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"482902": [
+"Rebound valve rear left: short to supply",
+"Rear left damper valve (rebound coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"482903": [
+"Rebound valve rear left: output not enabled",
+"Rear left damper valve (rebound coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"482904": [
+"Front right compression valve failed online test",
+"Front right damper compression valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"482905": [
+"Compression valve front right: current implausible",
+"Front right damper valve (compression coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"482907": [
+"Compression valve front right: current not calibrated",
+"Front right damper valve (compression coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"482908": [
+"Compression valve front right: open circuit",
+"Front right damper valve (compression coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482909": [
+"Compression valve front right: short to ground",
+"Front right damper valve (compression coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"48290A": [
+"Compression valve front right: short to supply",
+"Front right damper valve (compression coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"48290B": [
+"Compression valve front right: output not enabled",
+"Front right damper valve (compression coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"48290C": [
+"Front left compression valve failed online test",
+"Front left damper compression valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"48290D": [
+"Compression valve front left: current implausible",
+"Front left damper valve (compression coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"48290F": [
+"Compression valve front left: current not calibrated",
+"Front left damper valve (compression coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"482910": [
+"Compression valve front left: open circuit",
+"Front left damper valve (compression coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482911": [
+"Compression valve front left: valve short circuit",
+"Front left damper valve (compression coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"482912": [
+"Compression valve front right: valve short circuit",
+"Front right damper valve (compression coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"482913": [
+"Compression valve front left: short to ground",
+"Front left damper valve (compression coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"482914": [
+"Compression valve front left: short to supply",
+"Front left damper valve (compression coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"482915": [
+"Compression valve front left: output not enabled",
+"Front left damper valve (compression coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"482916": [
+"Rear right compression valve failed online test",
+"Rear right damper compression valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"482917": [
+"Compression valve rear right: current implausible",
+"Rear right damper valve (compression coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"482919": [
+"Compression valve rear right: current not calibrated",
+"Rear right damper valve (compression coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"48291A": [
+"Compression valve rear right: open circuit",
+"Rear right damper valve (compression coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"48291B": [
+"Compression valve rear right: valve short circuit",
+"Rear right damper valve (compression coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"48291C": [
+"Compression valve rear right: short to ground",
+"Rear right damper valve (compression coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"48291D": [
+"Compression valve rear right: short to supply",
+"Rear right damper valve (compression coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"48291E": [
+"Compression valve rear right: output not enabled",
+"Rear right damper valve (compression coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"48291F": [
+"Rear left compression valve failed online test",
+"Rear left damper compression valve: the running self-test found a valve fault. An info memory entry about a possible fault; check the valve coil, wiring and plug"
+],
+"482920": [
+"Compression valve rear left: current implausible",
+"Rear left damper valve (compression coil): the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"482922": [
+"Compression valve rear left: current not calibrated",
+"Rear left damper valve (compression coil): the current measurement has not been calibrated. Workshop check needed"
+],
+"482923": [
+"Compression valve rear left: open circuit",
+"Rear left damper valve (compression coil): broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482924": [
+"Compression valve rear left: valve short circuit",
+"Rear left damper valve (compression coil): short circuit in the valve. Check the valve and wiring in the workshop"
+],
+"482925": [
+"Compression valve rear left: short to ground",
+"Rear left damper valve (compression coil): shorted to ground (terminal 31). Check the wiring and plug in the workshop"
+],
+"482926": [
+"Compression valve rear left: short to supply",
+"Rear left damper valve (compression coil): shorted to the positive supply (terminal 15 or 30). Check the wiring in the workshop"
+],
+"482927": [
+"Compression valve rear left: output not enabled",
+"Rear left damper valve (compression coil): the output stage was not released by the unit's watchdog. Workshop check needed"
+],
+"482928": [
+"Release valve: current implausible",
+"Air suspension release valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"482929": [
+"Release valve: short to supply",
+"Air suspension release valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"48292A": [
+"Release valve: coil short circuit",
+"Air suspension release valve: short circuit between coil windings. The valve may need replacing"
+],
+"48292B": [
+"Release valve: open circuit",
+"Air suspension release valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"48292C": [
+"Release valve: on too long",
+"Air suspension release valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"48292D": [
+"Height control valves: common short to ground",
+"Air suspension valves: a short to ground affecting the valves together. Check the valve block, plug and wiring in the workshop"
+],
+"48292E": [
+"Air spring valve rear left: short to supply",
+"Rear left air spring valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"48292F": [
+"Air spring valve rear left: coil short circuit",
+"Rear left air spring valve: short circuit between coil windings. The valve may need replacing"
+],
+"482930": [
+"Air spring valve rear left: open circuit",
+"Rear left air spring valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482931": [
+"Air spring valve rear left: on too long",
+"Rear left air spring valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"482932": [
+"Height control valves: common short to supply",
+"Air suspension valves: a short to the positive supply affecting the valves together. Check the valve block, plug and wiring in the workshop"
+],
+"482933": [
+"Air spring valve rear right: short to supply",
+"Rear right air spring valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"482934": [
+"Air spring valve rear right: coil short circuit",
+"Rear right air spring valve: short circuit between coil windings. The valve may need replacing"
+],
+"482935": [
+"Air spring valve rear right: open circuit",
+"Rear right air spring valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482936": [
+"Air spring valve rear right: on too long",
+"Rear right air spring valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"482937": [
+"Air spring valve front left: current implausible",
+"Front left air spring valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"482938": [
+"Air spring valve front left: short to supply",
+"Front left air spring valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"482939": [
+"Air spring valve front left: coil short circuit",
+"Front left air spring valve: short circuit between coil windings. The valve may need replacing"
+],
+"48293A": [
+"Air spring valve front left: open circuit",
+"Front left air spring valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"48293B": [
+"Air spring valve front left: on too long",
+"Front left air spring valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"48293C": [
+"Air spring valve front right: current implausible",
+"Front right air spring valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"48293D": [
+"Air spring valve front right: short to supply",
+"Front right air spring valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"48293E": [
+"Air spring valve front right: coil short circuit",
+"Front right air spring valve: short circuit between coil windings. The valve may need replacing"
+],
+"48293F": [
+"Air spring valve front right: open circuit",
+"Front right air spring valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482942": [
+"Air spring valve front right: on too long",
+"Front right air spring valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"482946": [
+"Reservoir valve: current implausible",
+"Air suspension reservoir (accumulator) valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"48294A": [
+"Reservoir valve: short to supply",
+"Air suspension reservoir (accumulator) valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"48294E": [
+"Reservoir valve: coil short circuit",
+"Air suspension reservoir (accumulator) valve: short circuit between coil windings. The valve may need replacing"
+],
+"482950": [
+"Reservoir valve: open circuit",
+"Air suspension reservoir (accumulator) valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"482953": [
+"Reservoir valve: on too long",
+"Air suspension reservoir (accumulator) valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"482954": [
+"Changeover valve: current implausible",
+"Air suspension changeover valve: the current control gives implausible values. Check the valve, plug and wiring in the workshop"
+],
+"482957": [
+"Changeover valve: short to supply",
+"Air suspension changeover valve: shorted to the positive supply. Check the wiring and plug in the workshop"
+],
+"482958": [
+"Changeover valve: coil short circuit",
+"Air suspension changeover valve: short circuit between coil windings. The valve may need replacing"
+],
+"48295B": [
+"Changeover valve: open circuit",
+"Air suspension changeover valve: broken or disconnected wire. Check the plug and wiring in the workshop"
+],
+"48295C": [
+"Changeover valve: on too long",
+"Air suspension changeover valve: it stayed switched on longer than allowed. Workshop check needed"
+],
+"48295F": [
+"Compressor relay: short to supply",
+"Air suspension compressor relay: shorted to the positive supply. Check the relay, wiring and plug in the workshop"
+],
+"482962": [
+"Compressor relay: short to ground",
+"Air suspension compressor relay: shorted to ground. Check the relay, wiring and plug in the workshop"
+],
+"482963": [
+"Compressor relay: on too long",
+"Height control: the compressor relay stayed switched on longer than allowed. Possible leak or compressor problem; workshop check needed"
+],
+"482966": [
+"Compressor temperature implausible",
+"Height control: the compressor temperature signal does not make sense. Check the sensor and wiring in the workshop"
+],
+"482967": [
+"Compressor temp sensor: short to ground",
+"Compressor temperature sensor: shorted to ground. Check the sensor and wiring in the workshop"
+],
+"48296A": [
+"Compressor temp sensor: short to supply",
+"Compressor temperature sensor: shorted to the positive supply. Check the sensor and wiring in the workshop"
+],
+"48296B": [
+"Compressor temp sensor: open circuit",
+"Compressor temperature sensor: broken or disconnected wire. Check the sensor, plug and wiring in the workshop"
+],
+"48296E": [
+"Pressure sensor: supply voltage fault",
+"Compressor pressure sensor: its supply voltage is faulty. Check the sensor, plug and wiring in the workshop"
+],
+"48296F": [
+"Pressure sensor signal implausible",
+"Height control: the pressure sensor signal does not make sense. Check the sensor and wiring in the workshop"
+],
+"482972": [
+"Pressure sensor: signal voltage fault",
+"Compressor pressure sensor: its signal voltage is faulty. Check the sensor, plug and wiring in the workshop"
+],
+"482974": [
+"Ride height cannot be set",
+"Height control: the car's ride height cannot be adjusted to the wanted level. Check for air leaks, valves and compressor in the workshop"
+],
+"482975": [
+"Ride height not plausible",
+"Height control: the measured ride height does not make sense. Check the height sensors and air system in the workshop"
+],
+"482977": [
+"System filling implausible",
+"Height control: filling the air system gave results that do not make sense. Check for leaks and the compressor in the workshop"
+],
+"482978": [
+"System on too long",
+"Height control: the air system stayed active longer than allowed. Possible leak; workshop check needed"
+],
+"482979": [
+"Reservoir filling implausible",
+"Height control: filling the air reservoir (accumulator) gave results that do not make sense. Check for leaks and the compressor in the workshop"
+],
+"48297A": [
+"System venting implausible",
+"Height control: letting air out of the system gave results that do not make sense. Check the valves and lines in the workshop"
+],
+"48297B": [
+"Internal basic software fault",
+"Dampers: the control unit logged an internal fault in its basic software. An info memory entry; a workshop should check for a software update or unit fault"
+],
+"48297C": [
+"Control unit too hot",
+"Dampers: the control unit got too hot. An info memory entry; a workshop should check for heat sources, the 12 V supply and the unit itself if it repeats"
+],
+"48297D": [
+"VD-CAN collective fault",
+"Dampers: a collective fault on the VD-CAN data bus (vertical dynamics) was logged. An info memory entry; check the bus wiring, plugs and other units' faults"
+],
+"482980": [
+"Height control relay switched too often",
+"Height control: the compressor relay switched more often than allowed. Possible leak or relay problem; workshop check needed"
+],
+"482983": [
+"Ride height sensor front left: value implausible",
+"Ride height sensor: the front left value does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"482987": [
+"Ride height sensor front right: value implausible",
+"Ride height sensor: the front right value does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"48298B": [
+"Ride height sensor rear left: value implausible",
+"Ride height sensor: the rear left value does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"48298F": [
+"Ride height sensor rear right: value implausible",
+"Ride height sensor: the rear right value does not make sense. Check the sensor, its linkage and wiring in the workshop"
+],
+"4829A0": [
+"Height sensor front left: supply too high",
+"Ride height sensor: the front left sensor supply voltage is too high. Check the plug and wiring in the workshop"
+],
+"4829A1": [
+"Height sensor front left: supply too low",
+"Ride height sensor: the front left sensor supply voltage is too low. Check the plug and wiring in the workshop"
+],
+"4829A2": [
+"Height sensor front left: signal too low",
+"Ride height sensor: the front left signal voltage is too low. Check the sensor, plug and wiring in the workshop"
+],
+"4829A3": [
+"Height sensor front left: signal too high",
+"Ride height sensor: the front left signal voltage is too high. Check the sensor, plug and wiring in the workshop"
+],
+"4829A4": [
+"Height sensor front right: supply too high",
+"Ride height sensor: the front right sensor supply voltage is too high. Check the plug and wiring in the workshop"
+],
+"4829A5": [
+"Height sensor front right: supply too low",
+"Ride height sensor: the front right sensor supply voltage is too low. Check the plug and wiring in the workshop"
+],
+"4829A6": [
+"Height sensor front right: signal too low",
+"Ride height sensor: the front right signal voltage is too low. Check the sensor, plug and wiring in the workshop"
+],
+"4829A7": [
+"Height sensor front right: signal too high",
+"Ride height sensor: the front right signal voltage is too high. Check the sensor, plug and wiring in the workshop"
+],
+"4829A8": [
+"Height sensor rear left: supply too high",
+"Ride height sensor: the rear left sensor supply voltage is too high. Check the plug and wiring in the workshop"
+],
+"4829A9": [
+"Height sensor rear left: supply too low",
+"Ride height sensor: the rear left sensor supply voltage is too low. Check the plug and wiring in the workshop"
+],
+"4829AA": [
+"Height sensor rear left: signal too low",
+"Ride height sensor: the rear left signal voltage is too low. Check the sensor, plug and wiring in the workshop"
+],
+"4829AB": [
+"Height sensor rear left: signal too high",
+"Ride height sensor: the rear left signal voltage is too high. Check the sensor, plug and wiring in the workshop"
+],
+"4829AC": [
+"Height sensor rear right: supply too high",
+"Ride height sensor: the rear right sensor supply voltage is too high. Check the plug and wiring in the workshop"
+],
+"4829AD": [
+"Height sensor rear right: supply too low",
+"Ride height sensor: the rear right sensor supply voltage is too low. Check the plug and wiring in the workshop"
+],
+"4829AE": [
+"Height sensor rear right: signal too low",
+"Ride height sensor: the rear right signal voltage is too low. Check the sensor, plug and wiring in the workshop"
+],
+"4829AF": [
+"Height sensor rear right: signal too high",
+"Ride height sensor: the rear right signal voltage is too high. Check the sensor, plug and wiring in the workshop"
+],
+"482B23": [
+"Local supply voltage too low",
+"Dampers: the unit's local supply voltage is too low. Check the 12 V battery, its terminals and the unit's plug"
+],
+"482B24": [
+"Local supply voltage too high",
+"Dampers: the unit's local supply voltage is too high. Check the 12 V battery and charging system"
+],
+"482B25": [
+"Global supply too low (external)",
+"Dampers: the supply voltage coming into the unit is too low. Check the 12 V battery, its terminals and the charging system"
+],
+"482B26": [
+"Global supply too high (external)",
+"Dampers: the supply voltage coming into the unit is too high. Check the 12 V battery and the charging system"
+],
+"482B27": [
+"Global supply too low (internal)",
+"Dampers: the unit's internal supply voltage is too low. Check the 12 V battery and the unit's plug; the unit may be at fault"
+],
+"482B28": [
+"Global supply too high (internal)",
+"Dampers: the unit's internal supply voltage is too high. Check the 12 V battery and charging; the unit may be at fault"
+],
+"483100": [
+"Rear left far too high",
+"Height control: the rear left of the car is extremely high. Check the height sensor and air system in the workshop"
+],
+"483101": [
+"Rear left far too low",
+"Height control: the rear left of the car is extremely low. Check for air leaks, the height sensor and compressor in the workshop"
+],
+"483102": [
+"Rear right far too high",
+"Height control: the rear right of the car is extremely high. Check the height sensor and air system in the workshop"
+],
+"483103": [
+"Rear right far too low",
+"Height control: the rear right of the car is extremely low. Check for air leaks, the height sensor and compressor in the workshop"
+],
+"483104": [
+"Front right far too high",
+"Height control: the front right of the car is extremely high. Check the height sensor and air system in the workshop"
+],
+"483105": [
+"Front right far too low",
+"Height control: the front right of the car is extremely low. Check for air leaks, the height sensor and compressor in the workshop"
+],
+"483106": [
+"Front left far too high",
+"Height control: the front left of the car is extremely high. Check the height sensor and air system in the workshop"
+],
+"483107": [
+"Front left far too low",
+"Ride height control: the front left corner of the car is extremely low. Check for a leak, a stuck or failed height control part, or a ride height sensor fault in the workshop"
+],
+"483108": [
+"Extreme level check not possible",
+"Ride height control: the check for an extremely low or high car could not be done, so that protection is out. A workshop should read the related height sensor and supply faults"
+],
+"483109": [
+"Compressor supply voltage too high",
+"Ride height control: the supply voltage to the air compressor was too high. Have the 12 V battery, charging and wiring checked in the workshop"
+],
+"48310A": [
+"Compressor supply voltage too low",
+"Ride height control: the supply voltage to the air compressor was too low. Check the 12 V battery, its terminals, fuses and the wiring to the compressor"
+],
+"48310E": [
+"Comfort lowering by key not available",
+"Ride height control: lowering the car for easy entry using the ID transmitter (key) is not available right now. A workshop should check the related faults"
+],
+"483124": [
+"Rear right height sensor adjustment implausible",
+"Ride height sensor: the rear right sensor's calibration (adjustment) values do not make sense. The sensor may need to be re-adjusted or replaced, a workshop job"
+],
+"483125": [
+"Rear left height sensor adjustment implausible",
+"Ride height sensor: the rear left sensor's calibration (adjustment) values do not make sense. The sensor may need to be re-adjusted or replaced, a workshop job"
+],
+"483126": [
+"Front left height sensor adjustment implausible",
+"Ride height sensor: the front left sensor's calibration (adjustment) values do not make sense. The sensor may need to be re-adjusted or replaced, a workshop job"
+],
+"483127": [
+"Front right height sensor adjustment implausible",
+"Ride height sensor: the front right sensor's calibration (adjustment) values do not make sense. The sensor may need to be re-adjusted or replaced, a workshop job"
+],
+"483129": [
+"Height sensor adjustment not done",
+"Ride height sensor: the calibration (adjustment) of the height sensors has not been carried out. A workshop needs to run the adjustment with a diagnostic tester"
+],
+"E6841F": [
+"FlexRay bus physical fault",
+"FlexRay data bus: the physical link has a fault, such as a wiring, plug or signal problem. Dampers may lose data from other units. Check wiring and plugs and the 12 V battery"
+],
+"E68420": [
+"FlexRay controller error",
+"FlexRay data bus: the dampers unit's own bus controller reported an error. Other units' data may be missing. A workshop should check the bus wiring, plugs and supply"
+],
+"E68519": [
+"VD-CAN bus physical fault",
+"VD-CAN data bus (vertical dynamics): the physical link has a fault, such as a wiring, plug or signal problem. Dampers may lose data from other units. Check wiring and plugs"
+],
+"E68520": [
+"VD-CAN bus off",
+"VD-CAN data bus (vertical dynamics): the dampers unit switched itself off the bus after too many errors. Check the bus wiring, plugs, and the 12 V battery"
+],
+"E68BFF": [
+"Test entry in network faults",
+"Dampers: a dummy fault entry in the network area, put there only for testing. A note, not a real fault; it can be cleared"
+],
+"E69416": [
+"Convertible roof status missing",
+"Dampers: the convertible roof status message did not arrive in time. Often a bus or wiring issue, or a unit that was asleep or restarting"
+],
+"E69417": [
+"Convertible roof status counter stuck",
+"Dampers: the convertible roof status message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69428": [
+"Outside temperature missing",
+"Dampers: the outside temperature message did not arrive in time. Often a bus or wiring issue, or a unit that was asleep or restarting"
+],
+"E6942C": [
+"Outside temperature invalid",
+"Dampers: the outside temperature value arrived as invalid. Often a fault in the sending unit or its sensor"
+],
+"E6943A": [
+"Vehicle model data invalid",
+"Dampers: the driving dynamics single track model data arrived as invalid. Often a fault in the sending unit, such as the stability control"
+],
+"E69452": [
+"Powertrain data 3 missing",
+"Dampers: the powertrain data message 3 did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep or restarting"
+],
+"E6947D": [
+"Roll torque request missing",
+"Dampers: the roll torque distribution request did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E69480": [
+"Roll torque request damaged",
+"Dampers: the roll torque distribution request failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69481": [
+"Roll torque request counter stuck",
+"Dampers: the roll torque distribution request has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69486": [
+"Roll torque request invalid",
+"Dampers: the roll torque distribution request arrived as invalid. Often a fault in the sending unit"
+],
+"E694A9": [
+"Supply voltage fault memory missing",
+"Dampers: the on-board supply voltage fault message did not arrive in time. Often a bus or wiring issue. Check the 12 V battery too"
+],
+"E694AA": [
+"Supply voltage fault memory invalid",
+"Dampers: the on-board supply voltage fault message arrived as invalid. Often a fault in the sending unit. Check the 12 V battery too"
+],
+"E694B8": [
+"Vehicle speed missing",
+"Dampers: the vehicle speed message did not arrive in time. Dampers need speed to adapt, so check the bus wiring and the speed sending unit"
+],
+"E694B9": [
+"Vehicle speed damaged",
+"Dampers: the vehicle speed message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E694BA": [
+"Vehicle speed counter stuck",
+"Dampers: the vehicle speed message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E694BE": [
+"Vehicle speed invalid",
+"Dampers: the vehicle speed value arrived as invalid. Often a fault in the sending unit or a wheel speed sensor"
+],
+"E694C2": [
+"Yaw rate missing",
+"Dampers: the vehicle yaw rate (turning speed) message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E694C3": [
+"Yaw rate damaged",
+"Dampers: the vehicle yaw rate (turning speed) message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E694C4": [
+"Yaw rate counter stuck",
+"Dampers: the vehicle yaw rate (turning speed) message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E694C8": [
+"Yaw rate invalid",
+"Dampers: the vehicle yaw rate (turning speed) value arrived as invalid. Often a fault in the sending unit or its sensor"
+],
+"E694E8": [
+"Front steering angle missing",
+"Dampers: the actual front axle steering angle message did not arrive in time. Check the bus wiring and the steering unit"
+],
+"E694EE": [
+"Front steering angle invalid",
+"Dampers: the actual front axle steering angle value arrived as invalid. Often a fault in the steering unit or its sensor"
+],
+"E694FF": [
+"Vehicle state damaged",
+"Dampers: the vehicle state message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E6951C": [
+"Longitudinal acceleration invalid",
+"Dampers: the forward and back acceleration value arrived as invalid. Often a fault in the sending unit or its sensor"
+],
+"E69528": [
+"Vehicle mass missing",
+"Dampers: the vehicle mass (weight) message did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E69529": [
+"Vehicle mass damaged",
+"Dampers: the vehicle mass (weight) message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E6952A": [
+"Vehicle mass counter stuck",
+"Dampers: the vehicle mass (weight) message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E6952E": [
+"Vehicle mass invalid",
+"Dampers: the vehicle mass (weight) value arrived as invalid. Often a fault in the sending unit"
+],
+"E69538": [
+"Road slope missing",
+"Dampers: the road slope (incline) message did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E6953E": [
+"Road slope invalid",
+"Dampers: the road slope (incline) value arrived as invalid. Often a fault in the sending unit"
+],
+"E69542": [
+"Lateral acceleration missing",
+"Dampers: the sideways acceleration message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69543": [
+"Lateral acceleration damaged",
+"Dampers: the sideways acceleration message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69544": [
+"Lateral acceleration counter stuck",
+"Dampers: the sideways acceleration message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69548": [
+"Lateral acceleration invalid",
+"Dampers: the sideways acceleration value arrived as invalid. Often a fault in the sending unit or its sensor"
+],
+"E69565": [
+"Vehicle state counter stuck",
+"Dampers: the vehicle state message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69598": [
+"Steering control share missing",
+"Dampers: the target share of steering control message did not arrive in time. Check the bus wiring and the steering unit"
+],
+"E69599": [
+"Steering control share damaged",
+"Dampers: the target share of steering control message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sender"
+],
+"E6959A": [
+"Steering control share counter stuck",
+"Dampers: the target share of steering control message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E6959C": [
+"Steering control share invalid",
+"Dampers: the target share of steering control value arrived as invalid. Often a fault in the sending unit"
+],
+"E695A0": [
+"Trailer status missing",
+"Dampers: the trailer status message did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E695A4": [
+"Trailer status invalid",
+"Dampers: the trailer status value arrived as invalid. Often a fault in the sending unit or the trailer plug wiring"
+],
+"E695A5": [
+"Trailer status undefined",
+"Dampers: the trailer status value arrived as an undefined state. Often a fault in the sending unit or the trailer plug wiring"
+],
+"E695BC": [
+"DSC stability status missing",
+"Dampers: the DSC (stability control) status message did not arrive in time. Check the bus wiring and the DSC unit"
+],
+"E695BD": [
+"DSC stability status damaged",
+"Dampers: the DSC (stability control) status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the DSC unit"
+],
+"E695BE": [
+"DSC stability status counter stuck",
+"Dampers: the DSC (stability control) status message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E695C2": [
+"DSC stability status invalid",
+"Dampers: the DSC (stability control) status value arrived as invalid. Often a fault in the DSC unit"
+],
+"E695DC": [
+"I-Brake setting status missing",
+"Dampers: the I-Brake parameter status message did not arrive in time. Check the bus wiring and the brake unit"
+],
+"E69600": [
+"Energy degradation data missing",
+"Dampers: the driving dynamics energy degradation message did not arrive in time. Often a bus or wiring issue, or the sender being asleep"
+],
+"E69605": [
+"Odometer 1 counter stuck",
+"Dampers: the vehicle odometry message 1 has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69606": [
+"Odometer 2 counter stuck",
+"Dampers: the vehicle odometry message 2 has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E6960C": [
+"Vehicle state missing",
+"Dampers: the vehicle state message did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep or restarting"
+],
+"E69634": [
+"Driving experience switch setting missing",
+"Dampers: the driving dynamics experience switch setting message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69637": [
+"Vehicle speed 2 missing",
+"Dampers: the second vehicle speed message did not arrive in time. Check the bus wiring and the speed sending unit"
+],
+"E69640": [
+"Vehicle speed 2 invalid",
+"Dampers: the second vehicle speed value arrived as invalid. Often a fault in the sending unit or a wheel speed sensor"
+],
+"E69645": [
+"Energy degradation data invalid",
+"Dampers: the driving dynamics energy degradation value arrived as invalid. Often a fault in the sending unit"
+],
+"E69652": [
+"Central locking and flaps status missing",
+"Dampers: the central locking and flap (door, hood, boot) status message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69654": [
+"Odometer 1 damaged",
+"Dampers: the vehicle odometry message 1 failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69655": [
+"Odometer 2 damaged",
+"Dampers: the vehicle odometry message 2 failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69656": [
+"Central locking and flaps status invalid",
+"Dampers: the central locking and flap (door, hood, boot) status value arrived as invalid. Often a fault in the sending unit"
+],
+"E6965E": [
+"Vehicle state invalid",
+"Dampers: the vehicle state value arrived as invalid. Often a fault in the sending unit"
+],
+"E6969C": [
+"Longitudinal dynamics data missing",
+"Dampers: the vehicle longitudinal dynamics data message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E696D4": [
+"Vehicle model data missing",
+"Dampers: the driving dynamics single track model data message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E696D5": [
+"Vehicle model data counter stuck",
+"Dampers: the driving dynamics single track model data message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E696D8": [
+"Vehicle model data damaged",
+"Dampers: the driving dynamics single track model data message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and sender"
+],
+"E696DA": [
+"Longitudinal dynamics data damaged",
+"Dampers: the vehicle longitudinal dynamics data message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and sender"
+],
+"E69737": [
+"Longitudinal dynamics counter stuck",
+"Dampers: the vehicle longitudinal dynamics data message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69744": [
+"Powertrain data 2 missing",
+"Dampers: the powertrain data message 2 did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep or restarting"
+],
+"E69745": [
+"Powertrain data 2 damaged",
+"Dampers: the powertrain data message 2 failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69746": [
+"Powertrain data 2 counter stuck",
+"Dampers: the powertrain data message 2 has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E6977C": [
+"Longitudinal dynamics data invalid",
+"Dampers: the vehicle longitudinal dynamics data value arrived as invalid. Often a fault in the sending unit"
+],
+"E697C1": [
+"Wheel speeds missing",
+"Dampers: the actual wheel speed message did not arrive in time. Check the bus wiring and the brake (DSC) unit"
+],
+"E697C2": [
+"Wheel speeds damaged",
+"Dampers: the actual wheel speed message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the brake (DSC) unit"
+],
+"E697C3": [
+"Wheel speeds counter stuck",
+"Dampers: the actual wheel speed message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E697C5": [
+"Wheel speeds invalid",
+"Dampers: the actual wheel speed value arrived as invalid. Often a fault in the brake (DSC) unit or a wheel speed sensor"
+],
+"E69866": [
+"Left road bump sectors missing",
+"Dampers: the left side road unevenness detection sector message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E6987D": [
+"Driving experience switch setting invalid",
+"Dampers: the driving dynamics experience switch setting value arrived as invalid. Often a fault in the sending unit"
+],
+"E69890": [
+"Odometer 1 missing",
+"Dampers: the vehicle odometry message 1 did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E6989E": [
+"Odometer 2 missing",
+"Dampers: the vehicle odometry message 2 did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E69929": [
+"Left road bump sectors invalid",
+"Dampers: the left side road unevenness detection sector value arrived as invalid. Often a fault in the sending unit"
+],
+"E6992C": [
+"Odometer 1 invalid",
+"Dampers: the vehicle odometry value 1 arrived as invalid. Often a fault in the sending unit"
+],
+"E6992D": [
+"Odometer 2 invalid",
+"Dampers: the vehicle odometry value 2 arrived as invalid. Often a fault in the sending unit"
+],
+"E6994D": [
+"Road bump detection status invalid",
+"Dampers: the road unevenness detection status value arrived as invalid. Often a fault in the sending unit"
+],
+"E69957": [
+"Rear axle ARS status invalid",
+"Dampers: the rear axle active roll stabilization (ARS) status value arrived as invalid. Often a fault in the sending unit"
+],
+"E69966": [
+"Engine status invalid",
+"Dampers: the combustion engine status value arrived as invalid. Often a fault in the engine control unit"
+],
+"E69967": [
+"Front axle ARS status invalid",
+"Dampers: the front axle active roll stabilization (ARS) status value arrived as invalid. Often a fault in the sending unit"
+],
+"E6998C": [
+"Rear axle ARS status counter stuck",
+"Dampers: the rear axle active roll stabilization (ARS) status message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69995": [
+"I-Brake setting status invalid",
+"Dampers: the I-Brake parameter status value arrived as invalid. Often a fault in the brake unit"
+],
+"E699A4": [
+"Rear axle ARS status damaged",
+"Dampers: the rear axle active roll stabilization (ARS) status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and sender"
+],
+"E699AB": [
+"Powertrain data 2 invalid",
+"Dampers: the powertrain data 2 value arrived as invalid. Often a fault in the sending unit"
+],
+"E699B6": [
+"Road bump detection status missing",
+"Dampers: the road unevenness detection status message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E699C6": [
+"Rear axle ARS status missing",
+"Dampers: the rear axle active roll stabilization (ARS) status message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E699CC": [
+"Engine status missing",
+"Dampers: the combustion engine status message did not arrive in time. Often a bus or wiring issue, or the engine unit being asleep or restarting"
+],
+"E699D6": [
+"Front axle ARS status missing",
+"Dampers: the front axle active roll stabilization (ARS) status message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E699DF": [
+"Relative time missing",
+"Dampers: the relative time message (RELATIVZEIT) from the car's network did not arrive in time. Often a bus or wiring issue, or the sender being asleep"
+],
+"E69A4B": [
+"Engine status counter stuck",
+"Dampers: the combustion engine status message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69A4C": [
+"Front axle ARS status counter stuck",
+"Dampers: the front axle active roll stabilization (ARS) status message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69A58": [
+"Vehicle speed 2 counter stuck",
+"Dampers: the second vehicle speed message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69A80": [
+"Engine status damaged",
+"Dampers: the combustion engine status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69A81": [
+"Front axle ARS status damaged",
+"Dampers: the front axle active roll stabilization (ARS) status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and sender"
+],
+"E69A8C": [
+"Vehicle speed 2 damaged",
+"Dampers: the second vehicle speed message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69AE9": [
+"Relative time invalid",
+"Dampers: the relative time value (RELATIVZEIT) from the car's network arrived as invalid. Often a fault in the sending unit"
+],
+"E69B2C": [
+"Longitudinal acceleration missing",
+"Dampers: the forward and back acceleration message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69B2E": [
+"Longitudinal acceleration damaged",
+"Dampers: the forward and back acceleration message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sender"
+],
+"E69B2F": [
+"Longitudinal acceleration counter stuck",
+"Dampers: the forward and back acceleration message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69C1B": [
+"Energy generation status missing",
+"Dampers: the energy generation (charging) status message did not arrive in time. Often a bus or wiring issue. Check the 12 V battery too"
+],
+"E69C63": [
+"Brake model data missing",
+"Dampers: the hydraulic and brake force model data message did not arrive in time. Check the bus wiring and the brake unit"
+],
+"E69C67": [
+"Tyre information missing",
+"Dampers: the tyre information message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69C71": [
+"Wheel drive torque 9 missing",
+"Dampers: the wheel drive torque message 9 did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69C80": [
+"Road bump delta missing",
+"Dampers: the road unevenness detection delta message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69C82": [
+"Right road bump sectors missing",
+"Dampers: the right side road unevenness detection sector message did not arrive in time. Check the bus wiring and the sending unit"
+],
+"E69CA3": [
+"Front axle ARS function missing",
+"Dampers: the front axle active roll stabilization (ARS) function status message did not arrive in time. Check the bus wiring and the sender"
+],
+"E69CA4": [
+"Odometer 3 missing",
+"Dampers: the vehicle odometry message 3 did not arrive in time. Often a bus or wiring issue, or the sending unit being asleep"
+],
+"E69CB0": [
+"Rear axle ARS function missing",
+"Dampers: the rear axle active roll stabilization (ARS) function status message did not arrive in time. Check the bus wiring and the sender"
+],
+"E69CC1": [
+"Air spring pressure missing",
+"Dampers: the air spring pressure message did not arrive in time. Check the bus wiring and the air suspension unit"
+],
+"E69CC2": [
+"Air spring pressure invalid",
+"Dampers: the air spring pressure value arrived as invalid. Often a fault in the air suspension unit or its pressure sensor"
+],
+"E69CC3": [
+"Vertical dynamics energy missing",
+"Dampers: the vertical dynamics energy message did not arrive in time. Often a bus or wiring issue, or the sender being asleep"
+],
+"E69CDD": [
+"Level control status 2 missing",
+"Dampers: the ride height control status message 2 did not arrive in time. Check the bus wiring and the height control unit"
+],
+"E69CDF": [
+"Extended driving sensor data missing",
+"Dampers: the extended driving dynamics sensor data message did not arrive in time. Check the bus wiring and the sensor unit"
+],
+"E69CE6": [
+"Wheel drive torque 9 counter stuck",
+"Dampers: the wheel drive torque message 9 has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69D1D": [
+"Front axle ARS function counter stuck",
+"Dampers: the front axle active roll stabilization (ARS) function status message has a stuck or skipped counter, so it is not trusted. Often a bus problem"
+],
+"E69D2F": [
+"Level control status 2 counter stuck",
+"Dampers: the ride height control status message 2 has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69D32": [
+"Tyre information counter stuck",
+"Dampers: the tyre information message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69D36": [
+"Rear axle ARS function counter stuck",
+"Dampers: the rear axle active roll stabilization (ARS) function status message has a stuck or skipped counter, so it is not trusted. Often a bus problem"
+],
+"E69D4A": [
+"Trailer status counter stuck",
+"Dampers: the trailer status message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E69D9E": [
+"Tyre information invalid",
+"Dampers: the tyre information value arrived as invalid. Often a fault in the sending unit"
+],
+"E69D9F": [
+"Right road bump sectors invalid",
+"Dampers: the right side road unevenness detection sector value arrived as invalid. Often a fault in the sending unit"
+],
+"E69DA9": [
+"Wheel drive torque 9 invalid",
+"Dampers: the wheel drive torque 9 value arrived as invalid. Often a fault in the sending unit"
+],
+"E69DB7": [
+"Brake model data invalid",
+"Dampers: the hydraulic and brake force model data value arrived as invalid. Often a fault in the brake unit"
+],
+"E69DBE": [
+"Road bump delta invalid",
+"Dampers: the road unevenness detection delta value arrived as invalid. Often a fault in the sending unit"
+],
+"E69DD1": [
+"Level change button invalid",
+"Dampers: the ride height change button value arrived as invalid. Check the button, its wiring and plug, and the sending unit"
+],
+"E69DD6": [
+"Odometer 3 invalid",
+"Dampers: the vehicle odometry value 3 arrived as invalid. Often a fault in the sending unit"
+],
+"E69DDC": [
+"Front axle ARS function invalid",
+"Dampers: the front axle active roll stabilization (ARS) function status value arrived as invalid. Often a fault in the sending unit"
+],
+"E69DE3": [
+"Rear axle ARS function invalid",
+"Dampers: the rear axle active roll stabilization (ARS) function status value arrived as invalid. Often a fault in the sending unit"
+],
+"E69DEB": [
+"Extended driving sensor data invalid",
+"Dampers: the extended driving dynamics sensor data value arrived as invalid. Often a fault in the sensor unit"
+],
+"E69E30": [
+"Tyre information damaged",
+"Dampers: the tyre information message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69E4D": [
+"Wheel drive torque 9 damaged",
+"Dampers: the wheel drive torque message 9 failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69E6A": [
+"Trailer status damaged",
+"Dampers: the trailer status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69F0B": [
+"Level control status 2 invalid",
+"Dampers: the ride height control status 2 value arrived as invalid. Often a fault in the height control unit"
+],
+"E69F19": [
+"Vertical dynamics energy invalid",
+"Dampers: the vertical dynamics energy value arrived as invalid. Often a fault in the sending unit"
+],
+"E69F76": [
+"Front axle ARS function damaged",
+"Dampers: the front axle active roll stabilization (ARS) function status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring"
+],
+"E69F77": [
+"Rear axle ARS function damaged",
+"Dampers: the rear axle active roll stabilization (ARS) function status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring"
+],
+"E69F85": [
+"Convertible roof status damaged",
+"Dampers: the convertible roof status message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E69F91": [
+"Level control status 2 damaged",
+"Dampers: the ride height control status message 2 failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sending unit"
+],
+"E6AC44": [
+"Energy generation status invalid",
+"Dampers: the energy generation (charging) status value arrived as invalid. Often a fault in the sending unit. Check the 12 V battery too"
+],
+"E6AC7B": [
+"Convertible roof status invalid",
+"Dampers: the convertible roof status value arrived as invalid. Often a fault in the sending unit"
+],
+"E6AD43": [
+"Sensor cluster raw data missing",
+"Dampers: the extended sensor cluster raw data message did not arrive in time. Check the bus wiring and the sensor cluster"
+],
+"E6AD45": [
+"Sensor cluster raw data damaged",
+"Dampers: the extended sensor cluster raw data message failed its checksum, so the data was damaged or corrupted. Check the bus wiring and the sensor cluster"
+],
+"E6AD46": [
+"Sensor cluster raw data counter stuck",
+"Dampers: the extended sensor cluster raw data message has a stuck or skipped counter, so it is not trusted. Often a sender or bus problem"
+],
+"E6AD49": [
+"Sensor cluster raw data invalid",
+"Dampers: the extended sensor cluster raw data value arrived as invalid. Often a fault in the sensor cluster"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Dampers: a fault was stored without a known location. Have the full fault list read in the workshop to see what else is stored"
+]
+}
