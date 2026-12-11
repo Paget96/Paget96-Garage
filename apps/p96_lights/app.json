@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.123",
+  "version": "0.6.124",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -47,7 +47,8 @@
       "controlDisplayMSystems": "rs"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
-      "_optional": "the car's own Ambient light menu: which colour it is on, shown on the Ambient page",
+      "_optional": "the car's own Ambient light menu: which colour it is on, shown on the Ambient page; BMW colours only moves it to another of its own colours",
+      "ambientLightInteriorColour": "w",
       "statusAmbientLightInteriorColour": "rs"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {

@@ -36,6 +36,7 @@ const AMB = (function () { try { return require('./garage_ambient'); } catch (e)
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const { Silent } = require('./silent');
+const SL = require('./slots');
 
 
 mgu.run({
@@ -61,7 +62,16 @@ mgu.run({
         }, log).catch(() => {});
         const moving = () => still.moving();
         // the car's own Ambient light menu: which colour slot it is on (read only, shown on the Ambient page)
-        let carAmbient = null;
+        let carAmbient = null, iuk = null, bmw = settings.get('bmwOnly') === true;
+        /*
+         * BMW colours only (slots.js, T547): Lights writes no colour of its own and moves the car's own menu to another of
+         * its numbered colours, the car's place before the first write kept to go back to. Only with the car standing by
+         * (not the demo, not locked and left).
+         */
+        const slots = new SL.Slots({ log, before: settings.get('bmwSlotBefore'),
+            may: () => { const no = allowed('ambient'); return no === 'simulated' ? 'only in the car, not in the demo' : no; },
+            keep: (n) => { try { settings.set('bmwSlotBefore', n, 'app'); } catch (e) { /* not saved */ } },
+            set: (s) => (iuk && iuk.proxy ? ctx.signals.set(iuk.proxy, 'ambientLightInteriorColour', s, 4000) : Promise.reject(new Error('the car\'s ambient light does not answer'))) });
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
             // the car sends an object ({ statusHueInteriorLight, ... }); its raw JSON once showed on the page (owner photo,
             // 2026-12-01 15:42). Shown: the hue as the car sends it, 4095 and up meaning none; never raw JSON
@@ -69,8 +79,9 @@ mgu.run({
             statusAmbientLightInteriorColour: (v) => {
                 const h = AMB.statusOf(v).hue, m = /(\d+)$/.exec(String((v && v.statusMenuAmbientePanoramicRoofInteriorLighting) || ''));
                 carAmbient = h != null ? 'hue ' + h : m && Number(m[1]) >= 1 && Number(m[1]) <= 12 ? 'colour ' + m[1] + ' of the car menu' : null;
+                slots.heard(v);
             },
-        }, log).catch(() => {});
+        }, log).then((r) => { iuk = r; }, () => {});
 
         /* ---------- the body controller, only once armed ---------- */
         let tellColour = () => {}, asked = false, diag = null, lights = null, lamps = null, linking = null, search = null, comfort = false, linkWhy = null, finding = null;
@@ -193,7 +204,7 @@ mgu.run({
 
         // the colours chosen stay on when the app is left and come back at the next start
         const kept = settings.get('ambientKept');
-        if (kept && kept.scene && kept.scene.upper && kept.scene.lower) { V.scene = kept.scene; V.regionColours = kept.regions || {}; V.ours = true; }
+        if (kept && kept.scene && kept.scene.upper && kept.scene.lower && !bmw) { V.scene = kept.scene; V.regionColours = kept.regions || {}; V.ours = true; }
         const keepAmbient = () => {
             const on = !V.scene.own && V.sceneSent || Object.keys(V.regionColours).length;
             try { settings.set('ambientKept', on ? { scene: V.scene, sent: !!V.sceneSent, regions: V.regionColours } : null, 'app'); } catch (e) { /* not saved */ }
@@ -207,7 +218,7 @@ mgu.run({
             const c = V.regionColours[key];
             lights.overlay('reg|' + key, c ? (l) => P.regionOf(l) === key : null, () => ({ rgb: c.rgb, bright: c.bright }), true);
         };
-        const sendScene = () => { V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(V.scene); } }); };
+        const sendScene = () => { if (bmw) return; V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(V.scene); } }); };
         /*
          * A colour for each drive mode (owner 2026-12-09 03:16: red in Sport, blue in Comfort), off by default: a change of
          * mode puts that mode's colour on the whole cabin, through the same scene as a colour tapped. A region's own colour
@@ -237,7 +248,7 @@ mgu.run({
             if (modePend && m === modeOn) { clearTimeout(modePend.t); log.info('lights: drive mode ' + modePend.m + ' did not hold'); modePend = null; }
             const was = modeOn;
             if (m) modeOn = m;
-            if (!V.modes.on || !m || (m === was && !force)) return;
+            if (bmw || !V.modes.on || !m || (m === was && !force)) return;
             const rgb = V.modes[m], up = V.scene.upper, regions = Object.keys(V.regionColours);
             V.ours = true;
             V.regionColours = {};
@@ -258,12 +269,14 @@ mgu.run({
         // a region's own colour: laid over the lights of that region (lights.js overlay), the rest keep the scene
         // a colour for the region picked (All: the whole cabin's scene)
         const setColour = (rgb) => {
+            if (bmw) return;
             V.ours = true;
             // (by drive mode: a colour picked by hand is for now, the next change of mode puts that mode's on; owner 2026-12-09 04:23)
             if (V.region !== 'all') { const was = V.regionColours[V.region]; V.regionColours[V.region] = { rgb: rgb, bright: was ? was.bright : V.scene.upper.bright }; sendRegion(V.region); return; }
             V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: rgb, bright: V.scene.upper.bright }, lower: { rgb: rgb, bright: V.scene.upper.bright } }); sendScene();
         };
         const sendRegion = (key) => {
+            if (bmw) return;
             V.ours = true; keepAmbient();
             if (!armed()) return;
             link().then(() => { if (lights && !allowed('ambient')) overRegion(key); });
@@ -296,7 +309,7 @@ mgu.run({
                 if (now2.join() === openDoors.join()) return;
                 const was = openDoors; openDoors = now2;
                 footwells();
-                if (!armed() || val('doorRed') !== 'on') return;
+                if (!armed() || val('doorRed') !== 'on' || bmw) return;
                 link().then(() => {
                     if (!lights) return;
                     was.filter((k) => now2.indexOf(k) < 0).forEach((k) => lights.overlay('door|' + k, null));
@@ -315,7 +328,7 @@ mgu.run({
         const chargeClear = () => { if (lights) lights.lights.forEach((l, i) => lights.overlay('charge|' + i, null)); };
         setInterval(() => {
             const t = now();
-            if (!charge.tick(E.electricShare(require('fs'), t), armed() && val('chargeLight') === 'on', t)) return;
+            if (!charge.tick(E.electricShare(require('fs'), t), armed() && val('chargeLight') === 'on' && !bmw, t)) return;
             if (V.playAt != null) return;
             const soc = charge.soc, at0 = charge.at;
             link().then(() => {
@@ -449,6 +462,21 @@ mgu.run({
             },
             demoOff: () => settings.set('demo', 'off', 'user'),
             modesOpen: (on) => { V.modesOpen = !!on; },
+            // BMW colours only (slots.js): every colour of ours given back first, then only the car's own menu is moved
+            bmwOpen: (on) => { V.bmwOpen = !!on; V.bmwNote = null; },
+            bmwOnly: (on) => {
+                if (!!on === bmw) return;
+                if (on) {
+                    if (lights) openDoors.forEach((k) => lights.overlay('door|' + k, null));
+                    chargeClear();
+                    stopAll('BMW colours only');
+                }
+                bmw = !!on; V.bmwNote = null;
+                log.info('lights: BMW colours only ' + (bmw ? 'on, Lights writes no colour of its own' : 'off'));
+                try { settings.set('bmwOnly', bmw, 'app'); } catch (e) { /* not saved */ }
+            },
+            bmwSlot: (n) => { if (!bmw) act.bmwOnly(true); V.bmwNote = slots.pick(n); },
+            bmwBack: () => { V.bmwNote = slots.back(); },
             modes: (on) => { V.modes.on = !!on; keepModes(); if (on) modeColour(true); },
             modeColour: (m, rgb) => { V.modes[m] = rgb; keepModes(); if (m === modeNow()) modeColour(true); },
             colour: (rgb) => setColour(rgb),
@@ -523,7 +551,7 @@ mgu.run({
                 if (p.pattern === 'fogSides') { await lamps.fogStrobe({ per: 3, rate: PF.rateOf(run.ms) }); return; }
                 if (p.kind === 'flash') { await lamps.start({ lights: 'high', pattern: p.pattern, rate: PF.rateOf(run.ms) }); return; }
                 const beats = p.beats.slice(from).concat(p.beats.slice(0, from));
-                if (!comfort && lights.lights.length && (p.kind === 'flow' || (p.amb && p.amb.some(Boolean)))) {
+                if (!comfort && !bmw && lights.lights.length && (p.kind === 'flow' || (p.amb && p.amb.some(Boolean)))) {
                     const rgb = V.scene.upper.rgb;
                     cabin = (b) => {
                         const k = (b + from) % PF.BEATS, c = PF.ambAt(p, k), w = PF.flowW(k);
@@ -614,7 +642,7 @@ mgu.run({
             return {
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
-                carAmbient: carAmbient, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
+                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, changes: CV.changes || null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
                 lamps: { kind: lamps ? lamps.kind : null, running: (lamps && lamps.running) || (V.run ? 'sequence' : null), note: V.note || (lamps ? lamps.note : null), noteType: V.note ? 'warn' : lamps ? lamps.noteType : null },
             };
@@ -736,7 +764,7 @@ mgu.run({
             st.demo = usingDemo(); st.now = t;
             st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
             // draw only what changed (D36): the page's state and the view (V: the car's turn, regions, the show playing)
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note]], ['view', 'live']);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note]], ['view', 'live']);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

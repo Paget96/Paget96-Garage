@@ -55,6 +55,17 @@ while someone is in the car.
 **With the Comfort tool** (behind IterioDev's Ambient Light and Seats apps) colouring the cabin, Lights writes nothing to the
 ambient light and says so, instead of both writing over each other. It only looks at that tool's files.
 
+**BMW colours only** (Ambient, BMW colours, off by default): Lights gives every light back to the car and writes no colour of its
+own (no colour, effect, drive mode colour, Open door red, Charge light or show colour). The numbers 1 to 12 are the places of the
+car's own Ambient light menu; a tap moves the menu there, as the menu itself does, and the car's own light does the rest: its white
+entry light, the reading light, going to sleep. Which colour a number is depends on the car and its coding.
+
+The write: `ComfortFunctionIuK.ambientLightInteriorColour`, the place only (`FARBAUSWAHL_1` to `12`), every other field left
+not filled, so the brightness and the light's other modes stay as they are. Before the first change Lights keeps the place the car
+was on, and nothing is written until the car has said it; Back to puts it on again. One write at a time, at least 1.5 s apart, only
+a place the car does not show already, never in the demo or while the car is locked and left. Lights changes nothing else in the
+car, and the car's own menu can change it back at any time.
+
 None of these is tried on a car yet.
 
 **Flashes from the stalk** (Settings, off by default): parked, 2 to 5 quick pulls of the high beam stalk (as set) start the Flash show you played last; holding the stalk 2 s while it flashes stops it. It reads the car's own flasher status every 100 ms only while it is on, and starts nothing while the car moves or is locked and left.

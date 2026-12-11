@@ -84,6 +84,8 @@ const INFO = {
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
         text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and so does Rainbow. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.' },
+    bmw: { label: 'BMW colours', title: 'Only the car\'s own colours', draw: null,
+        text: 'On, Lights gives every light back to the car and writes no colour of its own: no colour, effect, drive mode colour, open door red, charge light or show colour. A number moves the car\'s own Ambient light menu to that colour, as the menu itself does, and the car does the rest: its white entry light, the reading light, going to sleep.\n\nWhich colour a number is depends on the car and its coding. Before the first change Lights keeps the colour the car was on, and Back to puts it on again. Nothing is sent in the demo or while the car is locked and left.' },
     edit: { label: 'Edit a show', title: 'Beat by beat', draw: null,
         text: 'A row per lamp and one for the cabin\'s colour; tap a beat to switch that lamp on in it, tap the colour row to step through the colours. Beat sets how long each beat lasts: 150 ms is the fastest the car allows. Smooth fades each beat into the next in the picture; on the car the lamps only switch on and off and the cabin takes one colour a beat, so there it steps.\n\nThe ready made shows stay as they are; Copy and edit makes one of yours from any of them.' },
     flash: { label: 'Flash', title: 'High beam flashes', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
@@ -208,6 +210,7 @@ function pageAmbient(cv, v, st, t, act) {
     if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     const x = L + lw + 14, w = R - x;
+    if (v.bmw && v.bmw.open) { pageBmw(cv, v, x, w, act); return; }
     if (v.modesOpen) { pageModes(cv, v, x, w, act); return; }
     UI.card(cv, x, T, w, UI.hh(), 'Colour', { info: INFO.ambient });
     // the regions, as chips: a colour goes to the one picked, every region on its own (owner, 2026-12-01 18:58);
@@ -247,7 +250,8 @@ function pageAmbient(cv, v, st, t, act) {
     cv.text('Brightness', x + 20, ry + 54, 16, C.dim, lit);
     UI.stepper(cv, x + w - 20, ry + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
     const ow = UI.button(cv, x + 20, T + UI.hh() - 64, 'The car\'s own colour', act.carOwn, { key: 'lown', filled: !!s.own });
-    UI.button(cv, x + 20 + ow + 12, T + UI.hh() - 64, 'By drive mode', () => act.modesOpen(true), { key: 'lmodes', filled: !!(v.modes && v.modes.on) });
+    const mw = UI.button(cv, x + 20 + ow + 12, T + UI.hh() - 64, 'By drive mode', () => act.modesOpen(true), { key: 'lmodes', filled: !!(v.modes && v.modes.on) });
+    if (act.bmwOpen) UI.button(cv, x + 20 + ow + 12 + mw + 12, T + UI.hh() - 64, 'BMW colours', () => act.bmwOpen(true), { key: 'lbmw' });
     if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'bold' })) - 44, T + UI.hh() - 64, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
 }
 
@@ -271,6 +275,37 @@ function pageModes(cv, v, x, w, act) {
         });
     });
     UI.button(cv, x + 20, T + UI.hh() - 64, 'Done', () => act.modesOpen(false), { key: 'lmodesdone' });
+}
+
+/**
+ * BMW colours only (slots.js), in the Colour card's place: the switch, the twelve places of the car's own menu (which
+ * colour each is depends on the car), what the car shows now, and Back to the colour it had before the first change.
+ * While it is on this card stays; the Colour card comes back with the switch off.
+ */
+function pageBmw(cv, v, x, w, act) {
+    const b = v.bmw || {}, y0 = T + 64, hh = UI.hh();
+    UI.card(cv, x, T, w, hh, 'BMW colours', { info: INFO.bmw });
+    cv.text('BMW colours only', x + 20, y0 + 22, 18, C.text, lit);
+    UI.toggle(cv, x + w - 20, y0 + 16, !!b.on, act.bmwOnly, 'lbmwon');
+    UI.wrap(cv, 'Lights writes no colour of its own. Tap one of the car\'s own colours and the car does the rest, its white entry light and reading light too.', 15, w - 40)
+        .slice(0, 2).forEach((ln, i) => cv.text(ln, x + 20, y0 + 50 + i * 20, 15, C.dim, lit));
+    const cols = 6, gw = (w - 40) / cols, gh = Math.max(44, Math.min(64, (hh - 64 - 110 - 140) / 2)), gy = y0 + 96;
+    for (let n = 1; n <= 12; n++) {
+        const i = n - 1, cx = x + 20 + gw * (i % cols), cy = gy + Math.floor(i / cols) * (gh + 12), on = b.slot === n;
+        ctlFace(cv, cx + 4, cy, gw - 8, gh, on ? 'primary' : 'ctl');
+        cv.text(String(n), cx + gw / 2, cy + gh / 2 + 8, 22, on ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
+        if (cv.target) cv.target(cx + 4, cy, gw - 8, gh, () => act.bmwSlot(n), 'lslot|' + n, 12);
+    }
+    const ly = gy + 2 * (gh + 12) + 18;
+    const line = b.note ? ['Not sent: ' + b.note, C.amber] : b.error ? ['The car did not take it: ' + b.error, C.amber] : b.busy ? ['Sending to the car...', C.dim]
+        : b.slot ? ['In the car now: colour ' + b.slot + ' of its menu', C.green] : ['The car has not said its colour yet', C.dim];
+    UI.fitText(cv, line[0], x + 20, ly, 16, line[1], lit, w - 40);
+    UI.fitText(cv, 'Which colour each number is depends on your car, as in its own Ambient light menu.', x + 20, ly + 24, 14, C.dim, lit, w - 40);
+    if (!b.on) UI.button(cv, x + 20, T + hh - 64, 'Done', () => act.bmwOpen(false), { key: 'lbmwdone' });
+    if (b.before && b.before !== b.slot) {
+        const t = 'Back to colour ' + b.before, bw = Math.ceil(cv.textWidth(t, 17, { font: 'bold' })) + 44;
+        UI.button(cv, x + w - 20 - bw, T + hh - 64, t, act.bmwBack, { key: 'lbmwback' });
+    }
 }
 
 /* ---------- Party ---------- */
