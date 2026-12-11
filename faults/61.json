@@ -1,0 +1,342 @@
+{
+"026100": [
+"Energy saving mode on",
+"Telematics: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"026103": [
+"Outside check condition not met",
+"Telematics: a condition from outside the module for one of its built-in checks was not met"
+],
+"026104": [
+"Internal check failed",
+"Telematics: one of the module's built-in checks failed"
+],
+"026108": [
+"Unit not coded",
+"Telematics: the unit has no coding data. It needs to be coded in a workshop or with coding software before it works as it should"
+],
+"026109": [
+"Coding data transfer failed",
+"Telematics: an error happened while coding data was being written. Try the coding again; keep the 12 V battery supported during programming"
+],
+"02610A": [
+"Coding data signature invalid",
+"Telematics: the signature on the coding data was not accepted. The data may be damaged or not from a valid source; code it again"
+],
+"02610B": [
+"Coding data does not fit the car",
+"Telematics: the coding data does not match this car. Check that the right data was used and code it again"
+],
+"02610C": [
+"Coding data not plausible",
+"Telematics: the coding data received during coding did not make sense. Try the coding again"
+],
+"026123": [
+"Memory fault",
+"Telematics: a fault was found in the module's flash memory"
+],
+"026160": [
+"Internal component hardware fault",
+"Telematics: an internal component (RSU client) reported a hardware fault. The text gives no more detail"
+],
+"026170": [
+"Secure link not started",
+"Telematics: the module's secure data link (IPsec) was not started"
+],
+"026171": [
+"Secure link not locked",
+"Telematics: the module's secure data link (IPsec) was not locked"
+],
+"026172": [
+"Secure link: error",
+"Telematics: an error occurred in the module's secure data link (IPsec)"
+],
+"026180": [
+"Factory certificates not ready",
+"Telematics: the factory certificates and bindings (type 1) are not ready"
+],
+"02FF61": [
+"Test entry (component)",
+"Telematics: a placeholder entry used for tests, a note and not a fault. Harmless"
+],
+"031786": [
+"Last state call service note",
+"Telematics: an entry for the 'last state call' service was logged. The text gives no more detail"
+],
+"031789": [
+"Remote service note",
+"Telematics: an entry for the remote service was logged. The text gives no more detail"
+],
+"03178A": [
+"Mobile network service note",
+"Telematics: an entry for general mobile network errors was logged. The text gives no more detail"
+],
+"03178B": [
+"Remote 360 service note",
+"Telematics: an entry for the Remote 360 service was logged. The text gives no more detail"
+],
+"03178C": [
+"Emergency call service note",
+"Telematics: an entry for the emergency call service was logged. The text gives no more detail"
+],
+"B7F30E": [
+"SIM profile download failed",
+"Telematics: downloading a SIM profile (the data the SIM uses to join the mobile network) failed"
+],
+"B7F310": [
+"Russian emergency profile missing",
+"Telematics: the profile for the Russian emergency call system (ERA-GLONASS) is not present"
+],
+"B7F311": [
+"No access to built-in SIM",
+"Telematics: the module cannot reach its built-in SIM card"
+],
+"B7F312": [
+"Sign-in with new SIM profile failed",
+"Telematics: signing in to the mobile network with the new SIM profile failed"
+],
+"B7F313": [
+"SIM card locked",
+"Telematics: the SIM card is locked"
+],
+"B7F315": [
+"GPS antenna: short to supply",
+"Telematics: the GPS antenna line is shorted to the supply voltage. Look at the antenna cable and connector"
+],
+"B7F316": [
+"GPS antenna: open",
+"Telematics: the GPS antenna line is open (not connected through). Look at the antenna cable and connector"
+],
+"B7F317": [
+"GPS antenna: short to ground",
+"Telematics: the GPS antenna line is shorted to ground. Look at the antenna cable and connector"
+],
+"B7F318": [
+"Emergency call light fault",
+"Telematics: the light in the emergency call unit reports a fault"
+],
+"B7F319": [
+"Emergency button: short",
+"Telematics: the emergency call button circuit is shorted. Look at the button and its connector"
+],
+"B7F31A": [
+"Emergency button: open",
+"Telematics: the emergency call button circuit is open (not connected through). Look at the button and its connector"
+],
+"B7F31B": [
+"Microphone: short to supply",
+"Telematics: the microphone line is shorted to the supply voltage. Look at its cable and connector"
+],
+"B7F31D": [
+"Telematics antenna 2: short to supply",
+"Telematics: the telematics antenna 2 line is shorted to the supply voltage. Look at the antenna cable and connector"
+],
+"B7F31E": [
+"Telematics antenna 1: short to supply",
+"Telematics: the telematics antenna 1 line is shorted to the supply voltage. Look at the antenna cable and connector"
+],
+"B7F31F": [
+"Telematics antenna 1: short to ground",
+"Telematics: the telematics antenna 1 line is shorted to ground. Look at the antenna cable and connector"
+],
+"B7F320": [
+"Hardware reset",
+"Telematics: the module did a hardware reset. The text gives no more detail"
+],
+"B7F321": [
+"Software reset",
+"Telematics: the module did a software reset. The text gives no more detail"
+],
+"B7F323": [
+"Airbag unit signal wrong",
+"Telematics: the regular 'still alive' signal from the airbag unit was wrong. Look at the data bus and the airbag unit"
+],
+"B7F324": [
+"Emergency speaker: short to supply",
+"Telematics: the emergency call speaker line is shorted to the supply voltage. Look at its cable and connector"
+],
+"B7F325": [
+"Emergency speaker: open",
+"Telematics: the emergency call speaker line is open (not connected through). Look at its cable and connector"
+],
+"B7F326": [
+"Emergency speaker: short to ground",
+"Telematics: the emergency call speaker line is shorted to ground. Look at its cable and connector"
+],
+"B7F327": [
+"Microphone: short to ground",
+"Telematics: the microphone line is shorted to ground. Look at its cable and connector"
+],
+"B7F328": [
+"Microphone: open",
+"Telematics: the microphone line is open (not connected through). Look at its cable and connector"
+],
+"B7F32B": [
+"Telematics antenna 1: open",
+"Telematics: the telematics antenna 1 line is open (not connected through). Look at the antenna cable and connector"
+],
+"B7F32C": [
+"Telematics antenna 2: short to ground",
+"Telematics: the telematics antenna 2 line is shorted to ground. Look at the antenna cable and connector"
+],
+"B7F32D": [
+"Telematics antenna 2: open",
+"Telematics: the telematics antenna 2 line is open (not connected through). Look at the antenna cable and connector"
+],
+"B7F32E": [
+"Microphone: wires shorted together",
+"Telematics: the two wires of the microphone are shorted together. Look at its cable and connector"
+],
+"B7F335": [
+"Module internal hardware fault",
+"Telematics: the module reported an internal hardware fault. A workshop check may be needed"
+],
+"B7F336": [
+"Module internal software fault",
+"Telematics: the module reported an internal software fault. A workshop check may be needed"
+],
+"B7F338": [
+"Airbag unit signal missing",
+"Telematics: the regular 'still alive' signal from the airbag unit is missing. Look at the data bus and the airbag unit"
+],
+"B7F339": [
+"Supply voltage too low",
+"Telematics: the supply voltage was too low. Check the 12 V battery and the module's fuse and connector"
+],
+"B7F33A": [
+"Supply voltage too high",
+"Telematics: the supply voltage was too high. Check the 12 V battery and charging"
+],
+"B7F33C": [
+"Module internal fault",
+"Telematics: the module reported an internal fault. The text gives no more detail; a workshop check may be needed"
+],
+"B7F33E": [
+"Auto emergency call often triggered",
+"Telematics: the automatic emergency call was triggered often. A workshop check may be needed"
+],
+"B7F33F": [
+"Emergency call off by tester",
+"Telematics: the emergency call was switched off with the workshop tester. A note; it needs to be switched on again"
+],
+"B7F341": [
+"Backup battery: hardware fault",
+"Telematics: the module's backup battery reports a hardware fault. A workshop check is needed"
+],
+"B7F342": [
+"Emergency speaker: wires shorted together",
+"Telematics: the two wires of the emergency call speaker are shorted together. Look at its cable and connector"
+],
+"B7F343": [
+"Backup battery near end of life",
+"Telematics: the module's backup battery is close to the end of its life. It will need replacing"
+],
+"B7F345": [
+"Shut down: too hot",
+"Telematics: the module switched itself off because it got too hot. It should return once it cools"
+],
+"B7F347": [
+"Setup data signature failed (tester)",
+"Telematics: the signature check of setup data (provisioning) sent from the workshop tester failed"
+],
+"B7F348": [
+"Setup data signature failed (air)",
+"Telematics: the signature check of setup data (provisioning) sent over the air failed"
+],
+"B7F349": [
+"Certificate check failed",
+"Telematics: a certificate check failed"
+],
+"B7F34A": [
+"Emergency call test mode on",
+"Telematics: the emergency call is in test mode. A note, not a fault; it goes once the mode is ended"
+],
+"B7F34B": [
+"Emergency antenna: short to supply",
+"Telematics: the emergency antenna line is shorted to the supply voltage. Look at the antenna cable and connector"
+],
+"B7F34C": [
+"Emergency antenna: short to ground",
+"Telematics: the emergency antenna line is shorted to ground. Look at the antenna cable and connector"
+],
+"B7F34D": [
+"Emergency antenna: open",
+"Telematics: the emergency antenna line is open (not connected through). Look at the antenna cable and connector"
+],
+"B7F34E": [
+"SIM card not answering",
+"Telematics: communication with the SIM card is not available"
+],
+"B7F34F": [
+"Sign-in with previous SIM profile failed",
+"Telematics: signing in to the mobile network with the previous SIM profile failed"
+],
+"B7F351": [
+"Tracing mode on",
+"Telematics: the module is in a tracing (recording) mode. A note, not a fault; it goes once the mode is ended"
+],
+"B7F352": [
+"SIM profile fallback",
+"Telematics: the module fell back to another SIM profile. A note"
+],
+"B7F353": [
+"SIM status changed",
+"Telematics: the status of the SIM changed (SUA status change). A note"
+],
+"B7F354": [
+"Last state call started by tester",
+"Telematics: the 'last state call' was started from the workshop tester. A note, not a fault"
+],
+"B7F355": [
+"Last state call: start failed",
+"Telematics: starting the 'last state call' from the workshop tester failed"
+],
+"B7F35D": [
+"Certificate revocation list invalid",
+"Telematics: the certificate manager found an invalid certificate revocation list"
+],
+"B7F35F": [
+"Emergency call parts fault",
+"Telematics: a fault was found in the emergency call parts. The text gives no more detail; a workshop check is needed"
+],
+"B7F360": [
+"Setup data format error (air)",
+"Telematics: the setup data (provisioning) sent over the air had a format error"
+],
+"B7F361": [
+"Setup data format error (tester)",
+"Telematics: the setup data (provisioning) sent from the workshop tester had a format error"
+],
+"B7F362": [
+"Debug mode on",
+"Telematics: the module is in a debug mode. A note, not a fault; it goes once the mode is ended"
+],
+"E1441E": [
+"Data bus: module cut off",
+"Telematics: the module switched itself off its data bus after repeated errors. Look at the bus wiring and connector"
+],
+"E14600": [
+"Network link: physical fault",
+"Telematics: the wired network link to the module is down because of a physical fault. Look at the network cable and connector"
+],
+"E14602": [
+"Network link quality low",
+"Telematics: the quality of the wired network link to the module is low. Look at the network cable and connector"
+],
+"E14603": [
+"Network link lost: unit reset",
+"Telematics: the wired network link to the module was lost because the module reset"
+],
+"E14604": [
+"Network link came up unexpectedly",
+"Telematics: a wired network link was set up when it was not expected"
+],
+"E14BFF": [
+"Test entry (network)",
+"Telematics: a placeholder entry used for tests, a note and not a fault. Harmless"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Telematics: a fault was logged without a known location. The text gives no more detail"
+]
+}
