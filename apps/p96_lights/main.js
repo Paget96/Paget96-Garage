@@ -223,7 +223,7 @@ mgu.run({
         };
         const overRegion = (key) => {
             const c = V.regionColours[key];
-            lights.overlay('reg|' + key, c ? (l) => P.regionOf(l) === key : null, () => ({ rgb: c.rgb, bright: c.bright }), true);
+            lights.overlay('reg|' + key, c ? (l) => P.inRegion(l, key) : null, () => ({ rgb: c.rgb, bright: c.bright }), true);
         };
         // from ({ rgb, bright }, a change of drive mode with Fade into the new colour on): 1.5 s from it into the scene, then the scene
         const sendScene = (from) => { if (bmw) return; V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(from ? Object.assign({}, V.scene, { kind: 'cross', from: from, then: V.scene }) : V.scene); } }); };
@@ -311,7 +311,11 @@ mgu.run({
             if (bmw) return;
             V.ours = true;
             // (by drive mode: a colour picked by hand is for now, the next change of mode puts that mode's on; owner 2026-12-09 04:23)
-            if (V.region !== 'all') { const was = V.regionColours[V.region]; V.regionColours[V.region] = { rgb: rgb, bright: was ? was.bright : V.scene.upper.bright }; sendRegion(V.region); return; }
+            // a region, one light, or Lines or Backlight: each region of the group
+            if (V.region !== 'all') {
+                members().forEach((k) => { const was = V.regionColours[k]; V.regionColours[k] = { rgb: rgb, bright: was ? was.bright : V.scene.upper.bright }; sendRegion(k); });
+                return;
+            }
             // Fade: the colour goes into the place picked of its colours
             if (V.scene.kind === 'fade' && Array.isArray(V.scene.colours)) {
                 const cs = V.scene.colours.slice(), i = Math.max(0, Math.min(cs.length - 1, V.fadeSel || 0));
@@ -321,6 +325,8 @@ mgu.run({
             }
             V.scene =Object.assign({}, V.scene, { own: false, upper: { rgb: rgb, bright: V.scene.upper.bright }, lower: { rgb: rgb, bright: V.scene.upper.bright } }); sendScene();
         };
+        // the regions the chip picked stands for (pages.js membersOf: Lines and Backlight are several)
+        const members = () => P.membersOf(V.region, lights && lights.lights.length ? lights.lights : null);
         const sendRegion = (key) => {
             if (bmw) return;
             V.ours = true; keepAmbient();
@@ -555,7 +561,7 @@ mgu.run({
             customOpen: () => { V.customOpen = !V.customOpen; },
             customPick: (rgb) => { V.custom = rgb; try { settings.set('customColour', rgb, 'app'); } catch (e) { /* not saved */ } setColour(rgb); },
             // a region back to what All shows
-            regionReset: (k) => { delete V.regionColours[k]; sendRegion(k); },
+            regionReset: (k) => { P.membersOf(k, lights && lights.lights.length ? lights.lights : null).forEach((m) => { delete V.regionColours[m]; sendRegion(m); }); },
             effect: (kind) => {
                 // Fade starts from the colour on and one beside it in the list, the first place picked
                 const more = {};
@@ -579,9 +585,12 @@ mgu.run({
                 // a chosen region gets its own brightness (owner 2026-12-02 01:26): it keeps the colour it shows and
                 // takes the step on its own; All sets every region
                 if (V.region !== 'all') {
-                    const own = V.regionColours[V.region] || { rgb: V.scene.upper.rgb, bright: V.scene.upper.bright };
-                    V.regionColours[V.region] = { rgb: own.rgb, bright: Math.max(10, Math.min(100, own.bright + d)) };
-                    sendRegion(V.region); return;
+                    members().forEach((k) => {
+                        const own = V.regionColours[k] || { rgb: V.scene.upper.rgb, bright: V.scene.upper.bright };
+                        V.regionColours[k] = { rgb: own.rgb, bright: Math.max(10, Math.min(100, own.bright + d)) };
+                        sendRegion(k);
+                    });
+                    return;
                 }
                 const b = Math.max(10, Math.min(100, V.scene.upper.bright + d));
                 V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: V.scene.upper.rgb, bright: b }, lower: { rgb: V.scene.lower.rgb, bright: b } }); sendScene();

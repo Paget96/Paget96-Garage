@@ -66,10 +66,42 @@ const REGION_NAME = { dash: 'Dash', frontDoors: 'front door line', rearDoors: 'r
 // where each region sits, 0 the dash to 1 the rear doors, for the effects that move through the cabin
 const REGION_Y = { dash: 0.05, console: 0.25, frontDoors: 0.32, handles: 0.38, pockets: 0.42, pillars: 0.5, roof: 0.55, seats: 0.62, rearDoors: 0.78 };
 function regionOf(light) { const n = (light && light.name) || ''; const r = REGIONS.filter((q) => q[2].test(n))[0]; return r ? r[0] : 'other'; }
-/** The regions this car has: [[key, label]], All first. lights: the body controller's list (none yet: All only). */
+/*
+ * Two chips that colour several regions in one tap (I373): Lines, the door lines, the dash and the decor, and Backlight,
+ * the lights behind things (door pockets and handles). Each region can still take its own colour after.
+ */
+const GROUPS = [['lines', 'Lines', ['dash', 'frontDoors', 'rearDoors', 'blades']], ['backlight', 'Backlight', ['pockets', 'handles']]];
+// a light the car lists without a name we know (lin.js calls it Light and its place): a chip of its own, 'loc|<place>'
+const UNNAMED = /^Light [0-9A-F]+$/;
+const locKey = (light) => 'loc|' + light.loc;
+/** The regions a chip colours: a group's that this car has, else the chip's own. lights: as regionsOf. */
+function membersOf(key, lights) {
+    const g = GROUPS.filter((q) => q[0] === key)[0];
+    if (!g) return [key];
+    const have = new Set((lights && lights.length ? lights : LIN.sample()).map(regionOf));
+    return g[2].filter((k) => have.has(k));
+}
+/** Whether a light is in the region (or is the one light) of a key. */
+function inRegion(light, key) {
+    const m = /^loc\|(\d+)$/.exec(key || '');
+    return m ? !!light && light.loc === Number(m[1]) : regionOf(light) === key;
+}
+/** A light's own colour, when it or its region has one (rc: region key -> { rgb, bright }). */
+function ownOf(light, rc) { return (light && light.loc != null && rc[locKey(light)]) || rc[regionOf(light)] || null; }
+/** The regions this car has: [[key, label]], All first, then Lines and Backlight where the car has two or more of their
+ *  regions, the regions, and a chip for each light without a name. lights: the body controller's list (none yet: All only). */
 function regionsOf(lights) {
-    const have = new Set((lights || []).map(regionOf));
-    return [['all', 'All']].concat(REGIONS.filter((r) => have.has(r[0])).map((r) => [r[0], r[1]]));
+    const list = lights || [], have = new Set(list.map(regionOf));
+    const groups = GROUPS.filter((g) => g[2].filter((k) => have.has(k)).length >= 2).map((g) => [g[0], g[1]]);
+    const unnamed = list.filter((l) => l && l.loc != null && UNNAMED.test(l.name || '')).map((l) => [locKey(l), 'Other: light 0x' + ('0' + l.loc.toString(16).toUpperCase()).slice(-2)]);
+    return [['all', 'All']].concat(groups, REGIONS.filter((r) => have.has(r[0])).map((r) => [r[0], r[1]]), unnamed);
+}
+/** The colour a chip shows: its region's own, or for a group the one all its regions share. */
+function chipOwn(key, rc, lights) {
+    const ms = membersOf(key, lights);
+    if (ms.length === 1 && ms[0] === key) return rc[key] || null;
+    const first = rc[ms[0]];
+    return first && ms.every((k) => rc[k] && same(rc[k].rgb, first.rgb)) ? first : null;
 }
 
 const COLOURS = [['Red', [255, 30, 20]], ['Orange', [255, 110, 0]], ['Amber', [255, 170, 30]], ['White', [255, 245, 230]],
@@ -84,6 +116,7 @@ const SPEEDS = [[1, 'Slow'], [2, 'Normal'], [3, 'Fast']];
 const INFO = {
     ambient: { label: 'Ambient light', title: 'Any colour on the ambient light', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), null, hsv((t * 40) % 360).concat([150])),
         text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\n' +
+            'Lines colours the door lines, the dash and the decor in one tap, Backlight the door pockets and handles; each region can still take its own colour after. A light the car lists without a name we know has a chip of its own, Other with its number.\n\n' +
             'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
@@ -178,7 +211,7 @@ function pageAmbient(cv, v, st, t, act) {
     const shown = v.ambient && v.ambient.lights && v.ambient.lights.length ? v.ambient.lights : LIN.sample();
     const rc = v.regionColours || {};
     const colourOf = (light) => {
-        const own = rc[regionOf(light)];
+        const own = ownOf(light, rc);
         if (own) return { rgb: own.rgb, bright: own.bright };
         if (s.own) return null;
         // the effect exactly as the car runs it (scenes.js lightAt, the same code that writes the lights), each region
@@ -230,7 +263,7 @@ function pageAmbient(cv, v, st, t, act) {
     // as many rows as the chips need (a car with every region takes two)
     let cx0 = x + 20, cy0 = T + 46;
     regs.forEach((r) => {
-        const own = rc2[r[0]], ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
+        const own = chipOwn(r[0], rc2, shown), ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
         if (cx0 + ww > x + w - 20) { cx0 = x + 20; cy0 += 38; }
         ctlFace(cv, cx0, cy0, ww, 30, on ? 'primary' : 'ctl');
         if (own) cv.circle(cx0 + 15, cy0 + 15, 5, own.rgb.concat([255]));
@@ -246,7 +279,9 @@ function pageAmbient(cv, v, st, t, act) {
     const EXTRA = fadeCs ? 92 : 0;
     const AH = Math.max(fadeCs ? 52 : 90, T + UI.hh() - 74 - 74 - 34 - gy - EXTRA);
     const fsel = fadeCs ? Math.max(0, Math.min(fadeCs.length - 1, v.fadeSel || 0)) : 0;
-    const cur = fadeCs ? fadeCs[fsel] : ((rc2[reg] || (reg === 'all' ? up : null)) || {}).rgb;
+    // what the chip picked shows: its own colour (a group's when its regions share one), All the scene's
+    const regOwn = reg === 'all' ? null : chipOwn(reg, rc2, shown);
+    const cur = fadeCs ? fadeCs[fsel] : ((regOwn || (reg === 'all' ? up : null)) || {}).rgb;
     if (v.customOpen) palette(cv, x + 20, gy, w - 40, AH, cur, act);
     else {
         const tiles = COLOURS.concat([['Custom', v.custom || CUSTOM_START, true]]), n = tiles.length, cw = (w - 40) / n;
@@ -265,7 +300,7 @@ function pageAmbient(cv, v, st, t, act) {
     UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
     if (fadeCs) fadeRows(cv, x, w, ry + 46, fadeCs, fsel, s.speed || 2, act);
     cv.text('Brightness', x + 20, ry + EXTRA + 54, 16, C.dim, lit);
-    UI.stepper(cv, x + w - 20, ry + EXTRA + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
+    UI.stepper(cv, x + w - 20, ry + EXTRA + 48, (regOwn || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
     // the bottom row: as many buttons as there are, the gaps narrower when they would pass the card's edge
     const row = [['The car\'s own colour', act.carOwn, 'lown', !!s.own], ['By drive mode', () => act.modesOpen(true), 'lmodes', !!(v.modes && v.modes.on)]];
     if (act.bmwOpen) row.push(['BMW colours', () => act.bmwOpen(true), 'lbmw', false]);
@@ -275,7 +310,7 @@ function pageAmbient(cv, v, st, t, act) {
     let rx = x + 20;
     row.forEach((b) => { rx += UI.button(cv, rx, T + UI.hh() - 64, b[0], b[1], { key: b[2], filled: b[3] }) + gap; });
     // a region's own colour back to All's: on the Brightness row, left of its stepper (the bottom row is full)
-    if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + EXTRA + 48 - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+    if (reg !== 'all' && membersOf(reg, shown).some((k) => rc2[k])) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + EXTRA + 48 - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
 }
 
 /**
@@ -919,5 +954,5 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { MODE_COLOURS, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
+module.exports = { GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
     cabinRange: () => { const e = [30, 45, 60, 75].filter((x) => car3d().hasSet && car3d().hasSet('cab' + x)); return e.length ? [e[0], e[e.length - 1]] : [45, 45]; }, QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

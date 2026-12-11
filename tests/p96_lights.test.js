@@ -39,7 +39,8 @@ test('Shows draws its editor for a show of yours', () => {
 });
 test('regions: only what this car has, by the lights the body controller lists', () => {
     const lights = [{ name: 'Driver front door pocket' }, { name: 'Dash line centre' }, { name: 'Passenger rear door line' }];
-    assert.deepStrictEqual(P.regionsOf(lights).map((r) => r[0]), ['all', 'dash', 'rearDoors', 'pockets']);
+    // (the dash and the rear door line are two regions of Lines: its chip comes too; one region of Backlight brings none)
+    assert.deepStrictEqual(P.regionsOf(lights).map((r) => r[0]), ['all', 'lines', 'dash', 'rearDoors', 'pockets']);
     assert.deepStrictEqual(P.regionsOf([]).map((r) => r[0]), ['all']);
 });
 test('Stop all shows only while something of ours runs', () => {

@@ -47,6 +47,11 @@ as it goes like the other effects, instead of at once. Lights starts with the he
 and every other Garage app takes the colour the cabin has. A car that never says whether it is locked and left counts as left after
 15 minutes without driving and without the app on the screen, so its body unit can sleep.
 
+**Lines and Backlight** (Ambient, the chips after All): Lines colours the door lines, the dash and the decor (and the light
+blades where a car has them) in one tap, Backlight the door pockets and handles; each shows where the car has two or more of its
+regions, and each region can still take its own colour after. A light the car lists without a name Lights knows gets a chip of its
+own, Other: light 0x and its number, so it can be coloured too.
+
 **Saved looks** (Ambient, Saved looks): up to 8 looks, each the whole cabin as it was saved: the colour and brightness of every
 region, the effect and the drive mode colours. Save the cabin puts what the cabin shows now into the place picked, or into the
 first empty one; a tap on a look puts it all on again, with the same writes as picking those colours by hand (nothing in BMW

@@ -99,6 +99,24 @@ test('drive mode crossing: 1.5 s from the colour before into the new one, eased,
     assert.strictEqual(P.MODE_COLOURS.cross, true, 'on by default');
 });
 
+test('Lines and Backlight: chips where the car has two of their regions; a light with no name its own chip', () => {
+    const LIN = require(path.join(APP, 'lin')), s = LIN.sample();
+    const keys = P.regionsOf(s).map((r) => r[0]);
+    assert.deepStrictEqual(keys.slice(0, 3), ['all', 'lines', 'backlight']);
+    assert.deepStrictEqual(P.membersOf('lines', s), ['dash', 'frontDoors', 'rearDoors']);
+    assert.deepStrictEqual(P.membersOf('backlight', s), ['pockets', 'handles']);
+    assert.deepStrictEqual(P.membersOf('dash', s), ['dash'], 'a region is itself');
+    const dashOnly = s.filter((l) => P.regionOf(l) === 'dash' || P.regionOf(l) === 'pockets');
+    assert.ok(P.regionsOf(dashOnly).every((r) => r[0] !== 'lines' && r[0] !== 'backlight'), 'one region of a group: no group chip');
+    const odd = { loc: 0x44, name: 'Light 44', part: 'lower' };
+    const regs = P.regionsOf(s.concat([odd]));
+    assert.deepStrictEqual(regs[regs.length - 1], ['loc|68', 'Other: light 0x44']);
+    assert.ok(P.inRegion(odd, 'loc|68') && !P.inRegion(s[0], 'loc|68'));
+    assert.deepStrictEqual(P.ownOf(odd, { 'loc|68': { rgb: [1, 2, 3], bright: 50 } }), { rgb: [1, 2, 3], bright: 50 });
+    const dashLight = s.filter((l) => P.regionOf(l) === 'dash')[0];
+    assert.ok(P.inRegion(dashLight, 'dash'));
+});
+
 /* ---------- the card ---------- */
 const nop = () => {};
 function draws(looks, extra) {
@@ -110,6 +128,8 @@ function draws(looks, extra) {
     const texts = [];
     let rec;
     for (let i = 0; i < 30; i++) {
+        // the last frame after the dialogs' fade in (MS.base): their buttons are targets once they are half open
+        if (i === 29) { const e = Date.now() + 400; while (Date.now() < e) { /* the clock moves on */ } }
         rec = new Recorder(1600, 520);
         const t0 = rec.text.bind(rec);
         texts.length = 0;

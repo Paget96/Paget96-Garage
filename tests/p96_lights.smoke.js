@@ -152,7 +152,8 @@ const ok = (s) => console.log('ok   ' + s);
     const A = P.COLOURS[0][1], B = P.COLOURS[2][1];
     await tap('lcol|0');
     await until('every light in the colour', () => vals().every((c) => is(c, A)));
-    const region = P.regionsOf(store.lightsKnown)[1][0], inReg = store.lightsKnown.filter((l) => P.regionOf(l) === region).map((l) => l.bus + '/' + l.nad);
+    // the first region chip (not All, not the Lines or Backlight group)
+    const region = P.regionsOf(store.lightsKnown).filter((r) => r[0] !== 'all' && !P.GROUPS.some((g) => g[0] === r[0]))[0][0], inReg = store.lightsKnown.filter((l) => P.regionOf(l) === region).map((l) => l.bus + '/' + l.nad);
     assert.ok(inReg.length && inReg.length < 10, 'a region with some of the lights');
     await tap('lreg|' + region); await tap('lcol|2');
     await until('the region in its own colour', () => inReg.every((k) => is(cabin[k], B)));
@@ -257,6 +258,17 @@ const ok = (s) => console.log('ok   ' + s);
     await until('and back', () => vals().every((c) => near(c, M.comfort)), 30000);
     await tap('p96seg|leffect|0');
     ok('Fade goes through its colours on the car');
+
+    // Lines: one tap colours every region of the group, the others keep the colour of All
+    if (P.regionsOf(store.lightsKnown).some((r) => r[0] === 'lines')) {
+        const G = P.COLOURS[7][1], inLines = (k) => P.membersOf('lines', store.lightsKnown).indexOf(P.regionOf(store.lightsKnown.filter((l) => l.bus + '/' + l.nad === k)[0])) >= 0;
+        await tap('lreg|lines'); await tap('lcol|7');
+        await until('the lines green, the rest as before', () => Object.keys(cabin).every((k) => (inLines(k) ? is(cabin[k], G) : is(cabin[k], M.comfort))));
+        await tap('p96button|lregreset');
+        await until('the lines back to All', () => vals().every((c) => is(c, M.comfort)));
+        await tap('lreg|all');
+        ok('Lines colours every region of the group at once');
+    } else ok('(this car has no two line regions: no Lines chip)');
 
     await tap('p96button|lown');
     await until('every light the car\'s own', () => vals().every((c) => c === null));
