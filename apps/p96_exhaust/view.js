@@ -334,10 +334,18 @@ function home(cv, S, V, A, t) {
         // toliko da se bas lepo vidi zadnji deo"): the box tall enough for the large picture, its floor light spreading
         // down behind the values row; the body itself ends above the values' labels
         const bx = X0 + (big ? 720 : 560), vTop = wy + ws + (big ? 96 : 66) + (big ? 56 : 36);
-        const box = { x: bx, y: TOP - 24, w: X1 - bx, h: Math.max(120, vTop - (TOP - 24) + (big ? 26 : 10)) };
-        carBox.box = box;
+        // (owner 2026-12-11 02:54, his drawing: "jos uvecaj auto da bude dosta vece"): the picture drawn up to a third
+        // over its size (fit), roof just under the page's top, wheels just over the values' labels
+        const ch = vTop - TOP, bh = Math.max(120, Math.round(ch * (big ? 1.85 : 1.3)));
+        // the box about the car's middle, wider than the page's room: the picture's own margins are see-through
+        const mid = (bx - 60 + X1) / 2 + (big ? 34 : 0), bw = Math.max(X1 - bx + 60, bh * 839 / 372);
+        const box = { x: Math.round(mid - bw / 2), y: Math.round(TOP + ch / 2 - bh / 2 - (big ? 28 : 0)), w: Math.round(bw), h: bh };
+        // a finger turns the car only right of the choice field and above the values (the picture's box is wider)
+        carBox.box = { x: bx, y: TOP, w: X1 - bx, h: Math.max(40, vTop - TOP - 8) };
         const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 14, pitch: 70 },
-            { spread: big ? [1.5, 2.2] : [1.3, 1.6] });
+            { fit: true, maxFit: 1.02, spread: big ? [1.4, 2] : [1.3, 1.6],
+                // on the light page a paler pool, so the values' labels in it keep their contrast
+                floor: UI.look.theme === 'light' && UI.floorLight ? UI.floorLight([70, 210, 230]).map((c) => Math.round(c * 0.55 + 255 * 0.2)) : undefined });
         exhaustSmoke(cv, car, fs2, v.rpm, t);
     }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
