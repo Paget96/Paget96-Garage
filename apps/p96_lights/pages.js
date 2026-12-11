@@ -251,6 +251,12 @@ function pageAmbient(cv, v, st, t, act) {
     const am = v.ambient || {};
     if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
+    // Open door red on this page too, not only in Settings (owner 2026-12-11: "zasto nemamo ovo u ambijentalnom delu"):
+    // the same setting, the line on an open door blinks red until it shuts
+    const dOn = ((st && st.settings && st.settings.doorRed) || 'on') === 'on', dy = T + UI.hh() - 46 - (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort ? 62 : 0);
+    const dw = Math.ceil(cv.textWidth('Open door red', 16, { font: 'bold' }));
+    cv.text('Open door red', L + 20, dy + 6, 16, C.text, { font: 'bold', literal: true });
+    UI.toggle(cv, L + 20 + dw + 74, dy, dOn, (on) => act.set('doorRed', on ? 'on' : 'off'), 'ldoorred');
     const x = L + lw + 14, w = R - x;
     if (v.bmw && v.bmw.open) { pageBmw(cv, v, x, w, act); return; }
     if (v.modesOpen) { pageModes(cv, v, x, w, act); return; }
