@@ -92,6 +92,18 @@ test('fault replies: a status bit outside the availability mask means nothing (F
     assert.strictEqual(z.dtcs[0].status, 0x09);
 });
 
+test('Tyre warning at: shown in psi when the Units say psi, still stored in bar (T524)', () => {
+    const U = require(path.join(__dirname, '..', 'lib', 'units'));
+    const row = require(path.join(APP, 'view')).APP_ROWS.find((r) => r.key === 'tyreWarn');
+    assert.strictEqual(row.measure, 'press');
+    assert.strictEqual(U.rowIn(row, 'metric'), null, 'Metric: bar as before');
+    const p = U.rowIn(row, 'metric_psi');
+    assert.strictEqual(p.row.unit, 'psi');
+    assert.strictEqual(p.row.decimals, 1);
+    assert.ok(Math.abs(p.show(0.1) - 1.45) < 0.01, '0.1 bar shows as 1.5 psi');
+    row.steps.forEach((s, i) => assert.ok(Math.abs(p.store(p.row.steps[i]) - s) < 1e-6, 'each stop comes back to its bar value'));
+});
+
 test('VIN from the engine and the body unit: only a clean 17 character VIN, a mismatch takes neither (I271)', () => {
     const reply = (s) => [0x62, 0xF1, 0x90].concat(Array.from(s).map((c) => c.charCodeAt(0)));
     const A = 'WBATEST0000000001', B = 'WBATEST0000000002';
