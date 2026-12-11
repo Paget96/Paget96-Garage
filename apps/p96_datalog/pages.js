@@ -605,7 +605,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
         const ry = top + i * pitch;
         ltext(cv, r[0], x + 20, ry, 18, C.dim);
         rtext(cv, r[1], x + w - 20, ry, 20, C.text, 'bold');
-        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, C.line);
+        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, C.hair);
     });
     if (running) {
         const live = log.live().result, done = M.splitsFor(len).filter((s) => isNum(live[s.key]));

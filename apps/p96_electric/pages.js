@@ -190,7 +190,7 @@ function bars(cv, x, y, w, h, vals, opts) {
     const ax = 64, pw = w - ax, ph = h - (opts.labels ? 26 : 4), Y = (v) => y + ph - (v - lo) / (hi - lo) * ph;
     for (let v = lo; v <= hi + nr.step / 2; v += nr.step) {
         const yy = Y(v);
-        cv.fillRect(x + ax, Math.round(yy), pw, 1, C.line);
+        cv.fillRect(x + ax, Math.round(yy), pw, 1, C.hair);
         cv.text((nr.step % 1 ? String(Math.round(v * 1000) / 1000) : UI.fmtTick(v, nr.step)) + (v + nr.step > hi + nr.step / 2 && opts.unit ? ' ' + opts.unit : ''), x + ax - 10, yy + 5, 13, C.dim, { align: 'right', literal: true });
     }
     const n = vals.length, slot = pw / Math.max(1, n), bw = Math.max(3, Math.min(opts.maxBar || 46, slot * 0.62));
@@ -209,7 +209,7 @@ function bars(cv, x, y, w, h, vals, opts) {
 function kv(cv, x, y, w, label, value, col, last) {
     cv.text(label, x, y, 17, C.dim, lit);
     UI.fitText(cv, value, x + w, y, 19, col || C.text, { font: 'bold', align: 'right', literal: true }, w * 0.62);
-    if (!last) cv.fillRect(x, y + 15, w, 1, C.line);
+    if (!last) cv.fillRect(x, y + 15, w, 1, C.hair);
 }
 
 /* ---------- Range ---------- */
@@ -453,7 +453,7 @@ function pageCharges(cv, S) {
             cv.text(f(c.kwh, 1), cols[2], y, 17, C.text, { font: 'bold', align: 'right', literal: true });
             cv.text('+' + KM(km), cols[3], y, 17, C.text, { align: 'right', literal: true });
             cv.text(money(M.chargeCost(c.kwh, S.settings.price)), cols[4], y, 17, C.green, { font: 'bold', align: 'right', literal: true });
-            if (i < list.length - 1) cv.fillRect(cols[0], y + 15, lw - 40, 1, C.line);
+            if (i < list.length - 1) cv.fillRect(cols[0], y + 15, lw - 40, 1, C.hair);
         });
     }
     const rx = x0 + lw + 14, tot = S.totals || M.logTotals([], S.now, S.settings.price), ch = Math.floor((H - 14) * 0.36);

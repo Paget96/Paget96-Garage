@@ -66,7 +66,7 @@ function info(key) {
 }
 
 /* ---------- small parts ---------- */
-const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.line);
+const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.hair);
 function fit(cv, s, size, maxW, font) {
     // never cut (owner 2026-12-01 22:12): the whole text, every time; fitText() makes it fit
     return String(s);
@@ -637,7 +637,7 @@ function ashCard(cv, S, rx, ry, rw, rh) {
     const px = rx + 56, pw = rw - 300, py = ry + 58, ph = rh - 100, hi = 60, kmMax = Math.max(1000, S.kmNow || 1000);
     for (let g = 0; g <= 60; g += 30) {
         const yy = py + ph - g / hi * ph;
-        cv.fillRect(px, Math.round(yy), pw, 1, C.line);
+        cv.fillRect(px, Math.round(yy), pw, 1, C.hair);
         cv.text(g + (g === 60 ? ' g' : ''), px - 10, yy + 5, 13, C.dim, { align: 'right', literal: true });
     }
     const fy = py + ph - M.ASH_FULL / hi * ph;

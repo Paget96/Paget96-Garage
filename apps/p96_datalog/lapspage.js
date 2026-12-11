@@ -194,7 +194,7 @@ function pageTimes(cv, m, o) {
     if (list.every((q) => q.n !== B.n)) { const b = l.laps.filter((q) => q.n === B.n)[0]; if (b) list = [b].concat(list.slice(1)); }
     list.forEach((q, i) => {
         const y = T + 114 + i * pitch, best = q.n === B.n;
-        cv.fillRect(x + 22, y - 27, w - 44, 1, C.line);
+        cv.fillRect(x + 22, y - 27, w - 44, 1, C.hair);
         cv.text(String(q.n), x + X[0], y, 20, best ? C.green : C.dim, lit);
         cv.text(lapTime(q.time, 2), x + X[1], y, 24, best ? C.green : C.text, { font: 'bold', literal: true });
         q.sec.forEach((s, j) => cv.text(s.toFixed(1), x + X[2 + j], y, 20, same(s, sec[j]) ? C.green : C.text, lit));
