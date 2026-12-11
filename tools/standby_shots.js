@@ -35,6 +35,8 @@ for (let k = 59; k >= 0; k--) { const d = M.Demo.values(T0 - k * 10000); hist.ou
 function values(t) {
     const v = M.Demo.values(t, CAR);
     v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.drives = drives; v.book = M.Demo.book(T0, CAR); v.has = (k) => v[k] !== undefined && v[k] !== null;
+    // the parking note as the app's demo has it (main.js park()): a Parked here card on Glance, the note on the Clock once written
+    v.parked = st.parkNote === undefined ? null : { at: T0 - 25 * 60000, km: 14.2, text: st.parkNote };
     return v;
 }
 const st = { page: 'main', tab: 0, topic: 0, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }), status: 'LIVE', statusColor: 'ok',
@@ -56,7 +58,7 @@ function frame(t, popup) {
 const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* the springs jump to their target after 500 ms */ } };
 function shot(name, set, t, popup) {
     settle();
-    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET }, set);
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined }, set);
     frame(t || 0, popup);     // one frame first: the page sets how far the side menu is in, the next frame draws it so
     const r = frame(t || 0, popup);
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
@@ -71,6 +73,8 @@ const files = [
     shot('night', { menuA: 0, nightP: 1 }),
     shot('night-seconds', { menuA: 0, nightP: 1, settings: Object.assign({}, st.settings, { under: 'both', secs: 'secs', bright: 25 }) }),
     shot('glance', { tab: 1 }),
+    shot('glance-parked', { tab: 1, parkNote: '' }),
+    shot('clock-parked', { parkNote: 'Level -2, spot B14, by the lifts' }),
     shot('drive', { tab: 2 }),
     shot('trips', { tab: 3 }),
     shot('popup-trips', { tab: 3 }, 4.2, P.INFO.trips),

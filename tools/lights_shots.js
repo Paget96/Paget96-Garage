@@ -40,6 +40,23 @@ shot('ambient', { tab: 0 });
 v.modes = Object.assign({}, P.MODE_COLOURS, { on: true }); v.mode = 'sport'; v.modesOpen = true; shot('ambient-modes', { tab: 0 }); v.modesOpen = false; v.modes = null;
 // BMW colours only (slots.js): the car's own menu on its colour 4, colour 7 kept to go back to
 v.bmw = { on: true, open: true, slot: 4, before: 7 }; shot('ambient-bmw', { tab: 0 }); v.bmw = null;
+// Fade through 3 colours, the second picked (scenes.js 'fade' with scene.colours)
+{ const sc = v.ambient.scene, before = Object.assign({}, sc);
+    Object.assign(sc, { kind: 'fade', speed: 2, colours: [P.COLOURS[5][1], P.COLOURS[0][1], P.COLOURS[3][1]] }); v.fadeSel = 1;
+    shot('ambient-fade', { tab: 0 });
+    v.ambient.scene = before; v.fadeSel = 0; }
+// the Backlight chip picked (door pockets and handles), its regions in their own colour
+v.region = 'backlight'; v.regionColours = { pockets: { rgb: [255, 140, 20], bright: 90 }, handles: { rgb: [255, 140, 20], bright: 90 } };
+shot('ambient-backlight', { tab: 0 }); v.region = null; v.regionColours = {};
+// Saved looks (looks.js): three looks, the first on, the second picked
+{ const LK = require('../apps/p96_lights/looks'), lt = (rgb) => ({ rgb: rgb, bright: 80 });
+    const list = LK.clean([
+        LK.of('Night blue', { kind: 'solid', upper: lt(P.COLOURS[5][1]) }, {}, { on: true, comfort: P.COLOURS[5][1], sport: [255, 30, 20], eco: [40, 200, 120] }),
+        LK.of('Sunset', { kind: 'fade', upper: lt(P.COLOURS[0][1]), colours: [P.COLOURS[0][1], P.COLOURS[3][1], P.COLOURS[1][1]] }, { pockets: lt([255, 140, 20]) }, {}),
+        LK.of('Track', { kind: 'solid', upper: lt([255, 30, 20]) }, {}, {}),
+    ]);
+    v.looks = { open: true, list: list, sel: 1, on: list.map((l, i) => i === 0) };
+    shot('ambient-looks', { tab: 0 }); v.looks = null; }
 v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [255, 30, 20], bright: 90 } }; shot('ambient-turned', { tab: 0 }, 1); v.regionColours = {}; v.view = { yaw: 150, pitch: 35, roll: 0 }; v.beat = 0; v.preset = 6; shot('party', { tab: 1 }, 0.25); v.preset = 0; v.beat = 13; v.view = null;
 { const store = { mine: [] }; const m = PF.copy(PF.READY[7], store); Object.assign(v, { presets: store.mine, preset: 0, group: 'mine', edit: true, playing: true, beat: 4 });
     shot('party-edit', { tab: 1 }, 0.25); Object.assign(v, { presets: PF.inGroup('Party', { mine: [] }), preset: 0, group: 'Party', edit: false, playing: false, beat: 13 }); void m; }

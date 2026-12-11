@@ -508,6 +508,8 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 | Clock at night | ![](docs/media/p96_standby/night.png) |
 | Clock at night with seconds, speed and 25 % brightness | ![](docs/media/p96_standby/night-seconds.png) |
 | Glance | ![](docs/media/p96_standby/glance.png) |
+| Glance after a drive: Parked here | ![](docs/media/p96_standby/glance-parked.png) |
+| Clock with a parking note | ![](docs/media/p96_standby/clock-parked.png) |
 | Last drive | ![](docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](docs/media/p96_standby/trips.png) |
 | Card info | ![](docs/media/p96_standby/popup.png) |
@@ -742,6 +744,9 @@ the car's own light settings and the lamp outputs read live.
 | Ambient | ![](docs/media/p96_lights/ambient.png) |
 | Ambient, turned, a region in red | ![](docs/media/p96_lights/ambient-turned.png) |
 | Ambient, BMW colours only: the car's own menu on its colour 4 | ![](docs/media/p96_lights/ambient-bmw.png) |
+| Ambient, Fade through three colours | ![](docs/media/p96_lights/ambient-fade.png) |
+| Ambient, Backlight: door pockets and handles in one colour | ![](docs/media/p96_lights/ambient-backlight.png) |
+| Ambient, Saved looks | ![](docs/media/p96_lights/ambient-looks.png) |
 | Shows | ![](docs/media/p96_lights/party.png) |
 | Edit a show | ![](docs/media/p96_lights/party-edit.png) |
 | Outside | ![](docs/media/p96_lights/outside.png) |
