@@ -219,6 +219,13 @@ mgu.run({
             if (!usingDemo() || !car.carPresent()) { moving.step(null, now()); return; }
             if (moving.step(car.data().speed, now())) { log.info('demo: off, the car drives'); settings.set('demo', 'off', 'user'); }
         }), 500);
+        // the Test pattern too (I370): its frames cover the whole HUD, so once the car drives the HUD goes to On, the
+        // driver's own picture in the place just set; same rule as the demo, over 5 km/h for 2 s
+        const testMoving = D.moveWatch();
+        setInterval(guard.wrap('test', () => {
+            if (val('hudOn') !== 'test' || !car.carPresent()) { testMoving.step(null, now()); return; }
+            if (testMoving.step(car.data().speed, now())) { log.info('hud: Test ended, the car drives'); settings.set('hudOn', 'on', 'user'); }
+        }), 500);
 
         /* ---------- our picture on the instrument cluster (panel.js, I96 and I276, D71): off until the driver turns it on ---------- */
         // the drive mode (theme only in Sport), the outside temperature and the tyres, listened to only

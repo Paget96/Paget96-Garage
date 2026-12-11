@@ -60,7 +60,7 @@ const INFO = {
 };
 const TOPICS = [
     { title: 'Put it on the glass', draw: ART.showArt, note: 'New, seen on one car so far: start with Test.',
-        text: 'On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there.\n\nEverything is light: black is clear glass, and the picture fades out towards the edge of the HUD\'s window.' },
+        text: 'On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there. Test ends by itself once the car drives, and the HUD goes to On.\n\nEverything is light: black is clear glass, and the picture fades out towards the edge of the HUD\'s window.' },
     { title: 'Drive', draw: ART.driveArt,
         text: 'The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.\n\nWhile the oil is cold the red zone starts lower and climbs as it warms.\n\nThe gear is the car\'s own. A manual that does not send it gets it from the revs and the speed, in mint.' },
     { title: 'Track', draw: ART.trackArt, note: 'Only on a closed track, never on the road.',

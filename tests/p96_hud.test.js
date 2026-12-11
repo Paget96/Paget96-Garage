@@ -371,7 +371,9 @@ console.log('ok   p96_hud glass');
     // main.js ends it through the same setting the DEMO pill turns off
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'p96_hud', 'main.js'), 'utf8');
     assert.ok(/moving\.step\(car\.data\(\)\.speed[\s\S]{0,120}settings\.set\('demo', 'off'/.test(src), 'main.js does not end the demo');
-    console.log('ok   p96_hud demo ends when the car drives');
+    // the Test pattern covers the whole HUD (I370): it ends the same way, to On, and only while Test is chosen
+    assert.ok(/val\('hudOn'\) !== 'test'[\s\S]{0,160}testMoving\.step\(car\.data\(\)\.speed[\s\S]{0,120}settings\.set\('hudOn', 'on'/.test(src), 'main.js does not end the Test pattern');
+    console.log('ok   p96_hud demo and Test pattern end when the car drives');
 }
 // warm-up minutes (lib/warmup.js tracker, F332): no silly hours from a slow climb, no rate taken across a data gap
 {
