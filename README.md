@@ -724,6 +724,7 @@ the car's own light settings and the lamp outputs read live.
 |---|---|
 | Ambient | ![](docs/media/p96_lights/ambient.png) |
 | Ambient, turned, a region in red | ![](docs/media/p96_lights/ambient-turned.png) |
+| Ambient, BMW colours only: the car's own menu on its colour 4 | ![](docs/media/p96_lights/ambient-bmw.png) |
 | Shows | ![](docs/media/p96_lights/party.png) |
 | Edit a show | ![](docs/media/p96_lights/party-edit.png) |
 | Outside | ![](docs/media/p96_lights/outside.png) |
