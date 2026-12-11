@@ -160,7 +160,8 @@ function pageHud(cv, f, st, act) {
     ry += 56;
     cv.text('The next turn while a route runs', x + 20, ry + 6, 16, C.dim, lit);
     UI.toggle(cv, x + w - 20, ry, s.navTurn !== false, (v) => act.set('navTurn', v), 'hudnav');
-    if (st.navMute) UI.wrap(cv, 'No arrow: the phone guides but does not give the car its turns. Others report that of Waze; Apple Maps gives them.', 14, w - 40).forEach((ln, i) => cv.text(ln, x + 20, ry + 44 + i * 19, 14, C.amber, lit));
+    // I392: the two car settings that leave the turn empty; no app named, as Waze's beta now gives CarPlay its turns
+    if (st.navMute) UI.wrap(cv, 'No arrow: the phone guides but the car gets no turns. In iDrive, keep BMW\'s turn instructions on and the cluster\'s centre area on something other than Off or Assisted Driving View.', 14, w - 40).forEach((ln, i) => cv.text(ln, x + 20, ry + 44 + i * 19, 14, C.amber, lit));
     // Speed limit (limit.js, mapget.js): the map's state, and the map's attribution (ODbL) while a map is in use
     if (s.speedLimit === true && st.mapLine) {
         const ml = UI.wrap(cv, st.mapLine[0], 13, w - 40).slice(0, 3);
