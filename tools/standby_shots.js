@@ -92,13 +92,14 @@ for (let i = 0; i < 12; i++) put(i / 8);                                        
 for (let i = 0; i <= 8; i++) { st.menuA = 1 - i / 8; put(1.5 + i / 8); }        // the menu fades out
 for (let i = 0; i < 10; i++) { st.now = T0 + i * 1500; put(2.6 + i / 8); }      // 21:46 becomes 21:47, nothing moves
 for (let i = 0; i <= 12; i++) { st.nightP = i / 12; put(4 + i / 8); }           // night comes
-for (let i = 0; i < 6; i++) put(5.6 + i / 8);
+for (let i = 0; i < 4; i++) put(5.6 + i / 8);
 st.menuA = 1; st.nightP = 0;
-[1, 2, 3].forEach((tab) => { st.tab = tab; for (let i = 0; i < 10; i++) put(i / 8); });
+// the pages held a second each, the popup and How to use a little longer: 92 frames keep the GIF under 3 MB
+[1, 2, 3].forEach((tab) => { st.tab = tab; for (let i = 0; i < 8; i++) put(i / 8); });
 st.tab = 1;
-for (let i = 0; i < 14; i++) put(i / 8, P.INFO.outside);
+for (let i = 0; i < 10; i++) put(i / 8, P.INFO.outside);
 st.page = 'help';
-for (let i = 0; i < 14; i++) put(i / 8);
+for (let i = 0; i < 10; i++) put(i / 8);
 const gif = path.join(out, 'standby.gif');
 execFileSync(process.env.PYTHON || 'python3', [path.join(__dirname, 'frames_to_gif.py'), tmp, gif, '8'], { stdio: 'inherit', timeout: 300000 });
 fs.readdirSync(tmp).forEach((n) => fs.unlinkSync(path.join(tmp, n)));
