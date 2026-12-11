@@ -345,6 +345,16 @@ test('a read cancelled in the kit (undefined) is answered with null and counts a
     r.stop();
 });
 
+test('F249: a loop that throws still answers every waiting read (no spinner left running)', async () => {
+    const list = ids(2), link = car({ 0x12: { ids: data(list), dead: true } });
+    link.wake = () => { throw new Error('wake failed'); };
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    const got = await Promise.race([r.read(0x12, list), new Promise((res) => setTimeout(() => res('hung'), 2000))]);
+    assert.deepStrictEqual(got, { [0x5800]: null, [0x5801]: null });
+    assert.strictEqual(r.running, false, 'the loop may start again');
+    r.stop();
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }
