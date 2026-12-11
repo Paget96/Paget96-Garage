@@ -116,13 +116,14 @@ function placeOf(s) {
     return { cx: 0.5 + (Number(s.hudX) || 0) / 600, cy: 0.62 + (Number(s.hudY) || 0) / 500, s: 0.62 * (Number(s.hudSize) || 100) / 100 };
 }
 
-function pageHud(cv, f, st, act) {
-    const s = st.settings, lw = UI.pw(760), hh = UI.hh();
-    UI.card(cv, L, T, lw, hh, 'On the glass', { info: INFO.glass });
-    PV.draw(cv, L + 20, T + 56, lw - 40, hh - 106, Object.assign({}, f, { layout: s.hudOn === 'test' ? f.layout : s.hudLayout }), placeOf(s));
-    // what the HUD says now (glass.js: cluster-render's target state)
-    const g = String(st.glass || 'off');
-    const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim]
+/** The line under the glass: what the HUD says now (glass.js says(): cluster-render's target state), as [text, colour]. */
+function glassLine(glass, s) {
+    const g = String(glass || 'off');
+    // F214: something other than BMW's own content holds the HUD (another app's picture, or its panel on the shared
+    // scene): named as the renderer names it, so the driver knows which one to turn off
+    const holder = (/ behind (\S+)/.exec(g) || [])[1];
+    const other = holder && holder !== 'stock' && holder !== 'p96_hud' && !/^shown/.test(g);
+    return s.hudOn === 'off' ? ['Off: shown here only', C.dim]
         : g === 'blocked' ? ['The renderer turned the HUD off. Update Cluster renderer in the Store', C.red]
         : g === 'wait' ? ['Waiting for the car\'s display to be ready', C.amber]
         : g === 'held: switching off' ? ['Off while the car switches off', C.dim]
@@ -134,9 +135,17 @@ function pageHud(cv, f, st, act) {
         : g === 'noslot' ? ['This car\'s cluster gives apps no place on the HUD (seen on a Z4 and on F-series cars)', C.amber]
         : /^refused: /.test(g) ? ['Cluster renderer will not draw: ' + g.slice(9), C.red]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
+        : other ? ['The HUD is held by ' + holder + ': ours comes back when it lets go', C.amber]
         : /yield|^parked/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
         : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]
         : ['HUD: ' + g, C.amber];
+}
+
+function pageHud(cv, f, st, act) {
+    const s = st.settings, lw = UI.pw(760), hh = UI.hh();
+    UI.card(cv, L, T, lw, hh, 'On the glass', { info: INFO.glass });
+    PV.draw(cv, L + 20, T + 56, lw - 40, hh - 106, Object.assign({}, f, { layout: s.hudOn === 'test' ? f.layout : s.hudLayout }), placeOf(s));
+    const on = glassLine(st.glass, s);
     UI.fitText(cv, on[0], L + 20, T + hh - 20, 14, on[1], lit, lw - 40);
     // what the cluster says now (panel.js), while Instrument cluster is on
     if (s.clusterLook === 'theme' || s.clusterLook === 'tiles') {
@@ -241,4 +250,4 @@ function draw(cv, f, st, t, act) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, shown, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, LAYOUTS, TITLE, placeOf };
+module.exports = { draw, shown, glassLine, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, LAYOUTS, TITLE, placeOf };

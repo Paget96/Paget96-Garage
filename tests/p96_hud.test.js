@@ -109,6 +109,18 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(g.says(), 'off');
     console.log('ok   p96_hud says why the renderer will not draw');
 }
+// F214: the page names whatever else holds the HUD; BMW's own content and our own cluster picture keep their lines
+{
+    const P = require('../apps/p96_hud/pages');
+    const on = { hudOn: 'on' };
+    assert.ok(/held by robertn_waze_cluster/.test(P.glassLine('waiting behind robertn_waze_cluster', on)[0]), 'another app named');
+    assert.ok(/car's own HUD content/.test(P.glassLine('parked behind stock', on)[0]), 'BMW\'s own: as before');
+    assert.ok(!/held by/.test(P.glassLine('parked behind p96_hud', on)[0]), 'our own cluster picture is no other app');
+    assert.strictEqual(P.glassLine('shown', on)[0], 'On the HUD now');
+    assert.ok(/Off/.test(P.glassLine('waiting behind other', { hudOn: 'off' })[0]), 'off: said as off');
+    assert.ok(/display service stopped/.test(P.glassLine('dcsm', on)[0]) && /no place on the HUD/.test(P.glassLine('noslot', on)[0]), 'F381 and F369 said');
+    console.log('ok   p96_hud names what else holds the HUD (F214)');
+}
 // I451: the yellow band of M cars, from the shift point (or a lead before it) to the red zone, only with the oil warm
 {
     const H = require('../apps/p96_hud/hud-draw');
