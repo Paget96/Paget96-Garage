@@ -154,21 +154,40 @@ const OPEN = /(^|_)(OFFEN|GEOEFFNET|OPEN|OPENED|AUF)$/;
 const isOpen = (x) => x === 1 || x === true || OPEN.test(String(x));
 // a window part way down (FENSTER_ZWISCHENSTELLUNG, I125) is open too (F357)
 const PART_OPEN = /(^|_)(ZWISCHENSTELLUNG|PARTLY_OPEN|PARTIAL|INTERMEDIATE)$/;
-/** The doors as a list of the open ones, or null when the struct has no door field. */
+// a door switch at 2 or 3 is invalid (I125): it says nothing, neither open nor shut
+const doorSays = (x) => x !== undefined && x !== null && x !== 2 && x !== 3;
+/** The doors as a list of the open ones, or null when the struct has no door field with a valid value. */
 function doorsOf(v) {
     if (!v || typeof v !== 'object') return null;
-    const keys = Object.keys(DOORS).filter((k) => v[k] !== undefined && v[k] !== null);
+    const keys = Object.keys(DOORS).filter((k) => doorSays(v[k]));
     if (!keys.length) return null;
     return keys.filter((k) => isOpen(v[k])).map((k) => DOORS[k]);
 }
-/** The windows: { open: n, of: n } from fields named like a window, or null when there are none. */
+// a window's number: a status (0 shut or tilted, 1 part way, 2 fully open) or a position (1 to 50, percent / 2);
+// 150 and up is no value (I125)
+const NO_VALUE = 150;
+/** The windows: { open: n, of: n } from fields named like a window that hold a value, or null when there are none. */
 function windowsOf(v) {
     if (!v || typeof v !== 'object') return null;
-    const keys = Object.keys(v).filter((k) => /window/i.test(k) && (typeof v[k] === 'number' || typeof v[k] === 'string'));
+    const keys = Object.keys(v).filter((k) => /window/i.test(k) && (typeof v[k] === 'string' || (typeof v[k] === 'number' && v[k] >= 0 && v[k] < NO_VALUE)));
     if (!keys.length) return null;
-    // a position (0 closed, more is open) or an open / closed name
-    const open = keys.filter((k) => { const x = v[k]; return typeof x === 'number' ? x > 0 && x < 255 : isOpen(x) || PART_OPEN.test(String(x)); });
+    // a number above 0 or an open / part way name
+    const open = keys.filter((k) => { const x = v[k]; return typeof x === 'number' ? x > 0 : isOpen(x) || PART_OPEN.test(String(x)); });
     return { open: open.length, of: keys.length };
+}
+/* The sunroof (SHD, Schiebehebedach, I125): statusSHD 0 shut or tilted, 1 part way, 2 fully open, 3 no sunroof;
+ * positionSHD as a window's. Open (true), shut (false), or null when the car has none or sends nothing usable. */
+function roofOf(v) {
+    if (!v || typeof v !== 'object') return null;
+    const s = v.statusSHD, p = v.positionSHD;
+    if (s === 3) return null;
+    if (s === 0 || s === 1 || s === 2) return s > 0;
+    if (typeof s === 'string') {
+        if (isOpen(s) || PART_OPEN.test(s)) return true;
+        if (/GESCHLOSSEN|CLOSED/.test(s)) return false;
+    }
+    if (typeof p === 'number' && p >= 0 && p < NO_VALUE) return p > 0;
+    return null;
 }
 const LOCKED = /(VERRIEGELT|GESICHERT|LOCKED|SECURED)$/, UNLOCKED = /(ENTRIEGELT|UNLOCKED|UNSECURED)$/;
 /* The car's lock state is statusCentralLockingSystem: 1 unlocked, 2 to 12 locked (locked, selective, secured), other
@@ -399,6 +418,6 @@ module.exports = {
     isNum, sane, timeText, dateText, shortTime, digitSlots,
     isNight, nightOf, nightFigure, nightLine, mixColour,
     MENU_FADE_MS, menuAlpha, ICE_AT, iceRisk,
-    doorsOf, windowsOf, lockOf, hoodOf, trunkOf, seatLevel, one,
+    doorsOf, windowsOf, roofOf, lockOf, hoodOf, trunkOf, seatLevel, one,
     Drives, Seen, Demo, dayKey,
 };

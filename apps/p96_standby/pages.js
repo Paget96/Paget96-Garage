@@ -78,7 +78,7 @@ const INFO = {
     range: { label: 'Range', title: 'How far the tank takes you', draw: A.rangeArt,
         text: 'The range the car computes from the fuel in the tank and your recent consumption, the same as on the dash. The fuel in litres is the tank sender\'s reading.' },
     doors: { label: 'Doors and windows', title: 'Is everything closed?', draw: A.doorsArt,
-        text: 'Each door\'s switch as the car reports it, the windows and the central locking when the car sends them. If a door is open, it is named here.' },
+        text: 'Each door\'s switch as the car reports it, the windows, the sunroof and the central locking when the car sends them. If a door is open, it is named here.' },
     heat: { label: 'Seats and wheel', title: 'Seat and steering wheel heating', draw: A.heatArt,
         text: 'The seat heating level of each front seat (1 to 3), and the steering wheel: a small wheel, orange while its heating is on, grey when off (with its level when the car gives one). As the climate control reports them; a car without wheel heating shows no wheel. Standby only shows them; it never switches anything.' },
     climate: { label: 'Climate', title: 'The climate control', draw: A.climateArt,
@@ -292,6 +292,7 @@ function glanceCards(v) {
         const open = (v.doors || []).slice();
         if (v.has('hood') && v.hood) open.push('bonnet');
         if (v.has('trunk') && v.trunk) open.push('boot');
+        if (v.has('roof') && v.roof) open.push('sunroof');
         if (v.windows && v.windows.open) open.push(v.windows.open === 1 ? 'a window' : v.windows.open + ' windows');
         const big = !open.length ? 'all closed' : open.length === 1 ? open[0] + ' open' : open.length + ' open';
         const sub = open.length > 1 ? open.join(', ') : v.locked === true ? 'locked' : v.locked === false ? 'unlocked' : '';

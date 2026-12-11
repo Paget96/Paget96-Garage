@@ -127,6 +127,19 @@ test('doors: open switches named, closed list empty, no door field null', () => 
     assert.strictEqual(M.windowsOf({ statusDoorSwitchDRD: 0 }), null);
     assert.deepStrictEqual(M.windowsOf({ positionWindowDR: 0, positionWindowPS: 40 }), { open: 1, of: 2 });
     assert.deepStrictEqual(M.windowsOf({ statusWindowDR: 'FENSTER_GESCHLOSSEN', statusWindowPS: 'FENSTER_ZWISCHENSTELLUNG', statusWindowDRR: 'FENSTER_OFFEN' }), { open: 2, of: 3 }, 'a window part way down is open (F357)');
+    // I125: a door switch at 2 or 3 and a window at 150 and up say nothing (T185)
+    assert.deepStrictEqual(M.doorsOf({ statusDoorSwitchDRD: 2, statusDoorSwitchPSD: 1, statusDoorSwitchDRDR: 3 }), ['passenger']);
+    assert.strictEqual(M.doorsOf({ statusDoorSwitchDRD: 2, statusDoorSwitchPSD: 3 }), null, 'only invalid switches: no doors at all');
+    assert.deepStrictEqual(M.windowsOf({ positionWindowDR: 0, positionWindowPS: 150, positionWindowDRR: 255, statusWindowPSR: 2 }), { open: 1, of: 2 });
+    assert.strictEqual(M.windowsOf({ positionWindowDR: 200 }), null);
+    // the sunroof: statusSHD 0 shut or tilted, 1 part way, 2 open, 3 no sunroof; positionSHD as a window
+    assert.strictEqual(M.roofOf({ statusSHD: 0 }), false);
+    assert.strictEqual(M.roofOf({ statusSHD: 1 }), true);
+    assert.strictEqual(M.roofOf({ statusSHD: 2, positionSHD: 0 }), true, 'the status wins over the position');
+    assert.strictEqual(M.roofOf({ statusSHD: 3, positionSHD: 20 }), null, 'no sunroof');
+    assert.strictEqual(M.roofOf({ positionSHD: 20 }), true);
+    assert.strictEqual(M.roofOf({ positionSHD: 160 }), null);
+    assert.strictEqual(M.roofOf({ statusDoorSwitchDRD: 0 }), null);
     assert.strictEqual(M.lockOf({ statusCentralLocking: 'VERRIEGELT' }), true);
     assert.strictEqual(M.lockOf({ statusCentralLocking: 'ENTRIEGELT' }), false);
     assert.strictEqual(M.lockOf({ statusDoorSwitchDRD: 0 }), null);

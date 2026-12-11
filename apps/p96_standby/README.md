@@ -29,7 +29,7 @@ reads.
   to bring it back. At night it becomes the quiet night clock: the time alone, larger, on black, down to 15 % bright, with
   the outside temperature, the speed, both or nothing under it. Small seconds or a blinking colon if you want them.
 - **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V
-  battery, range and fuel, doors (windows and the lock where the car sends them), seat heating (a level per
+  battery, range and fuel, doors (the windows, the sunroof and the lock where the car sends them), seat heating (a level per
   seat) and the steering wheel (a small wheel, orange while its heating is on, shown only when the car has
   wheel heating), and the climate (on or off, A/C, fan). On a plug-in hybrid or an electric car with
   the Electric app installed, also its battery: the charge, the electric range and, while charging, the
@@ -59,8 +59,9 @@ A card, a row or a small value appears only once your car has sent its value.
 ## Limits
 
 - Nothing has been tested on a car yet.
-- Windows and the central lock are found by the names of the door panel's fields; whether your car
-  sends them, and under which names, is not known yet. Without them the card shows the doors only.
+- Windows and the central lock are found by the names of the door panel's fields, the sunroof by statusSHD and
+  positionSHD; whether your car sends them, and under which names, is not known yet. Without them the card shows the
+  doors only. A door switch or a window that says nothing valid (2 or 3 on a door, 150 and up on a window) is left out.
 - The distance of a drive comes from the speed signal: close, not exact. On Trips a drive of 50 km or more takes the
   odometer's, when the two agree within 10 %.
 - Litres on Trips come from the tank, which the car gives in whole litres and which moves on every slope: they are about right,
