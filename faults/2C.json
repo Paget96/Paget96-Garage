@@ -1,0 +1,858 @@
+{
+"022C00": [
+"Energy saving mode on",
+"Park sensors: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"022C08": [
+"Not coded",
+"Park sensors: the unit has not been coded for the car yet. It needs coding in a workshop"
+],
+"022C09": [
+"Coding transfer failed",
+"Park sensors: an error happened while the coding data was being written. Coding should be repeated in a workshop, with the 12 V battery well charged"
+],
+"022C0A": [
+"Coding signature invalid",
+"Park sensors: the signature on the coding data is not valid, so the data was refused. It needs correct coding in a workshop"
+],
+"022C0B": [
+"Coding does not fit the car",
+"Park sensors: the coding data does not match this car. Wrong data or a wrong unit; a workshop needs to check and recode"
+],
+"022C0C": [
+"Implausible coding data",
+"Park sensors: the coding data looked implausible while it was being written. Coding should be repeated in a workshop"
+],
+"022C0D": [
+"Coding data not qualified",
+"Park sensors: the coding data was not accepted as qualified. It needs correct coding in a workshop"
+],
+"02FF2C": [
+"Test entry (dummy)",
+"Park sensors: a dummy fault entry that exists only for testing. A note, not a real fault"
+],
+"803201": [
+"Front sensor supply shorted",
+"Front sensors: the power supply to the front park sensors has a short between plus and ground. Check the wiring and the front sensors in a workshop"
+],
+"803202": [
+"Rear sensor supply shorted",
+"Rear sensors: the power supply to the rear park sensors has a short between plus and ground. Check the wiring and the rear sensors in a workshop"
+],
+"803203": [
+"Rear side left sensor: wire short to plus",
+"Rear side left sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803204": [
+"Rear side left sensor: wire short to ground or open",
+"Rear side left sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803205": [
+"Rear side left sensor faulty (ring-down)",
+"Rear side left sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803206": [
+"Rear side left sensor faulty (receiver)",
+"Rear side left sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803207": [
+"Rear side left sensor not answering",
+"Rear side left sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803208": [
+"Rear side left sensor faulty (verify)",
+"Rear side left sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803209": [
+"Rear outer left sensor: wire short to plus",
+"Rear outer left sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"80320A": [
+"Rear outer left sensor: wire short to ground or open",
+"Rear outer left sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"80320B": [
+"Rear outer left sensor faulty (ring-down)",
+"Rear outer left sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"80320C": [
+"Rear outer left sensor faulty (receiver)",
+"Rear outer left sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"80320D": [
+"Rear outer left sensor not answering",
+"Rear outer left sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"80320E": [
+"Rear outer left sensor faulty (verify)",
+"Rear outer left sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"80320F": [
+"Rear middle left sensor: wire short to plus",
+"Rear middle left sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803210": [
+"Rear middle left sensor: wire short to ground or open",
+"Rear middle left sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803211": [
+"Rear middle left sensor faulty (ring-down)",
+"Rear middle left sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803212": [
+"Rear middle left sensor faulty (receiver)",
+"Rear middle left sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803213": [
+"Rear middle left sensor not answering",
+"Rear middle left sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803214": [
+"Rear middle left sensor faulty (verify)",
+"Rear middle left sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803215": [
+"Rear middle right sensor: wire short to plus",
+"Rear middle right sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803216": [
+"Rear middle right sensor: wire short to ground or open",
+"Rear middle right sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803217": [
+"Rear middle right sensor faulty (ring-down)",
+"Rear middle right sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803218": [
+"Rear middle right sensor faulty (receiver)",
+"Rear middle right sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803219": [
+"Rear middle right sensor not answering",
+"Rear middle right sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"80321A": [
+"Rear middle right sensor faulty (verify)",
+"Rear middle right sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"80321B": [
+"Rear outer right sensor: wire short to plus",
+"Rear outer right sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"80321C": [
+"Rear outer right sensor: wire short to ground or open",
+"Rear outer right sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"80321D": [
+"Rear outer right sensor faulty (ring-down)",
+"Rear outer right sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"80321E": [
+"Rear outer right sensor faulty (receiver)",
+"Rear outer right sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"80321F": [
+"Rear outer right sensor not answering",
+"Rear outer right sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803220": [
+"Rear outer right sensor faulty (verify)",
+"Rear outer right sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803221": [
+"Rear side right sensor: wire short to plus",
+"Rear side right sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803222": [
+"Rear side right sensor: wire short to ground or open",
+"Rear side right sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803223": [
+"Rear side right sensor faulty (ring-down)",
+"Rear side right sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803224": [
+"Rear side right sensor faulty (receiver)",
+"Rear side right sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803225": [
+"Rear side right sensor not answering",
+"Rear side right sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803226": [
+"Rear side right sensor faulty (verify)",
+"Rear side right sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803227": [
+"Front side left sensor: wire short to plus",
+"Front side left sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803228": [
+"Front side left sensor: wire short to ground or open",
+"Front side left sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803229": [
+"Front side left sensor faulty (ring-down)",
+"Front side left sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"80322A": [
+"Front side left sensor faulty (receiver)",
+"Front side left sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"80322B": [
+"Front side left sensor not answering",
+"Front side left sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"80322C": [
+"Front side left sensor faulty (verify)",
+"Front side left sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"80322D": [
+"Front outer left sensor: wire short to plus",
+"Front outer left sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"80322E": [
+"Front outer left sensor: wire short to ground or open",
+"Front outer left sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"80322F": [
+"Front outer left sensor faulty (ring-down)",
+"Front outer left sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803230": [
+"Front outer left sensor faulty (receiver)",
+"Front outer left sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803231": [
+"Front outer left sensor not answering",
+"Front outer left sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803232": [
+"Front outer left sensor faulty (verify)",
+"Front outer left sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803233": [
+"Front middle left sensor: wire short to plus",
+"Front middle left sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803234": [
+"Front middle left sensor: wire short to ground or open",
+"Front middle left sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803235": [
+"Front middle left sensor faulty (ring-down)",
+"Front middle left sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803236": [
+"Front middle left sensor faulty (receiver)",
+"Front middle left sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803237": [
+"Front middle left sensor not answering",
+"Front middle left sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803238": [
+"Front middle left sensor faulty (verify)",
+"Front middle left sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803239": [
+"Front middle right sensor: wire short to plus",
+"Front middle right sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"80323A": [
+"Front middle right sensor: wire short to ground or open",
+"Front middle right sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"80323B": [
+"Front middle right sensor faulty (ring-down)",
+"Front middle right sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"80323C": [
+"Front middle right sensor faulty (receiver)",
+"Front middle right sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"80323D": [
+"Front middle right sensor not answering",
+"Front middle right sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"80323E": [
+"Front middle right sensor faulty (verify)",
+"Front middle right sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"80323F": [
+"Front outer right sensor: wire short to plus",
+"Front outer right sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803240": [
+"Front outer right sensor: wire short to ground or open",
+"Front outer right sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803241": [
+"Front outer right sensor faulty (ring-down)",
+"Front outer right sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803242": [
+"Front outer right sensor faulty (receiver)",
+"Front outer right sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803243": [
+"Front outer right sensor not answering",
+"Front outer right sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"803244": [
+"Front outer right sensor faulty (verify)",
+"Front outer right sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803245": [
+"Front side right sensor: wire short to plus",
+"Front side right sensor: its signal wire is shorted to the positive supply. Check the wiring, plug and sensor in a workshop"
+],
+"803246": [
+"Front side right sensor: wire short to ground or open",
+"Front side right sensor: its signal wire is shorted to ground or is broken or unplugged. Check the wiring, plug and sensor in a workshop"
+],
+"803247": [
+"Front side right sensor faulty (ring-down)",
+"Front side right sensor: its ring-down time after sending a pulse is wrong, so the sensor is judged defective. Dirt, ice or snow or a loose sensor may play a part; otherwise it needs replacing"
+],
+"803248": [
+"Front side right sensor faulty (receiver)",
+"Front side right sensor: the receiving part of the sensor is judged defective. Dirt, ice or snow or a knocked sensor may play a part; otherwise it needs replacing"
+],
+"803249": [
+"Front side right sensor not answering",
+"Front side right sensor: the sensor does not answer the control unit. Check the plug, wiring and sensor in a workshop"
+],
+"80324A": [
+"Front side right sensor faulty (verify)",
+"Front side right sensor: the sensor failed its self check (verify error) and is judged defective. A workshop check or a new sensor is likely needed"
+],
+"803271": [
+"Audible distance warning not possible",
+"Park sensors: the beeping distance warning cannot be given. Check for other park sensor faults stored alongside this one"
+],
+"8032A0": [
+"Parking assistant stopped (no CCM)",
+"Parking assistant: an info memory entry that the parking manoeuvre was stopped in a mode without the central control module. Only a record, not a part failure"
+],
+"803317": [
+"Park distance control dropped out (software)",
+"Park sensors: an internal software fault made the park distance control function drop out. If it returns, the control unit may need a workshop check or an update"
+],
+"803348": [
+"Parking assistant stopped by operating error",
+"Parking assistant: the parking manoeuvre was cancelled because of an operating error by the driver. Usually a note rather than a fault"
+],
+"803349": [
+"Parking assistant limit exceeded",
+"Parking assistant: the system reached its limits, so the parking manoeuvre was stopped. Usually a note on the situation, not a part failure"
+],
+"803370": [
+"Control unit internal fault (ADC)",
+"Park sensors: the control unit found a fault in its own analogue to digital converter. A workshop check of the unit is advised"
+],
+"803372": [
+"Control unit internal fault (RAM)",
+"Park sensors: the control unit found a fault in its own working memory. A workshop check of the unit is advised"
+],
+"80337A": [
+"Internal supply too low",
+"Park sensors: the control unit's internal supply voltage is too low overall. Check the 12 V battery and the unit in a workshop"
+],
+"80337B": [
+"Internal supply too high",
+"Park sensors: the control unit's internal supply voltage is too high overall. Check the charging system and the unit in a workshop"
+],
+"80337C": [
+"External supply too low",
+"Park sensors: the supply voltage coming into the control unit is too low. Check the 12 V battery, its terminals and the wiring"
+],
+"80337D": [
+"External supply too high",
+"Park sensors: the supply voltage coming into the control unit is too high. Check the charging system and the 12 V battery"
+],
+"80337E": [
+"Local supply too low",
+"Park sensors: a local supply voltage inside the unit is too low. Check the 12 V battery and the wiring; a workshop check may be needed"
+],
+"80337F": [
+"Local supply too high",
+"Park sensors: a local supply voltage inside the unit is too high. Check the charging system and the unit in a workshop"
+],
+"D40514": [
+"B2 CAN bus off",
+"Park sensors: the unit has been shut out of the B2 CAN data bus because of bus errors. Check the bus wiring and the 12 V battery"
+],
+"D40BFF": [
+"Test entry (dummy), network",
+"Park sensors: a dummy network fault entry that exists only for testing. A note, not a real fault"
+],
+"D40C01": [
+"USS CAN bus off",
+"Park sensors: the unit has been shut out of the USS CAN data bus because of bus errors. Check the bus wiring and the 12 V battery"
+],
+"D41428": [
+"Outside temperature message missing",
+"Park sensors: the outside temperature message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D4142C": [
+"Outside temperature signal invalid",
+"Park sensors: the outside temperature signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41450": [
+"Indicator signal invalid",
+"Park sensors: the turn indicator signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41451": [
+"Indicator message missing",
+"Park sensors: the turn indicator message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D414A9": [
+"Battery voltage fault memory message missing",
+"Park sensors: the message on the on-board voltage fault memory did not arrive from the car network. Check the network wiring, the 12 V battery and the sending unit"
+],
+"D414AC": [
+"Vehicle state message missing",
+"Park sensors: the vehicle state message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D414AD": [
+"Park display status signal invalid",
+"Park sensors: the park distance control display status signal from the head unit was marked invalid. Check the head unit and the network"
+],
+"D414AE": [
+"Park display status signal undefined",
+"Park sensors: the park distance control display status signal from the head unit had an undefined value. Check the head unit and the network"
+],
+"D414B0": [
+"Vehicle state signal invalid",
+"Park sensors: the vehicle state signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D414B3": [
+"Vehicle state signal undefined",
+"Park sensors: the vehicle state signal from the car network had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D414B8": [
+"Vehicle speed message missing",
+"Park sensors: the vehicle speed message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D414B9": [
+"Vehicle speed message failed check",
+"Park sensors: the vehicle speed message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D414BA": [
+"Vehicle speed message counter wrong",
+"Park sensors: the vehicle speed message's alive counter was wrong, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D414BE": [
+"Vehicle speed signal invalid",
+"Park sensors: the vehicle speed signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D414BF": [
+"Vehicle speed signal undefined",
+"Park sensors: the vehicle speed signal from the car network had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D414D3": [
+"Distance travelled message missing",
+"Park sensors: the distance travelled message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D414D4": [
+"Distance travelled signal invalid",
+"Park sensors: the distance travelled signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D414F2": [
+"Odometer and range message missing",
+"Park sensors: the odometer and range message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D414F6": [
+"Odometer and range signal invalid",
+"Park sensors: the odometer and range signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41570": [
+"Wheel torque message missing",
+"Park sensors: the wheel drive torque message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D4157A": [
+"Wheel torque signal invalid",
+"Park sensors: the wheel drive torque signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D4157B": [
+"Wheel torque signal undefined",
+"Park sensors: the wheel drive torque signal from the car network had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D4158C": [
+"Relative time message missing",
+"Park sensors: the relative time message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D41590": [
+"Relative time signal invalid",
+"Park sensors: the relative time signal from the car network was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D415A0": [
+"Trailer status message missing",
+"Park sensors: the trailer status message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D415A4": [
+"Trailer status signal invalid",
+"Park sensors: the trailer status signal from the car network was marked invalid. Check the trailer plug, the sending unit and the 12 V battery"
+],
+"D415A5": [
+"Trailer status signal undefined",
+"Park sensors: the trailer status signal from the car network had an undefined value. Check the trailer plug, the sending unit and the 12 V battery"
+],
+"D415BC": [
+"Stability control status message missing",
+"Park sensors: the stability control (DSC) status message from the car network did not arrive. Check the network wiring and the DSC unit"
+],
+"D415C2": [
+"Stability control status signal invalid",
+"Park sensors: the stability control (DSC) status signal was marked invalid. Check the DSC unit and the 12 V battery"
+],
+"D415C3": [
+"Stability control status signal undefined",
+"Park sensors: the stability control (DSC) status signal had an undefined value. Check the DSC unit and the 12 V battery"
+],
+"D41652": [
+"Central locking and flaps message missing",
+"Park sensors: the central locking and door or flap state message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D41656": [
+"Central locking and flaps signal invalid",
+"Park sensors: the central locking and door or flap state signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41657": [
+"Central locking and flaps signal undefined",
+"Park sensors: the central locking and door or flap state signal had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D4167B": [
+"Parking function request 2 message missing",
+"Park sensors: the request to switch on the parking function (message 2) did not arrive from the car network. Check the network wiring and the sending unit"
+],
+"D4167C": [
+"Parking button message missing",
+"Park sensors: the parking button press message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D41686": [
+"Parking longitudinal control message missing",
+"Park sensors: the parking longitudinal control message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D41696": [
+"Parking assistant status 2 message missing",
+"Park sensors: the parking assistant status message (2) from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D416B8": [
+"Parking button message failed check",
+"Park sensors: the parking button press message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D416C2": [
+"Parking longitudinal control message failed check",
+"Park sensors: the parking longitudinal control message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D416CE": [
+"Parking assistant status 2 failed check",
+"Park sensors: the parking assistant status message (2) failed its checksum test. Check the network wiring and the sending unit"
+],
+"D4170C": [
+"Parking button message counter wrong",
+"Park sensors: the parking button message's alive counter was wrong, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D41711": [
+"Parking function request 2 signal invalid",
+"Park sensors: the request to switch on the parking function (message 2) was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41712": [
+"Parking button signal invalid",
+"Park sensors: the parking button press signal was marked invalid. Check the button, the sending unit and the 12 V battery"
+],
+"D4171C": [
+"Parking longitudinal control signal invalid",
+"Park sensors: the parking longitudinal control signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41727": [
+"Parking assistant status 2 counter wrong",
+"Park sensors: the parking assistant status message (2) had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D41744": [
+"Powertrain data 2 message missing",
+"Park sensors: the powertrain data message (2) from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D4176A": [
+"Parking longitudinal control counter wrong",
+"Park sensors: the parking longitudinal control message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D41779": [
+"Parking assistant status 2 signal invalid",
+"Park sensors: the parking assistant status signal (2) was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D417BF": [
+"Parking longitudinal control signal unreliable",
+"Park sensors: the parking longitudinal control signal was flagged as not reliable by its sender. Check the sending unit and the 12 V battery"
+],
+"D417D6": [
+"Parking assistant status 2 signal unreliable",
+"Park sensors: the parking assistant status signal (2) was flagged as not reliable by its sender. Check the sending unit and the 12 V battery"
+],
+"D4180D": [
+"Parking function request 2 signal undefined",
+"Park sensors: the request to switch on the parking function (message 2) had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D4180E": [
+"Parking button signal undefined",
+"Park sensors: the parking button press signal had an undefined value. Check the button, the sending unit and the 12 V battery"
+],
+"D4181C": [
+"Parking longitudinal control signal undefined",
+"Park sensors: the parking longitudinal control signal had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D41825": [
+"Parking assistant status 2 signal undefined",
+"Park sensors: the parking assistant status signal (2) had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D419AB": [
+"Powertrain data 2 signal invalid",
+"Park sensors: the powertrain data signal (2) was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D41A3E": [
+"Vehicle speed signal unreliable",
+"Park sensors: the vehicle speed signal was flagged as not reliable by its sender. Check the sending unit and the 12 V battery"
+],
+"D41C1C": [
+"Reverse gear status message missing",
+"Park sensors: the reverse gear status message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C0A": [
+"Indicator signal undefined",
+"Park sensors: the turn indicator signal from the car network had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D42C0D": [
+"Powertrain data 2 signal undefined",
+"Park sensors: the powertrain data signal (2) had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D42C49": [
+"Reverse gear status signal invalid",
+"Park sensors: the reverse gear status signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42C4A": [
+"Reverse gear status signal undefined",
+"Park sensors: the reverse gear status signal had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D42C67": [
+"Stability control status signal unreliable",
+"Park sensors: the stability control (DSC) status signal was flagged as not reliable by its sender. Check the DSC unit and the 12 V battery"
+],
+"D42C68": [
+"Vehicle speed 2 message missing",
+"Park sensors: the second vehicle speed message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C69": [
+"Vehicle speed 2 message failed check",
+"Park sensors: the second vehicle speed message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42C6A": [
+"Vehicle speed 2 message counter wrong",
+"Park sensors: the second vehicle speed message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42C6B": [
+"Vehicle speed 2 signal invalid",
+"Park sensors: the second vehicle speed signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42C6C": [
+"Parking function request message missing",
+"Park sensors: the parking function request message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C6D": [
+"Parking function request counter wrong",
+"Park sensors: the parking function request message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42C6E": [
+"Parking function request signal invalid",
+"Park sensors: the parking function request signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42C6F": [
+"Combustion engine status message missing",
+"Park sensors: the combustion engine status message from the car network did not arrive. Check the network wiring and the engine control unit"
+],
+"D42C70": [
+"Combustion engine status counter wrong",
+"Park sensors: the combustion engine status message had a wrong alive counter, so messages were stale or skipped. Check the network and the engine control unit"
+],
+"D42C71": [
+"Combustion engine status signal invalid",
+"Park sensors: the combustion engine status signal was marked invalid. Check the engine control unit and the 12 V battery"
+],
+"D42C7A": [
+"Path curvature Y message missing",
+"Park sensors: the path curvature (Y value) message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C7B": [
+"Path curvature Y counter wrong",
+"Park sensors: the path curvature (Y value) message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42C7C": [
+"Path curvature Y message failed check",
+"Park sensors: the path curvature (Y value) message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42C7D": [
+"Path curvature Y signal invalid",
+"Park sensors: the path curvature (Y value) signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42C7E": [
+"Path curvature X message missing",
+"Park sensors: the path curvature (X value) message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C7F": [
+"Path curvature X counter wrong",
+"Park sensors: the path curvature (X value) message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42C80": [
+"Path curvature X message failed check",
+"Park sensors: the path curvature (X value) message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42C81": [
+"Path curvature X signal invalid",
+"Park sensors: the path curvature (X value) signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42C9A": [
+"Vehicle odometry 2 message missing",
+"Park sensors: the vehicle odometry message (2) from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C9B": [
+"Vehicle odometry 2 counter wrong",
+"Park sensors: the vehicle odometry message (2) had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42C9C": [
+"Vehicle odometry 2 message failed check",
+"Park sensors: the vehicle odometry message (2) failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42C9D": [
+"Vehicle odometry 2 signal invalid",
+"Park sensors: the vehicle odometry signal (2) was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42C9E": [
+"Vehicle odometry 1 message missing",
+"Park sensors: the vehicle odometry message (1) from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42C9F": [
+"Vehicle odometry 1 counter wrong",
+"Park sensors: the vehicle odometry message (1) had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42DA0": [
+"Vehicle odometry 1 message failed check",
+"Park sensors: the vehicle odometry message (1) failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42DA1": [
+"Vehicle odometry 1 signal invalid",
+"Park sensors: the vehicle odometry signal (1) was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DA6": [
+"Vehicle motion vector message missing",
+"Park sensors: the actual vehicle motion vector message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DA7": [
+"Vehicle motion vector counter wrong",
+"Park sensors: the actual vehicle motion vector message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42DA8": [
+"Vehicle motion vector message failed check",
+"Park sensors: the actual vehicle motion vector message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42DA9": [
+"Vehicle motion vector signal invalid",
+"Park sensors: the actual vehicle motion vector signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DAA": [
+"Vehicle motion vector signal unreliable",
+"Park sensors: the actual vehicle motion vector signal was flagged as not reliable by its sender. Check the sending unit and the 12 V battery"
+],
+"D42DAB": [
+"Parking system status 2 message missing",
+"Park sensors: the parking system status message (2) from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DAC": [
+"Parking system status 2 counter wrong",
+"Park sensors: the parking system status message (2) had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42DAD": [
+"Parking system status 2 signal invalid",
+"Park sensors: the parking system status signal (2) was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DAE": [
+"Driver assistance display status message missing",
+"Park sensors: the driver assistance display status message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DAF": [
+"Driver assistance display status signal invalid",
+"Park sensors: the driver assistance display status signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DB2": [
+"Park display status message missing",
+"Park sensors: the park distance control display status message from the head unit did not arrive. Check the network wiring and the head unit"
+],
+"D42DB3": [
+"Rear camera status message missing",
+"Park sensors: the RCP status message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DB4": [
+"Rear camera status signal invalid",
+"Park sensors: the RCP status signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DB5": [
+"Vehicle condition message missing",
+"Park sensors: the vehicle condition message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DB6": [
+"Vehicle condition message counter wrong",
+"Park sensors: the vehicle condition message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42DB7": [
+"Vehicle condition message failed check",
+"Park sensors: the vehicle condition message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42DB8": [
+"Vehicle condition signal invalid",
+"Park sensors: the vehicle condition signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DB9": [
+"Front axle steering angle message missing",
+"Park sensors: the effective front axle steering angle message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DBA": [
+"Front axle steering angle counter wrong",
+"Park sensors: the effective front axle steering angle message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42DBB": [
+"Front axle steering angle message failed check",
+"Park sensors: the effective front axle steering angle message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42DBC": [
+"Front axle steering angle signal invalid",
+"Park sensors: the effective front axle steering angle signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DBD": [
+"Steering coordination status message missing",
+"Park sensors: the steering coordination status message from the car network did not arrive. Check the network wiring and the sending unit"
+],
+"D42DBE": [
+"Steering coordination status counter wrong",
+"Park sensors: the steering coordination status message had a wrong alive counter, so messages were stale or skipped. Check the network and the sending unit"
+],
+"D42DBF": [
+"Steering coordination status failed check",
+"Park sensors: the steering coordination status message failed its checksum test. Check the network wiring and the sending unit"
+],
+"D42DC1": [
+"Steering coordination status signal undefined",
+"Park sensors: the steering coordination status signal had an undefined value. Check the sending unit and the 12 V battery"
+],
+"D42DC2": [
+"Steering coordination status signal invalid",
+"Park sensors: the steering coordination status signal was marked invalid. Check the sending unit and the 12 V battery"
+],
+"D42DC3": [
+"Steering coordination status signal reports error",
+"Park sensors: the steering coordination status signal reported an error state. Check the sending unit and the 12 V battery"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Park sensors: a fault was stored whose location is not known to the unit. A workshop should read it out and check"
+]
+}
