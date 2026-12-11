@@ -44,5 +44,28 @@ test('a level down: the rail narrows to a < that goes up, the list is gone', () 
     assert.ok(UI.railW() <= 130)   // room for the car's back arrow column (84 px) and our < right of it;
     UI.setUp(null);
 });
+test('a long Settings list: the entry after the chosen one always shows whole, so About can be reached', () => {
+    // Lights' Settings on the owner's car (photo 2026-12-11 23:19): seven sections, Statistics chosen, About under the
+    // edge, and neither a tap nor the knob could pick it
+    const names = ['Lights', 'All apps', 'Display', 'Demo', 'Time', 'Statistics', 'About'];
+    UI.setRailShown(1);
+    for (let sel = 0; sel < names.length - 1; sel++) {
+        let r = null, picked = null;
+        // the list glides (G.smooth runs on the clock): frames over a second
+        for (let k = 0; k < 60; k++) {
+            const until = Date.now() + 20; while (Date.now() < until) { /* the clock moves */ }
+            r = new Recorder(UI.W, UI.H); r.place = { full: true }; r._extra = 0;
+            UI.menu(['Now', 'Runs', 'Dyno'], 1, 'main'); UI.setUp(() => {}, 'Settings');
+            UI.setSubRail(names.map((n) => ({ n: n, icon: 'info' })), sel, (i) => { picked = i; });
+            UI.header(r, {});
+        }
+        const t = r.targets.filter((q) => q.key.indexOf('p96rail|') === 0);
+        t.forEach((q) => assert.ok(q.h > 0 && q.y + q.h <= UI.bottom() + 1, q.key + ' inside the list'));
+        const next = t.find((q) => q.key === 'p96rail|' + (sel + 1));
+        assert.ok(next && next.h >= 70, names[sel] + ' chosen: ' + names[sel + 1] + ' is a whole target');
+        next.run(); assert.strictEqual(picked, sel + 1);
+    }
+    UI.setUp(null);
+});
 console.log(failed ? failed + ' failed' : 'all passed');
 process.exit(failed ? 1 : 0);

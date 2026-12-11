@@ -223,6 +223,7 @@ const ok = (s) => console.log('ok   ' + s);
     await until('Comfort: the whole cabin in its colour, the region too', () => vals().every((c) => is(c, M.comfort)));
     drive('SPORT_DYNAMIC');
     await until('Sport: the whole cabin in its colour', () => vals().every((c) => is(c, M.sport)));
+    await until('the card says what the change did', () => /Last change, Sport: its colour sent to the lights/.test(drawn.join(' | ')));
     if (fs.existsSync('/tmp')) await until('the other apps are told', () => { const o = says(); return !!o && o.rgb.join() === M.sport.join(); });
     drive('ECO_PRO_EFFICIENT');
     await until('Eco Pro', () => vals().every((c) => is(c, M.eco)));

@@ -46,7 +46,7 @@ v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [2
 v.live = { on: true, rows: [['Left headlight, channel 1', '75 %', true], ['Left headlight, channel 9', '41 %', true], ['Right headlight, channel 1', '75 %', true], ['Body controller outputs on', '6', false]] };
 shot('outside', { tab: 2 });
 // the coding read (coding.js): reading, then the codes to photograph
-v.coding = { state: { running: true, unit: 'Body controller', done: 1700, total: 12291, found: 38 }, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }] };
+v.coding = { state: { running: true, unit: 'Body controller', done: 1700, total: 12291, found: 38, did: 0x36A4, t0: Date.now() - 300000, d0: 0, plan: [{ k: '40', name: 'Body controller', state: 'search', base: 0, total: 4096, found: 38 }, { k: '43', name: 'Left headlight', state: 'next', base: 0, total: 4096, found: 0 }, { k: '44', name: 'Right headlight', state: 'next', base: 0, total: 4096, found: 0 }, { k: '12', name: 'Engine unit', state: 'next', base: 0, total: 3, found: 0 }] }, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }] };
 shot('coding', { page: 'coding', tab: 2 });
 v.coding = { state: { running: false, found: 512, dump: { complete: true, units: { 40: { name: 'Body controller', records: {} }, 12: { name: 'Engine unit', records: {} } } } }, saved: 'x',
     list: [{ at: '2026-12-10T08:12:40Z', found: 512 }, { at: '2026-12-10T08:05:02Z', found: 512 }, { at: '2026-12-01T16:40:12Z', found: 214 }],

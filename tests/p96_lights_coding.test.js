@@ -187,3 +187,43 @@ test('what changed between two reads: the place a coding app changed, byte by by
     assert.deepStrictEqual(C.diffDumps(r('01'), other), [], 'other software: not compared');
     assert.ok(C.UNITS.some((u) => u[0] === 0x12), 'the engine unit is read');
 });
+
+/* ---------- the cabin's colours go before the read, and the page says where the read is (owner, 2026-12-11 23:05 and 23:12) ---------- */
+test('while Lights writes colours the read asks nothing, and goes on once the writes are done', async () => {
+    const asked = [];
+    let writing = true;
+    const r = C.reader(fakeDiag(asked), null, { yieldTo: () => writing });
+    const run = r.run();
+    await new Promise((res) => setTimeout(res, 300));
+    assert.strictEqual(asked.length, 0, 'nothing asked while the colours were written');
+    writing = false;
+    const dump = await run;
+    assert.strictEqual(dump.complete, true);
+    assert.ok(asked.length > 0);
+});
+
+test('the page says which unit is read and where, each unit\'s turn, and how long is left', async () => {
+    const seen = [];
+    const d = fakeDiag([]), own = d.physical;
+    let r = null;
+    d.physical = async function () { if (r) seen.push(C.progress(r.state, 0)); return own.apply(this, arguments); };
+    r = C.reader(d, null, { now: () => 0 });
+    await r.run();
+    const searching = seen.filter((p) => /^Body controller: searching at 3[0-9A-F]{3}, the range 3000 to 3FFF$/.test(p.now));
+    assert.ok(searching.length > 0, 'the body controller searched, with the place it asks');
+    const one = searching[searching.length - 1];
+    assert.deepStrictEqual(one.units.map((u) => u.name), ['Body controller', 'Left headlight', 'Right headlight', 'Engine unit']);
+    assert.ok(one.units[0].on && /^Searching, \d+ %, \d+ found$/.test(one.units[0].says), one.units[0].says);
+    assert.deepStrictEqual(one.units.slice(1).map((u) => u.says), ['Next', 'Next', 'Next']);
+    assert.ok(one.part > 0 && one.part <= 1 && one.all > 0 && one.all < 1);
+    assert.strictEqual(one.left, null, 'no time left said before the pace is known');
+    const end = C.progress(r.state, 0);
+    assert.deepStrictEqual(end.units.map((u) => u.says), ['Done, 3 found', 'Done, 1 found', 'Not in this car', 'Not in this car']);
+    // the pace: 1000 of 5000 asked in 5 min, so 4000 more take 20 min
+    const st = { total: 5000, done: 1000, t0: 0, d0: 0, plan: [], found: 9 };
+    assert.strictEqual(C.progress(st, 300000).left, 1200000);
+    assert.strictEqual(C.leftWords(1200000), 'about 20 min');
+    assert.strictEqual(C.leftWords(6600000), 'about 1 h 50 min');
+    assert.strictEqual(C.leftWords(30000), 'less than a minute');
+    assert.strictEqual(C.leftWords(null), null);
+});

@@ -258,30 +258,39 @@ mgu.run({
          * first mode after the start, and a colour picked by hand (force), go at once.
          */
         const MODE_HOLD_MS = 3000;
+        // what the last change of mode did, on the By drive mode card (owner 2026-12-11 23:05: the colours did not follow
+        // the mode for a while after the start, and nothing on the screen said why)
+        const said = (m, what) => { V.modeLast = { m: m, at: now(), what: what }; };
         const modeColour = (force, held) => {
             const m = modeNow();
             if (!force && !held && m && modeOn && m !== modeOn) {
                 if (modePend && modePend.m === m) return;
                 if (modePend) clearTimeout(modePend.t);
                 log.info('lights: drive mode ' + m + ' seen, waiting ' + MODE_HOLD_MS / 1000 + ' s for it to hold');
+                said(m, 'waiting ' + MODE_HOLD_MS / 1000 + ' s for it to hold');
                 modePend = { m: m, t: setTimeout(() => { modePend = null; if (modeNow() === m) modeColour(false, true); }, MODE_HOLD_MS) };
                 return;
             }
             if (modePend && m === modeOn) { clearTimeout(modePend.t); log.info('lights: drive mode ' + modePend.m + ' did not hold'); modePend = null; }
             const was = modeOn;
             if (m) modeOn = m;
+            if (m && (m !== was || force)) {
+                if (bmw) said(m, 'nothing sent: BMW colours only is on');
+                else if (!V.modes.on) said(m, 'nothing sent: Change the colour with the drive mode is off');
+            }
             if (bmw || !V.modes.on || !m || (m === was && !force)) return;
             const rgb = V.modes[m], up = V.scene.upper, regions = Object.keys(V.regionColours);
             V.ours = true;
             V.regionColours = {};
             // (Fade through its colours would hide the mode's colour, as Rainbow would: both become Solid in it)
             const runs = V.scene.kind === 'rainbow' || V.scene.kind === 'fade';
-            if (!regions.length && !runs && V.sceneSent && !V.scene.own && up.rgb.join() === rgb.join()) return;
+            if (!regions.length && !runs && V.sceneSent && !V.scene.own && up.rgb.join() === rgb.join()) { said(m, 'the cabin already has its colour'); return; }
             // Fade into the new colour (on by default): from the colour the cabin had, when it had one of ours and the
             // mode changed (not the first mode after the start)
             const from = V.modes.cross !== false && was && V.sceneSent && !V.scene.own && !regions.length ? { rgb: up.rgb.slice(), bright: up.bright } : null;
             V.scene = Object.assign({}, V.scene, { own: false, kind: runs ? 'solid' : V.scene.kind, upper: { rgb: rgb, bright: up.bright }, lower: { rgb: rgb, bright: up.bright } });
             log.info('lights: ' + m + ', its colour ' + rgb.join(', ') + (from ? ', faded into over 1.5 s' : ''));
+            said(m, 'its colour sent to the lights');
             sendScene(from);
             if (lights) regions.forEach((k) => lights.overlay('reg|' + k, null));
         };
@@ -469,7 +478,7 @@ mgu.run({
             CV.note = null; CV.codes = null; CV.page = 0;
             // what was found before is asked again, the search goes on where it stopped (owner, 2026-12-09 00:03)
             CV.read = CODING.reader(d, log, { map: CODING.loadMap(ctx.dataDir), keep: (m) => CODING.saveMap(ctx.dataDir, m), away: codingHold, full: CV.full,
-                carOn: () => ignition === true && !left });
+                carOn: () => ignition === true && !left, yieldTo: () => !!(lights && lights.writing) });
             const dump = await CV.read.run();
             // the car drove off, or was switched off: never read on the move, but nobody has to press it again at the next stop (owner, 2026-12-09 00:16)
             const why = CV.read.state.note;
@@ -754,7 +763,7 @@ mgu.run({
             return {
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, blind: !!(lights && lights.blind), lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
-                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(),
+                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeLast: V.modeLast || null, modeLink: lights ? null : linkWhy,
                 fadeSel: V.fadeSel || 0,
                 looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,
                     on: V.looks.map((lk) => !!lk && LK.same(lk, V.scene, V.regionColours, V.modes)) }, modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),

@@ -521,6 +521,9 @@ class Lights extends EventEmitter {
 
     get held() { return this._holds.size > 0; }
 
+    /** True while colours are being written (the coding read waits for them: one link to the body controller). */
+    get writing() { return this._running; }
+
     _kick() {
         if (this._running || this._stopped || this._holds.size || !this.lights.length) return;
         clearTimeout(this._timer); this._timer = null;

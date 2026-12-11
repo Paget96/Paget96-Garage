@@ -437,6 +437,12 @@ function pageModes(cv, v, x, w, act) {
     UI.toggle(cv, x + w - 20, y0 + 16, !!m.on, act.modes, 'lmodeson');
     // what the car says, so a car that names its modes otherwise can be told from one that says nothing
     if (!v.mode) cv.text(v.modeRaw == null ? 'The car has not said its drive mode yet' : 'A drive mode Lights does not know: ' + String(v.modeRaw).slice(0, 30), x + 20, y0 + 46, 15, C.amber, lit);
+    else if (v.modeLast) {
+        // what the last change of mode did, and what the lights answered (a write refused says so)
+        const ml = v.modeLast, err = (v.ambient && v.ambient.error) || v.modeLink;
+        const name = (MODE_ROWS.filter((r) => r[0] === ml.m)[0] || [ml.m, ml.m])[1];
+        UI.fitText(cv, 'Last change, ' + name + ': ' + ml.what + (err ? '. The lights: ' + err : ''), x + 20, y0 + 46, 15, err ? C.amber : C.dim, lit, w - 40);
+    }
     MODE_ROWS.forEach((r, i) => {
         const y = y0 + 60 + i * ph, cw = (w - 40) / COLOURS.length, rr = Math.min(22, ph / 2 - 20, cw / 2 - 6), now = v.mode === r[0];
         cv.text(r[1], x + 20, y + 16, 18, now ? C.accent : C.text, { font: 'bold', literal: true });
@@ -711,22 +717,34 @@ function pageCoding(cv, v, st, t, act) {
         return;
     }
     UI.card(cv, L, T, lw, hh, run && s.full ? 'Full search: everything from the beginning' : 'Read the coding');
-    UI.wrap(cv, 'Reads the coding of the body controller, both headlight units and the engine unit, reads only: nothing in the car changes. Stay parked with the ignition on. What was found once is remembered: the next read skips the search and goes on where it stopped.', 17, lw - 40)
-        .forEach((ln, i) => cv.text(ln, L + 20, T + 70 + i * 24, 17, C.text, lit));
-    UI.wrap(cv, 'Every read is kept in the app as a backup: a change to the coding, when it comes, starts from it and can always go back to it.', 16, lw - 40)
-        .forEach((ln, i) => cv.text(ln, L + 20, T + 166 + i * 22, 16, C.dim, lit));
-    if (run) {
-        const f = s.total ? Math.max(0, Math.min(1, s.done / s.total)) : 0, bw = lw - 40;
-        cv.text((s.unit || '') + ': ' + Math.round(f * 100) + ' %, ' + s.found + ' records found', L + 20, T + 250, 17, C.text, lit);
-        cv.roundRect(L + 20, T + 266, bw, 8, 4, C.track);
-        cv.roundRect(L + 20, T + 266, Math.max(8, bw * f), 8, 4, C.accent);
-    } else if (s && s.dump) {
+    const pr = run ? require('./coding').progress(s) : null;
+    if (pr) {
+        // while it reads (owner 2026-12-11 23:12): what it reads now, each unit's turn, how far, how long is left
+        UI.fitText(cv, 'Reads only, nothing in the car changes. Stay parked with the ignition on.', L + 20, T + 70, 16, C.dim, lit, lw - 40);
+        UI.fitText(cv, pr.now, L + 20, T + 104, 17, C.text, lit, lw - 40);
+        const bw = lw - 40;
+        cv.roundRect(L + 20, T + 118, bw, 8, 4, C.track);
+        cv.roundRect(L + 20, T + 118, Math.max(8, bw * pr.all), 8, 4, C.accent);
+        const lw2 = require('./coding').leftWords(pr.left);
+        UI.fitText(cv, 'All four units: ' + Math.round(pr.all * 100) + ' %, ' + s.found + ' records found, ' + (lw2 ? lw2 + ' left at most' : 'working out how long it takes'), L + 20, T + 150, 16, C.text, lit, bw);
+        pr.units.forEach((u, i) => {
+            const y = T + 180 + i * 24;
+            cv.text(u.name, L + 20, y, 16, u.on ? C.accent : C.dim, u.on ? { font: 'bold', literal: true } : lit);
+            UI.fitText(cv, u.says, L + 20 + Math.min(220, bw * 0.4), y, 16, u.on ? C.text : C.dim, lit, bw - Math.min(220, bw * 0.4));
+        });
+    } else {
+        UI.wrap(cv, 'Reads the coding of the body controller, both headlight units and the engine unit, reads only: nothing in the car changes. Stay parked with the ignition on. What was found once is remembered: the next read skips the search and goes on where it stopped.', 17, lw - 40)
+            .forEach((ln, i) => cv.text(ln, L + 20, T + 70 + i * 24, 17, C.text, lit));
+        UI.wrap(cv, 'Every read is kept in the app as a backup: a change to the coding, when it comes, starts from it and can always go back to it.', 16, lw - 40)
+            .forEach((ln, i) => cv.text(ln, L + 20, T + 166 + i * 22, 16, C.dim, lit));
+    }
+    if (run) { /* drawn above */ } else if (s && s.dump) {
         cv.text((s.dump.complete === false ? 'So far: ' : 'Done: ') + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 240, 17, s.found ? C.green : C.amber, lit);
         // how each unit answered, so a read that found little says why
         require('./coding').unitLines(s.dump).slice(0, 4).forEach((ln, i) => UI.fitText(cv, ln, L + 20, T + 266 + i * 20, 15, C.dim, lit, lw - 40));
     }
     const note = c.note || (s && s.note);
-    if (note) UI.fitText(cv, note, L + 20, T + (s && s.dump && !s.running ? 214 : run ? 304 : 260), 16, C.amber, lit, lw - 40);
+    if (note) UI.fitText(cv, note, L + 20, T + (s && s.dump && !s.running ? 214 : run ? 284 : 260), 16, C.amber, lit, lw - 40);
     const by = T + hh - 64;
     if ((s && s.running) || c.waiting) UI.button(cv, L + 20, by, c.waiting ? 'Cancel' : 'Stop', act.codingStop, { key: 'lcstop' });
     else {
