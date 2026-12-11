@@ -129,6 +129,24 @@ function parseM3U(text, base) {
     return out;
 }
 
+/* ---------- a link typed on the car's screen ---------- */
+
+/**
+ * The text after one key of the screen's keyboard: 'del' takes the last character away, 'clear' empties it, anything
+ * else is added (a letter, or a piece such as 'https://' or '.com'). 'https://' and 'http://' go only at the start and
+ * replace a scheme already typed. No spaces, and never longer than an address the app keeps.
+ */
+function typeKey(text, key) {
+    text = String(text == null ? '' : text);
+    key = String(key == null ? '' : key);
+    if (key === 'del') return text.slice(0, -1);
+    if (key === 'clear') return '';
+    if (!key || /\s/.test(key)) return text;
+    if (/^https?:\/\/$/.test(key)) text = key + text.replace(/^[a-z][a-z0-9+.-]*:\/*/i, '');
+    else text += key;
+    return text.length > MAX_URL ? text.slice(0, MAX_URL) : text;
+}
+
 /* ---------- names ---------- */
 
 function cleanName(s) {
@@ -276,4 +294,4 @@ const Demo = {
     },
 };
 
-module.exports = { isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U,cleanName, nameFrom, fmtTime, Links, Park, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS };
+module.exports = { isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U, typeKey, cleanName, nameFrom, fmtTime, Links, Park, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS };

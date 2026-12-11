@@ -205,7 +205,8 @@ test('phone page: the local address, never loopback or link-local', () => {
 });
 
 /* ---------- the pages ---------- */
-const ACT = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, demoOff() {}, filter() {}, more() {}, open() {}, close() {}, fav() {}, remove() {}, play() {} };
+const ACT = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, demoOff() {}, filter() {}, more() {}, open() {}, close() {}, fav() {}, remove() {}, play() {},
+    type() {}, typeKey() {}, typeCaps() {}, typeSym() {}, typeSave() {}, typeCancel() {} };
 function drawn(S, V) {
     const rec = new Recorder(1600, 520), text = rec.text.bind(rec), out = [];
     rec.text = function (s) { out.push(String(s)); return text.apply(null, arguments); };
@@ -236,6 +237,41 @@ test('pages: empty, full, more than one page, add with and without a network, a 
     drawn({}, { page: 'help' }); drawn({}, { page: 'settings' });
     Object.keys(P.INFO).forEach((k) => [0, 1.3, 5].forEach((t) => P.INFO[k].draw(new Recorder(1600, 520), 0, 0, 700, 360, t)));
     assert.ok(!P.TOPICS.some((t) => /Demo car/.test(t.text)), 'no Demo car in this app');
+});
+test('typing: keys, delete, the scheme only at the start, no spaces, the length limit', () => {
+    let s = '';
+    ['www.', 'e', 'x', '.com', '/', 'a', '.', 'm', 'p', '4'].forEach((k) => { s = M.typeKey(s, k); });
+    assert.strictEqual(s, 'www.ex.com/a.mp4');
+    assert.strictEqual(M.typeKey(s, 'https://'), 'https://www.ex.com/a.mp4');
+    assert.strictEqual(M.typeKey('http://x.example', 'https://'), 'https://x.example', 'a typed scheme is replaced');
+    assert.strictEqual(M.typeKey('abc', 'del'), 'ab');
+    assert.strictEqual(M.typeKey('', 'del'), '');
+    assert.strictEqual(M.typeKey('abc', 'clear'), '');
+    assert.strictEqual(M.typeKey('abc', ' '), 'abc');
+    assert.strictEqual(M.typeKey(undefined, 'Q'), 'Q');
+    assert.strictEqual(M.typeKey('x'.repeat(2000), 'y').length, 2000);
+});
+test('typing page: what the address is, refused services, keys for finger and controller, upper case', () => {
+    assert.ok(/For example/.test(P.typedSays('', null)[0]));
+    assert.ok(/Not a whole address/.test(P.typedSays('youtu', null)[0]));
+    assert.ok(/Kept as: YouTube/.test(P.typedSays('youtu.be/abc', null)[0]));
+    assert.ok(/encrypted/.test(P.typedSays('netflix.com/watch/1', null)[0]));
+    assert.ok(/at most/.test(P.typedSays('a.example', 'The car keeps 500 links at most.')[0]));
+    const empty = drawn({}, { page: 'type', typed: { text: '' } });
+    assert.ok(/For example/.test(empty.s), empty.s);
+    const keys = empty.rec.targets.map((q) => q.key);
+    ['vtk|q', 'vtk|1', 'vtdel', 'vtsym', 'vtcaps', 'vtp|https://', 'vtp|.com', 'p96button|vtcancel'].forEach((k) => assert.ok(keys.indexOf(k) >= 0, k + ' ' + keys.join(',')));
+    assert.ok(keys.indexOf('p96button|vtsave') < 0, 'nothing to save yet');
+    const caps = drawn({}, { page: 'type', typed: { text: 'youtu.be/', caps: true } });
+    assert.ok(caps.rec.targets.some((q) => q.key === 'p96button|vtsave'), 'Save once something is typed');
+    assert.ok(/ Q /.test(' ' + caps.s.split(' | ').join(' ') + ' ') && /Not a whole|Kept as/.test(caps.s));
+    const sym = drawn({}, { page: 'type', typed: { text: 'a', sym: true } });
+    assert.ok(sym.rec.targets.some((q) => q.key === 'vtk|%') && !sym.rec.targets.some((q) => q.key === 'vtk|q'));
+    const long = drawn({}, { page: 'type', typed: { text: 'https://media.example.com/' + 'x'.repeat(300) + '/end.mp4' } });
+    assert.ok(/^\.\.\..*end\.mp4$/.test(long.s.split(' | ').filter((w) => /end\.mp4/.test(w))[0]), 'the end of a long address shows');
+    // every key stays on the screen's height and inside the page
+    empty.rec.targets.filter((q) => /^vt/.test(q.key)).forEach((q) => assert.ok(q.y + q.h <= 520 && q.x >= 0 && q.x + q.w <= 1600, q.key + ' ' + JSON.stringify(q)));
+    assert.ok(drawn({}, { tab: 1 }).rec.targets.some((q) => q.key === 'p96button|vtype'),'Add a link opens the typing');
 });
 test('app.json: a draft for iDrive 7, its settings are the pages\' defaults, no dashes', () => {
     assert.strictEqual(SPEC.id, 'p96_video');

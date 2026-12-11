@@ -87,7 +87,7 @@ mgu.run({
         const player = () => (playerReady() ? { ready: true } : { ready: false, why: 'The player comes in a later version of Video: links can be kept already.' });
 
         /* ---------- the screen ---------- */
-        const V = { page: 'main', tab: 0, filter: 'All', more: 0, sel: null, topic: 0, ask: null };
+        const V = { page: 'main', tab: 0, filter: 'All', more: 0, sel: null, topic: 0, ask: null, typed: null };
         let shown = false, askAt = 0;
         const go = (i) => { V.page = 'main'; V.tab = (i + P.TABS.length) % P.TABS.length; V.sel = null; };
         const own = () => !usingDemo();
@@ -113,6 +113,21 @@ mgu.run({
             play: (id) => {
                 if (!playerReady()) return;
                 log.info('play: ' + ((shownLinks().get(id) || {}).kind || '?'));
+            },
+            // an address typed on the screen: the same check as one from the phone (model.js Links.add)
+            type: () => { V.page = 'type'; V.typed = { text: '', caps: false, sym: false, why: null }; },
+            typeKey: (k) => { const e = V.typed; if (e) { e.text = M.typeKey(e.text, k); e.why = null; } },
+            typeCaps: () => { const e = V.typed; if (e) { e.caps = !e.caps; e.sym = false; } },
+            typeSym: () => { const e = V.typed; if (e) e.sym = !e.sym; },
+            typeCancel: () => { V.page = 'main'; V.tab = 1; V.typed = null; },
+            typeSave: () => {
+                const e = V.typed;
+                if (!e || !e.text) return;
+                const r = shownLinks().add({ url: e.text }, now());
+                if (!r.ok) { e.why = r.why; return; }
+                if (own()) { dirty = true; save(); log.info('link typed: ' + r.link.kind); }
+                added = { ok: true, why: null, name: r.link.name, at: now() };
+                act.typeCancel();
             },
         };
         ui.onClick('BTN_PAGE', () => go(V.tab + 1));
@@ -149,11 +164,12 @@ mgu.run({
                     why: phone.closed ? 'Too many wrong codes: open this page again for a new one.' : null },
                 added: added, player: player(), report: report };
             if (V.ask && t - askAt > 4000) V.ask = null;
-            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, st, S.status, d, S.park, S.phone.address, added && added.at,
+            const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
+            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at,
                 L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(',')]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
-            if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, V.tab, V.page === 'video' ? 'main' : V.page);
+            if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, V.tab, V.page === 'video' || V.page === 'type' ? 'main' : V.page);
             P.draw(cv, S, V, (t - t0) / 1000, act);
             UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);

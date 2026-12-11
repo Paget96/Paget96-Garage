@@ -8,9 +8,10 @@
  *   draw(cv, S, V, t, act)
  *     S:   { links (model.Links), status, statusColor, demo, now, settings, park: 'parked' | 'driving' | 'unknown',
  *            phone: { address, on, why }, added: { ok, why, name, at } | null, player: { ready, why }, report }
- *     V:   { page: 'main' | 'help' | 'settings' | 'video', tab, filter, more, sel, topic, ask }
+ *     V:   { page: 'main' | 'help' | 'settings' | 'video' | 'type', tab, filter, more, sel, topic, ask,
+ *            typed: { text, caps, sym, why } (the address typed on the screen) }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), demoOff(), filter(name), more(d), open(id), close(),
- *            fav(id), remove(id), play(id) }
+ *            fav(id), remove(id), play(id), type(), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel() }
  *     t:   seconds, for the illustrations
  *
  * The picture shows only while parked; while driving the sound goes on and the page says the picture comes back when
@@ -114,23 +115,85 @@ function pageAdd(cv, S, V, act, t) {
     } else {
         UI.fitText(cv, (S.phone && S.phone.why) || 'The car has no local network now.', L + 22, T + 110, 20, C.text, lit, lw - 44);
         UI.fitText(cv, 'Connect the car to Wi-Fi or a phone\'s hotspot, then open this page again.', L + 22, T + 180, 17, C.dim, lit, lw - 44);
+        UI.fitText(cv, 'Or type the link on this screen: Type the link.', L + 22, T + 214, 17, C.dim, lit, lw - 44);
     }
     UI.card(cv, x, T, w, h, 'What plays', { info: INFO.kinds });
     const rows = [['YouTube', 'a video, a playlist or a channel'], ['Video files', 'MP4, MKV, WebM, from a link'], ['Live streams', 'm3u8'],
         ['Whole lists', 'm3u, each entry its own video']];
+    const RS = 40;
     rows.forEach((r, i) => {
-        cv.circle(x + 32, T + 82 + i * 44, 6, C.green);
-        cv.text(r[0], x + 50, T + 89 + i * 44, 20, C.text, lit);
-        cv.text(r[1], x + 230, T + 89 + i * 44, 17, C.dim, lit);
+        cv.circle(x + 32, T + 82 + i * RS, 6, C.green);
+        cv.text(r[0], x + 50, T + 89 + i * RS, 20, C.text, lit);
+        cv.text(r[1], x + 230, T + 89 + i * RS, 17, C.dim, lit);
     });
-    cv.circle(x + 32, T + 82 + 4 * 44, 6, C.red);
-    UI.fitText(cv, 'Netflix, HBO, Disney+, Prime and other protected services do not play.', x + 50, T + 89 + 4 * 44, 17, C.dim, lit, w - 74);
+    cv.circle(x + 32, T + 82 + 4 * RS, 6, C.red);
+    UI.fitText(cv, 'Netflix, HBO, Disney+, Prime and other protected services do not play.', x + 50, T + 89 + 4 * RS, 17, C.dim, lit, w - 74);
+    // without a phone: the address typed on the screen
+    UI.button(cv, x + 22, T + 89 + 4 * RS + 18, 'Type the link', act.type, { key: 'vtype' });
     const ad = S.added;
     if (ad && S.now - ad.at < 20000) {
         const col = ad.ok ? C.green : C.amber;
         cv.roundRect(x + 22, T + h - 74, w - 44, 52, 10, UI.withAlpha(col, 0.18));
         UI.fitText(cv, ad.ok ? 'Saved: ' + ad.name : ad.why, x + 40, T + h - 41, 18, C.text, lit, w - 80);
     }
+}
+
+/* ---------- Type a link: the keyboard on the car's screen, for the touch screen and the iDrive controller ---------- */
+
+// the head unit gives an app no keyboard of its own; these rows hold what an address needs
+const KEYS = { letters: ['1234567890', 'qwertyuiop', 'asdfghjkl-', 'zxcvbnm_'], symbols: ['1234567890', '-_.:/?=&%#', '~+@!,;*$\'', '()[]|^'] };
+const PIECES = ['https://', 'www.', '.com', '.', '/', ':', '?', '=', '&'];
+const KH = 50, KG = 8;
+/** The end of a long address, where the typing is: '...' and as much of the end as fits. */
+function tailFit(cv, s, size, w) {
+    if (cv.textWidth(s, size, lit) <= w) return s;
+    let lo = 0, hi = s.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cv.textWidth('...' + s.slice(m), size, lit) <= w) hi = m; else lo = m + 1; }
+    return '...' + s.slice(lo);
+}
+function key(cv, x, y, w, label, run, k, on) {
+    cv.roundRect(x, y, w, KH, 10, on ? C.accent : UI.withAlpha(C.text, 0.12));
+    cv.text(label, x + w / 2, y + 33, label.length > 2 ? 18 : 22, on ? '#ffffff' : C.text, mid);
+    if (cv.target) cv.target(x, y, w, KH, run, k, 10);
+}
+/** The verdict under the field: what the typed address is, or why it is not kept. */
+function typedSays(text, why) {
+    if (why) return [why, C.amber];
+    if (!text) return ['For example example.com/video.mp4 or youtu.be/... Upper case with ABC.', C.dim];
+    const k = M.kindOf(text), no = M.refusal(k);
+    if (k.kind === 'bad') return ['Not a whole address yet.', C.dim];
+    if (no) return [no, C.red];
+    return ['Kept as: ' + k.label, C.green];
+}
+function pageType(cv, S, V, act) {
+    const e = V.typed || { text: '' }, w = R - L, bw = 330, fw = w - bw - 14;
+    cv.roundRect(L, T, fw, 56, 12, UI.withAlpha(C.text, 0.08));
+    cv.strokeRoundRect(L, T, fw, 56, 12, 1.5, C.accent);
+    const shown = tailFit(cv, e.text, 24, fw - 44), tw = e.text ? cv.textWidth(shown, 24, lit) : 0;
+    if (e.text) cv.text(shown, L + 20, T + 37, 24, C.text, lit);
+    cv.fillRect(L + 22 + tw, T + 13, 2, 30, C.accent);
+    let bx = L + fw + 14;
+    bx += UI.button(cv, bx, T + 2, 'Cancel', act.typeCancel, { key: 'vtcancel' }) + 12;
+    UI.button(cv, bx, T + 2, 'Save', act.typeSave, { filled: true, key: 'vtsave', disabled: !e.text });
+    const say = typedSays(e.text, e.why);
+    UI.fitText(cv, say[0], L + 4, T + 88, 18, say[1], lit, w - 8);
+    const rows = KEYS[e.sym ? 'symbols' : 'letters'], kw = Math.min(120, Math.floor((w - 11 * KG) / 12)), top = T + 104;
+    rows.forEach((row, r) => {
+        const y = top + r * (KH + KG), cells = row.split(''), last = r === rows.length - 1, n = cells.length + (last ? 2 : 0);
+        let x = L + (w - (n * (kw + KG) - KG + (last ? kw : 0))) / 2;
+        if (last) { key(cv, x, y, kw * 1.5, e.sym ? 'abc' : '#+=', act.typeSym, 'vtsym'); x += kw * 1.5 + KG; }
+        cells.forEach((ch) => {
+            const c = e.caps && !e.sym ? ch.toUpperCase() : ch;
+            key(cv, x, y, kw, c, () => act.typeKey(c), 'vtk|' + ch);
+            x += kw + KG;
+        });
+        if (last) key(cv, x, y, kw * 1.5, 'delete', () => act.typeKey('del'), 'vtdel');
+    });
+    // the pieces every address has, and upper case for the letters (YouTube's names mix both)
+    const y = top + rows.length * (KH + KG), pw = Math.floor((w - (PIECES.length + 1) * KG) / (PIECES.length + 2));
+    let x = L;
+    key(cv, x, y, pw * 2, 'ABC', act.typeCaps, 'vtcaps', !!e.caps && !e.sym); x += pw * 2 + KG;
+    PIECES.forEach((p) => { key(cv, x, y, pw, p, () => act.typeKey(p), 'vtp|' + p); x += pw + KG; });
 }
 
 /* ---------- one link: play it, the picture only while parked ---------- */
@@ -223,7 +286,8 @@ const TOPICS = [
     { title: 'Your links', draw: resumeArt,
         text: 'Video keeps your links in the car: a video file, a live stream, a whole list or YouTube. Each one has its name, its folder and a star for your favourites, and it continues where you stopped.\n\n' +
             'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some.' },
-    { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text },
+    { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text + '\n\nWithout a phone: Type the link opens a keyboard on the screen, for a finger or the iDrive controller. ' +
+        'The line under the address says what it is before you save it.' },
     { title: 'What plays', draw: kindsArt, text: INFO.kinds.text + '\n\nYouTube can stop working for a while when YouTube changes something, until the app is updated.' },
     { title: 'Only while parked', draw: parkArt, text: INFO.park.text },
     { title: 'Internet', draw: phoneArt,
@@ -257,6 +321,7 @@ function draw(cv, S, V, t, act) {
         if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, S.now);
         UI.header(cv, { status: S.status, statusColor: S.statusColor, demo: !!S.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
         if (V.page === 'video') pageVideo(cv, S, V, act, t);
+        else if (V.page === 'type') pageType(cv, S, V, act);
         else if ((V.tab || 0) === 1) pageAdd(cv, S, V, act, t);
         else pageLinks(cv, S, V, act);
     }
@@ -266,4 +331,4 @@ function draw(cv, S, V, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE };
+module.exports = { draw, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };

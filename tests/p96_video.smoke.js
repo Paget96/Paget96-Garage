@@ -9,6 +9,7 @@ process.env.GARAGE_MENU = 'off';
  *   - before the car sends anything the app waits and draws, with no links
  *   - the phone page runs only while Add a link is shown, on the car's local address (here a loopback stand-in)
  *   - a link sent from the "phone" is saved in links.json and shows on My links; a protected one is refused
+ *   - a link typed with the screen's keys the same way: a protected one refused, a good one saved
  *   - a link opened while driving says the picture comes back when parked
  *   - no request goes to any control unit; every page, How to use and Settings draw, live and in demo
  *
@@ -121,13 +122,23 @@ async function phoneAddress() {
     assert.strictEqual((await post(8096, 'k=' + k + '&url=' + encodeURIComponent('https://www.netflix.com/watch/1'))).status, 400);
     const after = await read();
     assert.ok(/their video is encrypted/.test(after), after);
+    // typed on the screen: a protected one is refused and stays on the page, a good one is saved
+    await tap('p96button|vtype');
+    for (const k of ['vtp|https://', 'vtk|n', 'vtk|e', 'vtk|t', 'vtk|f', 'vtk|l', 'vtk|i', 'vtk|x', 'vtp|.com']) await tap(k);
+    await tap('p96button|vtsave');
+    assert.ok(/encrypted/.test(await read()), 'netflix typed is refused');
+    for (let i = 0; i < 'https://netflix.com'.length; i++) await tap('vtdel');
+    for (const k of ['vtk|t', 'vtk|v', 'vtp|.', 'vtk|e', 'vtk|x', 'vtp|/', 'vtk|n', 'vtk|e', 'vtk|w', 'vtk|s', 'vtp|.', 'vtk|m', 'vtk|3', 'vtk|u', 'vtk|8']) await tap(k);
+    assert.ok(/Kept as: live stream/.test(await read()));
+    await tap('p96button|vtsave');
+    assert.ok(/Saved: news/.test(await read()), 'back on Add a link with the saved name');
     await tap('p96tab0');
     await sleep(100);
     assert.ok(!global.__p96videoPhone.running(), 'the phone page closes when Add a link is left');
     const mine = await read();
-    assert.ok(/Holiday/.test(mine) && /1 link, kept in the car/.test(mine), mine);
+    assert.ok(/Holiday/.test(mine) && /2 links, kept in the car/.test(mine), mine);
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'links.json'), 'utf8'));
-    assert.deepStrictEqual(saved.links.map((l) => [l.name, l.folder, l.kind]), [['Holiday', 'Films', 'file']]);
+    assert.deepStrictEqual(saved.links.map((l) => [l.name, l.folder, l.kind]), [['news', '', 'hls'], ['Holiday', 'Films', 'file']]);
     // driving: sound only
     const keep = realInterval(() => speed(60), 30);
     await sleep(200);

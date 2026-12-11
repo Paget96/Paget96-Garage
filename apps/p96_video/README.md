@@ -22,7 +22,9 @@ player, and a link does not change that.
 - **Add a link**: a QR code. Scan it with your phone, paste the link on the page that opens, give it a name and a
   folder if you like. The phone and the car must be on the same network (the car on your Wi-Fi or your phone's
   hotspot). The page on the local network runs only while Add a link is on the car's screen, its address carries a new
-  code every time, and it closes after 10 wrong codes.
+  code every time, and it closes after 10 wrong codes. Without a phone, **Type the link** opens a keyboard on the
+  screen for a finger or the iDrive controller, with keys for the pieces every address has (https://, www., .com) and
+  a line that says what the address is before it is saved.
 
 ## Only while parked
 
@@ -44,4 +46,3 @@ Continue where I stopped (on by default), and the settings every Paget96 Garage 
 
 - The player itself: Play says it comes in a later version. Links can be added and kept already.
 - YouTube search inside the app, and files from a USB stick.
-- Typing a link with the iDrive controller.
