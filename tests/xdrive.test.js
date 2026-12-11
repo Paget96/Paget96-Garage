@@ -46,6 +46,10 @@ function rig(o) {
             st.reads.push([target].concat(data));
             if (target === 0x40) return Promise.resolve(st.key);
             if (target === 0x29 && did === 0xF150) return Promise.resolve(st.index === null ? null : st.index === 'refuse' ? [0x7F, 0x22, 0x31] : ID(st.index));
+            if (target === 0x19 && did === 0xDB32) {
+                const q = st.vtgAfter !== undefined && st.writes.length ? st.vtgAfter : st.vtg;
+                return Promise.resolve(q ? [0x62, 0xDB, 0x32].concat(q) : null);
+            }
             if (target === 0x29 && did === 0xDBE1) {
                 const v = st.readBack !== undefined && st.writes.length ? st.readBack : st.dbe1;
                 return Promise.resolve(v === null ? null : [0x62, 0xDB, 0xE1, v]);
@@ -56,14 +60,16 @@ function rig(o) {
             const data = [0xDB, 0xE1, on ? 1 : 0];
             XL.check(0x29, 0x2E, data);
             st.writes.push(on ? 1 : 0);
-            const r = st.writeReply !== undefined ? st.writeReply : [0x6E, 0xDB, 0xE1];
+            const r = st.replies && st.replies.length ? st.replies.shift() : st.writeReply !== undefined ? st.writeReply : [0x6E, 0xDB, 0xE1];
             if (r && r[0] === 0x6E) st.dbe1 = on ? 1 : 0;
             return Promise.resolve(r);
         },
     };
+    st.cond = o.cond === undefined ? null : o.cond; st.vtg = o.vtg; st.vtgAfter = o.vtgAfter; st.waits = [];
     const xd = new XD.XDriveHold({ settings, now: () => st.now,
+        wait: (ms) => { st.waits.push(ms); if (st.onWait) st.onWait(); return Promise.resolve(); },
         link: async () => { st.links++; return link; },
-        car: () => (st.speed === null ? null : { demo: !!st.demo, speed: st.speed, rpm: st.rpm, stage: st.stage, t: st.carT === undefined ? st.now : st.carT, rpmT: st.rpmT }),
+        car: () => (st.speed === null ? null : { demo: !!st.demo, speed: st.speed, rpm: st.rpm, stage: st.stage, cond: st.cond, t: st.carT === undefined ? st.now : st.carT, rpmT: st.rpmT }),
         record: { get: () => st.record, set: (r) => { st.record = r; st.saves.push(r); } },
         onFire: (r) => st.fired.push(r), onChange: () => { st.changes++; } });
     return { xd, st, vals, settings, link };
@@ -432,6 +438,117 @@ test('switched off during a hold: nothing fires', async () => {
     r.vals.xdriveHold = false;
     await run(r, 3000);
     assert.strictEqual(r.st.fired.length, 0);
+});
+
+const VTG_ON = [0x00, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x20], VTG_ON_STILL = [0xFF, 0xF8, 0x00, 0x0C, 0x00, 0x00, 0x00, 0x60];
+const VTG_OFF = [0xFF, 0xFE, 0x00, 0x02, 0x00, 0x00, 0x00, 0xE8];
+const bdcReads = (r) => r.st.reads.filter((q) => q[0] === 0x40).length;
+
+test('F363: busy (NRC 21) gets the same write once more after 300 ms, never a third time', async () => {
+    const r = rig({ on: true });
+    r.st.replies = [[0x7F, 0x2E, 0x21]];
+    const res = await switchOff(r);
+    assert.deepStrictEqual(r.st.writes, [0, 0]); assert.deepStrictEqual(r.st.waits, [XD.RETRY_MS]);
+    assert.ok(res.ok, res.text);
+    const b = rig({ on: true, writeReply: [0x7F, 0x2E, 0x21] });
+    const no = await switchOff(b);
+    assert.deepStrictEqual(b.st.writes, [0, 0], 'once more only');
+    assert.ok(!no.ok && /busy \(NRC 21\)/.test(no.text), no.text);
+    // out of P while it waited: not sent again
+    const c = rig({ on: true });
+    c.st.replies = [[0x7F, 0x2E, 0x21]];
+    c.st.onWait = () => { c.st.stage = 'D'; };
+    const moved = await switchOff(c);
+    assert.deepStrictEqual(c.st.writes, [0]);
+    assert.ok(!moved.ok && /not sent again/.test(moved.text) && /selector in p/.test(moved.text), moved.text);
+});
+
+test('F366: the Cancel key is read only standing still with the ignition on or the car ready', async () => {
+    for (const cond of [7, 8, 10, null]) {
+        const r = rig({ on: true, cond: cond });
+        await run(r, 1000);
+        assert.ok(bdcReads(r) > 0, 'state ' + cond);
+    }
+    for (const cond of [2, 5, 12]) {
+        const r = rig({ on: true, cond: cond });
+        await hold(r, 6000);
+        assert.strictEqual(bdcReads(r), 0, 'state ' + cond); assert.strictEqual(r.st.fired.length, 0);
+    }
+    const moving = rig({ on: true, cond: 10, speed: 30 });
+    await run(moving, 2000);
+    assert.strictEqual(bdcReads(moving), 0, 'driving');
+    // leaving the window drops a hold in progress
+    const r = rig({ on: true, cond: 7 });
+    await run(r, 500);
+    r.st.key = PRESSED; await run(r, 3000);
+    r.st.cond = 5; await run(r, 500);
+    r.st.cond = 7; await run(r, 2000);
+    assert.strictEqual(r.st.fired.length, 0, 'the hold started again');
+    // and the DSC is not asked with the ignition off
+    const off = rig({ on: true, cond: 5 });
+    await run(off, 6000);
+    assert.strictEqual(off.st.reads.filter((q) => q[0] === 0x29).length, 0);
+});
+
+test('F365: engine off is the car\'s state 7; READY and the ignition off are refused with what to do', async () => {
+    // state 7 with an engine speed left over from the drive: engine off
+    const r = rig({ on: true, index: '0F2510', cond: 7, rpm: 900, vtg: VTG_ON_STILL, vtgAfter: VTG_OFF });
+    await switchOff(r);
+    assert.deepStrictEqual(r.st.writes, [0]);
+    // a plug-in hybrid in READY: the engine stands, the DSC would refuse
+    const phev = rig({ on: true, index: '0F2510', cond: 10, rpm: 0 });
+    await switchOff(phev);
+    assert.strictEqual(phev.st.writes.length, 0);
+    assert.ok(/not ready/.test(phev.st.fired[0].text), phev.st.fired[0].text);
+    const off = rig({ on: true, index: '0F2510', cond: 5, rpm: 0 });
+    const eng = off.xd.checks().filter((c) => /engine off/i.test(c.label))[0];
+    assert.ok(eng.ok === false && /ignition on/.test(eng.label), eng.label);
+    // NRC 33 names the diagnostic mode
+    const lock = rig({ on: true, index: '0F2510', rpm: 0, writeReply: [0x7F, 0x2E, 0x33] });
+    const res = await switchOff(lock);
+    assert.ok(/diagnostic mode/.test(res.text), res.text);
+});
+
+test('F364: DSC_G20 with the engine off: a DBE1 00 says nothing, the transfer case tells the mode', async () => {
+    // all wheel drive, engine off: no "reads off"
+    const a = rig({ on: true, index: '0F2510', cond: 7, rpm: 0, dbe1: 0, vtg: VTG_ON_STILL });
+    await run(a, 1000);
+    assert.strictEqual(a.xd.view().state, 'normal'); assert.ok(!/reads off/.test(a.xd.view().note || ''), a.xd.view().note);
+    // really off (our record): stays off
+    const b = rig({ on: true, index: '0F2510', cond: 7, rpm: 0, dbe1: 0, vtg: VTG_OFF, record: { off: true, index: '0F2510' } });
+    await run(b, 1000);
+    assert.strictEqual(b.xd.view().off, true);
+    // our record, an ignition cycle brought it back: the transfer case says on, the record clears
+    const c = rig({ on: true, index: '0F2510', cond: 7, rpm: 0, dbe1: 0, vtg: VTG_ON, record: { off: true, index: '0F2510' } });
+    await run(c, 1000);
+    assert.strictEqual(c.xd.view().off, false); assert.ok(!c.st.record || c.st.record.off === false);
+    // no transfer case answer: not known, nothing claimed
+    const d = rig({ on: true, index: '0F2510', cond: 7, rpm: 0, dbe1: 0 });
+    await run(d, 1000);
+    assert.strictEqual(d.xd.view().state, 'normal'); assert.ok(!d.xd.view().note);
+    // with the engine running DBE1 counts as it is
+    const e = rig({ on: true, index: '0F2510', cond: 10, rpm: 800, dbe1: 0 });
+    await run(e, 1000);
+    assert.strictEqual(e.xd.view().state, 'off');
+    // the write is read back from the transfer case
+    const w = rig({ on: true, index: '0F2510', cond: 7, rpm: 0, vtg: VTG_ON_STILL, vtgAfter: VTG_OFF });
+    const res = await switchOff(w);
+    assert.ok(res.ok && /transfer case reads it back as off/.test(res.text), res.text);
+    const wrong = rig({ on: true, index: '0F2510', cond: 7, rpm: 0, vtg: VTG_ON_STILL });
+    const bad = await switchOff(wrong);
+    assert.ok(bad.mismatch, 'the transfer case still says on: ' + bad.text);
+    const none = rig({ on: true, index: '0F2510', cond: 7, rpm: 0 });
+    const un = await switchOff(none);
+    assert.ok(un.ok && un.unconfirmed && /not read back/.test(un.text), un.text);
+    assert.strictEqual(none.xd.view().stopped, false);
+});
+
+test('helpers: the transfer case mode from 22 DB 32', () => {
+    const q = (d) => XD.vtgValue([0x62, 0xDB, 0x32].concat(d));
+    assert.strictEqual(q(VTG_OFF), 0); assert.strictEqual(q(VTG_ON), 1); assert.strictEqual(q(VTG_ON_STILL), 1);
+    assert.strictEqual(q([0, 0, 0, 0, 0, 0, 0x00, 0x1B]), 1); assert.strictEqual(q([0, 0, 0, 0, 0, 0, 0x00, 0x21]), 1);
+    assert.strictEqual(q([0, 0, 0, 0, 0, 0, 0x00]), null, 'too short');
+    assert.strictEqual(XD.vtgValue([0x7F, 0x22, 0x31]), null);
 });
 
 test('helpers: SGBD index and the DBE1 value', () => {

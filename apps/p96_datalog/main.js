@@ -211,6 +211,7 @@ mgu.run({
         const { XdLink } = require('./xdlink');
         let xdLink = null;
         const xdFile = path.join(ctx.dataDir, 'xdrive.json');
+        const xdState = require('./kit/sleep').of(ctx.signals, log);
         const xd = new XD.XDriveHold({ settings, log,
             // its own link (reads, and the one write xdlink.js allows), made only once something has to run
             link: async () => { if (!xdLink) { xdLink = new XdLink(ctx.signals, log); await xdLink.init(); } return xdLink; },
@@ -220,7 +221,9 @@ mgu.run({
                 const d = car.data();
                 // each value with when it came (F260): a sample brought by the speed does not make an old rpm fresh
                 const at = car.at || {};
-                return { demo: !!d.demo, speed: L.speed, rpm: L.rpm, stage: d.stage, t: L.speedT, speedT: at.speed, rpmT: at.rpm };
+                // the car's vehicle state from the guard every diagnostic link shares (kit/sleep.js): 7 ignition on, 8 and 10
+                // ready to drive, null when the car never said (F365, F366)
+                return { demo: !!d.demo, speed: L.speed, rpm: L.rpm, stage: d.stage, cond: xdState.state, t: L.speedT, speedT: at.speed, rpmT: at.rpm };
             },
             // what this app did to xDrive, kept across starts: { off, index }
             record: {

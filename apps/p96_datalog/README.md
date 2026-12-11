@@ -101,19 +101,25 @@ alone.
 **xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not
 asked and nothing is sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is
 rear-wheel drive, DSC and traction control behave differently, and it is for a closed road or a track only. While it
-is on, Datalog reads the cruise control Cancel key from the body unit (UDS 22 E4 B4) four times a second and asks the
-DSC which variant it is (22 F1 50) and how xDrive stands (22 DB E1). A hold counts only when the car's own speed
-signal says 0 and the key stays pressed for a full 4 s; a release, a missed read or any speed starts it again.
+is on, Datalog reads the cruise control Cancel key from the body unit (UDS 22 E4 B4) four times a second, only while
+the car stands with the ignition on or ready to drive (reads while driving do nothing, and with the ignition off they
+could keep the car awake), and asks the DSC which variant it is (22 F1 50) and how xDrive stands (22 DB E1). A hold
+counts only when the car's own speed signal says 0 and the key stays pressed for a full 4 s; a release, a missed read
+or any speed starts it again.
 
 The write: DSC LMV_FUNKTION, `2E DB E1 00` (xDrive off for this ignition cycle) and `2E DB E1 01` (back to normal),
 to the DSC (0x29) and nothing else, adapted from idrive7-apps' Engine Config research. It is offered only on
 **DSC_G30N (SGBD index 0F2850)**, where other drivers measured that `01` brings xDrive straight back, and on
 **DSC_G20 (0F2510)** until the next ignition: other drivers confirmed `00` there on a G22 M440i and a 230i xDrive, the
 transfer case then sends no torque to the front, and xDrive comes back when the car is switched off and on. On DSC_G20
-`01` is never sent, a 4 s hold while it is off says to cycle the ignition, the engine must be off, and the DSC keeps a
-fault (480724) while xDrive is off. A write the DSC refuses as not in this session (NRC 7E or 7F) is sent once more
-after its extended session (`10 03`); the transfer case's own view (0x19, `22 DB 32`) is read and logged, never used to
-decide. The other researched DSCs (DSC_G11, DSC_I1, IB_G2X) show "not supported yet, the way back is not verified on
+`01` is never sent, a 4 s hold while it is off says to cycle the ignition, the engine must be off with the ignition on
+(the car's own state: READY, as a plug-in hybrid shows with the engine still, and the ignition off are refused with what
+to do), and the DSC keeps a fault (480724) while xDrive is off. DSC_G20 reads `22 DB E1` as 00 whenever the engine is
+off, so there the transfer case (0x19, `22 DB 32`, its qualifier byte) tells whether xDrive is off, also for the read
+back; when it does not answer, a write the DSC took is shown as taken and not read back. A write the DSC answers as
+busy (NRC 21) is sent once more after 0.3 s, one refused as not in this session (NRC 7E or 7F) once more after its
+extended session (`10 03`), each with the conditions checked again first. NRC 33 is shown as the DSC perhaps wanting
+the diagnostic mode (Start pressed 3 times without the brake). The other researched DSCs (DSC_G11, DSC_I1, IB_G2X) show "not supported yet, the way back is not verified on
 this DSC", any other DSC "not supported yet", and neither ever gets a write. A write needs the car standing still
 (speed exactly 0) and the selector in P, from the car's own fresh signals; a missing or old signal sends nothing. Switching
 off asks once more, naming the DSC found and saying that Paget96 Garage has not tested it on that car. Every write is
