@@ -369,9 +369,10 @@ class Model {
             if (this.slidesFile) { try { fs.writeFileSync(this.slidesFile, JSON.stringify({ v: 1, slides: s.list })); } catch (e) { if (this.o.log) this.o.log.warn('slides: ' + e.message); } }
             if (this.tapesFile) { try { fs.writeFileSync(this.tapesFile, JSON.stringify({ v: 1, tapes: s.tapes })); } catch (e) { if (this.o.log) this.o.log.warn('slide tapes: ' + e.message); } }
         }
-        // the directions settle once; the wheels' scale is written again only when it moved by 1 % or more
+        // the directions settle once; the wheels' scale and the steering ratio are written again only when one moved by 1 % or more
         const was = JSON.parse(this.slideKept), is = s.learned();
-        if (now !== this.slideKept && (was.yaw !== is.yaw || was.lat !== is.lat || was.form !== is.form || !was.wheel || Math.abs(is.wheel / was.wheel - 1) > 0.01)) { this.slideKept = now; this._saveCar(); }
+        const moved = (a, b) => !a !== !b || (!!a && Math.abs(b / a - 1) > 0.01);
+        if (now !== this.slideKept && (was.yaw !== is.yaw || was.lat !== is.lat || was.form !== is.form || moved(was.wheel, is.wheel) || moved(was.ratio, is.ratio))) { this.slideKept = now; this._saveCar(); }
     }
 
     /**

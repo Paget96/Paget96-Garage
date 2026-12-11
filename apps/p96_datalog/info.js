@@ -158,7 +158,7 @@ const INFO = {
         text: 'The angle between where the nose points and where the car really goes. On the ground the arrow shows the way it ' +
             'goes, the coloured fan the angle to the nose. From 10° the car slides.\n\nWorked out from the speed, the yaw rate, the ' +
             'sideways g and the steering wheel. The white marks are the angle of your best slide.',
-        note: 'An estimate, a few degrees off. The steering ratio and wheelbase are a mid size BMW\'s.',
+        note: 'An estimate, a few degrees off. The wheelbase is a mid size BMW\'s; the steering ratio too, until gentle corners both ways have taught this car\'s.',
     },
     slipTyres: {
         label: 'Tyres', title: 'Which end slides', draw: D.slipArt,

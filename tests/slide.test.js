@@ -307,6 +307,31 @@ test('T416: a slide with a hole in the turn rate, an app held up just before, or
     assert.strictEqual(DOUBT.gap, 'data gap'); assert.strictEqual(DOUBT.rate, 'few samples');
 });
 
+/** Gentle corners at 30 km/h on a car whose steering ratio is k, its wheel off by zero degrees; way: both, or 1 left only. */
+const slowCorners = (s, t0, secs, k, o) => {
+    const p = o || {}, r = (t) => (p.way === 1 ? 15 * Math.abs(Math.sin(t / 1.5)) : 15 * Math.sin(t / 1.5));
+    return drive(s, t0, secs, { kmh: 30, r: r, beta: (t) => grip(r(t), 30).beta, steer: (t) => grip(r(t), 30).steer / RATIO * k + (p.zero || 0), check: p.check });
+};
+test('T415: the steering ratio is learned from gentle corners both ways, kept, and its wheel offset cancels', () => {
+    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    assert.strictEqual(s.ratio, RATIO); assert.strictEqual(s.learned().ratio, null);
+    slowCorners(s, 0, 90, 12, { zero: 2 });
+    assert(s.learned().ratio, 'not learned'); assert(Math.abs(s.ratio / 12 - 1) < 0.03, 'ratio ' + s.ratio);
+    assert.strictEqual(new Slide({ saved: s.learned() }).ratio, s.ratio, 'kept');
+    const worst = slowCorners(s, 100000, 24, 12, { zero: 2, check: true });
+    assert(worst < 2.5, 'off by ' + worst); assert.strictEqual(s.list.length, 0, 'no slide');
+});
+test('T415: corners one way only, a slide, or a saved ratio out of range teach no ratio', () => {
+    const one = new Slide({ saved: { yaw: 1, lat: 1 } });
+    slowCorners(one, 0, 90, 12, { way: 1 });
+    assert.strictEqual(one.learned().ratio, null); assert.strictEqual(one.ratio, RATIO);
+    const kept = new Slide({ saved: { yaw: 1, lat: 1, ratio: 14 } });
+    wetDrift(kept, 0, 30);
+    assert.strictEqual(kept.ratio, 14, 'a drift moved it');
+    assert.strictEqual(kept.steerRatio.moments.length, 0, 'a drift gave a moment');
+    assert.strictEqual(new Slide({ saved: { yaw: 1, lat: 1, ratio: 40 } }).ratio, RATIO);
+});
+
 test('the grades climb with the points', () => {
     assert.deepStrictEqual([0, 2500, 8000, 20000, 45000].map((p) => gradeOf(p).stars), [1, 2, 3, 4, 5]);
 });

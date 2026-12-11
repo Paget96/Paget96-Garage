@@ -173,8 +173,10 @@ DSC button always works, and every new start begins with DSC on.
   car yet, and only for a closed track.
 - Slip angle (Drift, Cockpit): the angle between where the car points and where it goes. No sensor in the car measures
   it, so it is an estimate from the yaw rate, the sideways g, the speed and the steering. It first needs a few ordinary
-  corners to learn which way each of these counts, and it uses the wheelbase and steering ratio of a mid size BMW, so on
-  a much smaller or bigger car it is less exact. Not tried on a car yet, and only for a closed road or a track.
+  corners to learn which way each of these counts, and it uses the wheelbase of a mid size BMW, so on a much smaller or
+  bigger car it is less exact. The steering ratio is a mid size BMW's too until the car's own is learned: from gentle
+  corners at 12 to 60 km/h where the car grips, 14 seconds of them that agree, at least 4 each way, never from a slide.
+  Not tried on a car yet, and only for a closed road or a track.
 - Speed of each wheel: the car does not say in which unit it sends it, so the scale is learned on a straight against the
   car's own speed. Until then, and on a car that does not send it, the tile shows nothing.
 - Power at the engine: the engine's torque times its speed, shown in hp and kW. It is not the power at the wheels.
