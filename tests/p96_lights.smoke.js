@@ -239,6 +239,16 @@ const ok = (s) => console.log('ok   ' + s);
     assert.ok(!store.modeColours || store.modeColours.eco === undefined || store.modeColours.eco.join() === M.eco.join(), 'Eco Pro keeps its colour');
     ok('a colour picked by hand stays until the next change of mode');
 
+    // Saved looks: the cabin saved, another colour picked, the look put on again
+    await tap('p96button|llooks'); await tap('p96button|llookssave');
+    assert.ok(store.looks && store.looks[0] && store.looks[0].name === 'Look 1' && store.looks[0].modes.on === true, 'saved into the first place');
+    await tap('p96button|llooksdone');
+    await tap('lcol|0'); await until('another colour', () => vals().every((c) => is(c, A)));
+    await tap('p96button|llooks'); await tap('llook|0');
+    await until('the look on again', () => vals().every((c) => is(c, M.comfort)));
+    await tap('p96button|llooksdone');
+    ok('a saved look puts the whole cabin on again');
+
     await tap('p96button|lown');
     await until('every light the car\'s own', () => vals().every((c) => c === null));
     assert.strictEqual(store.ambientKept, null);

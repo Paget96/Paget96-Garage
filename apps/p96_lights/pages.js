@@ -9,7 +9,9 @@
  *          note }, presets, preset, beat (the beat the preview shows), flash: { pattern, rate } }
  *     st:  { page: 'main' | 'help' | 'settings', tab, topic, settings, status, statusColor, demo, now }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), colour(rgb), effect(kind), bright(d), carOwn(),
- *            pick(i), play(), stop(), demoOff() }
+ *            pick(i), play(), stop(), demoOff(), looksOpen(on), looksPick(i), looksSave(), looksRename(), looksKey(k),
+ *            looksNameSave(), looksNameCancel(), looksDelete(), looksDeleteYes(), looksDeleteNo() }
+ *          v.looks: { open, list (looks.js, 8 places), sel, note, name ({ text } while naming), ask (Delete asked), on ([bool x 8]) }
  *
  * Everything that switches a light goes through the gate in main.js: armed in Settings, the car standing still for
  * the sequences and the flashes. Until it is armed the pages show what would happen on the drawing only.
@@ -27,6 +29,7 @@ const CVW = require('./carview');
 const { drawCarView, MAX_PITCH, MAX_ROLL } = require('./carview');
 const LIN = require('./lin');
 const SC = require('./scenes');
+const LK = require('./looks');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
@@ -84,6 +87,9 @@ const INFO = {
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
         text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and so does Rainbow. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.' },
+    looks: { label: 'Saved looks', title: 'The whole cabin, kept for later', draw: null,
+        text: 'A look keeps every region\'s colour, the effect, how bright and the drive mode colours, as the cabin shows them when you save it. Up to 8. A tap puts a look on: the same writes as picking those colours yourself, and nothing once the car is locked and left or while BMW colours only is on.\n\n' +
+            'Save the cabin puts what the cabin shows now into the place picked (Save over it) or into the first empty place. Rename and Delete act on the place picked. Looks are kept on this head unit only.' },
     bmw: { label: 'BMW colours', title: 'Only the car\'s own colours', draw: null,
         text: 'On, Lights gives every light back to the car and writes no colour of its own: no colour, effect, drive mode colour, open door red, charge light or show colour. A number moves the car\'s own Ambient light menu to that colour, as the menu itself does, and the car does the rest: its white entry light, the reading light, going to sleep.\n\nWhich colour a number is depends on the car and its coding. Before the first change Lights keeps the colour the car was on, and Back to puts it on again. Nothing is sent in the demo or while the car is locked and left.' },
     edit: { label: 'Edit a show', title: 'Beat by beat', draw: null,
@@ -212,6 +218,7 @@ function pageAmbient(cv, v, st, t, act) {
     const x = L + lw + 14, w = R - x;
     if (v.bmw && v.bmw.open) { pageBmw(cv, v, x, w, act); return; }
     if (v.modesOpen) { pageModes(cv, v, x, w, act); return; }
+    if (v.looks && v.looks.open) { pageLooks(cv, v, x, w, act); return; }
     UI.card(cv, x, T, w, UI.hh(), 'Colour', { info: INFO.ambient });
     // the regions, as chips: a colour goes to the one picked, every region on its own (owner, 2026-12-01 18:58);
     // the car's own list once it gave one, until then BMW's set, so the regions are there from the start
@@ -249,10 +256,98 @@ function pageAmbient(cv, v, st, t, act) {
     UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
     cv.text('Brightness', x + 20, ry + 54, 16, C.dim, lit);
     UI.stepper(cv, x + w - 20, ry + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
-    const ow = UI.button(cv, x + 20, T + UI.hh() - 64, 'The car\'s own colour', act.carOwn, { key: 'lown', filled: !!s.own });
-    const mw = UI.button(cv, x + 20 + ow + 12, T + UI.hh() - 64, 'By drive mode', () => act.modesOpen(true), { key: 'lmodes', filled: !!(v.modes && v.modes.on) });
-    if (act.bmwOpen) UI.button(cv, x + 20 + ow + 12 + mw + 12, T + UI.hh() - 64, 'BMW colours', () => act.bmwOpen(true), { key: 'lbmw' });
-    if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'bold' })) - 44, T + UI.hh() - 64, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+    // the bottom row: as many buttons as there are, the gaps narrower when they would pass the card's edge
+    const row = [['The car\'s own colour', act.carOwn, 'lown', !!s.own], ['By drive mode', () => act.modesOpen(true), 'lmodes', !!(v.modes && v.modes.on)]];
+    if (act.bmwOpen) row.push(['BMW colours', () => act.bmwOpen(true), 'lbmw', false]);
+    if (act.looksOpen) row.push(['Saved looks', () => act.looksOpen(true), 'llooks', false]);
+    const need = row.reduce((a, b) => a + Math.ceil(cv.textWidth(b[0], 17, { font: 'label' })) + 48, 0);
+    const gap = Math.max(4, Math.min(12, Math.floor((w - 40 - need) / Math.max(1, row.length - 1))));
+    let rx = x + 20;
+    row.forEach((b) => { rx += UI.button(cv, rx, T + UI.hh() - 64, b[0], b[1], { key: b[2], filled: b[3] }) + gap; });
+    // a region's own colour back to All's: on the Brightness row, left of its stepper (the bottom row is full)
+    if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + 48 - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+}
+
+/**
+ * Saved looks (looks.js), in the Colour card's place: eight places, each with its name, the colours it shows and its
+ * effect; a tap puts a look on and picks its place. Save the cabin (over the place picked, else into the first empty
+ * one), Rename and Delete act on the place picked.
+ */
+function pageLooks(cv, v, x, w, act) {
+    const L8 = v.looks || {}, list = L8.list || [], sel = L8.sel, hh = UI.hh(), y0 = T + 46;
+    UI.card(cv, x, T, w, hh, 'Saved looks', { info: INFO.looks });
+    UI.wrap(cv, 'A look is the whole cabin: every region\'s colour, the effect, how bright and the drive mode colours. Tap one to put it on.', 15, w - 40)
+        .slice(0, 2).forEach((ln, i) => cv.text(ln, x + 20, y0 + 12 + i * 20, 15, C.dim, lit));
+    const cols = 4, gw = (w - 40) / cols, gy = y0 + 50, gh = Math.max(70, Math.min(112, (hh - (gy - T) - 64 - 60) / 2 - 8));
+    for (let i = 0; i < 8; i++) {
+        const lk = list[i], cx = x + 20 + gw * (i % cols) + 4, cy = gy + Math.floor(i / cols) * (gh + 12), cw = gw - 8;
+        const on = !!(L8.on && L8.on[i]), picked = sel === i;
+        ctlFace(cv, cx, cy, cw, gh, on ? 'primary' : 'ctl');
+        // the place picked (Save over it, Rename and Delete act on it): a line along its foot
+        if (picked) cv.fillRect(cx + 12, cy + gh - 4, cw - 24, 3, on ? C.onAccent : C.accent);
+        const fg = on ? C.onAccent : C.text;
+        if (!lk) cv.text('Empty', cx + cw / 2, cy + gh / 2 + 7, 18, on ? C.onAccent : C.dim, { align: 'center', literal: true });
+        else {
+            UI.fitText(cv, lk.name, cx + 14, cy + 30, 18, fg, { font: 'bold', literal: true }, cw - 28);
+            LK.colours(lk).forEach((c, k) => cv.circle(cx + 22 + k * 26, cy + gh - 26, 9, c.concat([255])));
+            const eff = lk.scene.own ? 'Car\'s own' : (EFFECTS.filter((e) => e[0] === lk.scene.kind)[0] || [null, lk.scene.kind === 'fade' ? 'Fade' : ''])[1];
+            if (eff && (lk.scene.own || lk.scene.kind !== 'solid')) cv.text(eff, cx + cw - 12, cy + gh - 20, 15, on ? C.onAccent : C.soft, { align: 'right', literal: true });
+        }
+        if (cv.target) cv.target(cx, cy, cw, gh, () => act.looksPick(i), 'llook|' + i, 12);
+    }
+    const ly = gy + 2 * (gh + 12) + 14, onNow = (L8.on || []).indexOf(true);
+    const line = L8.note ? [L8.note, C.amber] : onNow >= 0 ? ['On now: ' + list[onNow].name + '. Up to 8 looks; pick one to save over it, rename or delete it.', C.green]
+        : ['Up to 8 looks. Save the cabin puts what it shows now into the place picked, else the first empty one.', C.dim];
+    UI.fitText(cv, line[0], x + 20, ly, 15, line[1], lit, w - 40);
+    const by = T + hh - 64, filled = sel != null && !!list[sel];
+    let bx = x + 20;
+    bx += UI.button(cv, bx, by, 'Done', () => act.looksOpen(false), { key: 'llooksdone' }) + 12;
+    bx += UI.button(cv, bx, by, filled ? 'Save over it' : 'Save the cabin', act.looksSave, { key: 'llookssave', filled: true }) + 12;
+    UI.button(cv, bx, by, 'Rename', act.looksRename, { key: 'llooksname', disabled: !filled });
+    const dw = Math.ceil(cv.textWidth('Delete', 17, { font: 'label' })) + 48;
+    UI.button(cv, x + w - 20 - dw, by, 'Delete', act.looksDelete, { key: 'llooksdel', disabled: !filled });
+}
+
+/** One key of the name keyboard: a control face with its word, drawn once into a layer (as lib/ui.js dialogButton). */
+function nameKey(c, x, y, w, h, word, size, col) {
+    c.blit(UI.layer('lkkey|' + word + '|' + w + '|' + h + '|' + size + '|' + col + '|' + C.text, w, h, (k) => {
+        ctlFace(k, 0, 0, w, h, 'ctl');
+        k.text(word, w / 2, h / 2 + Math.round(size * 0.36), size, col, { font: 'label', align: 'center', literal: true });
+    }, c.textScale), x, y);
+}
+/** The dialog to name a look: the field with its count, the keys, Cancel and Save. e = { text }. */
+function nameDialog(e, act) {
+    return {
+        label: 'Name of the look', title: '', w: 940, h: 440,
+        body: (c, x, y, w) => {
+            const fy = y - 30, o = { font: 'label', literal: true };
+            ctlFace(c, x, fy, w, 52, 'field');
+            const tw = c.textWidth(e.text, 24, o);
+            if (e.text) c.text(e.text, x + 18, fy + 35, 24, C.text, o);
+            else c.text('Night drive, Track, Calm ...', x + 22, fy + 34, 20, C.dim, o);
+            c.fillRect(x + (e.text ? 20 + tw : 18), fy + 12, 2, 28, C.accent);
+            c.text(e.text.length + ' / ' + LK.NAME_MAX, x + w - 16, fy + 33, 16, C.dim, { font: 'label', align: 'right', literal: true });
+            const kw = Math.floor((w - 9 * 6) / 10), kh = 44, key = (kx, ky, kwid, word, k, size, col) => {
+                nameKey(c, kx, ky, kwid, kh, word, size, col);
+                if (c.target && act.looksKey) c.target(kx, ky, kwid, kh, () => act.looksKey(k), 'lkkey|' + k, 8);
+            };
+            LK.KEYS.forEach((row, r) => {
+                const ky = fy + 66 + r * (kh + 6), rx = x + (w - (row.length * (kw + 6) - 6)) / 2, last = r === LK.KEYS.length - 1;
+                if (last) key(x, ky, rx - x - 12, 'space', 'space', 18, C.soft);
+                row.split('').forEach((ch, k) => key(rx + k * (kw + 6), ky, kw, ch, ch, 20, C.text));
+                if (last) { const dx = rx + row.length * (kw + 6) + 6; key(dx, ky, x + w - dx, 'delete', 'delete', 18, C.soft); }
+            });
+        },
+        buttons: [{ label: 'Cancel', run: act.looksNameCancel }, { label: 'Save', kind: 'primary', run: act.looksNameSave }],
+    };
+}
+/** The dialogs of Saved looks over the page: the name keyboard, or Delete asked once more. */
+function looksDialog(v, act) {
+    const L8 = v.looks || {}, lk = (L8.list || [])[L8.sel];
+    if (L8.name) return nameDialog(L8.name, act);
+    if (L8.ask && lk) return { label: 'Saved looks', labelColor: 'bad', title: 'Delete ' + lk.name + '?', text: 'The place becomes empty. The cabin keeps the colours it shows now.',
+        w: 640, h: 300, buttons: [{ label: 'Cancel', run: act.looksDeleteNo }, { label: 'Delete', kind: 'bad', run: act.looksDeleteYes }] };
+    return null;
 }
 
 /** A colour for each drive mode, in the Colour card's place: the switch, a row of colours a mode, the mode driven now marked. */
@@ -700,6 +795,23 @@ const TOPICS = [
         cv.text('every region in one colour, or each its own', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car\'s own colour gives the lights back to the car.\n\nTurn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.' },
+    { title: 'Saved looks', draw: (cv, x, y, w, h, t) => {
+        // four looks, each put on in turn: its tile lit, its colours on a strip of cabin light under them
+        const demo = [['Night drive', [[30, 80, 255], [150, 40, 255]]], ['Track', [[255, 30, 20], [255, 110, 0]]], ['Calm', [[120, 200, 255], [255, 245, 230]]], ['Winter', [[120, 200, 255]]]];
+        const n = Math.floor(t / 1.5) % demo.length, tw = Math.min(170, (w - 60) / 4), x0 = x + (w - 4 * tw - 30) / 2, ty = y + h / 2 - 70;
+        demo.forEach((d, i) => {
+            const tx = x0 + i * (tw + 10), on = i === n;
+            ctlFace(cv, tx, ty, tw, 84, on ? 'primary' : 'ctl');
+            let size = 17;
+            while (size > 11 && cv.textWidth(d[0], size, { font: 'bold' }) > tw - 14) size--;
+            cv.text(d[0], tx + tw / 2, ty + 30, size, on ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
+            d[1].forEach((c, k) => cv.circle(tx + 20 + k * 24, ty + 60, 8, c.concat([255])));
+        });
+        const cols = demo[n][1];
+        for (let k = 0; k < 40; k++) cv.roundRect(x0 + k * (4 * tw + 30) / 40, ty + 112, (4 * tw + 30) / 40 - 3, 10, 4, cols[k % cols.length].concat([230]));
+        cv.text('a tap puts the whole cabin on', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
+        text: 'On the Ambient page, Saved looks keeps up to 8 looks: every region\'s colour, the effect, how bright and the drive mode colours. Set the cabin as you like it, then Save the cabin. A tap on a look puts it all on again.\n\nPick a look to save over it, rename it or delete it. Looks stay on this head unit.' },
     { title: 'Light shows', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d(), p = PF.READY[0], now = PF.at(p, (t * 4) % PF.BEATS, false), on = {};
         Object.keys(now.lamps).forEach((fn) => { on[fn] = (LAMP_COL[fn] || [255, 255, 240]).concat([now.lamps[fn]]); });
@@ -760,6 +872,8 @@ function draw(cv, v, st, t, act) {
         head(cv, st, act);
         PAGES[st.tab || 0](cv, v, st, t, act);
     }
+    // Saved looks' name keyboard or its Delete question over the Ambient page; null once closed, so it fades out
+    UI.dialogHold(cv, 'lklooks', st.page === 'main' && (st.tab || 0) === 0 && v && v.looks && v.looks.open ? looksDialog(v, act) : null, t);
     UI.overlay(cv, t);
 }
 

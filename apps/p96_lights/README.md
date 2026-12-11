@@ -46,6 +46,12 @@ off. Lights starts with the head unit, so the drive mode colours, a colour kept 
 and every other Garage app takes the colour the cabin has. A car that never says whether it is locked and left counts as left after
 15 minutes without driving and without the app on the screen, so its body unit can sleep.
 
+**Saved looks** (Ambient, Saved looks): up to 8 looks, each the whole cabin as it was saved: the colour and brightness of every
+region, the effect and the drive mode colours. Save the cabin puts what the cabin shows now into the place picked, or into the
+first empty one; a tap on a look puts it all on again, with the same writes as picking those colours by hand (nothing in BMW
+colours only, nothing once the car is locked and left). Rename (a keyboard on the screen, up to 16 characters) and Delete act on
+the place picked. The looks are kept in the app's settings on the head unit.
+
 **The colour the car shows.** With no colour of ours on, Lights reads the front light's own colour (read only, one request) when the
 drive mode or the car's own menu changes, when the lights are given back, when the app opens and every 30 s while Ambient shows, and
 tells every Garage app. A car whose body controller does not answer that read once is not asked again (Look again does).
@@ -98,32 +104,36 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>1. Ambient light</b><br><br>Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car's own colour gives the lights back to the car.<br><br>Turn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_lights/howto/saved-looks.gif" width="400" alt="Saved looks"></td>
+<td><b>2. Saved looks</b><br><br>On the Ambient page, Saved looks keeps up to 8 looks: every region's colour, the effect, how bright and the drive mode colours. Set the cabin as you like it, then Save the cabin. A tap on a look puts it all on again.<br><br>Pick a look to save over it, rename it or delete it. Looks stay on this head unit.</td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/light-shows.gif" width="400" alt="Light shows"></td>
-<td><b>2. Light shows</b><br><br>Shows: ready made light shows over the car's own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin's colour on each of 16 beats. - and + set the speed.<br><br>The car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.</td>
+<td><b>3. Light shows</b><br><br>Shows: ready made light shows over the car's own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin's colour on each of 16 beats. - and + set the speed.<br><br>The car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/a-show-from-the-stalk.gif" width="400" alt="A show from the stalk"></td>
-<td><b>3. A show from the stalk</b><br><br>No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.<br><br>Settings, Flashes from the stalk: Off, or 2 to 5 pulls. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.</td>
+<td><b>4. A show from the stalk</b><br><br>No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.<br><br>Settings, Flashes from the stalk: Off, or 2 to 5 pulls. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/outside-lights.gif" width="400" alt="Outside lights"></td>
-<td><b>4. Outside lights</b><br><br>Outside: the car's own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL's brightness.<br><br>Writing needs the car's coding read first; each change then gets a backup and an undo.<br><br>To find where a setting lives (start-stop in the engine unit, for one): Read coding, change it with a coding app, Read coding again. The places that changed show beside the reads.</td>
+<td><b>5. Outside lights</b><br><br>Outside: the car's own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL's brightness.<br><br>Writing needs the car's coding read first; each change then gets a backup and an undo.<br><br>To find where a setting lives (start-stop in the engine unit, for one): Read coding, change it with a coding app, Read coding again. The places that changed show beside the reads.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/it-works-at-once.gif" width="400" alt="It works at once"></td>
-<td><b>5. It works at once</b><br><br>A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car's own colour, or leaving a show). Light shows and flashes only while the car stands still.</td>
+<td><b>6. It works at once</b><br><br>A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car's own colour, or leaving a show). Light shows and flashes only while the car stands still.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>6. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>7. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>7. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>8. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>8. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>9. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

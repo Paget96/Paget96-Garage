@@ -37,6 +37,7 @@ const DM = (function () { try { return require('./garage_drivemode'); } catch (e
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const { Silent } = require('./silent');
 const SL = require('./slots');
+const LK = require('./looks');
 
 
 mgu.run({
@@ -264,6 +265,31 @@ mgu.run({
             sendScene();
             if (lights) regions.forEach((k) => lights.overlay('reg|' + k, null));
         };
+        /*
+         * Saved looks (looks.js): up to 8, each the whole cabin (scene, regions' own colours, drive mode colours). Putting
+         * one on is the same writes as picking its colours by hand, through the same gate; nothing in BMW colours only.
+         */
+        V.looks = LK.clean(settings.get('looks'));
+        V.looksSel = null;
+        const keepLooks = () => { try { settings.set('looks', V.looks, 'app'); } catch (e) { /* not saved */ } };
+        const lookOn = (i) => {
+            const lk = V.looks[i];
+            if (!lk) return;
+            if (bmw) { V.looksNote = 'BMW colours only is on: turn it off to put a look on'; return; }
+            V.looksNote = null;
+            log.info('lights: saved look ' + (i + 1) + ' put on');
+            V.modes = Object.assign({}, P.MODE_COLOURS, JSON.parse(JSON.stringify(lk.modes))); keepModes();
+            const regions = Object.keys(lk.regions);
+            // the car's own colour, no region of its own: as The car's own colour does (the drive mode colours as the look has them)
+            if (lk.scene.own && !regions.length) { stopAll('saved look', true); return; }
+            const was = Object.keys(V.regionColours);
+            V.ours = true;
+            V.regionColours = JSON.parse(JSON.stringify(lk.regions));
+            V.scene = JSON.parse(JSON.stringify(lk.scene));
+            if (lights) was.filter((k) => regions.indexOf(k) < 0).forEach((k) => lights.overlay('reg|' + k, null));
+            sendScene();
+            regions.forEach(sendRegion);
+        };
         ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusFESVehicleDynamicSwitchHMI: (v) => {
             const raw = (v && typeof v === 'object' ? v.actualValueModeDrivingExperience : v);
             if (raw === undefined || raw === null || raw === '' || raw === 'SIGNAL_UNBEFUELLT') return;
@@ -468,6 +494,30 @@ mgu.run({
             },
             demoOff: () => settings.set('demo', 'off', 'user'),
             modesOpen: (on) => { V.modesOpen = !!on; },
+            // Saved looks (looks.js), in the Colour card's place: a tap puts a look on and picks its place
+            looksOpen: (on) => { V.looksOpen = !!on; V.looksNote = null; V.looksName = null; V.looksAsk = false; },
+            looksPick: (i) => { V.looksSel = i; V.looksNote = null; lookOn(i); },
+            // the cabin as it is now: over the place picked, else into the first empty one
+            looksSave: () => {
+                let i = V.looksSel;
+                if (i == null) i = V.looks.indexOf(null);
+                if (i == null || i < 0) { V.looksNote = 'All 8 places hold a look: pick one to save over'; return; }
+                const was = V.looks[i], lk = LK.of(was ? was.name : 'Look ' + (i + 1), V.scene, V.regionColours, V.modes);
+                if (!lk) return;
+                V.looks[i] = lk; V.looksSel = i; keepLooks();
+                V.looksNote = was ? 'Saved over ' + was.name : 'Saved as ' + lk.name;
+            },
+            looksRename: () => { const lk = V.looks[V.looksSel]; if (lk) V.looksName = { text: lk.name }; },
+            looksKey: (k) => { if (V.looksName) V.looksName = { text: LK.press(V.looksName.text, k) }; },
+            looksNameSave: () => {
+                const lk = V.looks[V.looksSel], name = V.looksName ? LK.nameOf(V.looksName.text) : '';
+                if (lk && name) { lk.name = name; keepLooks(); }
+                V.looksName = null;
+            },
+            looksNameCancel: () => { V.looksName = null; },
+            looksDelete: () => { if (V.looks[V.looksSel]) V.looksAsk = true; },
+            looksDeleteYes: () => { if (V.looks[V.looksSel]) { V.looks[V.looksSel] = null; keepLooks(); V.looksNote = null; } V.looksAsk = false; },
+            looksDeleteNo: () => { V.looksAsk = false; },
             // BMW colours only (slots.js): every colour of ours given back first, then only the car's own menu is moved
             bmwOpen: (on) => { V.bmwOpen = !!on; V.bmwNote = null; },
             bmwOnly: (on) => {
@@ -648,7 +698,9 @@ mgu.run({
             return {
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
-                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
+                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(),
+                looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,
+                    on: V.looks.map((lk) => !!lk && LK.same(lk, V.scene, V.regionColours, V.modes)) }, modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, changes: CV.changes || null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
                 lamps: { kind: lamps ? lamps.kind : null, running: (lamps && lamps.running) || (V.run ? 'sequence' : null), note: V.note || (lamps ? lamps.note : null), noteType: V.note ? 'warn' : lamps ? lamps.noteType : null },
             };
