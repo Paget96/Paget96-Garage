@@ -302,8 +302,10 @@ the bus; runs are still timed from the broadcasts.
   car yet, and only for a closed track.
 - Slip angle (Drift, Cockpit): the angle between where the car points and where it goes. No sensor in the car measures
   it, so it is an estimate from the yaw rate, the sideways g, the speed and the steering. It first needs a few ordinary
-  corners to learn which way each of these counts, and it uses the wheelbase and steering ratio of a mid size BMW, so on
-  a much smaller or bigger car it is less exact. Not tried on a car yet, and only for a closed road or a track.
+  corners to learn which way each of these counts, and it uses the wheelbase of a mid size BMW, so on a much smaller or
+  bigger car it is less exact. The steering ratio is a mid size BMW's too until the car's own is learned: from gentle
+  corners at 12 to 60 km/h where the car grips, 14 seconds of them that agree, at least 4 each way, never from a slide.
+  Not tried on a car yet, and only for a closed road or a track.
 - Speed of each wheel: the car does not say in which unit it sends it, so the scale is learned on a straight against the
   car's own speed. Until then, and on a car that does not send it, the tile shows nothing.
 - Power at the engine: the engine's torque times its speed, shown in hp and kW. It is not the power at the wheels.
@@ -415,7 +417,8 @@ Every card's info popup is in [docs/media/p96_health/popups/](docs/media/p96_hea
 **What it reads from the car.** From the car's own broadcasts: engine speed, oil and coolant temperature, the
 12 V charge the battery sensor reports, the speed (Health counts the km it sees), the tyre pressures, the
 service list the cluster shows, and the Check Control messages (from the cluster's own list on a car whose head unit has no
-Check Control service). Over the head unit's diagnostic link, only while
+Check Control service). The Drive check also compares these broadcasts with each other, with no request (revs against the
+gear, the forward g against the change of speed, temperatures that jump). Over the head unit's diagnostic link, only while
 Health's screen is shown: the fault memory and info memory of every unit, the engine's permanent emission faults,
 a fault's freeze frame when you open it, the 12 V voltage (from the engine unit, or the gearbox or high-voltage battery unit on cars that have it only there), and
 from the engine unit the oil level and the km on the
@@ -503,7 +506,7 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 - **Clock:** every digit in a slot as wide as the widest digit, so nothing shifts when a minute
   passes. Under it the date, outside (blue when ice is possible), the 12 V battery and the range.
 - **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V battery,
-  range and fuel, doors (windows and the lock where the car sends them), seat heating (a level per seat) and
+  range and fuel, doors (windows, the sunroof and the lock where the car sends them), seat heating (a level per seat) and
   the steering wheel (a small wheel, orange while its heating is on), the climate.
 - **Last drive:** this drive or the last one (distance, time, average, fuel, outside) and every drive
   of today on one line.
@@ -744,6 +747,8 @@ lights the body controller lists decide the regions shown.
 
 **Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (the line on an open door
 blinks red), its second strip for a door line in two parts (off by default, both blink about half as fast), and Charge light.
+Under Ambient, **BMW colours only** (off by default) gives every light back to the car: Lights writes no colour of its own, and a
+tap on 1 to 12 moves the car's own Ambient light menu to that place, as the menu itself does.
 
 <a id="p96_hud"></a>
 
