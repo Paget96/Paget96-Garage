@@ -161,6 +161,8 @@ const log = {};
 // crashes otherwise only reach DLT; keep the reason next to the app's log (and with the start marker: safeboot.js)
 let safeBoot = null;
 process.on('uncaughtException', (e) => { fileLog('FATAL', 'uncaught: ' + (e && e.stack || e)); if (safeBoot) safeBoot.fail(e); process.exit(1); });
+// a stop from outside (the Store, systemd, low memory: SIGTERM) gets its own line before the exit line (I391)
+require('./stopsig').watch(process, (msg) => fileLog('WARN', msg));
 process.on('exit', (code) => { repeats.flush().forEach((x) => writeLog(x[0], x[1])); fileLog(code ? 'FATAL' : 'INFO', 'exit code ' + code + ' rss=' + Math.round(process.memoryUsage().rss / 1048576) + 'MB'); });
 
 /* ---------------- settings (persisted in data/settings.json) ---------------- */
