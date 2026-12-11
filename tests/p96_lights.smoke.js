@@ -42,21 +42,22 @@ fs.mkdirSync(path.join(dir, 'data'));
 /* ---------- the pretend car ---------- */
 const REQ_MS = 20;                        // a request's time on the link (the real one takes about 200)
 const sent = [], refused = [], watchers = {}, frames = [];
-let busy = false, proxyOk = false, session = 1;
+let busyUntil = 0, proxyOk = false, session = 1;
 const hx = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 const cabin = {};                         // 'bus/nad' -> { rgb, bright } | null (the car's own)
 const LAMPS = [0x0f, 0x0e, 0x0c, 0x12, 0x10, 0x04];      // bus 1's light places, the second bus has its own
 const BUS = [{ read: 'DA5F', write: 'DA5E', locs: LAMPS }, { read: 'E3D1', write: 'E3D1', locs: [0x15, 0x17, 0x13, 0x01] }];
 BUS.forEach((b, i) => b.locs.forEach((x, n) => { cabin[i + '/' + (n + 1)] = null; }));
 const fnSeen = [], cabinSeen = [];
-let carRgb = [30, 20, 10], frontDead = false;
+let carRgb = [30, 20, 10], frontDead = false, lightReads = 0, lightDead = 0;
 function reply(target, sid, d) {
     const did = hx(d[0] || 0) + hx(d[1] || 0), echo = [sid + 0x40].concat(d.slice(0, 2));
     if (sid === 0x10) { session = d[0]; return [0x50, d[0]]; }
     if (sid === 0x3E) return [0x7E, 0];
     if (target === 0x40 && sid === 0x22) {
         for (const b of BUS) if (did === b.read) {
-            if (frontDead) return null;
+            if (frontDead) { lightDead++; return null; }
+            lightReads++;                // answered now, in the colour the car has now
             const out = [];
             for (let i = 0; i < 26; i++) out.push.apply(out, i < b.locs.length ? [b.locs[i], carRgb[2], carRgb[1], carRgb[0], 50, 0, 0, 0, 0, 0] : [0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             return echo.concat(out);
@@ -90,11 +91,14 @@ const signals = {
     onAvailable(p, fn) { fn(true); return Promise.resolve(); },
     call(p, method, req) {
         const d = Array.prototype.slice.call(req.udsData), what = hx(req.targetAddress) + ' ' + hx(req.serviceID) + ' ' + d.map(hx).join(' ');
-        if (busy) { refused.push(what); return Promise.resolve('APP_REQUEST_TEMPORARILY_NOT_ACCEPTED'); }
-        busy = true; sent.push(what);
+        // the link is busy until it answers, at most REQ_MS by the clock, as the car's is: a test process held up by a busy
+        // PC does not keep it busy longer (that turned the app's own asks again away, F363)
+        if (Date.now() < busyUntil) { refused.push(what + ', ' + (Date.now() - busyUntil + REQ_MS) + ' ms after ' + sent[sent.length - 1]); return Promise.resolve('APP_REQUEST_TEMPORARILY_NOT_ACCEPTED'); }
+        busyUntil = Date.now() + REQ_MS; sent.push(what);
         // an app next door reads the same unit: its answer comes first, and is not ours
         setTimeout(() => answer(req.targetAddress, [0x62, 0x12, 0x34, 1, 2, 3]), REQ_MS / 2);
-        setTimeout(() => { busy = false; const r = reply(req.targetAddress, req.serviceID, d); if (r) answer(req.targetAddress, r); }, REQ_MS);
+        // (free once it has answered too: a timer can fire a millisecond before Date.now() says REQ_MS)
+        setTimeout(() => { busyUntil = 0; const r = reply(req.targetAddress, req.serviceID, d); if (r) answer(req.targetAddress, r); }, REQ_MS);
         return Promise.resolve('NO_ERROR');
     },
 };
@@ -123,7 +127,12 @@ async function tap(key) {
     assert.ok(t, 'no target ' + key + ' (' + cv.targets.map((q) => q.key).join(',') + ')');
     t.run();
 }
-async function until(what, fn, ms) { for (const end = Date.now() + (ms || 8000); Date.now() < end;) { if (fn()) return; await sleep(20); await renderFn(); } assert.fail('never: ' + what); }
+/*
+ * Waits end as soon as fn() holds; the limit only decides how long a failing run takes. A drive mode counts after 3 s, then
+ * every light fades over and each write waits for its unit: with other tests running that took over 8 s (F359, F363), so
+ * 20 s.
+ */
+async function until(what, fn, ms) { for (const end = Date.now() + (ms || 20000);Date.now() < end;) { if (fn()) return; await sleep(20); await renderFn(); } assert.fail('never: ' + what); }
 const vals = () => Object.keys(cabin).map((k) => cabin[k]);
 const is = (c, rgb) => !!c && c.rgb.every((v, i) => Math.abs(v - Math.min(254, rgb[i])) < 2);
 const ok = (s) => console.log('ok   ' + s);
@@ -136,7 +145,7 @@ const ok = (s) => console.log('ok   ' + s);
     await sleep(300);
     assert.strictEqual(sent.length, 0, 'no link yet');
     proxyOk = true;
-    await until('the link opened later and the lights found', () => store.lightsKnown && store.lightsKnown.length === 10, 20000);
+    await until('the link opened later and the lights found', () => store.lightsKnown && store.lightsKnown.length === 10, 40000);
     ok('a link missing at the start is opened later');
 
     // Ambient
@@ -147,7 +156,13 @@ const ok = (s) => console.log('ok   ' + s);
     assert.ok(inReg.length && inReg.length < 10, 'a region with some of the lights');
     await tap('lreg|' + region); await tap('lcol|2');
     await until('the region in its own colour', () => inReg.every((k) => is(cabin[k], B)));
-    await sleep(1500);
+    // the last fade and its writes once more (AGAIN_MS) end first: no write for 2.5 s, however busy the PC is
+    for (const end = Date.now() + 20000; ;) {
+        const last = cabinSeen.length ? cabinSeen[cabinSeen.length - 1].at : 0;
+        if (Date.now() - last >= 2500) break;
+        assert.ok(Date.now() < end, 'the region\'s colour never settled');
+        await sleep(100); await renderFn();
+    }
     const n0 = cabinSeen.length;
     await sleep(7000);
     assert.strictEqual(cabinSeen.length, n0, 'two still colours: nothing is written over and over (it flashed the regions)');
@@ -230,19 +245,22 @@ const ok = (s) => console.log('ok   ' + s);
     if (fs.existsSync('/tmp')) await until('the other apps are told it is given back', () => says() === null);
     // the car's own colour is read from the front light, again at a change of the car's menu; the modes are still on
     const UIL = require(path.join(dir, 'garage_ui.js')), reads = () => sent.filter((q) => /^40 22 E3 D1/.test(q)).length;
-    const n1 = reads(); carRgb = [40, 220, 90];
-    await until('the green the car shows', () => Math.abs(UIL.look.ambient.hue() / 4095 * 360 - 137) < 3, 8000);
-    assert.ok(reads() > n1, 'it was read');
+    // counted by answers: a read already on its way when the car turns green comes back green too
+    const n1 = lightReads; carRgb = [40, 220, 90];
+    await until('the green the car shows', () => Math.abs(UIL.look.ambient.hue() / 4095 * 360 - 137) < 3);
+    assert.ok(lightReads > n1, 'it was read');
     carRgb = [150, 40, 255];
     watchers['de.bmw.infotainment.misc.ComfortFunctionIuK'].statusAmbientLightInteriorColour({ statusMenuAmbientePanoramicRoofInteriorLighting: 'FARBAUSWAHL_3' });
     drive('SPORT_DYNAMIC'); await until('Sport again', () => vals().every((c) => is(c, M.sport)));
     ok('the own colour of the car is read from the light, and the next mode has its colour again');
     await tap('p96button|lown'); await until('given back', () => vals().every((c) => c === null));
-    frontDead = true; const n2 = reads();
+    // (the read every 30 s may already be on its way: the one left unanswered is counted where it is answered, not sent)
+    frontDead = true;
     await until('a read without an answer', () => store.frontHung === true, 25000);
+    assert.ok(lightDead > 0, 'a read was left unanswered');
     const n3 = reads(); await sleep(3000); drive('COMFORT'); await until('Comfort', () => vals().every((c) => is(c, M.comfort)));
     await tap('p96button|lown'); await sleep(5000);
-    assert.ok(n3 > n2 && reads() === n3, 'not read again after that');
+    assert.strictEqual(reads(), n3, 'not read again after that');
     ok('a light that did not answer is not read again');
     ok('The car\'s own colour gives every light back');
     assert.deepStrictEqual(refused, [], 'no two requests of ours at once');
