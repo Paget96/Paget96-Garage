@@ -552,6 +552,11 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(s.feed('presentClassLimitSpeed', 10), true);
     assert.strictEqual(s.feed('presentClassLimitSpeed', 10), false);
     assert.ok(/^car sign: presentClassLimitSpeed 10$/.test(lines[1]), lines[1]);
+    // the cruise readout member (F278) is logged with the rest, and only when it changes
+    assert.deepStrictEqual(pick({ speed: { kmH: 90 }, activeCruiseControl: { shown: 1 } }), { activeCruiseControl: { shown: 1 } });
+    assert.strictEqual(s.feed('display', Object.assign({}, msg, { activeCruiseControl: 1 })), true, 'cruise readout came: logged');
+    assert.ok(/"activeCruiseControl":1/.test(lines[2]), lines[2]);
+    assert.strictEqual(s.feed('display', Object.assign({}, msg, { activeCruiseControl: 1, speed: { kmH: 70 } })), false);
     for (let i = 0; i < MAX_LINES + 20; i++) s.feed('nextClassLimitSpeed', i);
     assert.strictEqual(lines.length, MAX_LINES, 'capped');
     console.log('ok   p96_hud logs the car\'s own limit and cruise speed (I405)');
