@@ -62,7 +62,9 @@ mgu.run({
             live: () => !!(car && car.carPresent()),
             facts: () => (detector ? detector.facts : engineStore.get() || {}) });
         // Settings, Send a report (lib/report.js), with the engine as found on this car
-        m.report = Report.forApp(ctx, { engineFacts: () => (detector ? detector.facts : engineStore.get()) });
+        // and a short self-test (selftest.js, T246): the engine unit's requests and answers, how long ago each signal came
+        m.report = Report.forApp(ctx, { engineFacts: () => (detector ? detector.facts : engineStore.get()),
+            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, live: L, tyres: tyresSub, now: Date.now() }) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -123,12 +125,12 @@ mgu.run({
         // tyres: the car's TPMS in the car's own units (lib/bus.js, the same for Health)
         const tyreP = Bus.tyreBar, tyreT = Bus.tyreTemp;
         const ty = L.tyres;
-        let tpms = null;
+        let tpms = null, tyresSub = null;
         ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
             statusTyrePressure: (v) => { ty.p = { FL: tyreP(v.actualValuePressureTyreFLH), FR: tyreP(v.actualValuePressureTyreFRH), RL: tyreP(v.actualValuePressureTyreRLH), RR: tyreP(v.actualValuePressureTyreRRH) }; },
             statusTyreTemperature: (v) => { ty.t = { FL: tyreT(v.actualValueTemperatureTyreFLH), FR: tyreT(v.actualValueTemperatureTyreFRH), RL: tyreT(v.actualValueTemperatureTyreRLH), RR: tyreT(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { ty.target = { FL: tyreP(v.targetPressureTyreFLH), FR: tyreP(v.targetPressureTyreFRH), RL: tyreP(v.targetPressureTyreRLH), RR: tyreP(v.targetPressureTyreRRH) }; },
-        }, log, { pollMs: 10000 }).then((s) => { tpms = s.error ? null : s; log.info('signal TPMS ' + (s.error ? 'error: ' + s.error : 'subscribed')); });
+        }, log, { pollMs: 10000 }).then((s) => { tpms = s.error ? null : s; tyresSub = !s.error; log.info('signal TPMS ' + (s.error ? 'error: ' + s.error : 'subscribed')); });
 
         /* ---------- DSC and DTC from the Drift page (T138, stability.js): only its buttons send, nothing by itself ---------- */
         const DS = require('./stability');

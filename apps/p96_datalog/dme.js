@@ -84,6 +84,19 @@ const SINGLE_TRIES = 3;
 const MULTI_FAILS = 3;
 const ok = (name, v) => typeof v === 'number' && isFinite(v) && v >= RANGE[name][0] && v <= RANGE[name][1];
 
+/**
+ * The requests to one engine unit and what came back (T246, I181: the self-test in Send a report): sent, answered
+ * with values, refused (a negative reply), of those busy (7F xx 21, asked again later) and none (no reply in time).
+ * Only counts: no identifier, no value and nothing of the car's.
+ */
+function newStats() { return { sent: 0, answered: 0, refused: 0, busy: 0, none: 0, since: Date.now() }; }
+function countReply(s, r) {
+    s.sent++;
+    if (!Array.isArray(r) || !r.length) s.none++;
+    else if (r[0] === 0x7F) { s.refused++; if (r[2] === 0x21) s.busy++; }
+    else s.answered++;
+}
+
 class DmeReader {
     constructor(link, opts) {
         this.link = link;
@@ -99,11 +112,12 @@ class DmeReader {
         // every request and its answer (lib/live.js): a value is given up only while the unit answers others, so a
         // unit that sleeps when Datalog opens (ignition on, engine off) is asked again until it wakes, never given up
         this.units = this.o.units || new Live.Units();
+        this.stats = newStats();     // the requests sent and what came back, for Send a report (selftest.js)
     }
     /** One request to the engine unit, its answer noted (null when none came). */
     async ask(fn) {
         let r = null;
-        try { r = await fn(); } finally { this.units.asked(ECU, Date.now(), r); }
+        try { r = await fn(); } finally { this.units.asked(ECU, Date.now(), r); countReply(this.stats, r); }
         return r;
     }
 
@@ -299,12 +313,13 @@ class Bank2Reader {
         this.values = {};
         this.multi = null; this.multiFails = 0;
         this.units = this.o.units || new Live.Units();
+        this.stats = newStats();
     }
     start() { if (this.on) return; this.on = true; this.loop(++this.gen); }
     stop() { if (!this.on) return; this.on = false; this.gen++; if (this.link && this.link.cancel) this.link.cancel(); }
     async ask(fn) {
         let r = null;
-        try { r = await fn(); } catch (e) { r = null; } finally { this.units.asked(ECU2, Date.now(), r); }
+        try { r = await fn(); } catch (e) { r = null; } finally { this.units.asked(ECU2, Date.now(), r); countReply(this.stats, r); }
         return r;
     }
     async loop(gen) {
@@ -333,4 +348,4 @@ class Bank2Reader {
     }
 }
 
-module.exports = { DmeReader, Bank2Reader, DIDS, OBD, COOL, ECU, ECU2, GROUPS, SINGLE_TRIES };
+module.exports = { DmeReader, Bank2Reader, DIDS, OBD, COOL, ECU, ECU2, GROUPS, SINGLE_TRIES, newStats, countReply };

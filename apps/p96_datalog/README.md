@@ -249,17 +249,20 @@ Demo car shows each layout.
 
 **Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
 Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m, 1/2 mile or 1000 m; a 1/2 mile or 1000 m run also times 100 to 200 km/h), Own window from and to (Off by default: set To above From, in km/h, and every run also times that speed window, for example 200 to 250; it shows under the other splits and in Compare when both runs timed the same window; a run that never reaches its To speed shows -- for it), Downhill runs (a run on a road that falls more than 2 % is marked and never the best time; 1 % or Count all), Rollout (off by default: the time starts after the first 30 cm, as on a US drag strip), Boost target (the
+mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
+and Units (metric or imperial).
 
 **Map under the track** (Settings, off by default): on the Laps page, the roads round a learned track under it, from the OpenStreetMap map pack the HUD keeps for its speed limit (or a pack in Datalog's own maps/ folder). Reads only: nothing is fetched or sent, and the track's place never leaves the car. Map data (c) OpenStreetMap contributors, ODbL.
 
 **G meter** (Settings, Speeding up on top by default): on the Cockpit's G tile the dot goes up when the car speeds up; Braking on top turns it round, so the dot goes up on a brake, the way the weight moves to the front wheels.
 
 **Chime over the safe revs** (Settings, off by default): while the oils warm, one chime from the car's speakers when the revs pass the safe limit Warm-up shows, over the music and without stopping it; again only after they came back under it. The app never sets a volume: the chime's loudness is in its sound, and the volume knob moves it while it plays.
-mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
-and Units (metric or imperial).
 
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
 a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+Datalog adds a short self-test to it: how many requests the engine unit got and how it answered (answered, refused,
+busy, silent), whether it takes many values a request, the values it never gave, and how long ago each car signal last
+came. Counts and times only: no value, no VIN and never a position.
 
 <!-- howto -->
 ## How to use
