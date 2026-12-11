@@ -45,6 +45,12 @@ const VOLT_MS = 10000;
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);         // the layout setting, and touch in the Standard layout
         const cfg = ctx.spec.config || {}, S = cfg.scaling || {};
         const sc = (k, raw) => {
@@ -214,7 +220,7 @@ mgu.run({
         const demoCar = () => E.demoCar(val('demoCar'));
         // a roll in the car park was taken off the list again: no trip either
         function ended(d) { if (booking() && drives.list.indexOf(d) >= 0) { book.add(d); saveBook(); } }
-        setInterval(() => {
+        setInterval(safe('clock', () => {
             const t = now();
             if (!usingDemo()) {
                 const was = drives.cur;
@@ -234,8 +240,8 @@ mgu.run({
             readVolts();
             // the Electric app's charge, range and charging (a plug-in hybrid or an electric car); never there on a petrol car
             if (t - shareAt >= 10000) { shareAt = t; live.electric = E.electricShare(fs, t); if (live.electric) { seen.mark('electric'); lastCar = t; } }
-        }, 250);
-        setInterval(() => { if (drives.cur || drives.list.length) dirty = true; save(); }, 60000);
+        }), 250);
+        setInterval(safe('save', () => { if (drives.cur || drives.list.length) dirty = true; save(); }), 60000);
 
         /* ---------- the values the pages draw ---------- */
         function values(t) {

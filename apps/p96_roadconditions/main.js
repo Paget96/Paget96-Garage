@@ -30,6 +30,12 @@ const SPEED_OLD = 5000;        // a speed not sent again for this long is not kn
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);
         const val = (k) => {
             const v = settings.get(k);
@@ -69,10 +75,10 @@ mgu.run({
 
         /* ---------- the last 30 minutes, in memory, also while the app is not shown ---------- */
         const tracker = new M.Tracker();
-        setInterval(() => {
+        setInterval(safe('sample', () => {
             const t = now();
             tracker.sample(t, { outside: live.outside, speed: speed(t), steer: bus.get('steer'), lat: bus.get('gLat') });
-        }, SAMPLE_MS);
+        }), SAMPLE_MS);
 
         // Demo data is On or Off, Off by default; it never turns on by itself (D26)
         const usingDemo = () => UI.demoOn(val('demo'));

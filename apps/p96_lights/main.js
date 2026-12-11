@@ -42,6 +42,12 @@ const SL = require('./slots');
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
         const now = () => Date.now();
@@ -136,8 +142,8 @@ mgu.run({
             return linking;
         }
 
-        setInterval(() => { if (search) search.tick(); }, 1000);
-        setInterval(() => { if (!lamps && shown && armed()) link(); }, 10000);      // a link that did not open: tried again
+        setInterval(safe('search', () => { if (search) search.tick(); }), 1000);
+        setInterval(safe('link', () => { if (!lamps && shown && armed()) return link(); }), 10000);      // a link that did not open: tried again
         // another tool colouring the same lights (comfort.js): ours writes nothing meanwhile, and says so on the page
         const lookComfort = () => {
             const on = CO.colouring(require('fs'));
@@ -152,13 +158,13 @@ mgu.run({
         lookComfort();
         // locked and left: no colour is written; someone back in the car: the colours chosen go on again
         let wasLeft = false;
-        setInterval(() => {
+        setInterval(safe('left', () => {
             if (!lights || left === wasLeft) return;
             wasLeft = left;
             if (!left) { lights._last.clear(); lights.redraw(); }
             lights.hold('left', left);
-        }, 1000);
-        setInterval(lookComfort, 10000);
+        }), 1000);
+        setInterval(safe('comfort', lookComfort), 10000);
         // the colour Lights puts on the front of the cabin, for every Garage app (lib/ambient.js); the car's own: null
         tellColour = () => {
             const r = V.regionColours, front = r.dash || r.frontDoors, on = V.ours && lights && !left && !comfort && armed();
@@ -166,7 +172,7 @@ mgu.run({
             const c = !on || !lights.lit(now()) ? null : front ? front.rgb : V.sceneSent && !V.scene.own ? V.scene.upper.rgb : null;
             if (UI.look.ambient) UI.look.ambient.ours(c);
         };
-        setInterval(() => tellColour(), 500);       // (ours() writes only a change, and again every 8 s)
+        setInterval(safe('colour for the apps', () => tellColour()), 500);      // (ours() writes only a change, and again every 8 s)
 
         /*
          * The front light's own colour (owner 2026-12-09 04:23: "on mora uvek da cita"), for a car that names only a place in
@@ -176,7 +182,7 @@ mgu.run({
          */
         let frontDue = null, frontBusy = false, frontAt = 0, where = null;
         const frontSoon = (ms) => { frontDue = now() + ms; };
-        setInterval(() => {
+        setInterval(safe('front light', () => {
             const t = now(), A = UI.look.ambient;
             // (as lib/ambient.js heard it, so what is read is kept for the mode it belongs to; the car fades over a second)
             if (A && A.where() !== where) { where = A.where(); frontDue = t + 1500; }
@@ -190,7 +196,7 @@ mgu.run({
                 if (r && r.hung) { if (!left && ignition !== false) { settings.set('frontHung', true, 'app'); log.warn('lights: the read of the front light got no answer, not read again'); } return; }
                 if (r && r.lights && !V.ours) A.read(r.lights, t);
             }).catch((e) => log.warn('front light: ' + e)).then(() => { frontBusy = false; });
-        }, 250);
+        }), 250);
 
         /* ---------- what is on screen ---------- */
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false, now: t0 };
@@ -326,7 +332,7 @@ mgu.run({
          */
         const charge = new CH.ChargeLight();
         const chargeClear = () => { if (lights) lights.lights.forEach((l, i) => lights.overlay('charge|' + i, null)); };
-        setInterval(() => {
+        setInterval(safe('charge light', () => {
             const t = now();
             if (!charge.tick(E.electricShare(require('fs'), t), armed() && val('chargeLight') === 'on' && !bmw, t)) return;
             if (V.playAt != null) return;
@@ -339,7 +345,7 @@ mgu.run({
                 });
                 setTimeout(() => { if (charge.at === at0) chargeClear(); }, CH.SHOW_MS + 100);
             }).catch((e) => log.warn('charge light: ' + e));
-        }, 5000);
+        }), 5000);
 
         /* ---------- the lamps as the car drives them now: reads only, while Lamps now is on ---------- */
         // Over the one link everything here uses (turns.js). Every way it cannot read is written on the card instead of
@@ -380,11 +386,11 @@ mgu.run({
                 V.live.note = rows.length ? null : answered ? 'The car answered with no lamp data' : 'No answer from the headlights or the body controller (' + asked + ' asked)';
             } finally { readBusy = false; }
         }
-        setInterval(() => { readLive().catch(() => {}); }, 1500);
+        setInterval(safe('lamps now', () => { readLive().catch(() => {}); }), 1500);
         // a read asked for while driving starts as soon as the car stands still (codingRead)
-        setInterval(() => {
+        setInterval(safe('coding read', () => {
             if (CV.waiting && !codingHold() && !(CV.retryAt > now()) && !(CV.read && CV.read.state.running)) { CV.retryAt = 0; codingRead(CV.full).catch((e) => { CV.note = String(e).slice(0, 90); }); }
-        }, 1000);
+        }), 1000);
 
         /* ---------- reading the coding (coding.js): reads only, every read kept as a backup ---------- */
         const CODING = require('./coding'), WAIT_STILL = 'Waiting for the car to stand still: the read goes on by itself', WAIT_ON = 'Waiting for the ignition: the read goes on by itself when it is on';
@@ -606,12 +612,12 @@ mgu.run({
             left = l;
             log.info(l ? 'lights: the car says no vehicle state and was not driven or used for 15 minutes: counted as left' : 'lights: in use again');
         };
-        setInterval(() => {
+        setInterval(safe('silent car', () => {
             if (vstate !== null) return;
             const t = now();
             if (shown || moving() || V.run) silent.use(t);
             silentLeft(silent.left(t));
-        }, 1000);
+        }), 1000);
         ui.onVisible((name, on) => {
             if (name !== 'MAIN') return;
             shown = !!on;
@@ -620,7 +626,7 @@ mgu.run({
             if (!on) stopShow('the app left the screen');
         });
         // a show started standing still stops when the car moves, and when its speed stops coming (F342)
-        setInterval(() => { if (V.run && armed() && moving() !== false) stopShow(moving() ? 'the car moves' : still.why()); }, 500);
+        setInterval(safe('show guard', () => { if (V.run && armed() && moving() !== false) stopShow(moving() ? 'the car moves' : still.why()); }), 500);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
         ui.onClick('BTN_SETTINGS', () => { st.page = st.page === 'settings' ? 'main' : 'settings'; });
