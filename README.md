@@ -520,7 +520,9 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
   passes. Under it the date, outside (blue when ice is possible), the 12 V battery and the range.
 - **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V battery,
   range and fuel, doors (windows, the sunroof and the lock where the car sends them), seat heating (a level per seat) and
-  the steering wheel (a small wheel, orange while its heating is on), the climate.
+  the steering wheel (a small wheel, orange while its heating is on), the climate. After a drive, a Parked here card: tap
+  Write and type where you left the car (up to 100 characters) on the screen's keyboard; the Clock shows the note above the
+  time until the car drives off. The note stays on the head unit only.
 - **Last drive:** this drive or the last one (distance, time, average, fuel, outside) and every drive
   of today on one line.
 - **Trips:** a trip book that writes itself. Every drive with its date, time, distance and, from 2 litres on, the fuel; the
@@ -553,7 +555,7 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 
 The Display block (the same in every Paget96 Garage app), then Clock (24 h or 12 h), Night dimming
 (Auto, On, Off; Auto follows the car's day and night, else 20:00 to 07:00) and Hide the menu after
-(5, 10 or 30 seconds, or Never).
+(5, 10 or 30 seconds, or Never), and Parking note (on by default; off, Glance has no Parked here card).
 
 <a id="p96_roadconditions"></a>
 ### Road Conditions
@@ -719,10 +721,12 @@ car with two flaps, Left flap is (bank 1 or 2).
 <a id="p96_lights"></a>
 ### Lights
 
-The car's own lights. **Ambient:** any colour on the ambient light, solid, breathing, a rainbow or a wave, how
-bright, and a colour per region (dash, doors, door pockets, console, seat backs, roof ...), shown on a see-through
-cabin that turns slowly by itself and that you turn with a finger. An open door can blink red, and with a door open
-the footwells keep the car's own entry light. **Shows:** light
+The car's own lights. **Ambient:** any colour on the ambient light, solid, breathing, a rainbow, a wave or a fade
+through 2 to 5 colours you pick, how bright, and a colour per region (dash, doors, door pockets, console, seat backs,
+roof ...), shown on a see-through cabin that turns slowly by itself and that you turn with a finger. Lines (door lines,
+dash and decor) and Backlight (door pockets and handles) take a colour in one tap. Saved looks keeps up to 8 whole-cabin
+looks, each back with one tap. A colour per drive mode can fade into the new one over 1.5 s at a change of mode. An open
+door can blink red, and with a door open the footwells keep the car's own entry light. **Shows:** light
 shows over the outside lamps (high beam, cornering, fog, indicators, parking lights, brake, reverse, rear fog) and
 the cabin's colour, played on a turning 3D G20: ready made ones in Flash, Party, Rear and Strobe (among them
 Flow, light running from the front fog lights up the nose, back through the cabin and down the tail), and your
