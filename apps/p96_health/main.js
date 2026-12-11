@@ -880,12 +880,7 @@ mgu.run({
                 if (useDemo() || d.mem === 'perm') return;
                 V.context = { reading: true };
                 getLink().then(() => link.readContext(d.addr, d.code)).then((c) => {
-                    const rows = [];
-                    if (c.snapshot) {
-                        rows.push(['Record ' + c.snapshot.record, 'id ' + ('000' + c.snapshot.did.toString(16).toUpperCase()).slice(-4)]);
-                        for (let i = 0; i < c.snapshot.data.length && rows.length < 8; i += 2) rows.push(['Bytes ' + (i + 1) + '-' + (i + 2), c.snapshot.data.slice(i, i + 2).map((b) => ('0' + b.toString(16).toUpperCase()).slice(-2)).join(' ')]);
-                    }
-                    if (V.detail === d) { V.context = { rows: rows }; changed(); }
+                    if (V.detail === d) { V.context = M.contextRows(c); changed(); }
                 }).catch((e) => { log.warn('fault details: ' + e); if (V.detail === d) { V.context = { rows: [] }; changed(); } });
             },
             back: () => {

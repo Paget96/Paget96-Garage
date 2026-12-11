@@ -307,7 +307,15 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     cv.text('FREEZE FRAME (WHEN IT WAS STORED)', fx, TOP + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
     const snap = (S.snapshots || {})[d.code] || (V.context && V.context.rows ? V.context : null);
     if (V.context && V.context.reading) cv.text('Reading from ' + M.unitName(d.addr) + '...', fx, TOP + 208, 17, C.dim, { literal: true });
-    else if (snap && snap.rows && snap.rows.length) {
+    else if (snap && snap.wide && snap.rows.length) {
+        // every record the unit kept, one per line (I414): four lines fit, the rest counted on the last
+        const ww = X1 - 24 - fx, rows = snap.rows.length > 4 ? snap.rows.slice(0, 3).concat([['and ' + (snap.rows.length - 3) + ' more records', '']]) : snap.rows;
+        rows.forEach((r, i) => {
+            const cy = TOP + 210 + i * 34, vw = r[1] ? Math.ceil(cv.textWidth(r[1], 17, { font: 'bold' })) : 0;
+            UI.fitText(cv, r[0], fx, cy, 16, C.dim, { literal: true }, Math.max(80, ww - vw - 16));
+            if (r[1]) cv.text(r[1], fx + ww, cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
+        });
+    } else if (snap && snap.rows && snap.rows.length) {
         snap.rows.slice(0, 8).forEach((r, i) => {
             const cw = (X1 - 24 - fx) / 2, cx = fx + (i % 2) * cw, cy = TOP + 210 + Math.floor(i / 2) * 34;
             cv.text(r[0], cx, cy, 16, C.dim, { literal: true });

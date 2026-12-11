@@ -165,6 +165,28 @@ const STATUS_BITS = [
 const statusWords = (b) => STATUS_BITS.filter((s, i) => b & (1 << i));
 
 /**
+ * A fault's details as the unit kept them (diaglink.js readContext) in rows for the freeze frame block: { rows, wide }.
+ * One record with values: its id and its bytes two by two (two columns). More records, or one that was refused or
+ * not answered: one line each (wide), its id and its first bytes, a refusal with its code, silence as no answer (I414).
+ */
+function contextRows(c) {
+    const hex = (a) => a.map((b) => ('0' + b.toString(16).toUpperCase()).slice(-2)).join(' ');
+    const id4 = (n) => ('000' + n.toString(16).toUpperCase()).slice(-4);
+    const recs = (c && c.records) || [], s = c && c.snapshot;
+    if (recs.length > 1 || (recs.length === 1 && !s)) {
+        return { wide: true, rows: recs.map((r) => (r.refused != null ? ['Record ' + r.record, 'refused (' + hex([r.refused]) + ')']
+            : r.silent ? ['Record ' + r.record, 'no answer']
+                : ['Record ' + r.record + (r.did != null ? ', id ' + id4(r.did) : ''), r.data.length ? hex(r.data.slice(0, 8)) + (r.data.length > 8 ? ' ...' : '') : 'no values'])) };
+    }
+    const rows = [];
+    if (s) {
+        rows.push(['Record ' + s.record, 'id ' + id4(s.did)]);
+        for (let i = 0; i < s.data.length && rows.length < 8; i += 2) rows.push(['Bytes ' + (i + 1) + '-' + (i + 2), hex(s.data.slice(i, i + 2))]);
+    }
+    return { rows: rows };
+}
+
+/**
  * The rows of the By unit card: every unit that answered, with how many faults and info entries it holds,
  * the units with something first. units: [{ addr, dtcs }] (dtcs with mem). Returns [{ addr, name, faults, info, perm, text, color }].
  */
@@ -969,7 +991,7 @@ module.exports = {
     ccListed, ccStayed, ccSays, CC_STAYS_MS, vinOf, vinPick,
     faultCost, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE,
-    DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,
+    DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, contextRows, byUnit, listOf,
     fkey, addScan, scanSummary, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,

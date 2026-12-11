@@ -591,6 +591,51 @@ test('clear dialog drawn: the warning only while the engine unit is ticked; tick
     assert.ok(!c.targets.some((q) => q.key === 'p96dlg|1'), 'Yes, clear cannot be pressed with nothing ticked');
     assert.ok(/readiness is reset/.test(VIEW.clearedText([], [], true)) && !/readiness/.test(VIEW.clearedText([0x40], [], false)));
 });
+test('fault details: every snapshot record (at most 8, 3 s each), refusals and silence kept; the rows (I414)', async () => {
+    const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => 'NO_ERROR' };
+    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => true });
+    await link.init();
+    link.setShown(true);
+    const asked = [], code = [0x80, 0x1C, 0x20];
+    const reply = (rec) => (rec === 3 ? [0x7F, 0x19, 0x31] : rec === 5 ? null : rec === 4 ? [0x59, 0x04].concat(code, [0x09, 4, 0])
+        : [0x59, 0x04].concat(code, [0x09, rec, 1, 0x40, 0x0A, rec, 0x10 + rec]));
+    link._send = async (kind, addr, sid, data, opts) => {
+        assert.strictEqual(kind, 'read');
+        asked.push([sid].concat(data, [opts && opts.timeoutMs]));
+        if (data[0] === 0x03) return [0x59, 0x03].concat(code, [1], [0x80, 0x1C, 0x21, 9], code, [2], code, [3], code, [4], code, [5], code, [6]);
+        if (data[0] === 0x04) return reply(data[4]);
+        return null;
+    };
+    const c = await link.readContext(0x12, '801C20');
+    assert.deepStrictEqual(c.ids, [1, 2, 3, 4, 5, 6], 'only this fault\'s records');
+    assert.deepStrictEqual(asked.filter((q) => q[1] === 0x04).map((q) => [q[5], q[6]]), [[1, 3000], [2, 3000], [3, 3000], [4, 3000], [5, 3000]], 'after a silence the rest is not asked');
+    assert.deepStrictEqual(c.records, [{ record: 1, did: 0x400A, data: [1, 0x11] }, { record: 2, did: 0x400A, data: [2, 0x12] },
+        { record: 3, refused: 0x31 }, { record: 4, did: null, data: [] }, { record: 5, silent: true }]);
+    assert.deepStrictEqual(c.snapshot, c.records[0], 'the freeze frame is the first record with values');
+    const w = M.contextRows(c);
+    assert.ok(w.wide);
+    assert.deepStrictEqual(w.rows, [['Record 1, id 400A', '01 11'], ['Record 2, id 400A', '02 12'], ['Record 3', 'refused (31)'], ['Record 4', 'no values'], ['Record 5', 'no answer']]);
+    const one = M.contextRows({ records: [c.records[0]], snapshot: c.records[0] });
+    assert.ok(!one.wide);
+    assert.deepStrictEqual(one.rows, [['Record 1', 'id 400A'], ['Bytes 1-2', '01 11']], 'one record: its bytes two by two, as before');
+    assert.deepStrictEqual(M.contextRows({ records: [], snapshot: null }).rows, []);
+    const many = [];
+    for (let i = 0; i < 12; i++) many.push(i);
+    const big = M.contextRows({ records: [{ record: 1, did: 1, data: many }, { record: 2, silent: true }] });
+    assert.strictEqual(big.rows[0][1], '00 01 02 03 04 05 06 07 ...');
+    // drawn: four lines, the rest counted on the last
+    const VIEW = require(path.join(APP, 'view'));
+    const S = DEMO.state(Date.now()), d = M.listOf(S.units, 'fault')[0];
+    S.demo = true;
+    S.snapshots = {};             // the demo's own freeze frames would come first
+    M.derive(S, {}, () => '');
+    const recs = [];
+    for (let i = 1; i <= 6; i++) recs.push({ record: i, did: 0x400A, data: [i, 0x10] });
+    const tc = textCanvas(), A = new Proxy({}, { get: () => () => {} });
+    VIEW.draw(tc.cv, S, { page: 1, mode: 'main', mem: 'fault', first: 0, detail: d, context: M.contextRows({ records: recs, snapshot: recs[0] }) }, A, 0);
+    assert.ok(tc.texts.indexOf('Record 3, id 400A') >= 0 && tc.texts.indexOf('03 10') >= 0, 'a record on its line');
+    assert.ok(tc.texts.indexOf('and 3 more records') >= 0 && tc.texts.indexOf('Record 4, id 400A') < 0, tc.texts.join(' | '));
+});
 test('clear goes to each ticked unit, never to all units at once; readiness reads only 01 01 / 01 41', async () => {
     const sent = [];
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true),
