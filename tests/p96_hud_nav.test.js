@@ -523,6 +523,61 @@ eq(Nav.arrowOf({ kind: 'roundabout', exitAngle: 10, side: 'left' }), 'STRAIGHT_O
 eq(Nav.arrowOf({ kind: 'roundabout', exitAngle: 90, side: 'left' }), 'RIGHT', 'roundabout exit at 90 degrees: right');
 eq(Nav.arrowOf({ kind: 'destination', dir: 'LEFT' }), 'DESTINATION', 'the destination');
 
+// ---- the arrival time on the turn card (I115): the phone's time only when it agrees with the car's clock ----------
+// finalDestinationInfo as the car's catalog has it: travelTime the seconds left (all ones with no route), time the
+// arrival as the phone gave it (CarPlay's may be UTC)
+function arrive(travel, h, m, s, invalid) {
+    return { delayTime: 4294967295, delayStatus: 0, travelTime: travel, timeOffset: { valid: false, timeZoneOffset: 0, daylightSavingOffset: 0 },
+        date: { invalid: false, year: 2026, month: 12, day: 11 }, time: { invalid: invalid === true, hour: h, minute: m, seconds: s } };
+}
+{
+    const T10 = 10 * 3600;      // the car's clock: 10:00:00
+    eq(Nav.decodeArrival(arrive(4294967295, 0, 0, 0, true)), null, 'no route (all ones): no arrival');
+    eq(Nav.decodeArrival(arrive(0, 10, 0, 0)), null, 'no time left: no arrival');
+    eq(Nav.decodeArrival(arrive(4 * 86400 + 1, 10, 0, 0)), null, 'over 4 days left: no arrival');
+    eq(Nav.decodeArrival(arrive(1500, 10, 25, 0, true)), { travel: 1500, at: null }, 'the phone\'s time marked invalid: time left only');
+    eq(Nav.decodeArrival(arrive(1500, 24, 0, 0)), { travel: 1500, at: null }, 'hour 24: no phone time');
+    eq(Nav.decodeArrival('x'), null, 'not a struct: no arrival');
+    const A = (travel, h, m, s, invalid) => Nav.decodeArrival(arrive(travel, h, m, s, invalid));
+    eq(Nav.arrivalOf(A(1500, 10, 25, 30), T10), '10:25', 'the phone\'s time 30 s off the car\'s clock plus 25 min: shown as the phone\'s');
+    eq(Nav.arrivalOf(A(1500, 10, 27, 0), T10), '10:27', '2 min off: still the phone\'s');
+    eq(Nav.arrivalOf(A(1500, 9, 25, 0), T10), '10:25', 'an hour off (CarPlay in UTC): the car\'s clock plus the time left');
+    eq(Nav.arrivalOf(A(1500, 11, 10, 0), T10), '10:25', 'three quarter hours off (a half-hour zone and summer time): the car\'s clock plus the time left');
+    eq(Nav.arrivalOf(A(1500, 10, 33, 0), T10), null, '8 min off: the two disagree, nothing shown');
+    eq(Nav.arrivalOf(A(1500, 10, 25, 0), null), null, 'the car\'s clock unknown: nothing shown');
+    eq(Nav.arrivalOf(A(1500, 10, 25, 0, true), T10), null, 'no phone time to check against: nothing shown');
+    eq(Nav.arrivalOf(A(1200, 0, 10, 0), 23 * 3600 + 50 * 60), '00:10', 'across midnight: 23:50 plus 20 min is 00:10');
+    eq(Nav.arrivalOf(A(1200, 23, 10, 0), 23 * 3600 + 50 * 60), '00:10', 'across midnight, the phone an hour behind: 00:10');
+
+    // the tracker: only while a route runs and its turns are read; gone with the route
+    const Tr = Nav.Tracker();
+    Tr.field('carplay', 'projectedGuidanceActive', true, 1000);
+    Tr.arrival(arrive(1500, 10, 25, 0), T10);
+    eq(Tr.eta(), '10:25', 'CarPlay guiding: the arrival time');
+    Tr.arrival(arrive(4294967295, 0, 0, 0, true), T10);
+    eq(Tr.eta(), null, 'the car sends no route: gone');
+    Tr.arrival(arrive(1500, 10, 25, 0), T10);
+    Tr.field('carplay', 'projectedGuidanceMetadataAvailable', false, 2000);
+    eq(Tr.eta(), null, 'the phone hands no turns (Waze): no arrival from an old route');
+    Tr.field('carplay', 'projectedGuidanceMetadataAvailable', true, 3000);
+    Tr.arrival(arrive(1500, 10, 25, 0), T10);
+    Tr.field('carplay', 'projectedGuidanceActive', false, 4000);
+    eq(Tr.eta(), null, 'the route ended: no arrival');
+    Tr.field('carplay', 'projectedGuidanceActive', true, 5000);
+    eq(Tr.eta(), null, 'a new route: the old arrival does not come back');
+    Tr.arrival(arrive(1500, 10, 25, 0), T10);
+    Tr.field('guidance', 'available', false, 6000);
+    eq(Tr.eta(), null, 'the guidance service gone: no arrival');
+
+    // on the card: Nav.view() carries it with the turn
+    const n2 = new Nav.Nav({ signals: {} }, log, { clock: () => T10 });
+    n2.T.field('carplay', 'projectedGuidanceActive', true, Nav.mono());
+    n2.T.events(replies[0].v, Nav.mono());
+    n2.T.arrival(arrive(1500, 10, 25, 0), T10);
+    const v2 = n2.view();
+    ok(v2 && v2.dir === 'LEFT' && v2.eta === '10:25', 'the turn card: left in 1 km, arriving 10:25 (' + JSON.stringify(v2 && v2.eta) + ')');
+}
+
 // ---- the limiter: learns the real rev limit from two plateaus, keeps the highest ---------------------------------
 {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-lim-'));
@@ -572,6 +627,10 @@ setTimeout(() => {
             const w = nav.view();
             ok(w && w.dir === 'RIGHT' && w.road === 'Example Street' && w.dist === '50' && w.unit === 'm', 'the next reply replaces the turn, with its street for the card');
             ok(!nav.giveWay(), 'a readable route: no giving way');
+            // the arrival through the probe: this Nav has no car clock, so it is logged and never shown
+            H.Guidance.finalDestinationInfo(arrive(1500, 10, 25, 0));
+            ok(nav.view().eta === null && logged.indexOf('nav: arrival phone time, car clock unknown: not shown') >= 0,
+                'an arrival with the car clock unknown: logged, not shown (' + logged.filter((m) => /arrival/.test(m)).join(' | ') + ')');
             nav.stop();
             console.log(tally.checks + ' checks, ' + tally.fails + ' failed');
             process.exit(tally.fails ? 1 : 0);

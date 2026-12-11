@@ -111,7 +111,16 @@ mgu.run({
             try { lim.feed(tMs, { rpm: d.rpm, gear: d.gear, speed: d.speed, warm: typeof d.oil === 'number' && d.oil >= 70 }, pr - 1000, pr + 1500); } catch (e) { /* learning only */ }
         });
         /* ---------- the next turn: BMW's guidance service, for BMW navigation, CarPlay and Android Auto (Redline's nav.js) ---------- */
-        const nav = new Nav.Nav(ctx, log, { wanted: () => val('navTurn') !== false && val('hudOn') !== 'off', mode: 'route' });
+        // the car's clock, for the arrival time on the turn card: only once it is known (the cluster's own clock, a zone
+        // the driver picked, or the kit's zone from the cluster), never the Central Europe guess
+        UI.T.source(() => settings.get('timeZone'));
+        UI.T.watchCluster(ctx.signals, log);
+        const carClockS = () => {
+            if (UI.T.zone() === 'auto' && UI.T.clusterOffset() === null && !/^CAR/.test(String(process.env.TZ || ''))) return null;
+            const d = UI.T.carNow();
+            return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+        };
+        const nav = new Nav.Nav(ctx, log, { wanted: () => val('navTurn') !== false && val('hudOn') !== 'off', mode: 'route', clock: carClockS });
         try { nav.start(); } catch (e) { log.warn('nav: ' + e); }
         async function findEngine() {
             if (finding || !shown || usingDemo() || !car.carPresent() || (detector && detector.known())) return;

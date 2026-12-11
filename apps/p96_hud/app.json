@@ -18,6 +18,10 @@
   },
   "_requires": "cluster-render 0.8.18 or newer: 0.8.17 took the HUD down after 10 s (fixed in 0.8.18)",
   "signals": {
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "the time the cluster shows, so the arrival time on the turn card follows the car's own clock",
+      "statusShowTimeDate": "rs"
+    },
     "de.bmw.infotainment.vehicle.Vehicle": {
       "_optional": "the car's day or night, for the Sunrise / sunset theme",
       "statusDayNightChangeOver": "rs"
@@ -99,13 +103,14 @@
       "DataPowerTrain2": "s"
     },
     "de.bmw.infotainment.navigation.guiding.Guidance": {
-      "_optional": "directions on the HUD (route state, BMW navigation's turns, lanes)",
+      "_optional": "directions on the HUD (route state, BMW navigation's turns, lanes, the arrival time)",
       "_instances": "Main_Instance",
       "guidanceState": "rs",
       "guidingProvider": "rs",
       "conclusiveDart": "rs",
       "currentLaneGuiding": "rs",
-      "nextIntersection": "rs"
+      "nextIntersection": "rs",
+      "finalDestinationInfo": "rs"
     },
     "de.bmw.infotainment.navigation.guiding.GuidanceEventList": {
       "_optional": "directions on the HUD: the phone's turns (CarPlay, Android Auto)",

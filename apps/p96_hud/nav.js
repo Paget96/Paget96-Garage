@@ -20,7 +20,7 @@
  * GIVE_WAY_MS, giveWay() is true, so the driver gets BMW's own card rather than nothing. Never throws.
  *
  * What app.json needs (exactly as Redline's):
- *   "de.bmw.infotainment.navigation.guiding.Guidance": { "_optional": "directions on the HUD (route state, BMW navigation's turns, lanes)", "_instances": "Main_Instance", "guidanceState": "rs", "guidingProvider": "rs", "conclusiveDart": "rs", "currentLaneGuiding": "rs", "nextIntersection": "rs" },
+ *   "de.bmw.infotainment.navigation.guiding.Guidance": { "_optional": "directions on the HUD (route state, BMW navigation's turns, lanes, the arrival time)", "_instances": "Main_Instance", "guidanceState": "rs", "guidingProvider": "rs", "conclusiveDart": "rs", "currentLaneGuiding": "rs", "nextIntersection": "rs", "finalDestinationInfo": "rs" },
  *   "de.bmw.infotainment.navigation.guiding.GuidanceEventList": { "_optional": "directions on the HUD: the phone's turns (CarPlay, Android Auto)", "_instances": "Main_Instance", "_methods": ["queryContent"] },
  *   "de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding": { "_optional": "directions on the HUD: the phone's lanes", "_instances": "Main_Instance", "currentLaneGuiding": "rs" },
  *   "de.bmw.infotainment.a4a.carplay.CarPlayManager": { "_optional": "directions on the HUD: whether CarPlay is guiding", "_instances": "CarPlayManagerInst1", "projectedGuidanceActive": "rs", "projectedGuidanceMetadataAvailable": "rs" },
@@ -248,6 +248,48 @@ function decodeLanes(v) {
     };
 }
 
+/*
+ * The arrival time on the turn card (I115), from Guidance.finalDestinationInfo (service 0xFB1A, event 0x8005):
+ * travelTime is the seconds left (all ones with no route); time { invalid, hour, minute, seconds } is the arrival as
+ * the phone gave it, in the phone's zone (CarPlay's can be UTC; timeOffset.valid is always 0, so its offsets say
+ * nothing). Shown only when the two agree: the car's clock when the value came plus travelTime lands within
+ * ARRIVE_SLACK_S of the phone's time (shown as the phone's), or off by a whole number of quarter hours (another zone:
+ * shown as the car's clock plus the time left). Anything else, an unknown car clock or a time left outside 1 s to
+ * 4 days: nothing (robertnisipeanu's waze-on-cluster arrival.h, MIT, the same checks).
+ */
+const ARRIVE_SLACK_S = 120, ARRIVE_MAX_S = 4 * 24 * 3600, DAY_S = 86400;
+const int = (v, lo, hi) => (typeof v === 'number' && v === Math.floor(v) && v >= lo && v <= hi ? v : null);
+/** finalDestinationInfo as { travel: s left, at: 'HH:MM:SS' seconds of the day or null }, or null (no route). */
+function decodeArrival(v) {
+    if (!isObj(v)) return null;
+    const travel = int(v.travelTime, 1, ARRIVE_MAX_S);
+    if (travel === null) return null;
+    const t = isObj(v.time) ? v.time : null;
+    let at = null;
+    if (t && (t.invalid === false || t.invalid === 0)) {
+        const h = int(t.hour, 0, 23), m = int(t.minute, 0, 59), s = t.seconds === undefined ? 0 : int(t.seconds, 0, 59);
+        if (h !== null && m !== null && s !== null) at = h * 3600 + m * 60 + s;
+    }
+    return { travel: travel, at: at };
+}
+/**
+ * The time to show for an arrival, or null. a: decodeArrival's; localS: the car's clock (seconds of the day) when it
+ * came, or null when the car's clock is not known.
+ */
+function arrivalOf(a, localS) {
+    if (!a || a.at === null || typeof localS !== 'number' || !isFinite(localS)) return null;
+    const two = (n) => (n < 10 ? '0' : '') + n;
+    const hm = (s) => { s = ((Math.floor(s / 60) % 1440) + 1440) % 1440; return two(Math.floor(s / 60)) + ':' + two(s % 60); };
+    const expected = (Math.floor(localS) + a.travel) % DAY_S;
+    let d = (a.at - expected) % DAY_S;
+    if (d > DAY_S / 2) d -= DAY_S; else if (d <= -DAY_S / 2) d += DAY_S;
+    const ad = Math.abs(d);
+    if (ad <= ARRIVE_SLACK_S) return hm(a.at);
+    const q = 900, off = ad % q;
+    if (ad >= q && (off <= ARRIVE_SLACK_S || q - off <= ARRIVE_SLACK_S)) return hm(Math.floor(localS / 60) * 60 + Math.floor(a.travel / 60) * 60);
+    return null;
+}
+
 /** A route for certain: BMW's guidance active, or the phone's (CarPlay / Android Auto) guiding. */
 function routeSure(r) { return r.state === 'ACTIVE' || r.state === 2 || r.carplay === true || r.aa === true; }
 /**
@@ -400,7 +442,9 @@ function Tracker() {
     };
     /** Showing needs a route: once CarPlay / Android Auto / BMW said for certain, that; else the provider will do. */
     const routing = () => (route.sureSeen ? routeSure(route) : routingOf(route));
-    const reset = (now) => { turn = null; dart = null; lanes = null; laneSrc = null; turnKey = ''; route.resetAt = now; };
+    // the arrival time to show (arrivalOf), worked out when finalDestinationInfo came; goes with the route
+    let eta = null;
+    const reset = (now) => { turn = null; dart = null; lanes = null; laneSrc = null; turnKey = ''; eta = null; route.resetAt = now; };
     const self = {
         /** A field of one of the sources (navlog.js's names): guidance / phone / carplay / androidauto; 'available'. */
         field(src, name, v, now) {
@@ -410,7 +454,7 @@ function Tracker() {
                 if (v !== false) return;
                 if (src === 'carplay') { route.carplay = false; meta.carplay = null; }
                 else if (src === 'androidauto') { route.aa = false; meta.androidauto = null; }
-                else if (src === 'guidance') { route.state = null; route.provider = null; dart = null; }
+                else if (src === 'guidance') { route.state = null; route.provider = null; dart = null; eta = null; }
             } else if (src === 'guidance' && name === 'guidanceState') route.state = v;
             // by name or number (the catalog's ProjectedModeGuidingProvider); something else kept as it came
             else if (src === 'guidance' && name === 'guidingProvider') route.provider = v === null || v === undefined ? null : enumOf('ProjectedModeGuidingProvider', v) || String(v);
@@ -461,6 +505,17 @@ function Tracker() {
             seen(turn, now);
             return r;
         },
+        /**
+         * Guidance.finalDestinationInfo came; localS: the car's clock then (seconds of the day), null when not known.
+         * Returns what it decoded and the time it gives (for the log).
+         */
+        arrival(v, localS) {
+            const a = decodeArrival(v);
+            eta = arrivalOf(a, localS);
+            return { a: a, eta: eta };
+        },
+        /** The arrival time for the turn card ('17:42'), or null; only while a route runs and its turns are read. */
+        eta: () => (routing() && !noTurns() ? eta : null),
         /** The query failed (timeout, refused): the old turn just goes stale. */
         failed(err) { lastErr = String(err); },
         routing: routing,
@@ -524,7 +579,7 @@ function Tracker() {
 
 const SOURCES = [
     { name: 'guidance', iface: 'de.bmw.infotainment.navigation.guiding.Guidance', inst: 'Main_Instance',
-        fields: ['guidanceState', 'guidingProvider', 'conclusiveDart', 'currentLaneGuiding', 'nextIntersection'] },
+        fields: ['guidanceState', 'guidingProvider', 'conclusiveDart', 'currentLaneGuiding', 'nextIntersection', 'finalDestinationInfo'] },
     // where CarPlay / Android Auto hand BMW their lanes (read only; the car's catalog has a getter and a notifier)
     { name: 'phone', iface: 'de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding', inst: 'Main_Instance',
         fields: ['currentLaneGuiding'] },
@@ -639,10 +694,20 @@ class Nav {
     }
     start() {
         if (this.p) return;
-        const T = this.T, laneSaid = {};
+        const T = this.T, laneSaid = {}, clock = typeof this.opts.clock === 'function' ? this.opts.clock : () => null;
+        let etaSaid = null;
         const tap = (src, name, v, askedAt) => {
             const now = mono();
             if (src === 'events') { if (name === 'reply') T.events(v, now, askedAt); else if (name === 'error') T.failed(v); return; }
+            if (name === 'finalDestinationInfo') {
+                let localS = null;
+                try { localS = clock(); } catch (e) { localS = null; }
+                const r = T.arrival(v, localS);
+                // once per change, for a drive to show what the car sends (no place, no time of day: only whether it agreed)
+                const said = !r.a ? 'none' : (r.a.at === null ? 'no phone time' : 'phone time') + (localS === null ? ', car clock unknown' : '') + (r.eta ? ': shown' : ': not shown');
+                if (said !== etaSaid) { etaSaid = said; this.log.info('nav: arrival ' + said); }
+                return;
+            }
             // both lane sources in the log, each when its row changes, for a drive to show which one the car fills (F345)
             if (name === 'currentLaneGuiding') {
                 const row = decodeLanes(v), said = row ? row.lanes.map((l) => (l.hi ? '*' : '') + l.follow).join(',') + ' rec ' + row.rec : 'none';
@@ -661,10 +726,10 @@ class Nav {
     view() {
         const m = this._view().show;
         if (!m) return null;
-        return { kind: m.kind, dir: arrowOf(m), dist: m.dist, unit: m.unit, road: m.road ? safeLog(m.road) : null, eta: null,
+        return { kind: m.kind, dir: arrowOf(m), dist: m.dist, unit: m.unit, road: m.road ? safeLog(m.road) : null, eta: this.T.eta(),
             exit: m.exit, lanes: m.lanes || null, then: m.then ? { dir: arrowOf(m.then), gap: m.then.gap } : null };
     }
 }
 
-module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
+module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
     SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };
