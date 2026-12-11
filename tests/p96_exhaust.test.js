@@ -534,10 +534,11 @@ test('sound: each part damps; the flap is the rear silencer\'s way out, closed t
     assert.deepStrictEqual(noOpf.map((p) => p.key), ['engine', 'turbo', 'cat', 'mid', 'rear']);
 });
 test('tips: live checks, an estimate score, never advice to remove a part', () => {
-    const t = M.tips({ hasFlap: true, hasOpf: true, flap: 'OPEN', egt: 640, load: 38, rpm: 3400, mode: 1 });
-    assert.deepStrictEqual(t.list.map((x) => x.ok), [true, true, false, true, true]);
-    assert.strictEqual(t.score, 85);
-    assert.strictEqual(M.tips({ hasFlap: false, hasOpf: false }).score, null);
+    const t = M.tips({ hasFlap: true, flap: 'OPEN', rpm: 2400, mode: 1 });
+    assert.deepStrictEqual(t.list.map((x) => x.key), ['flap', 'revs', 'sport']);
+    assert.deepStrictEqual(t.list.map((x) => x.ok), [true, false, true]);
+    assert.strictEqual(t.score, 65);
+    assert.strictEqual(M.tips({ hasFlap: false }).score, null);
     t.list.forEach((x) => assert.ok(!/remov|delete|decat|straight/i.test(x.title + x.text)));
 });
 test('the flap log: time per state and per rule over the week', () => {

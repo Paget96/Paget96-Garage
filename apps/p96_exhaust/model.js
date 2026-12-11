@@ -457,22 +457,20 @@ function levelAt(lv, key) {
 }
 
 /**
- * A better sound without changing anything: five tips, each checked against the live values (null: not known now),
- * and the sound score (0 to 100, an estimate from those checks, not a measurement). v = { flap, egt, load (filter %),
- * rpm, mode, hasFlap, hasOpf }. Nothing here ever advises changing a part of the exhaust.
+ * A better sound without changing anything: only what really changes what you hear, each checked against the live
+ * values (null: not known now), and the sound score (0 to 100, an estimate from those checks, not a measurement).
+ * v = { flap, rpm, mode, hasFlap }. The exhaust's temperature and the filter's load are not here (owner 2026-12-11:
+ * "sta je exhaust warm???"): neither is something you hear change in the car. Nothing here ever advises changing a part
+ * of the exhaust.
  */
 function tips(v) {
     const list = [];
-    if (v.hasFlap) list.push({ key: 'flap', w: 30, title: 'Flap open', ok: v.flap == null ? null : v.flap === 'OPEN',
-        text: v.flap === 'OPEN' ? 'It is open now: the shorter way out, less damping' : 'Sport, or OPEN on Home, opens it' });
-    list.push({ key: 'warm', w: 20, title: 'Exhaust warm', ok: v.egt == null ? null : v.egt >= 400,
-        text: v.egt == null ? 'A warm exhaust sounds deeper' : 'A warm exhaust sounds deeper; it is at ' + (v.deg ? v.deg(v.egt) : Math.round(v.egt) + ' °C') });
-    if (v.hasOpf) list.push({ key: 'fresh', w: 15, title: 'Filter fresh', ok: v.load == null ? null : v.load < 25,
-        text: 'Right after a regeneration the ' + E.filterName(v.engine && v.engine.fuel ? v.engine : { filter: 'opf' }) + ' damps a little less' + (v.load == null ? '' : '; now ' + Math.round(v.load) + ' % full') });
-    list.push({ key: 'revs', w: 20, title: 'Revs 3 000 to 5 000', ok: v.rpm == null ? null : v.rpm >= 3000 && v.rpm <= 5000,
-        text: 'Most engines sound fullest under load in this range' });
-    list.push({ key: 'sport', w: 15, title: 'Sport mode', ok: v.mode == null || R.modeClass(v.mode) === null ? null : R.modeClass(v.mode) === 'sport',
-        text: (v.mode == null ? '' : 'Now ' + R.modeWords(v.mode) + '. ') + 'Sport, Sport plus and Sport individual open the flap on most cars and let the engine rev higher' });
+    if (v.hasFlap) list.push({ key: 'flap', w: 40, title: 'Flap open', ok: v.flap == null ? null : v.flap === 'OPEN',
+        text: (v.flap === 'OPEN' ? 'Open now. ' : 'Sport, or OPEN on Home, opens it. ') + 'Open, the gas skips the rear silencer: the biggest change you hear' });
+    list.push({ key: 'revs', w: 35, title: 'Revs 3 000 to 5 000', ok: v.rpm == null ? null : v.rpm >= 3000 && v.rpm <= 5000,
+        text: 'More revs and more throttle push stronger pulses through the pipes: most engines sound fullest under load here' });
+    list.push({ key: 'sport', w: 25, title: 'Sport mode', ok: v.mode == null || R.modeClass(v.mode) === null ? null : R.modeClass(v.mode) === 'sport',
+        text: (v.mode == null ? '' : 'Now ' + R.modeWords(v.mode) + '. ') + 'Sport opens the flap on most cars and holds the gears longer, so the engine revs higher' });
     const known = list.filter((t) => t.ok !== null);
     const wsum = list.reduce((a, t) => a + t.w, 0);
     const score = known.length ? Math.round(100 * list.reduce((a, t) => a + (t.ok ? t.w : 0), 0) / wsum) : null;

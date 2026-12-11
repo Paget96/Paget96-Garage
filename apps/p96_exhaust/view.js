@@ -130,14 +130,18 @@ function now(cv, S, V, A, t) {
     UI.card(cv, X0, TOP, X1 - X0, Math.round(UI.hh() * 0.5), two ? 'Exhaust now: engine to the two tail pipes' : 'Exhaust now: engine to tail pipe', { info: info('path') });
     const fs = flapShown(S), ang = UI.glide('ex|flapangle', fs === 'OPEN' ? 0 : fs === 'CLOSED' ? 90 : 45, null, 10);
     const fs2 = flapShown(S, 1), ang2 = UI.glide('ex|flapangle2', fs2 === 'OPEN' ? 0 : fs2 === 'CLOSED' ? 90 : 45, null, 10);
-    ART.exhaustPath(cv, X0 + 50, X1 - 20, TOP + Math.round(UI.hh() * 0.29), { setup: S.setup, engine: S.engine, temps: { cat: has(S, 'egt') ? v.egt : null, opf: has(S, 'pfTemp') ? v.pfTemp : null },
+    ART.exhaustPath(cv, X0 + 50, X1 - 20, TOP + Math.round(UI.hh() * 0.29), { setup: S.setup, engine: S.engine, temps: { cat: has(S, 'catT1') && v.catT1 != null ? v.catT1 : has(S, 'egt') ? v.egt : null, opf: has(S, 'pfTemp') ? v.pfTemp : null },
         flap: has(S, 'flap') ? fs : 'OEM', flapAngle: ang, flap2: has(S, 'flap2') ? fs2 : null, flapAngle2: ang2, t: t, rpm: v.rpm == null ? null : v.rpm, boost: v.boost, key: 'ex|now' });
     const h = S.hist || {}, y = TOP + Math.round(UI.hh() * 0.5) + 14, ch = UI.hh() - Math.round(UI.hh() * 0.5) - 14;
     const cards = [];
-    // the catalysts' own temperatures when the car answers them (OBD 01 3C, 3D: T33), else the engine unit's model
-    const catSub = has(S, 'catT1') && v.catT1 != null ? 'catalyst ' + deg(v.catT1) + (has(S, 'catT2') && v.catT2 != null ? ', bank 2 ' + deg(v.catT2) : '') : 'model from the engine unit';
-    if (has(S, 'egt')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Exhaust after cat', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: catSub,
+    // every exhaust temperature the car reports, each named for what it is (owner 2026-12-11: "temperatura cega?"):
+    // the catalyst's own (OBD 01 3C, 3D: T33), the gas after it (the engine unit's model) and the particulate filter
+    if (has(S, 'catT1') && v.catT1 != null) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Catalyst', value: U.temp(v.catT1), decimals: 0, unit: U.tempU,
+        sub: has(S, 'catT2') && v.catT2 != null ? 'bank 2 ' + deg(v.catT2) : 'its own temperature', color: 'warm', info: info('catTemp') }));
+    if (has(S, 'egt')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Exhaust after cat', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: 'gas, the engine unit\'s model',
         color: 'warm', history: temps(h.egt), minSpan: U.dtemp(20), seq: h.seq, every: 1000, info: info('egt') }));
+    if (has(S, 'pfTemp')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: fname() + ' temperature', value: U.temp(v.pfTemp), decimals: 0, unit: U.tempU,
+        sub: 'at the particulate filter', color: 'warm', info: info('pfTemp') }));
     if (has(S, 'load')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: fname() + ' load', value: v.load, decimals: 0, unit: '%',
         sub: (v.soot != null ? 'soot ' + v.soot.toFixed(1) + ' g' : '') + (has(S, 'ash') && v.ash != null ? ', ash ' + Math.round(v.ash) + ' g' : ''),
         color: v.load != null && v.load >= 80 ? 'warm' : 'ok', history: h.load, minSpan: 4, seq: h.seq, every: 1000, info: info('opfLoad') }));
@@ -344,8 +348,9 @@ function home(cv, S, V, A, t) {
         const box = { x: Math.round(mid - bw / 2), y: Math.round(TOP + ch / 2 - bh / 2 - (big ? 88 : 0)), w: Math.round(bw), h: bh };
         // a finger turns the car only right of the choice field and above the values (the picture's box is wider)
         carBox.box = { x: bx, y: TOP, w: X1 - bx, h: Math.max(40, vTop - TOP - 8) };
-        const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 5, pitch: 70 },
-            { fit: true, maxFit: 1.45, spread: big ? [1.4, 2] : [1.3, 1.6],
+        // from lower down the car is flatter in its picture: set lower in the box, so its wheels stand where they stood
+        const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 2.5, pitch: 70 },
+            { low: true, lift: Math.round(bh * 0.08), fit: true, maxFit: 1.45, spread: big ? [1.4, 2] : [1.3, 1.6],
                 // on the light page a paler pool, so the values' labels in it keep their contrast
                 floor: UI.look.theme === 'light' && UI.floorLight ? UI.floorLight([70, 210, 230]).map((c) => Math.round(c * 0.55 + 255 * 0.2)) : undefined });
         exhaustSmoke(cv, car, fs2, v.rpm, t);

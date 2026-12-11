@@ -62,7 +62,8 @@ mgu.run({
         const t0 = Date.now();
         // the car on Home turns with a finger, sideways only, 35 degrees either way (owner 2026-12-01 22:35, 23:13: 70 in all)
         const C3 = (() => { try { return require('./garage_car3d'); } catch (e) { try { return require('../../lib/car3d'); } catch (e2) { return null; } } })();
-        const TURN = !C3 ? { view: () => ({ yaw: 5, pitch: 70 }), down() {}, move() {}, up() {} } : C3.Turner({ yaw: 5, pitch: 70 }, { minPitch: 70, maxPitch: 70, yawSpan: 35, rest: 6000 });
+        // a finger turns it from about 18 degrees one way to 23 the other (owner 2026-12-11, his screenshots: "to da bude maksimum")
+        const TURN = !C3 ? { view: () => ({ yaw: 2.5, pitch: 70 }), down() {}, move() {}, up() {} } : C3.Turner({ yaw: 2.5, pitch: 70 }, { minPitch: 70, maxPitch: 70, yawSpan: 21, rest: 6000 });
         let carDrag = false;
         if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
             const t = Date.now(), b = VIEW.carBox.box;

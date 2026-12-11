@@ -14,6 +14,12 @@ per set, L and S; pixels are premultiplied RGBA (the renderer blends GL_ONE, 1 -
 Sub filtered (as PNG) and deflated on its own.
 
 File: b'G20CAR04', uint32 LE index length, index JSON (utf-8), then the deflated frames.
+
+    python tools/pack_car.py --add low <render dir> [--out renderer/prebuilt/garage_car.bin]
+
+adds (or replaces) one set to the pack as it is: the set low (7 degrees up, owner 2026-12-11) holds only the arc behind
+the car that Exhaust turns through, yaw 325 to 45. The rest of its 144 angles point at the nearest rendered one (the same
+bytes, no copy), so lib/car3d.js turns it like a whole set.
 """
 import json
 import math
@@ -158,9 +164,47 @@ def pack_set(meta, frames, d, size_name, blobs, off):
     return out, off
 
 
+def add(argv):
+    name, src = argv[1], argv[2]
+    dst = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(os.path.dirname(__file__), '..', 'renderer', 'prebuilt', 'garage_car.bin')
+    raw = open(dst, 'rb').read()
+    if raw[:8] != b'G20CAR04':
+        sys.exit('%s: not a car pack' % dst)
+    n = int.from_bytes(raw[8:12], 'little')
+    index, data = json.loads(raw[12:12 + n].decode('utf-8')), raw[12 + n:]
+    old = index['sets'].pop(name, None)
+    if old:
+        sys.exit('%s already has the set %s: pack again from the renders to replace it' % (dst, name))
+    d = os.path.join(src, name)
+    meta, frames = load_set(d)
+    frames.sort(key=lambda f: f[0]['yaw'])
+    step = 2.5
+    entry = {'elev': frames[0][0]['elev'], 'step': step}
+    blobs, off = [], len(data)
+    for sz in SIZES:
+        out, off = pack_set(meta, frames, d, sz, blobs, off)
+        have = {round(f['yaw'] / step) % 144: f for f in out['frames']}
+        near = lambda i: min(have, key=lambda j: min((i - j) % 144, (j - i) % 144))
+        out['frames'] = [have[i] if i in have else dict(have[near(i)], yaw=i * step) for i in range(144)]
+        entry[sz] = out
+        print('%s %s: %d frames rendered %dx%d' % (name, sz, len(have), out['w'], out['h']))
+    index['sets'][name] = entry
+    ib = json.dumps(index, separators=(',', ':')).encode('utf-8')
+    with open(dst, 'wb') as f:
+        f.write(b'G20CAR04')
+        f.write(len(ib).to_bytes(4, 'little'))
+        f.write(ib)
+        f.write(data)
+        for z in blobs:
+            f.write(z)
+    print('wrote %s (%.2f MB)' % (dst, os.path.getsize(dst) / 1e6))
+
+
 def main(argv):
     if not argv:
         sys.exit(__doc__)
+    if argv[0] == '--add':
+        return add(argv)
     src = argv[0]
     dst = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(os.path.dirname(__file__), '..', 'renderer', 'prebuilt', 'garage_car.bin')
     index = {'v': 4, 'sets': {}}
