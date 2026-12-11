@@ -7,8 +7,8 @@ const { DriveCheck, condition } = require('../apps/p96_health/drivecheck');
 const tests = [];
 const test = (n, f) => tests.push([n, f]);
 // a steady warm drive, a sample every 2 s; mod(i, s) changes a sample
-function drive(n, mod) {
-    const dc = new DriveCheck({ cylinders: 4 });
+function drive(n, mod, units) {
+    const dc = new DriveCheck({ cylinders: 4, units: units });
     let mis = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
         const w = Math.sin(i / 3);
@@ -143,6 +143,22 @@ test('the target identifiers decode as the engine unit sends them', () => {
     assert.strictEqual(M.decodeNum(D.boostTargetAbs, 0x4AB0, [0x62, 0x4A, 0xB0, 0xFF, 0xFF]), null);
     near(M.decodeNum(D.boostTargetAbs, 0x4AB0, [0x62, 0x4A, 0xB0, 0xFF, 0xFE]), 0xFFFE * 0.0390625 / 1000);
     near(M.decodeNum(D.vanosExTarget, 0x452A, [0x62, 0x45, 0x2A, 0xFF, 0xFF]), -0.1);   // a signed value without invalid keeps FFFF
+});
+test('the words and the evidence follow the driver\'s Units; metric without them (T524)', () => {
+    const U = require('../lib/units');
+    const leak = (i, s) => { s.tyres = [2.4, 2.4, 2.3 - i * 0.002, 2.3]; };
+    const hot = (i, s) => { if (i > 40) s.coolant = 118; };
+    const boost = (i, s) => { s.boost = 1.0; s.boostTarget = 0.6; };
+    const of = (dc, k) => dc.findings().filter((f) => f.check === k)[0];
+    const m = of(drive(300, leak), 'tyres'), p = of(drive(300, leak, U.of('metric_psi')), 'tyres');
+    assert.ok(/\(\d\.\d\d bar this drive\)/.test(m.words) && / bar off$/.test(m.evidence), m.words + ' | ' + m.evidence);
+    assert.ok(/\(\d+\.\d psi this drive\)/.test(p.words) && / psi off$/.test(p.evidence) && !/bar/.test(p.words + p.evidence), p.words + ' | ' + p.evidence);
+    const hm = of(drive(120, hot), 'overheat'), hf = of(drive(120, hot, U.of('imperial')), 'overheat');
+    assert.ok(/\(118 °C\)/.test(hm.words) && /8°C off$/.test(hm.evidence), hm.words + ' | ' + hm.evidence);
+    assert.ok(/\(244 °F\)/.test(hf.words) && /14\.4°F off$/.test(hf.evidence), hf.words + ' | ' + hf.evidence);
+    const b = of(drive(60, boost, U.of('imperial')), 'boost');
+    assert.ok(/up to 5\.8 psi off$/.test(b.evidence), b.evidence);
+    assert.ok(/up to 0\.4 bar off$/.test(of(drive(60, boost), 'boost').evidence), 'metric');
 });
 test('conditions: idle, bands', () => {
     assert.strictEqual(condition({ rpm: 750, load: 15 }), 'idle');

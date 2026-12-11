@@ -80,6 +80,17 @@ test('temperatures follow the units given', () => {
     const o = oddValues(warm(0, { oil: 20 }), {}, { temp: (c) => Math.round(c * 9 / 5 + 32) + ' °F' });
     assert.ok(/68 °F with the coolant at 194 °F/.test(o[0].words), o[0].words);
 });
+test('pressures follow the units given: the fuel rail, boost, a stuck rail (T524)', () => {
+    const psi = { press: (b) => (b * 14.5038).toFixed(1) + ' psi', pressN: (b, d) => (b * 14.5038).toFixed(d) + ' psi', temp: (c) => Math.round(c) + ' °C' };
+    const r = oddValues(warm(0, { rail: 10 }), {}, psi)[0].words;
+    assert.ok(/fuel pressure of 145 psi .* half of the 580 psi/.test(r) && !/bar/.test(r), r);
+    assert.ok(/fuel pressure of 10 bar .* half of the 40 bar/.test(oddValues(warm(0, { rail: 10 }), {})[0].words), 'metric without units');
+    assert.ok(/gave 10\.2 psi of boost/.test(oddValues(warm(0, { rpm: 800, load: 15, boost: 0.7 }), {}, psi)[0].words));
+    const pc = new Plausible();
+    for (let i = 0; i < 50; i++) pc.feed(warm(i * 3000, { rpm: 1000 + (i % 10) * 250, lambda: null, rail: 120 }), {}, psi);
+    const s = pc.found(150000).filter((x) => x.key === 'stuck|rail')[0];
+    assert.ok(s && /at exactly 1740 psi for/.test(s.words), s && s.words);
+});
 test('a value stuck while the revs move', () => {
     const pc = new Plausible();
     for (let i = 0; i < 50; i++) pc.feed(warm(i * 3000, { rpm: 1000 + (i % 10) * 250, lambda: 0.998, intakeAir: 20 + (i % 3) }), {});

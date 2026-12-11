@@ -547,7 +547,8 @@ mgu.run({
         /** Temperatures and pressures in the sentences as the shared Units setting shows them. */
         const unitFmt = () => {
             const u = UN.of(settings.get('units'));
-            return { temp: (c) => Math.round(u.temp(c)) + ' ' + u.tempU, press: (b) => u.press(b).toFixed(u.pressD) + ' ' + u.pressU };
+            return { temp: (c) => Math.round(u.temp(c)) + ' ' + u.tempU, press: (b) => u.press(b).toFixed(u.pressD) + ' ' + u.pressU,
+                pressN: (b, d) => u.press(b).toFixed(d) + ' ' + u.pressU };
         };
         /*
          * An engine unit that refuses BMW's misfire counters (caps misfire false) is asked for the standard monitors
@@ -654,6 +655,7 @@ mgu.run({
                 const pr = live.pressures || {};
                 if (Date.now() - live.pAt < 60000) x.tyres = M.WHEELS.map((w) => pr[w]);
                 if (dcStart == null) dcStart = x.t;
+                dc.units = UN.of(settings.get('units'));      // its words in the driver's Units (T524)
                 dc.feed(x);
                 x.drive = dcStart;
                 if (misfires.feed(x)) { P.misfires = misfires.save(); save(); }
@@ -787,7 +789,7 @@ mgu.run({
             let S;
             if (d) {
                 if (!demo || now - demoAt > 60000 || demo.carId !== settings.get('demoCar')) { demo = DEMO.state(now, demoCar()); demo.carId = settings.get('demoCar'); demoAt = now; }
-                S = Object.assign({}, demo, { demo: true, live: false, eng: DEMO.engineValues(now, demoCar()), dc: DEMO.driveCheck(now, demoCar()), misfires: DEMO.misfires(now, demoCar()) });
+                S = Object.assign({}, demo, { demo: true, live: false, eng: DEMO.engineValues(now, demoCar()), dc: DEMO.driveCheck(now, demoCar(), UN.of(settings.get('units'))), misfires: DEMO.misfires(now, demoCar()) });
                 S.used = demo.used;
             } else {
                 const coolantLow = live.cc == null ? null : M.ccSays(Array.from(live.ccOn.keys()), live.ccNames, /coolant|kuehlm|kühlm/i);

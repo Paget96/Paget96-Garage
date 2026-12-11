@@ -199,11 +199,12 @@ function misfires(now, car) {
  * earlier drives as Health keeps them. Made once a minute (the page draws every frame).
  */
 let dcCache = null;
-function driveCheck(now, car) {
-    const p = car || E.demoCar('b48'), key = Math.floor((now || 0) / 60000) + '|' + (p.id || '');
+function driveCheck(now, car, units) {
+    // units: lib/units.js of(), the words in the driver's Units (metric when missing)
+    const p = car || E.demoCar('b48'), key = Math.floor((now || 0) / 60000) + '|' + (p.id || '') + '|' + (units ? units.value : '');
     if (dcCache && dcCache.key === key) return dcCache.v;
     const DC = need('./drivecheck', './drivecheck');
-    const n = p.cylinders || 0, dc = new DC.DriveCheck({ cylinders: n }), t0 = (now || 0) - 35 * 60000;
+    const n = p.cylinders || 0, dc = new DC.DriveCheck({ cylinders: n, units: units }), t0 = (now || 0) - 35 * 60000;
     let mis = new Array(n).fill(0);
     if (p.engine !== false) for (let i = 0; i < 700; i++) {
         const w = Math.sin(i / 9), load = 35 + 30 * Math.max(0, Math.sin(i / 23)), hot = load > 50;
