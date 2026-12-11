@@ -206,6 +206,26 @@ test('map download: a pack that failed is the one tried again after 10 minutes, 
     assert.strictEqual(g.view().step, 'done');
 });
 
+test('map download: a pack that unpacks larger than it may is stopped and thrown away (F338)', async () => {
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-'));
+    const bomb = Buffer.alloc(MG.UNPACK_RATIO * 4 * 1024 * 1024);   // zeros: a tiny download that unpacks huge
+    const srv = served(bomb);
+    const g = new MG.MapGet({ dataDir: data, get: srv.get, lease: () => ({ dns: ['1.1.1.1'] }) });
+    assert.strictEqual(await g.need(44.8, 20.4), null);
+    assert.strictEqual(g.view().step, 'error');
+    assert.ok(/unpacks larger than it may/.test(g.view().text), g.view().text);
+    assert.deepStrictEqual(fs.readdirSync(path.join(data, 'maps')), [], 'nothing left on the disk');
+});
+
+test('map download: only a "not valid yet" certificate is forgiven, and only with a clock surely wrong (F338)', () => {
+    const floor = Date.UTC(2026, 11, 11);
+    assert.strictEqual(MG.datesOnly('CERT_NOT_YET_VALID', Date.UTC(2018, 0, 1), floor), true, 'a clock left in 2018');
+    assert.strictEqual(MG.datesOnly('CERT_NOT_YET_VALID', floor + 1000, floor), false, 'a clock that can be right');
+    assert.strictEqual(MG.datesOnly('CERT_HAS_EXPIRED', Date.UTC(2018, 0, 1), floor), false, 'a self made certificate past its date');
+    assert.strictEqual(MG.datesOnly('DEPTH_ZERO_SELF_SIGNED_CERT', Date.UTC(2018, 0, 1), floor), false);
+    assert.ok(MG.CLOCK_FLOOR >= floor);
+});
+
 test('map download: only https to GitHub release hosts', async () => {
     for (const u of ['http://github.com/x', 'https://example.com/maps.json', 'https://github.com.evil.io/x']) {
         let err = null;

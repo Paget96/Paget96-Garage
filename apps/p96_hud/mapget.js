@@ -8,7 +8,8 @@
  *
  * What is asked: maps.json, then one <id>.p96l.gz. Nothing about the car is sent: the region is picked here from the
  * list, by the position the car already has. The pack is checked against the list's sha256 before it is used, unpacked
- * next to it and swapped in whole, so a broken download never leaves half a map.
+ * next to it and swapped in whole, so a broken download never leaves half a map. Unpacked it may be at most UNPACK_RATIO
+ * times its download and never more than UNPACK_MAX, so a pack that unpacks without end cannot fill the disk (F338).
  *
  * Network (as Health's online.js): no internet of its own; the uplink's lease (uplink.json in the data folder) gives
  * the DNS servers. https only, github.com and the one host GitHub sends release files from, at most two redirects,
@@ -26,7 +27,16 @@ const urlm = require('url');
 const LIST = 'https://github.com/Paget96/Paget96-Garage/releases/download/maps/maps.json';
 const HOSTS = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
 const WAIT_MS = 30000, LIST_MAX = 1024 * 1024, PACK_MAX = 400 * 1024 * 1024;
-const DATE_ERRORS = ['CERT_NOT_YET_VALID', 'CERT_HAS_EXPIRED'];
+const UNPACK_RATIO = 10, UNPACK_MAX = 1024 * 1024 * 1024;   // a real pack unpacks to a few times its download
+/*
+ * The clock can be trusted to be at least this: the day this rule was written, or the day this file was put on the car,
+ * whichever is later. Earlier than that, the head unit's clock is wrong (F338).
+ */
+const CLOCK_FLOOR = (function () {
+    let t = Date.UTC(2026, 11, 11);
+    try { t = Math.max(t, fs.statSync(__filename).mtime.getTime()); } catch (e) { /* the day it was written */ }
+    return t;
+})();
 const AGAIN_MS = 10 * 60 * 1000;     // after a failure, the next try
 
 /** The uplink's lease: { dns: [ip] } while online, else null. */
@@ -53,9 +63,18 @@ function failWords(e) {
 }
 
 /**
+ * May a certificate whose only reported fault is authErr be taken at the time now? Only "not valid yet", and only while
+ * the clock is earlier than CLOCK_FLOOR, so it is surely wrong. OpenSSL reports one error: a self made certificate past
+ * its date reports only the date, so "expired" is never taken, and with a clock that can be right nothing is (F338).
+ */
+function datesOnly(authErr, now, floor) {
+    return authErr === 'CERT_NOT_YET_VALID' && now < (floor === undefined ? CLOCK_FLOOR : floor);
+}
+
+/**
  * One GET, following at most two redirects to the allowed hosts. Calls onData(chunk) as it comes (the caller keeps or
- * writes it); resolves the byte count. A head unit's clock may be days off: a certificate whose only fault is its
- * dates is taken when the host name matches.
+ * writes it); resolves the byte count. A head unit's clock may be wrong: see datesOnly for the one fault forgiven, and
+ * then the host name must still match.
  */
 function get(url, dnsServers, onData, max, hops) {
     hops = hops || 0;
@@ -71,7 +90,10 @@ function get(url, dnsServers, onData, max, hops) {
             headers: { 'User-Agent': 'Paget96-Garage-HUD' } }, (res) => {
             const s = res.socket, c = s && s.getPeerCertificate && s.getPeerCertificate();
             const authErr = s && s.authorizationError ? String(s.authorizationError) : null;
-            if (authErr && DATE_ERRORS.indexOf(authErr) < 0) { res.destroy(); return end(new Error('the server could not be checked')); }
+            if (authErr && !datesOnly(authErr, Date.now())) {
+                res.destroy();
+                return end(new Error('the server could not be checked (' + authErr + (/CERT_HAS_EXPIRED|CERT_NOT_YET_VALID/.test(authErr) ? ', is the car\'s clock right?' : '') + ')'));
+            }
             if (!c || tls.checkServerIdentity(u.hostname, c)) { res.destroy(); return end(new Error('the server could not be checked')); }
             if ([301, 302, 303, 307, 308].indexOf(res.statusCode) >= 0 && res.headers.location) {
                 res.resume();
@@ -157,11 +179,21 @@ class MapGet {
         const mb = (p.gzBytes / 1048576).toFixed(1);
         this._set('download', 'Fetching the map of ' + p.name + ' (' + mb + ' MB)', 0);
         const hash = crypto.createHash('sha256'), gz = zlib.createGunzip(), out = fs.createWriteStream(part);
-        let got = 0;
-        const unpacked = new Promise((res, rej) => { out.on('finish', res); out.on('error', rej); gz.on('error', rej); });
+        let got = 0, opened = 0, tooLarge = null, stop = null;
+        const most = Math.min(UNPACK_MAX, p.gzBytes * UNPACK_RATIO);
+        const unpacked = new Promise((res, rej) => { stop = rej; out.on('finish', res); out.on('error', rej); gz.on('error', rej); });
+        unpacked.catch(() => { /* awaited below, or the download failed first */ });
+        gz.on('data', (b) => {
+            opened += b.length;
+            if (opened > most && !tooLarge) {
+                tooLarge = new Error('the map unpacks larger than it may (over ' + Math.round(most / 1048576) + ' MB)');
+                gz.unpipe(out); out.end(); stop(tooLarge);
+            }
+        });
         gz.pipe(out);
         try {
             await this.get(LIST.replace(/maps\.json$/, p.file), l.dns, (b) => {
+                if (tooLarge) throw tooLarge;
                 hash.update(b); got += b.length; gz.write(b);
                 const pct = Math.min(99, Math.floor(got * 100 / p.gzBytes));
                 if (pct !== this.state.pct) this._set('download', 'Fetching the map of ' + p.name + ' (' + mb + ' MB)', pct);
@@ -181,4 +213,4 @@ class MapGet {
     }
 }
 
-module.exports = { MapGet, packsOf, packsAt, lease, get, lookupVia, failWords, LIST, HOSTS };
+module.exports = { MapGet, packsOf, packsAt, lease, get, lookupVia, failWords, datesOnly, LIST, HOSTS, UNPACK_RATIO, UNPACK_MAX, CLOCK_FLOOR };
