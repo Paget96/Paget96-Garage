@@ -168,8 +168,9 @@ test('hold: a "not now" from the engine unit keeps the hold, it goes again next 
     c.setUnits([{ addr: 0x12, el: true }]);
     await c.set('both', 'OPEN', true);
     assert.strictEqual(c.view('both').accepted, false);
+    // the third command is in link.sent as it leaves; its reply comes a moment later, so wait for that too
     const t0 = Date.now();
-    while (link.sent.length < 3 && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 10));
+    while (!(link.sent.length >= 3 && c.view('both').accepted === true) && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 10));
     assert.ok(link.sent.length >= 3, 'sent again ' + link.sent.length);
     assert.strictEqual(c.view('both').accepted, true, 'taken once the car allows it');
     c.stop();

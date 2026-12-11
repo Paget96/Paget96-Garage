@@ -2,7 +2,20 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 // The roads under a learned track (apps/p96_datalog/lapmap.js, I95): from a map pack in the car, in the track's frame.
-const test = require('node:test');
+// node:test where there is one; on Node 8 (the head unit's) the same calls run in order here
+const test = (function () {
+    try { return require('node:test'); } catch (e) { /* Node 8 */ }
+    const list = [];
+    setImmediate(async () => {
+        let bad = 0;
+        for (const t of list) {
+            try { await t.fn(); console.log('ok   ' + t.name); } catch (e) { bad++; console.log('FAIL ' + t.name + ': ' + (e && e.stack || e)); }
+        }
+        console.log(list.length + ' tests, ' + bad + ' failed');
+        if (bad) process.exitCode = 1;
+    });
+    return (name, fn) => { list.push({ name: name, fn: fn }); };
+})();
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
