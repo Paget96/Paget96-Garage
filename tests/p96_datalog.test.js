@@ -772,6 +772,19 @@ test('Warm-up widget (T45): the page\'s numbers, no number without a car or a te
     if (ev.car() && ev.car().engine === false) assert.strictEqual(WG.state(ev).kind, 'none', 'an EV: no engine warm-up');
 });
 
+test('gearbox oil: only a value known to be real, as the HUD and Health take it (T577, D34)', () => {
+    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert(/L\.gearbox = gearOil\.sure\(/.test(src), 'Datalog takes gearOil.sure()');
+    assert(!/gearOil\.value\(/.test(src), 'never gearOil.value(): a broadcast that never moved would count');
+    // what that means: a broadcast stuck at one number is no value; once it moves, it is
+    const { GearOil } = require(path.join(ROOT, 'lib', 'gearoil'));
+    const g = new GearOil();
+    g.broadcast(48 + 20, 20);
+    assert.strictEqual(g.sure(1000), undefined, 'not moved yet: no value');
+    g.broadcast(48 + 21, 22);
+    assert.strictEqual(g.sure(2000), 21, 'moved: the broadcast');
+});
+
 test('Log: a tap on a run row opens the run, not the card\'s info', () => {
     const { Model } = require(path.join(APP, 'model'));
     const P = require(path.join(APP, 'pages'));

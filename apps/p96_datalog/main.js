@@ -88,11 +88,12 @@ mgu.run({
                 ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) L.outside = raw * 0.5 - 40; },
             },
             'de.bmw.infrastructure.analytics.BasicDataSet': {
-                // gearbox oil (lib/gearoil.js), shown from the first value (owner 2026-12-04 03:16: the gearbox belongs in
-                // Warm-up from the start); a car that never fills it stays at one number: the gearbox unit is asked then
+                // gearbox oil (lib/gearoil.js), in Warm-up from the start (owner 2026-12-04 03:16), but only a value known
+                // to be real, as the HUD and Health take it (D34): the broadcast once it moved, else the gearbox unit's
+                // answer (asked while the screen is shown); a car that never fills the broadcast stays at one number
                 basicDataSet: (v) => {
                     gearOil.broadcast(v && v.valueTemperatureTransmissionOil, L.oil);
-                    L.gearbox = gearOil.value(Date.now());
+                    L.gearbox = gearOil.sure(Date.now());
                     // the car's own torque split to the rear, only when its qualifier says valid (xdview.js, T121)
                     const rs = require('./xdview').rearShare(v && v.valueDistributionLongitudinalTorqueRearAxisFrontAxis, v && v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis);
                     if (rs !== null) { L.rearShare = rs; L.rearShareT = Date.now(); }
@@ -209,7 +210,7 @@ mgu.run({
             if (!shown || !dme || m.isDemo()) return;
             return gearOil.poll((unit, did) => link.read(unit, did, 1500), Date.now())
                 .catch((e) => log.warn('gearbox oil: ' + (e && e.message ? e.message : e)))
-                .then(() => { L.gearbox = gearOil.value(Date.now()); });
+                .then(() => { L.gearbox = gearOil.sure(Date.now()); });
         }), 1000);
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         ui.onVisible((name, v) => {
