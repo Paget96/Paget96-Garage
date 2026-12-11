@@ -201,6 +201,8 @@ function addScan(log, scan) {
         if (!f) {
             f = log.faults[key] = { addr: u.addr, code: d.code, mem: d.mem || 'fault', events: [], status: d.status };
             ev(key, f, 'first');
+            // new since the last scan only if its unit answered then; otherwise it may have been there already
+            if (!answered.has(u.addr)) added[added.length - 1].unseen = true;
         } else if (!before.has(key)) {
             // not there at the last scan: back again, if its unit answered then or it had gone before that
             const lastKind = f.events.length ? f.events[f.events.length - 1].kind : '';
@@ -229,7 +231,11 @@ function addScan(log, scan) {
 function scanSummary(added, hadScan) {
     if (!hadScan) return '';
     const n = { first: 0, again: 0, stored: 0, gone: 0, cleared: 0 };
-    (added || []).forEach((e) => { const k = e.kind === 'again' && e.stored ? 'stored' : e.kind; if (n[k] != null) n[k]++; });
+    (added || []).forEach((e) => {
+        if (e.unseen) return;                    // its unit did not answer the previous scan: nothing to compare with
+        const k = e.kind === 'again' && e.stored ? 'stored' : e.kind;
+        if (n[k] != null) n[k]++;
+    });
     const parts = [];
     if (n.first) parts.push(n.first + ' new');
     if (n.again) parts.push(n.again + ' back');

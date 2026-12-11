@@ -173,6 +173,12 @@ test('since the last scan: new, back, gone; nothing on the first scan or when no
     assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 new, 2 gone by itself. History shows each one.');
     e = sc(4, [u(0x12, ['120408', 'AB0001', '120409'])]);  // the body unit silent: its fault not counted either way
     assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 back. History shows each one.');
+    // the body unit answers again, with a fault never seen: it did not answer the last scan, so not "new" since it
+    e = sc(5, [u(0x12, ['120408', 'AB0001', '120409']), u(0x40, ['801C21'])]);
+    assert.deepStrictEqual(e.map((x) => x.kind), ['first'], 'still kept in the history');
+    assert.strictEqual(M.scanSummary(e, true), '');
+    e = sc(6, [u(0x12, ['120408', 'AB0001', '120409']), u(0x40, ['801C21', '801C22'])]);
+    assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 new. History shows each one.');
 });
 test('history rows: newest first, present flag', () => {
     const rows = M.historyRows(DEMO.faultLog(Date.now()), 4);
