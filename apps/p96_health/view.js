@@ -149,6 +149,8 @@ function overview(cv, S, V, A, t) {
     const sc = S.score;
     const ringInfo = info('score');
     // the ring left, three columns of cards filling the rest (their width from the page's, W logical px)
+    // the verdict as one large faint word behind the ring, as Exhaust's flap mode (owner 2026-12-11 02:57)
+    if (sc.value != null && sc.word) UI.watermark(cv, sc.word, X0 + 172, TOP + 226, 104, { align: 'center' });
     UI.ring(cv, X0 + 172, TOP + 176, 130, { value: sc.value, min: 0, max: 100, text: sc.value == null ? '--' : null, unit: 'of 100',
         color: sc.color, scale: [0, 25, 50, 75, 100], info: ringInfo });
     cv.text(sc.word, X0 + 172, TOP + 348, 22, col(sc.color), { font: 'bold', align: 'center', spacing: 1, literal: true });

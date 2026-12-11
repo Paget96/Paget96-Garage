@@ -315,7 +315,9 @@ function home(cv, S, V, A, t) {
     const H = UI.hh(), f = S.flap || {}, fs = flapShown(S), two = has(S, 'flap2');
     const word = fs === 'OEM' ? 'Car decides' : fs === 'CLOSED' ? 'Closed' : 'Open';
     const big = H >= 300, ws = big ? 42 : 34, wy = TOP + (big ? 26 : 16);
-    // no large faint word behind the title any more (owner, 2026-12-11: no text may lie over other text)
+    // the chosen mode (AUTO, OPEN, CLOSE) as one large faint word behind the page (owner 2026-12-11 02:57: "definitivno must"), drawn first so
+    // every line of the page lies over it
+    UI.watermark(cv, f.mode === 'OPEN' ? 'Open' : f.mode === 'CLOSED' ? 'Close' : 'Auto', X0 + 40, wy + ws + (big ? 30 : 10), big ? 140 : 90);
     cv.text(two ? 'Flaps' : 'Flap', X0, wy + 4, 18, C.dim, { font: 'label', literal: true });
     cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
