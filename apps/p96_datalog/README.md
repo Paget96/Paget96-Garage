@@ -33,7 +33,9 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 - Points are the angle times the metres slid. Every 60 m and every second change of side raise the multiplier, up to x5. On top
   come bonuses: a change of side, a deep angle, a long slide, one held steady, a fast entry, full counter-steer. A change of
   side counts once the side left was slid for half a second, so a waggle of the nose pays nothing. A spin gets none, and a
-  turn faster than the car's yaw signal can tell (163.84° a second) is a spin.
+  turn faster than the car's yaw signal can tell (163.84° a second) is a spin. A slide whose numbers cannot be trusted (the
+  yaw signal stopped for 0.35 s or more in it or in the 3 s before, or came less than 8 times a second and less often than the car usually sends it) keeps its points,
+  says why, and is never your best.
 - After the slide you see what it was worth, one to five stars. Slides has all of them.
 - Play shows a slide again: at full, half or quarter speed, from behind, the side, the front or going round it. Tap the time line
   to jump. The last 8 and your best 4 can be played.

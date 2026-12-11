@@ -194,7 +194,9 @@ function result(cv, cx, y, e, U, u) {
         for (let i = 0; i < 5; i++) { const s = out3((u * END_MS - 250 - i * 130) / 260), on = i < g.stars; star(cv, x + 60 + i * 34, yy + 68, 13 * (on ? 0.3 + 0.7 * s : 0.8), on && s > 0 ? C.amber : UI.withAlpha(C.text, 0.16)); }
         cv.text(thousands(e.points * out3(u * END_MS / 900)), x + w - 36, yy + 80, 40, C.strong, { font: 'num', align: 'right', literal: true });
     }
-    const bits = [Math.round(q.peak) + '° ' + (q.left ? 'left' : 'right'), q.secs.toFixed(1) + ' s', U.imp ? Math.round(q.metres * 3.28084) + ' ft' : q.metres + ' m', q.links === 1 ? '1 change of side' : q.links + ' changes of side'];
+    // a slide whose numbers cannot be trusted (slide.js T416) says why instead of its changes of side: it is never a best
+    const doubt = !spin && q.doubt && q.doubt.length ? S.DOUBT[q.doubt[0]] + ', no best' : null;
+    const bits = [Math.round(q.peak) + '° ' + (q.left ? 'left' : 'right'), q.secs.toFixed(1) + ' s', U.imp ? Math.round(q.metres * 3.28084) + ' ft' : q.metres + ' m', doubt || (q.links === 1 ? '1 change of side' : q.links + ' changes of side')];
     cv.text(bits.join('   '), cx, yy + h - 17, 16, C.soft, { font: 'label', align: 'center', literal: true });
     cv.alpha(1);
 }
@@ -267,7 +269,8 @@ function pageList(cv, m, o) {
         cell(q === best ? 'Best' : o.when(q.at), 0, q === best ? C.green : C.soft);
         cell(Math.round(q.peak) + '° ' + (q.left ? 'left' : 'right'), 1, null, 'bold'); cell(q.secs.toFixed(1) + ' s', 2);
         cell(U.imp ? Math.round(q.metres * 3.28084) + ' ft' : q.metres + ' m', 3);
-        cell(q.spin ? 'spin' : q.links ? q.links + (q.links === 1 ? ' change of side' : ' changes of side') : 'one side', 4, q.spin ? C.red : C.soft);
+        const doubt = !q.spin && q.doubt && q.doubt.length ? S.DOUBT[q.doubt[0]] : null;
+        cell(q.spin ? 'spin' : doubt || (q.links ? q.links + (q.links === 1 ? ' change of side' : ' changes of side') : 'one side'), 4, q.spin ? C.red : doubt ? C.amber : C.soft);
         if (!q.spin) { const g = S.gradeOf(q.points); for (let k = 0; k < 5; k++) star(cv, cols[5] + 10 + k * 24, y + 6, 9, k < g.stars ? C.amber : UI.withAlpha(C.text, 0.15)); }
         cv.text(thousands(q.points), cols[6] + 96, by, 22, q === best ? C.green : C.text, { font: 'bold', align: 'right', literal: true });
         if (s.tape(q.at)) UI.button(cv, B.R - 130, y - 16, 'Play', () => { open(m, q.at); }, { key: 'dldplay' + i });

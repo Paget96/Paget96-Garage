@@ -8,7 +8,7 @@
 const assert = require('assert');
 const path = require('path');
 const APP = path.join(__dirname, '..', 'apps', 'p96_datalog');
-const { Slide, Quiet, tapeAt, gradeOf, MULT_MAX } = require(path.join(APP, 'slide'));
+const { Slide, Quiet, tapeAt, gradeOf, MULT_MAX, DOUBT } = require(path.join(APP, 'slide'));
 const { StartLights } = require(path.join(APP, 'startlights'));
 let failed = 0;
 const test = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack)); } };
@@ -21,7 +21,8 @@ function drive(s, t0, secs, o) {
     let worst = 0;
     for (let t = 0; t < secs; t += dt) {
         const r = o.r(t) * RAD, ay = (vyOf(t + 0.005) - vyOf(t - 0.005)) / 0.01 + r * v;
-        s.feed(t0 + t * 1000, { speed: v * 3.6, yaw: (o.yawSign || 1) * o.r(t) + (o.bias || 0), gLat: (o.latSign || 1) * ay / G0, steer: o.steer(t), wheels: o.wheels });
+        const ms = Math.round(t0 + t * 1000);
+        s.feed(ms, { speed: v * 3.6, yaw: (o.yawSign || 1) * o.r(t) + (o.bias || 0), gLat: (o.latSign || 1) * ay / G0, steer: o.steer(t), wheels: o.wheels, yawAt: o.yawAt ? o.yawAt(ms) : undefined });
         if (o.check && s.now) worst = Math.max(worst, Math.abs(s.now.angle - o.beta(t)));
     }
     return worst;
@@ -47,6 +48,8 @@ const corners = (s, t0, o) => drive(s, t0, 24, Object.assign({ kmh: 50, r: (t) =
     const beta = (t) => (t < 1 ? 30 * t * t * (3 - 2 * t) : t < 4 ? 30 : t < 5 ? 30 * (1 - (t - 4) * (t - 4) * (3 - 2 * (t - 4))) : 0);
     const r = (t) => (t < 5 ? 28 : Math.max(0, 28 - 56 * (t - 5))), v = 60 / 3.6;
     const steer = (t) => (Math.atan((-v * Math.tan(beta(t) * RAD) + 1.42 * r(t) * RAD) / v) + r(t) * RAD * v * 0.005) * RATIO / RAD;
+    // (a straight first: a slide within 3 s of the jump in the clock after the corners is doubtful, T416)
+    drive(s, 56000, 4, { kmh: 60, yawSign: q[0], latSign: q[1], r: () => 0, beta: () => 0, steer: () => 0 });
     const off = drive(s, 60000, 8, { kmh: 60, yawSign: q[0], latSign: q[1], beta: beta, r: r, steer: steer, check: true });
     assert(off < 8, 'off by ' + off);
     assert.strictEqual(s.list.length, 1);
@@ -257,6 +260,51 @@ test('straight driving with a noisy, biased yaw and g sensor and a wavering stee
         if (s.now && t > 2000) worst = Math.max(worst, Math.abs(s.now.angle));
     }
     assert(worst < 5, 'angle up to ' + worst); assert.strictEqual(s.list.length, 0); assert.strictEqual(s.live, null);
+});
+
+/**
+ * T416: 4 s straight at 60 km/h, then a 30 degree slide to the left of about 5 s (as the first test), with the turn rate
+ * arriving at yawAt(ms); gapAt: ms after the straight with no sample at all for 400 ms (the app held up).
+ */
+function doubtRun(yawAt, gapAt) {
+    const s = new Slide({ saved: { yaw: 1, lat: 1 } }), v = 60 / 3.6;
+    drive(s, 0, 4, { kmh: 60, r: () => 0, beta: () => 0, steer: () => 0, yawAt: yawAt });
+    const t1 = 4000 + (gapAt ? 400 : 0);
+    const beta = (t) => (t < 1 ? 30 * t * t * (3 - 2 * t) : t < 4 ? 30 : t < 5 ? 30 * (1 - (t - 4) * (t - 4) * (3 - 2 * (t - 4))) : 0);
+    const r = (t) => (t < 5 ? 28 : Math.max(0, 28 - 56 * (t - 5)));
+    const steer = (t) => (Math.atan((-v * Math.tan(beta(t) * RAD) + 1.42 * r(t) * RAD) / v) + r(t) * RAD * v * 0.005) * RATIO / RAD;
+    drive(s, t1, 8, { kmh: 60, beta: beta, r: r, steer: steer, yawAt: yawAt });
+    assert.strictEqual(s.list.length, 1, 'one slide');
+    return s;
+}
+const every = (n) => (ms) => Math.floor(ms / n) * n;
+test('T416: a slide with a hole in the turn rate, an app held up just before, or too few samples is never a best', () => {
+    // 20 a second throughout: trusted, the best
+    let s = doubtRun(every(50));
+    assert.strictEqual(s.list[0].doubt, undefined); assert.strictEqual(s.best, s.list[0]);
+    // 400 ms without a turn rate in the middle of the slide
+    s = doubtRun((ms) => (ms >= 6000 && ms < 6400 ? 5950 : every(50)(ms)));
+    assert.deepStrictEqual(s.list[0].doubt, ['gap']); assert.strictEqual(s.best, null);
+    const end = s.events.filter((e) => e.kind === 'end')[0];
+    assert.strictEqual(end.slide.record, false); assert.deepStrictEqual(end.slide.doubt, ['gap']);
+    assert(s.list[0].points > 50, 'it keeps its points');
+    // the same hole on the straight before: a car that sends it only when it changes is not doubted for that
+    s = doubtRun((ms) => (ms >= 2000 && ms < 2400 ? 1950 : every(50)(ms)));
+    assert.strictEqual(s.list[0].doubt, undefined);
+    // no sample at all for 400 ms right before the slide (the app held up)
+    s = doubtRun(every(50), true);
+    assert.deepStrictEqual(s.list[0].doubt, ['gap']);
+    // 5 a second in the slide, from 20 a second before: few samples (each wait 200 ms, no hole)
+    s = doubtRun((ms) => (ms < 4000 ? every(50)(ms) : every(200)(ms)));
+    assert(s.usual > 15 && s.usual < 21, 'usual ' + s.usual);     // (the seconds after the slide at 5 bring it down a little)
+    assert.deepStrictEqual(s.list[0].doubt, ['rate']); assert.strictEqual(s.best, null);
+    // a car that always sends 5 a second is not doubted for it
+    s = doubtRun(every(200));
+    assert.strictEqual(s.list[0].doubt, undefined); assert.strictEqual(s.best, s.list[0]);
+    // an older doubtful slide in the list is not the best either, and the page names why
+    const kept = new Slide({ list: [{ v: 2, at: 1, peak: 30, points: 9000, doubt: ['rate'] }, { v: 2, at: 2, peak: 20, points: 500 }] });
+    assert.strictEqual(kept.best.at, 2);
+    assert.strictEqual(DOUBT.gap, 'data gap'); assert.strictEqual(DOUBT.rate, 'few samples');
 });
 
 test('the grades climb with the points', () => {

@@ -44,6 +44,15 @@ function gradeOf(points) { let g = 0; GRADES.forEach((q, i) => { if (points >= q
 // tenths of km/h, hundredths of g, points, tenths of the multiplier
 const TAPE = ['ms', 'angle', 'heading', 'road', 'front', 'rear', 'kmh', 'g', 'points', 'mult'], TAPE_K = [1, 10, 10, 10, 10, 10, 10, 100, 1, 10];
 const PRE_MS = 1000, TAPE_MAX = 1500, TAPES_NEW = 8, TAPES_BEST = 4;
+/**
+ * When a slide's numbers cannot be trusted (T416): a hole of GAP_MS or more in the turn rate, or between two samples (the
+ * app held up), during the slide or GAP_BEFORE ms before it; or fewer than MIN_RATE turn rates a second in it, and
+ * fewer than 70 % of what the car usually sends. Such a
+ * slide keeps its points but is never a best or a record. doubt: the reasons, in this order.
+ */
+const GAP_MS = 350, GAP_BEFORE = 3000, MIN_RATE = 8;
+const DOUBT = { gap: 'data gap', rate: 'few samples' };
+const trusted = (q) => !q.spin && !(q.doubt && q.doubt.length);
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const WHEELS = ['FL', 'FR', 'RL', 'RR'];
 const MID = 32767;
@@ -94,18 +103,44 @@ class Slide {
         this.tapes = ((o && o.tapes) || []).filter((q) => q && isNum(q.at) && Array.isArray(q.rows) && q.rows.length > 1);
         this.events = []; this.eventN = 0; this.heading = 0; this.recent = []; this.tapeLive = null; this.spun = false;
         this.vy = 0; this.bias = 0; this.latOff = 0; this.t = null; this.live = null; this.now = null;
+        this.gapT = -Infinity; this.yawAt = null; this.yawV = 0; this.yawN = 0; this.usual = null; this.win = null;
     }
     get ready() { return !!(this.yawDir.sign && this.latDir.sign); }
-    get best() { return this.list.reduce((a, s) => (!s.spin && (!a || s.points > a.points) ? s : a), null); }
+    get best() { return this.list.reduce((a, s) => (trusted(s) && (!a || s.points > a.points) ? s : a), null); }
     learned() { return { yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale, form: this.form }; }
 
     /** The clock was set: the slide going on is thrown away, the next sample starts a new count. */
-    cut() { this.live = null; this.tapeLive = null; this.recent.length = 0; this.t = null; }
+    cut() { this.live = null; this.tapeLive = null; this.recent.length = 0; this.t = null; this.yawAt = null; this.gapT = -Infinity; this.win = null; }
+
+    /** A hole at t: the slide going on is doubtful, and one starting within GAP_BEFORE is too. */
+    _gap(t) { this.gapT = t; if (this.live) this.live.gap = true; }
+
+    /**
+     * The turn rate's arrivals (T416). d.yawAt: when it came (ms, the same clock as t). Some cars send it only when it
+     * changes, so a hole counts only while the car turns, where it changes all the time. How often it usually comes is
+     * learned in whole seconds of driving outside a slide (this.usual, a second).
+     */
+    _arrivals(t, d) {
+        if (!isNum(d.yawAt)) return;
+        if (d.yawAt !== this.yawAt) {
+            if (this.yawAt !== null && d.yawAt - this.yawAt >= GAP_MS && (Math.abs(this.yawV) >= 3 || Math.abs(d.yaw) >= 3)) this._gap(t);
+            this.yawAt = d.yawAt; this.yawV = isNum(d.yaw) ? d.yaw : 0; this.yawN++;
+        }
+        if (this.live || !isNum(d.speed) || d.speed < MIN_KMH) { this.win = null; return; }
+        if (!this.win) { this.win = { t: t, n: this.yawN }; return; }
+        if (t - this.win.t < 1000) return;
+        const c = (this.yawN - this.win.n) * 1000 / (t - this.win.t);
+        this.usual = this.usual === null ? c : this.usual + (c - this.usual) * 0.1;
+        this.win = { t: t, n: this.yawN };
+    }
 
     feed(t, d) {
         const last = this.t, dt = last === null ? 0 : (t - last) / 1000;
         if (last !== null && dt <= 0) return;
         this.t = t;
+        // the app held up between two samples
+        if (last !== null && dt * 1000 >= GAP_MS) this._gap(t);
+        this._arrivals(t, d);
         this._wheelScale(d);
         // a car that stands and sends no turn rate turns by none
         if (!isNum(d.yaw) && isNum(d.speed) && d.speed < 0.5) d = Object.assign({}, d, { yaw: this.bias });
@@ -182,7 +217,7 @@ class Slide {
     tape(at) { return this.tapes.filter((q) => q.at === at)[0] || null; }
     /** The newest tapes and those of the best slides stay. */
     _keepTapes() {
-        const best = this.list.filter((q) => !q.spin).sort((a, b) => b.points - a.points).slice(0, TAPES_BEST).map((q) => q.at);
+        const best = this.list.filter(trusted).sort((a, b) => b.points - a.points).slice(0, TAPES_BEST).map((q) => q.at);
         const n = this.tapes.length;
         this.tapes = this.tapes.filter((q, i) => i >= n - TAPES_NEW || best.indexOf(q.at) >= 0);
     }
@@ -194,7 +229,8 @@ class Slide {
             if (a < ON_DEG) this.spun = false;
             if (a < ON_DEG || kmh < MIN_KMH || this.spun) return;
             this.live = { at: t, secs: 0, peak: a, left: angle > 0, kmh: kmh, metres: 0, points: 0, links: 0, spin: false, way: Math.sign(angle), inT: t,
-                mult: 1, fill: 0, top: 1, bonus: 0, sideS: 0, deepS: 0, lockS: 0, steadyS: 0, farM: 50, fast: false };
+                mult: 1, fill: 0, top: 1, bonus: 0, sideS: 0, deepS: 0, lockS: 0, steadyS: 0, farM: 50, fast: false,
+                gap: t - this.gapT <= GAP_BEFORE, n0: this.yawN };
             this._event(t, 'start', '', 0);
             return;
         }
@@ -235,6 +271,13 @@ class Slide {
         const r = (x, k) => Math.round(x * k) / k, points = s.spin ? 0 : Math.round(s.points);
         const done = { v: SCORE_V, at: Math.round(s.at), secs: r(secs, 10), peak: Math.round(s.peak), left: s.left, kmh: Math.round(s.kmh), metres: Math.round(s.metres),
             points: points, links: s.links, spin: s.spin, top: s.top };
+        // the turn rates from the slide's start to its last sample (t), the one at its start included: fewer than
+        // MIN_RATE a second, and fewer than 70 % of what this car usually sends (a car that always sends fewer is not
+        // doubted for it)
+        const doubt = [], rate = (this.yawN - s.n0 + 1) / Math.max(0.05, (t - s.at) / 1000);
+        if (s.gap) doubt.push('gap');
+        if (this.usual !== null && rate < MIN_RATE && rate < 0.7 * this.usual) doubt.push('rate');
+        if (doubt.length && !s.spin) done.doubt = doubt;
         const before = this.best;
         this.list.push(done);
         if (this.list.length > KEEP) this.list.shift();
@@ -242,7 +285,7 @@ class Slide {
             this.tapes.push({ at: done.at, rows: rows.map((q) => q.map((x, i) => Math.round((i ? x : x - s.at) * TAPE_K[i]))) });
             this._keepTapes();
         }
-        this._event(t, s.spin ? 'spin' : 'end', s.spin ? 'Spin' : gradeOf(points).name, points, Object.assign({ record: !s.spin && !!before && points > before.points }, done));
+        this._event(t, s.spin ? 'spin' : 'end', s.spin ? 'Spin' : gradeOf(points).name, points, Object.assign({ record: trusted(done) && !!before && points > before.points }, done));
     }
 
     /** Straight and steady, all four wheels turn at the car's speed: that gives the raw number's scale. */
@@ -286,4 +329,4 @@ function tapeAt(tape, ms) {
     return out;
 }
 
-module.exports = { Slide, Direction, Quiet, QUIET_MS, WHEELS, ON_DEG, MIN_KMH, SPIN_DEG, MULT_MAX, GRADES, gradeOf, tapeAt, TAPE, RATIO };
+module.exports = { Slide, Direction, Quiet, QUIET_MS, WHEELS, ON_DEG, MIN_KMH, SPIN_DEG, MULT_MAX, GRADES, gradeOf, tapeAt, TAPE, RATIO, DOUBT, GAP_MS, MIN_RATE };

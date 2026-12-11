@@ -170,7 +170,9 @@ const INFO = {
     slides: {
         label: 'Slides', title: 'Every slide and its points', draw: HW.driftArt,
         text: 'A slide counts from 10° at 20 km/h and goes on over a straight moment of 1.5 s. Points grow with the angle and the ' +
-            'speed. Every 60 m and every second change of side raise the multiplier, up to x5. A spin gets none.\n\nThe last 40 ' +
+            'speed. Every 60 m and every second change of side raise the multiplier, up to x5. A spin gets none.\n\n' +
+            'Data gap: the turn rate stopped coming for a moment in the slide or just before it. Few samples: it came less than 8 ' +
+            'times a second, and less often than your car usually sends it. Such a slide keeps its points but is never the best.\n\nThe last 40 ' +
             'slides are kept. Play shows the last 8 and the best 4 again, from any side.',
         note: 'Only on a closed course, never on the road.',
     },

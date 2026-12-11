@@ -349,7 +349,9 @@ class Model {
         const bw = this.isDemo() ? 'bankDemo' : 'bankReal';
         if (!this[bw]) this[bw] = new M.BankWatch();
         v.banksApart = num(v.boost2) === null ? null : this[bw].feed(t, v.boost, v.boost2);
-        s.feed(t, { speed: v.speed, yaw: v.yaw, gLat: v.gLat, steer: v.steer, wheels: v.wheelsRaw });
+        // when the car's turn rate came: a hole in it makes a slide doubtful (T416); the demo has none
+        const yawAt = s === this.realSlide && this.live && typeof this.live.yawT === 'number' ? this.live.yawT : undefined;
+        s.feed(t, { speed: v.speed, yaw: v.yaw, gLat: v.gLat, steer: v.steer, wheels: v.wheelsRaw, yawAt: yawAt });
         v.slip = s.now ? s.now.angle : null;
         v.wheels = s.wheels(v.wheelsRaw);
         if (num(v.gLong) !== null || num(v.gLat) !== null) this.gTrail.push([num(v.gLat) || 0, num(v.gLong) || 0]);
