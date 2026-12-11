@@ -81,8 +81,9 @@ function tile(cv, x, y, w, h, l, act) {
 function pageLinks(cv, S, V, act) {
     const fs = S.links.filters(), f = fs.indexOf(V.filter) >= 0 ? V.filter : 'All', list = S.links.shown(f);
     if (fs.length > 1) UI.textTabs(cv, L, T, Math.min(760, fs.length * 150), fs, fs.indexOf(f), (i) => act.filter(fs[i]), 'vf');
-    const n = S.links.list.length;
-    cv.text(n === 1 ? '1 link, kept in the car' : n + ' links, kept in the car', R, T + 28, 18, C.dim, right);
+    const n = f === M.USB_FILTER ? list.length : S.links.list.length;
+    const count = f === M.USB_FILTER ? (n === 1 ? '1 video on the USB stick' : n + ' videos on the USB stick') : (n === 1 ? '1 link, kept in the car' : n + ' links, kept in the car');
+    cv.text(count, R, T + 28, 18, C.dim, right);
     if (!list.length) {
         const h = UI.hh() - 58;
         UI.card(cv, L, T + 58, R - L, h, 'No links yet');
@@ -119,7 +120,7 @@ function pageAdd(cv, S, V, act, t) {
         UI.fitText(cv, 'Or type the link on this screen: Type the link.', L + 22, T + 214, 17, C.dim, lit, lw - 44);
     }
     UI.card(cv, x, T, w, h, 'What plays', { info: INFO.kinds });
-    const rows = [['YouTube', 'a video, a playlist or a channel'], ['Video files', 'MP4, MKV, WebM, from a link'], ['Live streams', 'm3u8'],
+    const rows = [['YouTube', 'a video, a playlist or a channel'], ['Video files', 'MP4, MKV, WebM, from a link or a USB stick'], ['Live streams', 'm3u8'],
         ['Whole lists', 'm3u, each entry its own video']];
     const RS = 40;
     rows.forEach((r, i) => {
@@ -284,8 +285,11 @@ function pageVideo(cv, S, V, act, t) {
     if (say) UI.fitText(cv, say, tx, T + 136, 19, C.text, lit, tw);
     const by = T + 150;
     let bx = tx;
-    bx += UI.button(cv, bx, by, l.fav ? 'Unfavourite' : 'Favourite', () => act.fav(l.id), { key: 'vfav' }) + 12;
-    bx += UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' }) + 12;
+    // a video on the stick is the stick's: no star and nothing removed from it
+    if (!l.usb) {
+        bx += UI.button(cv, bx, by, l.fav ? 'Unfavourite' : 'Favourite', () => act.fav(l.id), { key: 'vfav' }) + 12;
+        bx += UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' }) + 12;
+    }
     UI.button(cv, bx, by, 'Back to my links', () => act.close(), { key: 'vback' });
     controls(cv, L + 24, Math.max(T + 215, T + h - 110), w - 48, l, S);
     transport(cv, L + w / 2, T + h - 34, S, l, act);
@@ -333,7 +337,7 @@ const INFO = {
         text: 'While this page is open, the car shows a small page on its local network. Scan the code, paste the link, give it a name if you like, and it is saved in the car.\n\n' +
             'The phone and the car must be on the same network: the car on your Wi-Fi, or your phone\'s hotspot. The code is new every time and the page closes when you leave this one.' },
     kinds: { label: 'What plays', title: 'Which links play', draw: kindsArt,
-        text: 'Video files (MP4, MKV, WebM) from a link, live streams (m3u8), whole lists (m3u) and YouTube videos, playlists and channels.\n\n' +
+        text: 'Video files (MP4, MKV, WebM) from a link or a USB stick, live streams (m3u8), whole lists (m3u) and YouTube videos, playlists and channels.\n\n' +
             'Netflix, HBO, Disney+, Prime and other protected services do not play: their video is encrypted and needs a licensed player. A link does not change that.' },
     park: { label: 'Sound only while driving', title: 'The picture only while parked', draw: parkArt,
         text: 'The picture shows only while the car stands, by its own speed, for a few seconds. As soon as it moves, the picture goes and the sound goes on. There is no switch for the picture while driving.\n\n' +
@@ -345,13 +349,14 @@ const INFO = {
 const TOPICS = [
     { title: 'Your links', draw: resumeArt,
         text: 'Video keeps your links in the car: a video file, a live stream, a whole list or YouTube. Each one has its name, its folder and a star for your favourites, and it continues where you stopped.\n\n' +
-            'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some.' },
+            'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some.\n\n' +
+            'With a USB stick in, the filter USB stick shows the video files on it (MP4, MKV, WebM, MOV, TS, AVI). They stay on the stick and also continue where you stopped.' },
     { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text + '\n\nWithout a phone: Type the link opens a keyboard on the screen, for a finger or the iDrive controller. ' +
         'The line under the address says what it is before you save it.' },
     { title: 'What plays', draw: kindsArt, text: INFO.kinds.text + '\n\nYouTube can stop working for a while when YouTube changes something, until the app is updated.' },
     { title: 'Only while parked', draw: parkArt, text: INFO.park.text },
     { title: 'Internet', draw: phoneArt,
-        text: 'Links play over the car\'s internet: its own, your Wi-Fi or a phone\'s hotspot. Without it nothing from a link can play.\n\n' +
+        text: 'Links play over the car\'s internet: its own, your Wi-Fi or a phone\'s hotspot. Without it nothing from a link can play; videos on a USB stick need no internet.\n\n' +
             'The app sends nothing about you anywhere: the links stay in the car.' },
     // the shared topic without its Demo car line: the demo links are the same for every car
     Object.assign({}, UI.DEMO_TOPIC, { text: UI.DEMO_TOPIC.text.replace(/ Demo car, in Settings[^.]*\./, '') }),

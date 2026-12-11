@@ -273,6 +273,75 @@ test('typing page: what the address is, refused services, keys for finger and co
     empty.rec.targets.filter((q) => /^vt/.test(q.key)).forEach((q) => assert.ok(q.y + q.h <= 520 && q.x >= 0 && q.x + q.w <= 1600, q.key + ' ' + JSON.stringify(q)));
     assert.ok(drawn({}, { tab: 1 }).rec.targets.some((q) => q.key === 'p96button|vtype'),'Add a link opens the typing');
 });
+/* ---------- a USB stick ---------- */
+/** A stand-in for node's fs over a tree: { name: size } for a file, { name: {...} } for a folder, '->' for a link. */
+function fakeFs(tree, reads) {
+    const at = (p) => p.split('/').filter(Boolean).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
+    const st = (n) => ({ isDirectory: () => typeof n === 'object', isFile: () => typeof n === 'number', isSymbolicLink: () => n === '->', size: typeof n === 'number' ? n : 0 });
+    return {
+        readdir(p, cb) { if (reads) reads.push(p); const n = at(p); setImmediate(() => (n && typeof n === 'object' ? cb(null, Object.keys(n)) : cb(new Error('ENOENT')))); },
+        lstat(p, cb) { const n = at(p); setImmediate(() => (n === undefined ? cb(new Error('ENOENT')) : cb(null, st(n)))); },
+    };
+}
+asyncTests.push(['usb: video files found a few folders deep, hidden, system, links and other files left out', async () => {
+    const tree = { media: { sda1: { 'Holiday_2025.MP4': 5, 'notes.txt': 3, '.hidden.mp4': 5, 'empty.mkv': 0, 'System Volume Information': { 'x.mp4': 1 }, 'loop.mp4': '->',
+        Films: { 'a film.mkv': 9, Old: { 'b.avi': 4, Deeper: { 'too deep.mp4': 1 } } } } } };
+    const r = await M.scanUsb(fakeFs(tree), ['/media', '/mnt/usb']);
+    assert.deepStrictEqual(r.files.map((f) => f.path), ['/media/sda1/Films/Old/b.avi', '/media/sda1/Films/a film.mkv', '/media/sda1/Holiday_2025.MP4']);
+    assert.deepStrictEqual(r.roots, ['/media'], 'only the roots that exist');
+    assert.strictEqual(r.files[2].ext, 'MP4');
+    assert.strictEqual(r.cut, false);
+    const none = await M.scanUsb(fakeFs({}), ['/media']);
+    assert.deepStrictEqual([none.files, none.roots], [[], []]);
+    // limits: files and folders read
+    const big = { media: { s: {} } }; for (let i = 0; i < 50; i++) big.media.s['v' + (i < 10 ? '0' : '') + i + '.mp4'] = 1;
+    const few = await M.scanUsb(fakeFs(big), ['/media'], { max: 20 });
+    assert.strictEqual(few.files.length, 20); assert.ok(few.cut);
+    const wide = { media: {} }; for (let i = 0; i < 30; i++) wide.media['d' + i] = { 'x.mp4': 1 };
+    const reads = [], cut = await M.scanUsb(fakeFs(wide, reads), ['/media'], { dirs: 10 });
+    assert.ok(reads.length <= 10 && cut.cut, reads.length);
+}]);
+test('usb: the files as videos, the place kept by path, the shelf beside the links', () => {
+    assert.strictEqual(M.fileUrl('/media/sda1/My film #1.mp4'), 'file:///media/sda1/My%20film%20%231.mp4');
+    assert.strictEqual(M.fileName('/media/sda1/Holiday_2025.MP4'), 'Holiday 2025');
+    const u = new M.UsbFiles();
+    assert.ok(u.set([{ path: '/media/sda1/a.mp4', size: 1, ext: 'MP4' }, { path: '/media/sda1/b.mkv', size: 1, ext: 'MKV' }]));
+    assert.ok(!u.set([{ path: '/media/sda1/a.mp4', size: 1, ext: 'MP4' }, { path: '/media/sda1/b.mkv', size: 1, ext: 'MKV' }]), 'the same stick: no change');
+    const id = 'usb:/media/sda1/a.mp4';
+    assert.strictEqual(u.get(id).label, 'USB stick, MP4');
+    assert.strictEqual(u.get(id).url, 'file:///media/sda1/a.mp4');
+    u.position(id, 600, 3000, T0);
+    assert.strictEqual(u.resumeAt(id), 600);
+    u.position('usb:/media/sda1/b.mkv', 2990, 3000, T0);
+    assert.strictEqual(u.resumeAt('usb:/media/sda1/b.mkv'), 0, 'near the end starts again');
+    // taken out and put in again: the place comes back, also after a restart
+    u.set([]);
+    assert.strictEqual(u.get(id), null);
+    const again = new M.UsbFiles(JSON.parse(JSON.stringify(u.toJSON())));
+    again.set([{ path: '/media/sda1/a.mp4', size: 1, ext: 'MP4' }]);
+    assert.strictEqual(again.resumeAt(id), 600);
+    assert.strictEqual(new M.UsbFiles({ places: { x: { pos: 'a' } } }).toJSON().places.x, undefined, 'a bad saved place left out');
+    const many = new M.UsbFiles(); for (let i = 0; i < 250; i++) { many.set([{ path: '/m/' + i + '.mp4', size: 1 }]); many.position('usb:/m/' + i + '.mp4', 100, 1000, i); }
+    assert.ok(Object.keys(many.toJSON().places).length <= 200, 'at most 200 places kept');
+    // the shelf: the filter only with videos on the stick, links untouched by the stick's ids
+    const links = M.Demo.links(), shelf = new M.Shelf(links, again);
+    assert.ok(shelf.filters().indexOf(M.USB_FILTER) >= 0);
+    assert.ok(new M.Shelf(links, new M.UsbFiles()).filters().indexOf(M.USB_FILTER) < 0);
+    assert.strictEqual(shelf.shown(M.USB_FILTER).length, 1);
+    assert.strictEqual(shelf.get(id).usb, true);
+    assert.strictEqual(shelf.get(links.list[0].id), links.list[0]);
+    assert.strictEqual(shelf.resumeAt(id), 600);
+    assert.ok(!shelf.remove(id) && !shelf.favourite(id), 'nothing removed from the stick');
+    assert.strictEqual(shelf.list.length, links.list.length);
+    assert.ok(shelf.remove(links.list[1].id) && shelf.list === links.list, 'the shelf follows a removed link');
+    // drawn: the filter, the count, a stick's video without Favourite and Remove
+    const tiles = drawn({ links: shelf }, { filter: M.USB_FILTER });
+    assert.ok(/1 video on the USB stick/.test(tiles.s) && /USB stick, MP4/.test(tiles.s), tiles.s);
+    const page = drawn({ links: shelf }, { page: 'video', sel: id });
+    assert.ok(/Continues at 10:00/.test(drawn({ links: shelf, player: { ready: true } }, { page: 'video', sel: id }).s));
+    assert.ok(!page.rec.targets.some((q) => /vfav|vdel/.test(q.key)) && page.rec.targets.some((q) => /vback/.test(q.key)));
+    assert.ok(drawn({ links: shelf }, { page: 'video', sel: links.list[0].id }).rec.targets.some((q) => /vdel/.test(q.key)), 'a link keeps Remove');
+});
 test('app.json: a draft for iDrive 7, its settings are the pages\' defaults, no dashes', () => {
     assert.strictEqual(SPEC.id, 'p96_video');
     assert.strictEqual(SPEC.draft, true, 'stays a draft until the player is there and the owner says so');

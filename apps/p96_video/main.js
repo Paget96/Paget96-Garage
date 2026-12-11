@@ -3,8 +3,9 @@
 'use strict';
 /**
  * Video: the car's wiring. Links are kept in links.json in the app's data folder (model.js), added from a phone over
- * the local network while Add a link is on the screen (phone.js), and drawn by pages.js. Nothing is asked of any control
- * unit and nothing is written to the car.
+ * the local network while Add a link is on the screen (phone.js), and drawn by pages.js. The videos on a USB stick are
+ * read from the stick (model.js scanUsb, only read, never written) and where each stopped is kept in usb.json. Nothing
+ * is asked of any control unit and nothing is written to the car.
  *
  * Signals (all read only, each optional):
  *   Vehicle2.statusCarSpeed2              the picture only while the car stands (model.js Park); no speed: sound only
@@ -45,13 +46,20 @@ mgu.run({
         let saved = null;
         try { saved = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { /* first start */ }
         const links = new M.Links(saved);
-        let demo = null, dirty = false;
-        function save() {
-            if (!dirty) return;
-            dirty = false;
-            try { fs.writeFileSync(FILE + '.tmp', JSON.stringify(links.toJSON())); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { log.warn('save: ' + e); }
+        // the videos on a USB stick and where each one stopped (usb.json), shown beside the links as the filter USB stick
+        const USB_FILE = path.join(ctx.dataDir, 'usb.json');
+        let usbSaved = null;
+        try { usbSaved = JSON.parse(fs.readFileSync(USB_FILE, 'utf8')); } catch (e) { /* first start */ }
+        const usb = new M.UsbFiles(usbSaved), shelf = new M.Shelf(links, usb);
+        let demo = null, dirty = false, usbDirty = false;
+        function write(file, o) {
+            try { fs.writeFileSync(file + '.tmp', JSON.stringify(o)); fs.renameSync(file + '.tmp', file); } catch (e) { log.warn('save: ' + e); }
         }
-        const shownLinks = () => (usingDemo() ? (demo = demo || M.Demo.links()) : links);
+        function save() {
+            if (dirty) { dirty = false; write(FILE, links.toJSON()); }
+            if (usbDirty) { usbDirty = false; write(USB_FILE, usb.toJSON()); }
+        }
+        const shownLinks = () => (usingDemo() ? (demo = demo || new M.Shelf(M.Demo.links(), null)) : shelf);
 
         /* ---------- the car's speed, for the picture ---------- */
         const park = new M.Park();
@@ -96,7 +104,10 @@ mgu.run({
             const t = now();
             if (!pl.id || usingDemo() || (!force && t - keptAt < 10000)) return;
             keptAt = t;
-            if (links.position(pl.id, pl.state === 'ended' ? pl.dur : pl.at, pl.live ? 'live' : pl.dur, t)) { dirty = true; if (force) save(); }
+            if (shelf.position(pl.id, pl.state === 'ended' ? pl.dur : pl.at, pl.live ? 'live' : pl.dur, t)) {
+                if (/^usb:/.test(pl.id)) usbDirty = true; else dirty = true;
+                if (force) save();
+            }
         }
         function stopPlayer() { if (pl.id) { keep(true); pl.stop(); } }
         // the picture only while parked, the player's retries and the place it stopped: whether the screen shows or not
@@ -188,6 +199,24 @@ mgu.run({
             if (!phone.running() && now() - phoneTry > 5000) { phoneTry = now(); phone.start(); }
         }, 500);
 
+        // a look at the USB stick at the start and every 10 s while My links or one of the stick's videos is on the screen;
+        // which roots exist and what was found goes to the log when it changes, so one drive names where the car mounts it
+        let usbAt = 0, usbBusy = false, usbSeq = 0, usbSaid = null;
+        function lookAtUsb(t) {
+            if (usbBusy || usingDemo() || t - usbAt < 10000) return;
+            usbBusy = true; usbAt = t;
+            M.scanUsb(fs, M.USB_ROOTS).then((r) => {
+                if (usb.set(r.files)) usbSeq++;
+                const said = 'usb: ' + (r.roots.length ? r.roots.join(', ') : 'no root found') + ', ' + r.files.length + ' video(s), ' + r.dirs + ' folder(s) read' + (r.cut ? ', cut at a limit' : '');
+                if (said !== usbSaid) { usbSaid = said; log.info(said); }
+            }).catch((e) => log.warn('usb: ' + (e && e.message || e))).then(() => { usbBusy = false; });
+        }
+        lookAtUsb(now());
+        setInterval(() => {
+            const sel = V.page === 'video' && /^usb:/.test(String(V.sel));
+            if (shown && ((V.page === 'main' && V.tab === 0) || sel)) lookAtUsb(now());
+        }, 1000);
+
         const keys = Object.keys(P.DEFAULTS);
         const t0 = now();
         let last = 0;
@@ -207,7 +236,7 @@ mgu.run({
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
             const ps = S.player, pv = [ps.state, Math.floor(ps.at || 0), ps.dur, ps.says];
             const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv,
-                L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(',')]);
+                L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(','), usbSeq]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, V.tab, V.page === 'video' || V.page === 'type' ? 'main' : V.page);

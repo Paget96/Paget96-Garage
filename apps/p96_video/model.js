@@ -9,6 +9,7 @@
  *   parseM3U(text)    the entries of a list with their pictures and groups, relative addresses resolved against the
  *                     list's own; isHLS(text) says when it is one live stream instead
  *   Links             the links kept in the car: add, rename, favourite, folder, remove, where each one stopped
+ *   scanUsb, UsbFiles the video files on a USB stick, shown beside the links (Shelf) as the filter USB stick
  *   Park              the picture only while parked: the car standing still, by its own speed, for a few seconds
  *
  * Node 8: no optional chaining, no object spread, no class fields.
@@ -244,6 +245,125 @@ class Links {
     toJSON() { return { v: 1, seq: this.seq, links: this.list }; }
 }
 
+/* ---------- video files on a USB stick ---------- */
+
+// Where a stick may be mounted on the head unit. Which one the car uses is not known yet: every root found and what was
+// read in it goes to the log (main.js), so one drive with a stick in names it.
+const USB_ROOTS = ['/media', '/run/media', '/mnt/usb', '/mnt/media', '/mnt/umass', '/fs/usb0'];
+const USB_DEPTH = 4;          // a root, the stick's own folder, and two folders of films below it
+const USB_MAX = 300;          // files listed at most
+const USB_DIRS = 400;         // folders read at most in one look, so a stick full of folders cannot hold the app up
+const USB_EXT = Object.assign({ avi: 'AVI' }, FILE_EXT);
+
+/** A path on the stick as the address the player opens: file:// and the path, each part escaped. */
+function fileUrl(p) { return 'file://' + String(p).split('/').map((s) => encodeURIComponent(s)).join('/'); }
+/** A name from the file's own: no ending, _ and + as spaces. */
+function fileName(p) {
+    const last = String(p).split('/').pop() || '';
+    return cleanName(last.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_+]+/g, ' ')) || 'Video';
+}
+
+/**
+ * Every video file under the roots: [{ path, size }], sorted by path. fs is node's own (readdir and stat with a
+ * callback), or a stand-in in the tests. Hidden files and folders (a dot first, the system's own) are left out, symbolic
+ * links are not followed, and a folder that cannot be read is passed by. Resolves with { files, roots, dirs, cut }:
+ * roots the ones that exist, dirs the folders read, cut when a limit was reached.
+ */
+function scanUsb(fs, roots, opts) {
+    opts = opts || {};
+    const depth = isNum(opts.depth) ? opts.depth : USB_DEPTH, max = isNum(opts.max) ? opts.max : USB_MAX, maxDirs = isNum(opts.dirs) ? opts.dirs : USB_DIRS;
+    const files = [], found = [];
+    let dirs = 0, cut = false;
+    const readdir = (p) => new Promise((ok) => fs.readdir(p, (e, names) => ok(e ? null : names)));
+    const lstat = (p) => new Promise((ok) => fs.lstat(p, (e, s) => ok(e ? null : s)));
+    const join = (a, b) => (a === '/' ? '' : a.replace(/\/+$/, '')) + '/' + b;
+    function walk(dir, level, isRoot) {
+        if (files.length >= max || dirs >= maxDirs) { cut = true; return Promise.resolve(); }
+        dirs++;
+        return readdir(dir).then((names) => {
+            if (!names) return null;
+            if (isRoot) found.push(dir);
+            names = names.filter((n) => n && n[0] !== '.' && !/^(\$RECYCLE\.BIN|System Volume Information|lost\+found)$/i.test(n)).sort();
+            // one entry after the other: a stick is slow, and the head unit has other work
+            return names.reduce((p, n) => p.then(() => {
+                if (files.length >= max) { cut = true; return null; }
+                const full = join(dir, n);
+                return lstat(full).then((s) => {
+                    if (!s || (s.isSymbolicLink && s.isSymbolicLink())) return null;
+                    if (s.isDirectory()) return level + 1 < depth ? walk(full, level + 1, false) : null;
+                    const ext = (n.match(/\.([a-z0-9]{2,4})$/i) || [])[1];
+                    if (s.isFile() && ext && USB_EXT[ext.toLowerCase()] && s.size > 0) files.push({ path: full, size: s.size, ext: USB_EXT[ext.toLowerCase()] });
+                    return null;
+                });
+            }), Promise.resolve());
+        });
+    }
+    return (roots || USB_ROOTS).reduce((p, r) => p.then(() => walk(r, 0, true)), Promise.resolve())
+        .then(() => ({ files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)), roots: found, dirs: dirs, cut: cut }));
+}
+
+/**
+ * The videos on the stick, shown beside the links as the filter "USB stick". They are not links: they come from the
+ * stick as it is now and go when it is taken out. Where each one stopped is kept by its path (places, saved by main.js),
+ * so a film goes on where it stopped when the same stick comes back.
+ */
+const USB_PLACES = 200;
+class UsbFiles {
+    constructor(saved) {
+        this.list = [];
+        this.places = {};
+        const p = saved && saved.places;
+        if (p && typeof p === 'object') Object.keys(p).slice(-USB_PLACES).forEach((k) => {
+            const x = p[k];
+            if (x && isNum(x.pos) && x.pos >= 0 && isNum(x.dur) && x.dur >= 0) this.places[k] = { pos: x.pos, dur: x.dur, t: isNum(x.t) ? x.t : 0 };
+        });
+    }
+    /** The files of a new look at the stick (scanUsb's files). True when the list changed. */
+    set(files) {
+        const was = this.list.map((l) => l.path).join('\n');
+        this.list = (files || []).map((f) => {
+            const at = this.places[f.path] || {};
+            return { id: 'usb:' + f.path, path: f.path, url: fileUrl(f.path), name: fileName(f.path), kind: 'file', label: 'USB stick, ' + (f.ext || 'video'),
+                usb: true, folder: '', fav: false, added: 0, pos: at.pos || 0, dur: at.dur || 0, live: false, played: at.t || 0 };
+        });
+        return was !== this.list.map((l) => l.path).join('\n');
+    }
+    get(id) { return this.list.filter((l) => l.id === String(id))[0] || null; }
+    /** As Links.position: near the end it starts again from the beginning next time. */
+    position(id, sec, dur, now) {
+        const l = this.get(id);
+        if (!l) return false;
+        if (isNum(dur) && dur > 0) l.dur = dur;
+        if (isNum(now)) l.played = now;
+        l.pos = !isNum(sec) || sec < 0 || (l.dur && (sec > l.dur - 30 || sec > l.dur * 0.97)) ? 0 : Math.floor(sec);
+        delete this.places[l.path];
+        this.places[l.path] = { pos: l.pos, dur: l.dur, t: l.played };
+        const keys = Object.keys(this.places);
+        if (keys.length > USB_PLACES) keys.slice(0, keys.length - USB_PLACES).forEach((k) => { delete this.places[k]; });
+        return true;
+    }
+    resumeAt(id) { const l = this.get(id); return l && l.pos > 20 ? l.pos : 0; }
+    toJSON() { return { v: 1, places: this.places }; }
+}
+
+const USB_FILTER = 'USB stick';
+/**
+ * What My links shows: the links kept in the car, and the stick's videos under the filter USB stick while one with
+ * videos is in. Everything else (adding, removing, favourites) is the links' own.
+ */
+class Shelf {
+    constructor(links, usb) { this.links = links; this.usb = usb; }
+    get list() { return this.links.list; }   // Links.remove gives it a new array
+    filters() { const f = this.links.filters(); if (this.usb && this.usb.list.length) f.push(USB_FILTER); return f; }
+    shown(filter) { return filter === USB_FILTER ? (this.usb ? this.usb.list.slice() : []) : this.links.shown(filter); }
+    get(id) { return /^usb:/.test(String(id)) ? (this.usb ? this.usb.get(id) : null) : this.links.get(id); }
+    resumeAt(id) { return /^usb:/.test(String(id)) ? (this.usb ? this.usb.resumeAt(id) : 0) : this.links.resumeAt(id); }
+    position(id, sec, dur, now) { return /^usb:/.test(String(id)) ? !!this.usb && this.usb.position(id, sec, dur, now) : this.links.position(id, sec, dur, now); }
+    add(o, now) { return this.links.add(o, now); }
+    remove(id) { return this.links.remove(id); }
+    favourite(id, on) { return this.links.favourite(id, on); }
+}
+
 /* ---------- the picture only while parked ---------- */
 
 const PARK_HOLD_MS = 5000;   // standing this long before the picture comes
@@ -294,4 +414,5 @@ const Demo = {
     },
 };
 
-module.exports = { isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U, typeKey, cleanName, nameFrom, fmtTime, Links, Park, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS };
+module.exports = { isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U, typeKey, cleanName, nameFrom, fmtTime, Links, Park, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS,
+    scanUsb, fileUrl, fileName, UsbFiles, Shelf, USB_ROOTS, USB_FILTER, USB_MAX };

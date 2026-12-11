@@ -27,6 +27,10 @@ player, and a link does not change that.
   code every time, and it closes after 10 wrong codes. Without a phone, **Type the link** opens a keyboard on the
   screen for a finger or the iDrive controller, with keys for the pieces every address has (https://, www., .com) and
   a line that says what the address is before it is saved.
+- **USB stick**: with a stick in, My links gets the filter USB stick with the video files on it (MP4, MKV, WebM, MOV,
+  TS, AVI), up to 300, a few folders deep. They are read from the stick and never
+  written to; they are not kept as links and go when the stick is taken out, but each one continues where it stopped
+  when the same stick comes back. No internet needed.
 
 ## Only while parked
 
@@ -38,7 +42,8 @@ the picture while driving.
 
 Only the speed (for the picture), day or night and the cluster's clock, and the ambient light's colour for the shared
 look. It asks no control unit anything and writes nothing to the car. The links are kept in the app's own folder in the
-car and are sent nowhere.
+car and are sent nowhere. From a USB stick it only reads the list of video files; where the head unit mounts a stick
+is not known yet, so the app looks in a few usual places and its log says which ones it found.
 
 ## Settings
 
@@ -48,4 +53,6 @@ Continue where I stopped (on by default), and the settings every Paget96 Garage 
 
 - The player program itself: until it comes, the player's row is shown but cannot be pressed and the page says so.
   Links can be added and kept already.
-- YouTube search inside the app, and files from a USB stick.
+- YouTube search inside the app.
+- A USB stick on a car: the places the app looks for one are a guess until a drive with a stick in shows in the log
+  where the head unit mounts it.

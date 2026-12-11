@@ -9,7 +9,8 @@
  *
  * One JSON object per line, both ways.
  *   to the player:    { cmd: 'picture', on }        the picture on or off; off until the app says on
- *                     { cmd: 'open', url, at }      play from at seconds (0: the start; a live stream ignores it)
+ *                     { cmd: 'open', url, at }      play from at seconds (0: the start; a live stream ignores it);
+ *                                                   url: http(s), or file:// and the escaped path of a file on a USB stick
  *                     { cmd: 'pause' } { cmd: 'resume' } { cmd: 'seek', at } { cmd: 'stop' }
  *   from the player:  { ev: 'playing', dur, live }  it plays (dur in seconds; live: a stream without an end)
  *                     { ev: 'pos', at }             where it is, about once a second
