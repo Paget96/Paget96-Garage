@@ -44,5 +44,18 @@ files.forEach((f) => {
     t(f + ': no long dashes', () => assert.ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(text)));
 });
 
+// F236: a code written with 0x, 0X or in small letters is the same code, not dropped and not missed
+t('the filter writes every code one way', () => {
+    const kept = clean(JSON.stringify({ '0x12abcd': ['A', 'a'], '0X12ABCE': ['B', 'b'], '12abcf': ['C', 'c'], ' 12ABD0 ': ['D', 'd'], '0xZZ': ['E', 'e'] }));
+    assert.deepStrictEqual(Object.keys(kept).sort(), ['12ABCD', '12ABCE', '12ABCF', '12ABD0']);
+});
+t('a code is found however it is written', () => {
+    const T = require(path.join(__dirname, '..', 'apps', 'p96_health', 'texts'));
+    T.setOnline({ '12': { '12ABCD': ['Short', 'The words'] } });
+    ['12ABCD', '12abcd', '0x12abcd', '0X12ABCD'].forEach((c) => assert.strictEqual(T.faultShort(c, false, 0x12), 'Short', c));
+    assert.strictEqual(T.known('12ABCD', 0x13), false);
+    T.setOnline({});
+});
+
 console.log((n - failed) + '/' + n + ' passed');
 if (failed) process.exit(1);

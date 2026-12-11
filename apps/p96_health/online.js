@@ -79,14 +79,17 @@ function get(p, dnsServers, loose) {
     });
 }
 
-/** Only { code: [short, words] } of plain short strings passes. */
+/** A code as Health keeps it: hex digits in capitals, no 0x in front ("0x12abcd" and "0X12ABCD" are 12ABCD). */
+const codeKey = (k) => String(k).trim().replace(/^0x/i, '').toUpperCase();
+
+/** Only { code: [short, words] } of plain short strings passes; the codes are written one way (F236). */
 function clean(text) {
     let o;
     try { o = JSON.parse(text); } catch (e) { return {}; }
     const out = {};
     if (!o || typeof o !== 'object') return out;
-    Object.keys(o).forEach((k) => {
-        const v = o[k];
+    Object.keys(o).forEach((raw) => {
+        const v = o[raw], k = codeKey(raw);
         if (!/^[0-9A-F]{4,8}$/.test(k) || !Array.isArray(v) || v.length !== 2) return;
         if (typeof v[0] !== 'string' || typeof v[1] !== 'string' || v[0].length > 60 || v[1].length > 300) return;
         out[k] = [v[0], v[1]];
@@ -130,4 +133,4 @@ async function fetchTexts(dataDir, units, o) {
     return { got: got, missing: missing, error: error, texts: texts };
 }
 
-module.exports = { lease, fetchTexts, load, clean, lookupVia, failWords, HOST, BASE };
+module.exports = { lease, fetchTexts, load, clean, codeKey, lookupVia, failWords, HOST, BASE };

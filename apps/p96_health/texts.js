@@ -41,7 +41,7 @@ let ONLINE = {};
 const setOnline = (t) => { ONLINE = t && typeof t === 'object' ? t : {}; };
 const unitKey = (addr) => (addr == null ? null : Number(addr).toString(16).toUpperCase().padStart(2, '0'));
 const textOf = (code, demo, addr) => {
-    const c = String(code).toUpperCase(), u = ONLINE[unitKey(addr)];
+    const c = String(code).trim().replace(/^0x/i, '').toUpperCase(), u = ONLINE[unitKey(addr)];   // one way of writing (F236)
     return (demo && DEMO_FAULTS[c]) || (u && u[c]) || FAULTS[c];
 };
 /** Whether a fault has words (else the button to fetch them is offered). */
