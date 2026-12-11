@@ -14,8 +14,8 @@
  * words] }. Nothing about the car is sent: not the codes, not the car. What comes back is kept in the data folder
  * (fault_texts.json), so the words stay when the car is offline. Texts are shown as text, nothing in them runs.
  *
- * The clock of a head unit may be days off: a certificate whose only fault is its dates is taken when the host name
- * matches it (tls.checkServerIdentity). https only, one host, no redirects, a size limit and a limit on every wait.
+ * The clock of a head unit may be days off: a certificate "not valid yet" is taken only while the clock is surely wrong
+ * (see datesOnly) and the host name matches it (tls.checkServerIdentity); an expired one never (F338). https only, one host, no redirects, a size limit and a limit on every wait.
  * Node 8: builtins only.
  */
 const fs = require('fs');
@@ -27,8 +27,25 @@ const Uplink = (function () { try { return require('./garage_uplink'); } catch (
 const HOST = 'paget96.github.io';
 const BASE = '/Paget96-Garage/faults/';
 const WAIT_MS = 15000, MAX_BYTES = 2 * 1024 * 1024;
-const DATE_ERRORS = ['CERT_NOT_YET_VALID', 'CERT_HAS_EXPIRED'];
 const CACHE = 'fault_texts.json';
+/*
+ * The clock can be trusted to be at least this: the day this rule was written, or the day this file was put on the car,
+ * whichever is later. Earlier than that, the head unit's clock is wrong (F338).
+ */
+const CLOCK_FLOOR = (function () {
+    let t = Date.UTC(2026, 11, 11);
+    try { t = Math.max(t, fs.statSync(__filename).mtime.getTime()); } catch (e) { /* the day it was written */ }
+    return t;
+})();
+
+/**
+ * May a certificate whose only reported fault is authErr be taken at the time now? Only "not valid yet", and only while
+ * the clock is earlier than CLOCK_FLOOR, so it is surely wrong. OpenSSL reports one error: a self made certificate past
+ * its date reports only the date, so "expired" is never taken, and with a clock that can be right nothing is (F338).
+ */
+function datesOnly(authErr, now, floor) {
+    return authErr === 'CERT_NOT_YET_VALID' && now < (floor === undefined ? CLOCK_FLOOR : floor);
+}
 
 /** The uplink's lease: { dns: [ip] } while online, else null. */
 function lease(dataDir) {
@@ -50,6 +67,7 @@ const lookupVia = Uplink.lookupVia;
 function failWords(e) {
     const code = String((e && (e.code || e.message)) || e);
     if (e && e.step === 'name') return 'the name could not be looked up (' + code + ')';
+    if (/CERT_HAS_EXPIRED|CERT_NOT_YET_VALID/.test(code)) return 'the server could not be checked (' + code + ', is the car\'s clock right?)';
     if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT/.test(code)) return 'the server could not be reached (' + code + (e && e.address ? ' ' + e.address : '') + ')';
     return code;
 }
@@ -64,7 +82,7 @@ function get(p, dnsServers, loose) {
             headers: { 'User-Agent': 'Paget96-Garage-Health', Accept: 'application/json' } }, (res) => {
             if (loose) {
                 const s = res.socket, c = s && s.getPeerCertificate && s.getPeerCertificate();
-                if (!c || DATE_ERRORS.indexOf(String(s.authorizationError)) < 0 || tls.checkServerIdentity(HOST, c)) { res.destroy(); return end(new Error('the server could not be checked')); }
+                if (!c || !(s.authorized || datesOnly(String(s.authorizationError), Date.now())) || tls.checkServerIdentity(HOST, c)) { res.destroy(); return end(new Error('the server could not be checked')); }
             }
             if (res.statusCode === 404) { res.resume(); return end(null, null); }
             if (res.statusCode !== 200) { res.resume(); return end(new Error('the server answered ' + res.statusCode)); }
@@ -117,7 +135,7 @@ async function fetchTexts(dataDir, units, o) {
         let body = null;
         try {
             try { body = await getter(BASE + key + '.json', l.dns, false); } catch (e) {
-                if (DATE_ERRORS.indexOf(e && e.code) < 0) throw e;
+                if (!datesOnly(e && e.code, (opt.now || Date.now)())) throw e;
                 body = await getter(BASE + key + '.json', l.dns, true);
             }
         } catch (e) {
@@ -133,4 +151,4 @@ async function fetchTexts(dataDir, units, o) {
     return { got: got, missing: missing, error: error, texts: texts };
 }
 
-module.exports = { lease, fetchTexts, load, clean, codeKey, lookupVia, failWords, HOST, BASE };
+module.exports = { lease, fetchTexts, load, clean, codeKey, lookupVia, failWords, datesOnly, HOST, BASE, CLOCK_FLOOR };

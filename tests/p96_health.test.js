@@ -600,6 +600,24 @@ test('fault words: a refusing phone DNS falls back to public DNS; a failure says
     const r = await O.fetchTexts(dir, [0x40], { lease: { dns: ['1.1.1.1'], own: false }, get: async () => { throw c; } });
     assert.ok(/not let Health out yet: restart the head unit once/.test(r.error), r.error);
 });
+test('F338: fault words never take an expired certificate; "not valid yet" only while the clock is surely wrong', async () => {
+    const O = require('../apps/p96_health/online');
+    const floor = Date.UTC(2026, 11, 11);
+    assert.ok(O.CLOCK_FLOOR >= floor);
+    assert.ok(!O.datesOnly('CERT_HAS_EXPIRED', floor - 86400000, floor), 'an expired certificate is never taken');
+    assert.ok(O.datesOnly('CERT_NOT_YET_VALID', floor - 86400000, floor));
+    assert.ok(!O.datesOnly('CERT_NOT_YET_VALID', floor + 1, floor), 'a clock that can be right forgives nothing');
+    assert.ok(!O.datesOnly('DEPTH_ZERO_SELF_SIGNED_CERT', 0, floor));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hw-'));
+    const fail = (code) => async (p, dns, loose) => { if (loose) return '{"AB1234":["S","L"]}'; const e = new Error(code); e.code = code; throw e; };
+    const exp = await O.fetchTexts(dir, [0x40], { lease: { dns: ['1.1.1.1'] }, get: fail('CERT_HAS_EXPIRED') });
+    assert.strictEqual(exp.got, 0);
+    assert.ok(/CERT_HAS_EXPIRED, is the car's clock right/.test(exp.error), exp.error);
+    const early = await O.fetchTexts(dir, [0x40], { lease: { dns: ['1.1.1.1'] }, get: fail('CERT_NOT_YET_VALID'), now: () => floor - 86400000 });
+    assert.strictEqual(early.got, 1, 'a clock before the floor: the second, loose ask is made');
+    const late = await O.fetchTexts(dir, [0x40], { lease: { dns: ['1.1.1.1'] }, get: fail('CERT_NOT_YET_VALID'), now: () => O.CLOCK_FLOOR + 1 });
+    assert.strictEqual(late.got, 0);
+});
 test('a clear the unit answers busy (7F 14 21) is sent once more after a short wait, not reported refused (F333)', async () => {
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => 'NO_ERROR' };
     const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => true });
