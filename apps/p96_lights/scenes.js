@@ -4,11 +4,11 @@
 /**
  * scenes.js - what each light shows at a moment. Pure: a scene and a light in, { rgb, bright } out.
  *
- * A scene: { kind, upper: { rgb, bright }, lower: { rgb, bright }, speed }
+ * A scene: { kind, upper: { rgb, bright }, lower: { rgb, bright }, speed, colours (fade only, optional) }
  *   solid      upper and lower lights each their own colour (the same colour for both: one colour)
  *   breathing  the colour slowly brighter and dimmer
  *   rainbow    the whole cabin through every colour
- *   fade       slowly from the upper colour to the lower one and back
+ *   fade       slowly from the upper colour to the lower one and back; with colours ([rgb x 2..5]) through each in turn
  *   wave       a band of colour rolling from one side of the cabin to the other (bus by bus)
  *   welcome    a sweep of the colour from the dash to the rear, once (then solid)
  *   pulse      red for 1.5 s, then the colour (Sport)
@@ -66,6 +66,13 @@ function lightAt(scene, light, t) {
     case 'rainbow':
         return { rgb: hsv((t / (12000 * k) * 360) % 360, 1, 1), bright: base.bright };
     case 'fade': {
+        // Paget96 Garage: Fade through 2 to 5 colours (scene.colours): each colour into the next and the last back into the
+        // first, every crossing as long as the half of the two-colour fade below, so two colours fade exactly as before
+        const cs = Array.isArray(scene.colours) && scene.colours.length >= 2 ? scene.colours : null;
+        if (cs) {
+            const p = (t / (4000 * k)) % cs.length, i = Math.floor(p), g = 0.5 - 0.5 * Math.cos(Math.PI * (p - i));
+            return { rgb: mix(cs[i], cs[(i + 1) % cs.length], g), bright: base.bright };
+        }
         const f = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / (8000 * k));
         return { rgb: mix(scene.upper.rgb, scene.lower.rgb, f), bright: Math.round(scene.upper.bright + (scene.lower.bright - scene.upper.bright) * f) };
     }

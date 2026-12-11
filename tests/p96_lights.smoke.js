@@ -249,6 +249,15 @@ const ok = (s) => console.log('ok   ' + s);
     await tap('p96button|llooksdone');
     ok('a saved look puts the whole cabin on again');
 
+    // Fade: from the colour on to the next one of the list and back, written as it goes
+    await tap('p96seg|leffect|4');
+    const near = (c, rgb) => !!c && c.rgb.every((v, i) => Math.abs(v - rgb[i]) < 40);
+    const nextCol = P.COLOURS[(P.COLOURS.findIndex((q) => q[1].join() === M.comfort.join()) + 1) % P.COLOURS.length][1];
+    await until('the cabin fades to the next colour', () => vals().every((c) => near(c, nextCol)), 30000);
+    await until('and back', () => vals().every((c) => near(c, M.comfort)), 30000);
+    await tap('p96seg|leffect|0');
+    ok('Fade goes through its colours on the car');
+
     await tap('p96button|lown');
     await until('every light the car\'s own', () => vals().every((c) => c === null));
     assert.strictEqual(store.ambientKept, null);

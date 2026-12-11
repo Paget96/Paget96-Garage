@@ -1,7 +1,7 @@
 # Lights
 
 Lights plays with the car's own lights. Ambient: any colour on the ambient light, solid, breathing, a
-rainbow or a colour wave, and how bright, on a see-through cabin you turn with a finger. Shows: light
+rainbow, a colour wave or a fade through 2 to 5 colours of your choice (Slow, Normal or Fast), and how bright, on a see-through cabin you turn with a finger. Shows: light
 shows over the outside lamps (high beam, cornering, fog, indicators, parking lights, brake, reverse,
 rear fog) and the cabin's colour, on a turning 3D car: ready made ones in Flash, Party, Rear and
 Strobe, and your own, edited beat by beat, each at the speed you set. Only while the car stands
@@ -40,7 +40,7 @@ light is a write of its own to the car and more of them make the blink slower. A
 
 **A colour for each drive mode** (Ambient, By drive mode, off by default): pick a colour for Comfort, Sport and Eco Pro, and a
 change of mode puts it on the whole cabin. It is the same write as a colour you tap, to the ambient lights only, also while
-driving; a region's own colour and Rainbow go with the change, and nothing is sent once the car is locked and left. A colour
+driving; a region's own colour goes with the change, and Rainbow and Fade become Solid in the mode's colour, and nothing is sent once the car is locked and left. A colour
 tapped by hand, or The car's own colour, stays until the next change of mode; the colours set here do not change. Stop all turns it
 off. Lights starts with the head unit, so the drive mode colours, a colour kept and Open door red work without opening the app,
 and every other Garage app takes the colour the cabin has. A car that never says whether it is locked and left counts as left after

@@ -25,7 +25,28 @@ function sceneOf(s) {
     if (!s || typeof s !== 'object') return null;
     const up = lightOf(s.upper), lo = lightOf(s.lower) || up;
     if (!up) return null;
-    return { kind: KINDS.indexOf(s.kind) >= 0 ? s.kind : 'solid', upper: up, lower: lo, speed: [1, 2, 3].indexOf(s.speed) >= 0 ? s.speed : 2, own: !!s.own };
+    const out = { kind: KINDS.indexOf(s.kind) >= 0 ? s.kind : 'solid', upper: up, lower: lo, speed: [1, 2, 3].indexOf(s.speed) >= 0 ? s.speed : 2, own: !!s.own };
+    // Fade through 2 to 5 colours (scenes.js)
+    const cs = Array.isArray(s.colours) ? s.colours.map(rgbOf).filter(Boolean).slice(0, FADE_MAX) : [];
+    if (cs.length >= 2) out.colours = cs;
+    return out;
+}
+
+/* ---------- Fade's colours ---------- */
+const FADE_MAX = 5;
+/** The colours Fade starts with: the colour on now and the next one of the list (palette: [[name, rgb]]). */
+function fadeStart(rgb, palette) {
+    const first = rgbOf(rgb) || palette[0][1].slice();
+    return [first, fadeNext([first], palette)];
+}
+/** A colour to add: the one after the last in the list that is not in it yet (the list round again if all are). */
+function fadeNext(cs, palette) {
+    const last = cs[cs.length - 1], at = palette.findIndex((p) => last && p[1].join() === last.join());
+    for (let k = 1; k <= palette.length; k++) {
+        const c = palette[(at + k + palette.length) % palette.length][1];
+        if (!cs.some((q) => q.join() === c.join())) return c.slice();
+    }
+    return palette[0][1].slice();
 }
 function regionsOf(r) {
     const out = {};
@@ -53,7 +74,7 @@ function clean(raw) {
     }
     return out;
 }
-const key = (l) => JSON.stringify([l.scene.own, l.scene.own ? null : [l.scene.kind, l.scene.upper, l.scene.lower, l.scene.speed],
+const key = (l) => JSON.stringify([l.scene.own, l.scene.own ? null : [l.scene.kind, l.scene.upper, l.scene.lower, l.scene.speed, l.scene.kind === 'fade' ? l.scene.colours || null : null],
     Object.keys(l.regions).sort().map((k) => [k, l.regions[k]]), l.modes.on ? MODES.map((k) => l.modes[k] || null) : false]);
 /** Whether the cabin now is this look (the name aside). */
 function same(look, scene, regions, modes) {
@@ -64,7 +85,8 @@ function same(look, scene, regions, modes) {
 function colours(look) {
     const out = [], add = (c) => { if (c && out.length < 4 && !out.some((q) => q.join() === c.join())) out.push(c); };
     if (!look) return out;
-    if (!look.scene.own && look.scene.kind !== 'rainbow') { add(look.scene.upper.rgb); add(look.scene.lower.rgb); }
+    if (!look.scene.own && look.scene.kind === 'fade' && look.scene.colours) look.scene.colours.forEach(add);
+    else if (!look.scene.own && look.scene.kind !== 'rainbow') { add(look.scene.upper.rgb); add(look.scene.lower.rgb); }
     Object.keys(look.regions).forEach((k) => add(look.regions[k].rgb));
     return out;
 }
@@ -78,4 +100,4 @@ function press(text, k) {
     return text.length < NAME_MAX ? text + String(k).slice(0, 1) : text;
 }
 
-module.exports = { MAX, NAME_MAX, KEYS, clean, of, same, colours, press, nameOf };
+module.exports = { MAX, NAME_MAX, FADE_MAX, KEYS, clean, of, same, colours, press, nameOf, fadeStart, fadeNext };

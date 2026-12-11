@@ -57,6 +57,34 @@ test('looks: the name keyboard types, spaces once, deletes and stops at 16', () 
     assert.strictEqual(LK.nameOf('a\nb'), 'a b');
 });
 
+/* ---------- Fade through 2 to 5 colours ---------- */
+const SC = require(path.join(APP, 'scenes'));
+test('fade: through every colour in turn and back to the first; two colours fade as before', () => {
+    const cs = [[255, 0, 0], [0, 255, 0], [0, 0, 255]], s = Object.assign(sc([255, 0, 0], 'fade'), { colours: cs }), light = { part: 'upper', name: 'Dash', y: 0 };
+    const at = (ms) => SC.lightAt(s, light, ms).rgb;
+    assert.deepStrictEqual(at(0), cs[0]);
+    assert.deepStrictEqual(at(4000), cs[1]);
+    assert.deepStrictEqual(at(8000), cs[2]);
+    assert.deepStrictEqual(at(12000), cs[0], 'the last back into the first');
+    assert.ok(at(2000).every((c, i) => Math.abs(c - [128, 128, 0][i]) <= 1), 'half way between red and green: ' + at(2000));
+    assert.deepStrictEqual(SC.lightAt(Object.assign({}, s, { speed: 3 }), light, 4000 * 0.55).rgb, cs[1], 'Fast');
+    const two = { kind: 'fade', upper: { rgb: [255, 0, 0], bright: 70 }, lower: { rgb: [0, 0, 255], bright: 70 }, speed: 2 };
+    for (let ms = 0; ms < 16000; ms += 700) assert.deepStrictEqual(SC.lightAt(Object.assign({}, two, { colours: [[255, 0, 0], [0, 0, 255]] }), light, ms).rgb, SC.lightAt(two, light, ms).rgb, String(ms));
+});
+test('fade: starts from the colour on and the next one, adds one not in it yet; a look keeps its colours', () => {
+    const PAL = P.COLOURS;
+    assert.deepStrictEqual(LK.fadeStart(PAL[5][1], PAL), [PAL[5][1], PAL[6][1]]);
+    assert.deepStrictEqual(LK.fadeNext([PAL[7][1], PAL[0][1]], PAL), PAL[1][1]);
+    assert.deepStrictEqual(LK.fadeStart([1, 2, 3], PAL), [[1, 2, 3], PAL[0][1]], 'a colour not in the list: the list from its start');
+    const s = Object.assign(sc([30, 80, 255], 'fade'), { colours: [[30, 80, 255], [150, 40, 255], [120, 200, 255]] });
+    const lk = LK.of('Calm', s, {}, {});
+    assert.deepStrictEqual(lk.scene.colours, s.colours);
+    assert.deepStrictEqual(LK.colours(lk), s.colours);
+    assert.ok(LK.same(lk, s, {}, {}));
+    assert.ok(!LK.same(lk, Object.assign({}, s, { colours: s.colours.slice(0, 2) }), {}, {}), 'one colour less is another look');
+    assert.strictEqual(LK.of('x', Object.assign({}, s, { colours: [[1, 2, 3]] }), {}, {}).scene.colours, undefined, 'one colour is no fade list');
+});
+
 /* ---------- the card ---------- */
 const nop = () => {};
 function draws(looks, extra) {
@@ -93,6 +121,20 @@ test('looks card: Saved looks on the Colour card opens it; its places, Done, Sav
     const empty = draws({ open: true, list: list, sel: 5, on: [] });
     assert.ok(empty.rec.targets.some((q) => q.key === 'p96button|llookssave'));
     assert.ok(!empty.rec.targets.some((q) => q.key === 'p96button|llooksname' || q.key === 'p96button|llooksdel'));
+});
+test('fade rows: with Fade on All, its places and + and the speed are targets; not on a region', () => {
+    const s = Object.assign(sc([30, 80, 255], 'fade'), { colours: [[30, 80, 255], [150, 40, 255]] });
+    const amb = { state: 'ok', n: 0, lights: [], scene: s, ours: true };
+    const d = draws({ open: false, list: LK.clean([]), on: [] }, { ambient: amb, fadeSel: 1 });
+    ['lfade|0', 'lfade|1', 'lfade|2'].forEach((k) => assert.ok(d.rec.targets.some((q) => q.key === k), k));
+    assert.ok(!d.rec.targets.some((q) => q.key === 'lfade|3'), 'two colours and one +');
+    assert.ok(d.rec.targets.some((q) => /^p96seg\|lspeed\|/.test(q.key)), 'Speed');
+    d.rec.targets.filter((q) => q.key === 'lfade|2')[0].run();
+    assert.deepStrictEqual(d.calls.pop(), ['fadeSlot', 2]);
+    const five = draws({ open: false, list: LK.clean([]), on: [] }, { ambient: Object.assign({}, amb, { scene: Object.assign({}, s, { colours: [[1, 0, 0], [2, 0, 0], [3, 0, 0], [4, 0, 0], [5, 0, 0]] }) }) });
+    assert.ok(five.rec.targets.some((q) => q.key === 'lfade|4') && !five.rec.targets.some((q) => q.key === 'lfade|5'), 'five at most, no +');
+    const reg = draws({ open: false, list: LK.clean([]), on: [] }, { ambient: amb, region: 'dash' });
+    assert.ok(!reg.rec.targets.some((q) => /^lfade\|/.test(q.key)), 'a region picked: its own colour, no Fade rows');
 });
 test('looks card: the name keyboard and the Delete question cover the page', () => {
     const list = LK.clean([LK.of('Calm', sc([120, 200, 255]), {}, {})]);

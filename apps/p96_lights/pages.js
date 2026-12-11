@@ -75,18 +75,20 @@ function regionsOf(lights) {
 const COLOURS = [['Red', [255, 30, 20]], ['Orange', [255, 110, 0]], ['Amber', [255, 170, 30]], ['White', [255, 245, 230]],
     ['Ice', [120, 200, 255]], ['Blue', [30, 80, 255]], ['Purple', [150, 40, 255]], ['Green', [40, 220, 90]]];
 const MODE_COLOURS = { on: false, comfort: COLOURS[5][1], sport: COLOURS[0][1], eco: COLOURS[7][1] }, MODE_ROWS = [['comfort', 'Comfort'], ['sport', 'Sport'], ['eco', 'Eco Pro']];
-const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave']];
+const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave'], ['fade', 'Fade']];
+const SPEEDS = [[1, 'Slow'], [2, 'Normal'], [3, 'Fast']];
 
 /* ---------- the info popups (the (i) on every card, as in the other apps) ---------- */
 
 const INFO = {
     ambient: { label: 'Ambient light', title: 'Any colour on the ambient light', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), null, hsv((t * 40) % 360).concat([150])),
-        text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
+        text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\n' +
+            'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
-        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and so does Rainbow. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.' },
+        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.' },
     looks: { label: 'Saved looks', title: 'The whole cabin, kept for later', draw: null,
         text: 'A look keeps every region\'s colour, the effect, how bright and the drive mode colours, as the cabin shows them when you save it. Up to 8. A tap puts a look on: the same writes as picking those colours yourself, and nothing once the car is locked and left or while BMW colours only is on.\n\n' +
             'Save the cabin puts what the cabin shows now into the place picked (Save over it) or into the first empty place. Rename and Delete act on the place picked. Looks are kept on this head unit only.' },
@@ -238,24 +240,31 @@ function pageAmbient(cv, v, st, t, act) {
     const gy = cy0 + 46;
     if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy + 4, 12, C.dim, { align: 'right', literal: true });
     // the room down to Effect: the colours as round lenses in one row (as the car's own colour choice), or the palette
-    const AH = Math.max(90, T + UI.hh() - 74 - 74 - 34 - gy);
-    const cur = ((rc2[reg] || (reg === 'all' ? up : null)) || {}).rgb;
+    // with Fade on the whole cabin two rows more (its colours and the speed): the colours above get smaller, with no names
+    const fadeCs = s.kind === 'fade' && !s.own && reg === 'all' && Array.isArray(s.colours) && s.colours.length >= 2 ? s.colours : null;
+    const EXTRA = fadeCs ? 92 : 0;
+    const AH = Math.max(fadeCs ? 52 : 90, T + UI.hh() - 74 - 74 - 34 - gy - EXTRA);
+    const fsel = fadeCs ? Math.max(0, Math.min(fadeCs.length - 1, v.fadeSel || 0)) : 0;
+    const cur = fadeCs ? fadeCs[fsel] : ((rc2[reg] || (reg === 'all' ? up : null)) || {}).rgb;
     if (v.customOpen) palette(cv, x + 20, gy, w - 40, AH, cur, act);
     else {
         const tiles = COLOURS.concat([['Custom', v.custom || CUSTOM_START, true]]), n = tiles.length, cw = (w - 40) / n;
-        const r = Math.max(18, Math.min(30, cw / 2 - 10, (AH - 34) / 2)), cy = gy + Math.max(r + 6, (AH - 30) / 2);
+        // (with Fade, under the line about BMW's set of regions while the car has not listed its own: a little lower and smaller)
+        const r = fadeCs ? Math.max(16, Math.min(listed ? 24 : 20, cw / 2 - 10, AH / 2 - 4)) : Math.max(18, Math.min(30, cw / 2 - 10, (AH - 34) / 2));
+        const cy = fadeCs ? gy + AH / 2 + (listed ? 0 : 10) : gy + Math.max(r + 6, (AH - 30) / 2);
         tiles.forEach((c, i) => {
             const cx = x + 20 + cw * (i + 0.5);
             const sel = !s.own && !!cur && (c[2] ? !COLOURS.some((q) => same(q[1], cur)) : same(cur, c[1]));
-            colourBall(cv, cx, cy, r, c[0], c[1], sel, !!c[2]);
-            if (cv.target) cv.target(cx - cw / 2, cy - r - 8, cw, 2 * r + 40, c[2] ? act.customOpen : () => act.colour(c[1]), 'lcol|' + i, 12);
+            colourBall(cv, cx, cy, r, c[0], c[1], sel, !!c[2], !!fadeCs);
+            if (cv.target) cv.target(cx - cw / 2, cy - r - 8, cw, 2 * r + (fadeCs ? 16 : 40), c[2] ? act.customOpen : () => act.colour(c[1]), 'lcol|' + i, 12);
         });
     }
-    const ry = gy + AH + 34;
+    const ry = gy + AH + (fadeCs ? 26 : 34);
     cv.text('Effect', x + 20, ry + 6, 16, C.dim, lit);
     UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
-    cv.text('Brightness', x + 20, ry + 54, 16, C.dim, lit);
-    UI.stepper(cv, x + w - 20, ry + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
+    if (fadeCs) fadeRows(cv, x, w, ry + 46, fadeCs, fsel, s.speed || 2, act);
+    cv.text('Brightness', x + 20, ry + EXTRA + 54, 16, C.dim, lit);
+    UI.stepper(cv, x + w - 20, ry + EXTRA + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
     // the bottom row: as many buttons as there are, the gaps narrower when they would pass the card's edge
     const row = [['The car\'s own colour', act.carOwn, 'lown', !!s.own], ['By drive mode', () => act.modesOpen(true), 'lmodes', !!(v.modes && v.modes.on)]];
     if (act.bmwOpen) row.push(['BMW colours', () => act.bmwOpen(true), 'lbmw', false]);
@@ -265,7 +274,29 @@ function pageAmbient(cv, v, st, t, act) {
     let rx = x + 20;
     row.forEach((b) => { rx += UI.button(cv, rx, T + UI.hh() - 64, b[0], b[1], { key: b[2], filled: b[3] }) + gap; });
     // a region's own colour back to All's: on the Brightness row, left of its stepper (the bottom row is full)
-    if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + 48 - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+    if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + EXTRA + 48 - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+}
+
+/**
+ * Fade's two rows (y: the first one's centre): its colours, 2 to 5 places, the one picked ringed (a colour above fills
+ * it; a second tap takes it out while more than two are left) and + for one more; then the speed.
+ */
+function fadeRows(cv, x, w, y, cs, sel, speed, act) {
+    cv.text('Fade through', x + 20, y + 6, 16, C.dim, lit);
+    const r = 17, step = 2 * r + 20, n = Math.min(LK.FADE_MAX, cs.length + 1), x0 = x + w - 20 - r - (n - 1) * step;
+    for (let i = 0; i < n; i++) {
+        const cx = x0 + i * step;
+        if (i < cs.length) {
+            cv.circle(cx, y, r, cs[i].concat([255]));
+            if (i === sel) cv.arc(cx, y, r + 3.5, r + 6, 0, 360, UI.withAlpha(C.strong, 0.92));
+        } else {
+            cv.arc(cx, y, r - 1.5, r, 0, 360, C.soft);
+            cv.fillRect(cx - 7, y - 1, 14, 2, C.soft); cv.fillRect(cx - 1, y - 7, 2, 14, C.soft);
+        }
+        if (cv.target) cv.target(cx - step / 2, y - r - 6, step, 2 * r + 12, () => act.fadeSlot(i), 'lfade|' + i, r);
+    }
+    cv.text('Speed', x + 20, y + 52, 16, C.dim, lit);
+    UI.segmented(cv, x + w - 20, y + 46, SPEEDS, speed, act.speed, 'lspeed');
 }
 
 /**
@@ -677,7 +708,7 @@ function pageCoding(cv, v, st, t, act) {
 const CUSTOM_START = [255, 70, 160];
 /** The OS X look of a colour (D30, the car's own colour choice): a round lens lit from the top left, its glow, a ring
  * round the one chosen, the name under it; Custom has the colour wheel as its ring. */
-function colourBall(cv, cx, cy, r, name, rgb, sel, custom) {
+function colourBall(cv, cx, cy, r, name, rgb, sel, custom, bare) {
     // OS X's colour discs (the owner's photo 20:45): a flat disc of the colour, lit softly from above (no glossy
     // spot), a faint halo of its own light; the chosen one inside a thin white ring with a gap; Custom a ring of
     // every hue round the colour picked
@@ -687,6 +718,8 @@ function colourBall(cv, cx, cy, r, name, rgb, sel, custom) {
     const lift = (c, f) => c.map((v) => Math.round(v + (255 - v) * f));
     cv.circle(cx, cy, r, mixRgb(rgb, [0, 0, 0], 0.12).concat([255]));
     for (let k = 1; k <= 8; k++) cv.circle(cx, cy - k * r * 0.035, r * (1 - k * 0.07), lift(rgb, k * 0.018).concat([255]));
+    // bare (the rows are tight while Fade shows its own): no name and no glow line under it
+    if (bare) return;
     cv.text(name, cx, cy + r + 24, 14, sel ? C.text : C.dim, { font: sel ? 'bold' : 'label', align: 'center', literal: true });
     if (sel) UI.glowLine(cv, cx, cy + r + 32, Math.min(46, r * 1.6));
 }

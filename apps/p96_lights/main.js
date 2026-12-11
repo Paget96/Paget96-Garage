@@ -259,8 +259,10 @@ mgu.run({
             const rgb = V.modes[m], up = V.scene.upper, regions = Object.keys(V.regionColours);
             V.ours = true;
             V.regionColours = {};
-            if (!regions.length && V.scene.kind !== 'rainbow' && V.sceneSent && !V.scene.own && up.rgb.join() === rgb.join()) return;
-            V.scene = Object.assign({}, V.scene, { own: false, kind: V.scene.kind === 'rainbow' ? 'solid' : V.scene.kind, upper: { rgb: rgb, bright: up.bright }, lower: { rgb: rgb, bright: up.bright } });
+            // (Fade through its colours would hide the mode's colour, as Rainbow would: both become Solid in it)
+            const runs = V.scene.kind === 'rainbow' || V.scene.kind === 'fade';
+            if (!regions.length && !runs && V.sceneSent && !V.scene.own && up.rgb.join() === rgb.join()) return;
+            V.scene = Object.assign({}, V.scene, { own: false, kind: runs ? 'solid' : V.scene.kind, upper: { rgb: rgb, bright: up.bright }, lower: { rgb: rgb, bright: up.bright } });
             log.info('lights: ' + m + ', its colour ' + rgb.join(', '));
             sendScene();
             if (lights) regions.forEach((k) => lights.overlay('reg|' + k, null));
@@ -305,7 +307,14 @@ mgu.run({
             V.ours = true;
             // (by drive mode: a colour picked by hand is for now, the next change of mode puts that mode's on; owner 2026-12-09 04:23)
             if (V.region !== 'all') { const was = V.regionColours[V.region]; V.regionColours[V.region] = { rgb: rgb, bright: was ? was.bright : V.scene.upper.bright }; sendRegion(V.region); return; }
-            V.scene = Object.assign({}, V.scene, { own: false, upper: { rgb: rgb, bright: V.scene.upper.bright }, lower: { rgb: rgb, bright: V.scene.upper.bright } }); sendScene();
+            // Fade: the colour goes into the place picked of its colours
+            if (V.scene.kind === 'fade' && Array.isArray(V.scene.colours)) {
+                const cs = V.scene.colours.slice(), i = Math.max(0, Math.min(cs.length - 1, V.fadeSel || 0));
+                cs[i] = rgb.slice();
+                V.scene = Object.assign({}, V.scene, { own: false, colours: cs, upper: { rgb: cs[0], bright: V.scene.upper.bright }, lower: { rgb: cs[1], bright: V.scene.upper.bright } }); sendScene();
+                return;
+            }
+            V.scene =Object.assign({}, V.scene, { own: false, upper: { rgb: rgb, bright: V.scene.upper.bright }, lower: { rgb: rgb, bright: V.scene.upper.bright } }); sendScene();
         };
         const sendRegion = (key) => {
             if (bmw) return;
@@ -541,7 +550,25 @@ mgu.run({
             customPick: (rgb) => { V.custom = rgb; try { settings.set('customColour', rgb, 'app'); } catch (e) { /* not saved */ } setColour(rgb); },
             // a region back to what All shows
             regionReset: (k) => { delete V.regionColours[k]; sendRegion(k); },
-            effect: (kind) => { V.scene = Object.assign({}, V.scene, { kind: kind, own: false }); sendScene(); },
+            effect: (kind) => {
+                // Fade starts from the colour on and one beside it in the list, the first place picked
+                const more = {};
+                if (kind === 'fade' && !(Array.isArray(V.scene.colours) && V.scene.colours.length >= 2)) more.colours = LK.fadeStart(V.scene.upper.rgb, P.COLOURS);
+                if (kind === 'fade') V.fadeSel = 0;
+                V.scene = Object.assign({}, V.scene, more, { kind: kind, own: false }); sendScene();
+            },
+            // Fade's places: a tap picks one, a tap on the one picked takes it out (two stay), + adds one (five at most)
+            fadeSlot: (i) => {
+                const cs = (V.scene.colours || []).slice();
+                if (i < cs.length) {
+                    if (V.fadeSel === i && cs.length > 2) { cs.splice(i, 1); V.fadeSel = Math.min(i, cs.length - 1); }
+                    else { V.fadeSel = i; return; }
+                } else if (cs.length < 5) { cs.push(LK.fadeNext(cs, P.COLOURS)); V.fadeSel = cs.length - 1; }
+                else return;
+                const b = V.scene.upper.bright;
+                V.scene = Object.assign({}, V.scene, { own: false, colours: cs, upper: { rgb: cs[0], bright: b }, lower: { rgb: cs[1], bright: b } }); sendScene();
+            },
+            speed: (n) => { if ([1, 2, 3].indexOf(n) >= 0) { V.scene = Object.assign({}, V.scene, { speed: n, own: false }); sendScene(); } },
             bright: (d) => {
                 // a chosen region gets its own brightness (owner 2026-12-02 01:26): it keeps the colour it shows and
                 // takes the step on its own; All sets every region
@@ -699,6 +726,7 @@ mgu.run({
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
                 carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(),
+                fadeSel: V.fadeSel || 0,
                 looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,
                     on: V.looks.map((lk) => !!lk && LK.same(lk, V.scene, V.regionColours, V.modes)) }, modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, changes: CV.changes || null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
