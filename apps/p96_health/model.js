@@ -23,6 +23,7 @@ function need(local, repo) {
 const E = need('./garage_engine', '../../lib/engine');
 const CT = need('./garage_time', '../../lib/cartime');   // the car's time (the head unit keeps UTC)
 const UN = need('./garage_units', '../../lib/units');    // the shared Units setting (T52)
+const variantLine = require('./variant').line;          // the head unit and cluster variant line (I146)
 const DAY = 86400000, WEEK = 7 * DAY;
 
 /* ---------- control units ---------- */
@@ -924,7 +925,7 @@ const dayMonth = (t) => { const d = CT.carTime(t); return d.getDate() + ' ' + MO
 /**
  * The plain-text report for the QR code: short lines a phone camera shows as they are. s = {
  *   at, km, score, faults: [{ addr, code, text, status, count }], battery, batteryVerdict, oil, service: [cbsItems],
- *   tyres: tyreCheck, pressures, parts: [names], ready: readiness() or null }. Stays within one QR code (about 1000 bytes).
+ *   tyres: tyreCheck, pressures, parts: [names], ready: readiness() or null, variant: variant.js read() or null }. Stays within one QR code (about 1000 bytes).
  */
 function report(s) {
     const L = [];
@@ -951,6 +952,9 @@ function report(s) {
     if (rd) L.push('Readiness: ' + rd.ready + ' of ' + rd.total + ' ready' + (rd.ready < rd.total ? ' (not: ' + rd.rows.filter((r) => !r.complete)
         .map((r) => r.name.toLowerCase()).join(', ') + ')' : '') + ', engine light ' + (rd.mil ? 'on' : 'off') + '.');
     if (s.parts && s.parts.length) L.push('Next service parts: ' + s.parts.join(', ') + '.');
+    // which head unit and cluster this car has, as the unit names them (I146): helps read the faults of those two
+    const vl = variantLine(s.variant);
+    if (vl) L.push(vl);
     let text = L.join('\n');
     if (Buffer.byteLength(text, 'utf8') > 1000) text = text.slice(0, 990) + '...';
     return text;
@@ -982,7 +986,7 @@ function derive(S, values, textOf) {
     S.ready = has(caps, 'readiness') && S.obd ? readiness(S.obd.r01, has(caps, 'readinessDrive') ? S.obd.r41 : null) : null;
     const rep = fl && fl.map((f) => Object.assign({}, f, { text: textOf ? textOf(f.code) : '', count: S.seen && S.seen[f.code] ? S.seen[f.code].count : null }));
     S.report = report({ at: now, km: S.km, units: vals.units, score: S.score, faults: rep, battery: bat, oil: oil, service: S.service, tyres: S.tyres,
-        pressures: S.pressures, parts: S.parts, ready: S.ready });
+        pressures: S.pressures, parts: S.parts, ready: S.ready, variant: S.variant });
     S.cards = null;
     return S;
 }
