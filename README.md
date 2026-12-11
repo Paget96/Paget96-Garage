@@ -769,7 +769,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 
 #### Pages
 
-- **HUD:** the picture on the glass, and four layouts: Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass).
+- **HUD:** the picture on the glass, and five layouts: Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn), Minimal (gear and speed) and Map (the roads). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass). Test ends by itself once the car drives, and the HUD goes to On. The arrival time shows on the turn card when the phone's time and the car's clock agree. Map layout shows, in Settings: Always, or With a route, which keeps the glass to the gear and the speed while no route runs.
 - **Position:** where the picture sits on the glass and how big it is; set Show on the HUD to Test to see the frame while you move it.
 
 After the car starts, the picture comes about half a minute after the car's display is up, because the Cluster renderer
