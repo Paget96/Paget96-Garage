@@ -617,6 +617,11 @@ function probe(ctx, log, tap, opts) {
     const routingNow = opts && typeof opts.routing === 'function' ? opts.routing : () => false;
     const subs = [];
     const tapped = (src, field, v, askedAt) => { try { tap(src, field, v, askedAt); } catch (e) { if (log) log.warn('nav: ' + e); } };
+    // a timer that throws is logged once per message and keeps running: uncaught, the kit ends the app (F229)
+    const warned = {};
+    const safe = (name, fn) => () => {
+        try { fn(); } catch (e) { const m = 'nav: ' + name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== m) { warned[name] = m; if (log) log.warn(m); } }
+    };
     if (!ctx.signals || !ctx.signals.watch) return { stop() {} };
     SOURCES.forEach((S) => {
         const handlers = {};
@@ -627,7 +632,7 @@ function probe(ctx, log, tap, opts) {
             // availability changes handed on (a source gone takes its route flags with it)
             let was = res.available;
             if (!was) tapped(S.name, 'available', false);
-            const t = setInterval(() => { if (res.available !== was) { was = res.available; tapped(S.name, 'available', was); } }, 2000);
+            const t = setInterval(safe(S.name, () => { if (res.available !== was) { was = res.available; tapped(S.name, 'available', was); } }), 2000);
             if (t.unref) t.unref();
             res.timer = t;
         }).catch((e) => { if (log) log.warn('nav: ' + S.name + ': ' + e); });
@@ -659,7 +664,7 @@ function probe(ctx, log, tap, opts) {
             tapped('events', 'error', m);
         }).then(() => { asking = false; });
     };
-    const elTimer = setInterval(ask, QUERY_MS);
+    const elTimer = setInterval(safe('events', ask), QUERY_MS);
     if (elTimer.unref) elTimer.unref();
     return { stop() { clearInterval(elTimer); subs.forEach((s) => { try { if (s.timer) clearInterval(s.timer); s.shutdown(); } catch (e) { /* gone */ } }); } };
 }

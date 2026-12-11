@@ -131,7 +131,7 @@ mgu.run({
             } catch (e) { log.warn('engine: ' + (e && e.message ? e.message : e)); }
             finally { finding = false; }
         }
-        setInterval(findEngine, 5000);
+        setInterval(guard.wrap('engine', findEngine), 5000);
         ui.onVisible((name, on) => { if (name === 'MAIN') shown = on; });
         if (ui.isVisible('MAIN')) shown = true;
 

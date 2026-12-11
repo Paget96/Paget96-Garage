@@ -53,4 +53,18 @@ const e = new Error('x'); e.stack = 'Error: x\n    at f (/opt/apps/p96_hud/limit
 assert.strictEqual(words(e), 'x (limit.js:42)');
 assert.strictEqual(words('plain'), 'plain');
 
-console.log('ok   p96_hud guard: errors stay inside, one line a minute, five in 10 s stop the glass until turned off');
+// an async timer (the engine search): its rejection is caught and logged too, never left unhandled
+const g3lines = [];
+const g3 = new Guard({ warn: (s) => g3lines.push(s) }, () => t);
+let unhandled = 0;
+const onUnhandled = () => { unhandled++; };
+process.on('unhandledRejection', onUnhandled);
+const p = g3.wrap('engine', async () => { throw new Error('no link'); })();
+assert.ok(p && typeof p.then === 'function', 'the promise comes back');
+setImmediate(() => {
+    process.removeListener('unhandledRejection', onUnhandled);
+    assert.strictEqual(unhandled, 0, 'no unhandled rejection');
+    assert.strictEqual(g3lines.length, 1);
+    assert.ok(/^hud: engine failed: no link/.test(g3lines[0]), g3lines[0]);
+    console.log('ok   p96_hud guard: errors stay inside, one line a minute, five in 10 s stop the glass until turned off, async ones too');
+});

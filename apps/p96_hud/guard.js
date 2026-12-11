@@ -36,7 +36,11 @@ class Guard {
     }
     wrap(name, fn, kill) {
         return function () {
-            try { return fn.apply(this, arguments); } catch (e) { this.fail(name, e, kill); return undefined; }
+            let r;
+            try { r = fn.apply(this, arguments); } catch (e) { this.fail(name, e, kill); return undefined; }
+            // an async body: its rejection is caught the same way (unhandled, a newer node ends the app)
+            if (r && typeof r.then === 'function') r.then(null, (e) => this.fail(name, e, kill));
+            return r;
         }.bind(this);
     }
     fail(name, e, kill) {
