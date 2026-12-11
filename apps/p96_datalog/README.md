@@ -31,7 +31,9 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 - The angle lies on the ground: the arrow is the way the car goes, the coloured fan goes from there to its nose. The same
   number is on the dial at the left, where the two white marks are your best slide.
 - Points are the angle times the metres slid. Every 60 m and every second change of side raise the multiplier, up to x5. On top
-  come bonuses: a change of side, a deep angle, a long slide, one held steady, a fast entry, full counter-steer. A spin gets none.
+  come bonuses: a change of side, a deep angle, a long slide, one held steady, a fast entry, full counter-steer. A change of
+  side counts once the side left was slid for half a second, so a waggle of the nose pays nothing. A spin gets none, and a
+  turn faster than the car's yaw signal can tell (163.84° a second) is a spin.
 - After the slide you see what it was worth, one to five stars. Slides has all of them.
 - Play shows a slide again: at full, half or quarter speed, from behind, the side, the front or going round it. Tap the time line
   to jump. The last 8 and your best 4 can be played.

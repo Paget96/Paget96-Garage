@@ -18,8 +18,10 @@
  *   s.learned()  the directions and the wheel scale, to keep
  *
  * Points: degrees times metres a second, every second, times the multiplier. The multiplier climbs a step every 60 m
- * slid and half a step with each change of side, up to 5, and sinks while the car is straight. A slide goes on over a
- * straight moment of 1.5 s. Bonuses (BONUS) are times the multiplier too. A spin gets nothing.
+ * slid and half a step with each change of side, up to 5, and sinks while the car is straight. A change of side counts
+ * only when the side it leaves was slid for SIDE_S, from 10 degrees on, so a quick waggle of the nose pays nothing. A
+ * slide goes on over a straight moment of 1.5 s. Bonuses (BONUS) are times the multiplier too. A spin gets nothing, and
+ * a turn rate at the end of its scale (YAW_TOP) is a spin: the yaw signal reads no faster than 163.84 degrees a second.
  *
  * The angle: sideways speed is summed from what the g sensor and the yaw rate say. A sum wanders, so while the car goes
  * where it is steered it is pulled back to what a car without a slide has. In a slide the rear is loose but the front
@@ -33,7 +35,7 @@ const G0 = 9.80665, RAD = Math.PI / 180;
 // a mid size BMW: wheelbase and the centre of gravity's distance to the axles (m), steering ratio, slip of a gripping axle per m/s²
 const BASE = 2.85, FRONT = 1.42, REAR = BASE - FRONT, RATIO = 15.5, REAR_SLIP = 0.0046, FRONT_SLIP = 0.0062, UNDER = 0.0022;
 const ON_DEG = 10, OFF_DEG = 6, OFF_MS = 1500, MIN_KMH = 20, MIN_S = 0.7, SPIN_DEG = 100, KEEP = 40;
-const STEP_M = 60, MULT_MAX = 5, SCORE_V = 2;
+const STEP_M = 60, MULT_MAX = 5, SCORE_V = 2, SIDE_S = 0.5, YAW_TOP = 163.5;
 const BONUS = { side: 'Change of side', deep: 'Deep angle', far: 'Long slide', steady: 'Held steady', fast: 'Fast entry', lock: 'Full counter-steer' };
 /** What a slide was worth: from how many points, and its name; its place in the list (1 to 5) is the stars. */
 const GRADES = [[0, 'Slide'], [2500, 'Good slide'], [8000, 'Strong slide'], [20000, 'Great slide'], [45000, 'Superb slide']];
@@ -147,7 +149,9 @@ class Slide {
         };
         this.heading += r / RAD * dt;
         this.now.steady = this._steady(t, angle);
-        this._slide(t, dt, d.speed, angle);
+        // the yaw rate stops at the end of its scale in a harder turn, so the angle is no longer known: that is a spin
+        if (Math.abs(d.yaw) >= YAW_TOP) { if (this.live) this.live.spin = true; this.spun = true; this._end(t); }
+        else this._slide(t, dt, d.speed, angle);
         this._tape(t, d.speed);
     }
     /** How still the angle was held over the last 1.2 s: 1 within 1.5 degrees, 0 from 12 on; 0 without a slide. */
@@ -190,18 +194,18 @@ class Slide {
             if (a < ON_DEG) this.spun = false;
             if (a < ON_DEG || kmh < MIN_KMH || this.spun) return;
             this.live = { at: t, secs: 0, peak: a, left: angle > 0, kmh: kmh, metres: 0, points: 0, links: 0, spin: false, way: Math.sign(angle), inT: t,
-                mult: 1, fill: 0, top: 1, bonus: 0, sideT: t, deepS: 0, lockS: 0, steadyS: 0, farM: 50, fast: false };
+                mult: 1, fill: 0, top: 1, bonus: 0, sideS: 0, deepS: 0, lockS: 0, steadyS: 0, farM: 50, fast: false };
             this._event(t, 'start', '', 0);
             return;
         }
         const on = a >= OFF_DEG;
         if (on) s.inT = t;
-        // a change of side counts when the side it leaves was held for a moment
+        // a change of side counts when the side it leaves was really slid for a moment, not crossed in a waggle
         if (a >= ON_DEG && Math.sign(angle) !== s.way) {
-            const held = t - s.sideT;
-            s.way = Math.sign(angle); s.sideT = t;
-            if (held > 600) { s.links++; s.fill += 0.5; this._bonus(t, s, 'side', 150 + 2 * Math.min(120, Math.abs(this.now.turn))); }
-        }
+            const held = s.sideS;
+            s.way = Math.sign(angle); s.sideS = 0;
+            if (held >= SIDE_S) { s.links++; s.fill += 0.5; this._bonus(t, s, 'side', 150 + 2 * Math.min(120, Math.abs(this.now.turn))); }
+        } else if (a >= ON_DEG) s.sideS += dt;
         s.secs = (t - s.at) / 1000;
         if (a > s.peak) { s.peak = a; s.left = angle > 0; }
         s.kmh = Math.max(s.kmh, kmh);

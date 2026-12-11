@@ -223,6 +223,42 @@ test('tapes: the newest 8 and the best 4 stay, with the second before the slide,
     assert.deepStrictEqual(new Slide({ tapes: [null, { at: 1 }, { at: 2, rows: [] }] }).tapes, [], 'a broken file is no tape');
 });
 
+test('a waggle of the nose across 10 degrees is no change of side (F246)', () => {
+    const s = new Slide();
+    // 14 degrees each way, 1.6 s a swing: each side passes 10 degrees for well under half a second
+    score(s, 1000, 6.4, 50, (t) => 14 * Math.sin(2 * Math.PI * t / 1.6));
+    assert(s.live, 'still one slide'); assert.strictEqual(s.live.links, 0, 'paid ' + s.live.links + ' changes');
+    assert.strictEqual(s.events.filter((e) => e.kind === 'bonus' && e.text === 'Change of side').length, 0);
+    // a real one: the side left held for a second
+    score(s, 7400, 1, 50, () => 25); score(s, 8400, 1, 50, () => -25);
+    assert.strictEqual(s.live.links, 1);
+});
+
+test('a turn rate at the end of its scale ends the slide as a spin (F246)', () => {
+    [163.835, -163.84].forEach((top) => {
+        const s = new Slide({ saved: { yaw: 1, lat: 1 } }), v = 60 / 3.6, way = Math.sign(top);
+        const beta = (t) => way * 30 * Math.min(1, t), r = (t) => (t < 3 ? way * 28 : top);
+        const steer = (t) => (Math.atan((-v * Math.tan(beta(t) * RAD) + 1.42 * way * 28 * RAD) / v) + way * 28 * RAD * v * 0.0062) * RATIO / RAD;
+        drive(s, 0, 2.9, { kmh: 60, beta: beta, r: r, steer: steer });
+        assert(s.live, 'a slide before it (' + top + ')');
+        drive(s, 2900, 1, { kmh: 60, beta: beta, r: (t) => r(t + 2.9), steer: steer });
+        assert.strictEqual(s.live, null);
+        assert.strictEqual(s.list.length, 1); assert(s.list[0].spin, 'not a spin (' + top + ')'); assert.strictEqual(s.list[0].points, 0);
+    });
+});
+
+test('straight driving with a noisy, biased yaw and g sensor and a wavering steering wheel shows no slide (F246)', () => {
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    let worst = 0;
+    for (let t = 0; t < 60000; t += 20) {
+        s.feed(t, { speed: 80 + 2 * rnd(), yaw: 0.8 + 3 * rnd(), gLat: 0.02 + 0.06 * rnd(), steer: 4 * rnd() });
+        if (s.now && t > 2000) worst = Math.max(worst, Math.abs(s.now.angle));
+    }
+    assert(worst < 5, 'angle up to ' + worst); assert.strictEqual(s.list.length, 0); assert.strictEqual(s.live, null);
+});
+
 test('the grades climb with the points', () => {
     assert.deepStrictEqual([0, 2500, 8000, 20000, 45000].map((p) => gradeOf(p).stars), [1, 2, 3, 4, 5]);
 });
