@@ -73,7 +73,8 @@ temperature. From the engine unit, only while Exhaust's screen is shown:
 soot, ash and the load of the particulate filter, its temperature, the exhaust temperature after the catalyst (the
 engine unit's model), the exhaust camshaft and the engine load; and the flap's state. A diesel's engine unit has
 identifiers of its own: there Exhaust asks for the soot, ash, load and temperature of the filter, the regeneration's
-status and its km counters, and the standard engine load.
+status and its km counters, the standard engine load, and the pressure across the filter where the car does not
+answer the standard OBD request for it (read on one G05 40d only).
 
 ## Limits
 

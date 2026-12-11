@@ -280,7 +280,7 @@ mgu.run({
             }
             return out;
         }
-        const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad', 'regenState', 'noxIn', 'noxOut'], SLOW = ['ash', 'exVanos', 'catO2', 'sinceKm', 'gapKm', 'adblueKm', 'scrClean'];
+        const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad', 'regenState', 'noxIn', 'noxOut'], SLOW = ['ash', 'exVanos', 'catO2', 'sinceKm', 'gapKm', 'adblueKm', 'scrClean', 'dpDde'];
         let slowAt = 0;
         let engineNow = null;            // the engine of the last frame: the regeneration's temperatures follow its filter
         const regen = new M.Regen(P.regens, () => E.filterFigures(engineNow), P.sinceKm);
@@ -518,10 +518,12 @@ mgu.run({
                 const car = demoCar();
                 S = Object.assign({}, demoS, { v: DEMO.values(now, car), setup: demoSetup || DEMO.setupFor(car), caps: M.capsForCar(car), engine: car });
             } else {
-                S = { demo: false, at: now, live: carSeen || link.available, caps: caps(), v: {
+                // a diesel's own pressure across the filter (44ED) where the standard OBD 01 7A gives none (model.js CATALOG_DIESEL)
+                const c = caps(), dpObd = fresh('dp1', 120000), dpDde = fresh('dpDde', 120000), dpOwn = dpObd == null && c.dp1 !== true && c.dpDde === true;
+                S = { demo: false, at: now, live: carSeen || link.available, caps: dpOwn ? Object.assign({}, c, { dp1: true }) : c, v: {
                     rpm: fresh('rpm'), speed: fresh('speed'), gear: fresh('gear', 10000), mode: fresh('mode', 3600000), coolant: fresh('coolant', 60000),
                     outside: fresh('outside', 600000), soot: fresh('soot', 10000), ash: fresh('ash', 120000), load: fresh('load', 10000), pfTemp: fresh('pfTemp', 10000),
-                    egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: fresh('dp1', 120000), dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000),
+                    egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: dpOwn ? dpDde : dpObd, dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000),
                     regenState: fresh('regenState', 10000), sinceKm: fresh('sinceKm', 120000), gapKm: fresh('gapKm', 120000),
                     adblueKm: fresh('adblueKm', 120000), noxIn: fresh('noxIn', 10000), noxOut: fresh('noxOut', 10000), scrClean: fresh('scrClean', 120000) },
                     hist: hist, regens: P.regens, loads: P.loads, soots: P.soots || [], loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),

@@ -404,6 +404,10 @@ test('a diesel: its own identifiers, four byte counters, nothing of the petrol l
     assert.strictEqual(M.decode(D.soot[0], [0x62, 0x44, 0xBE, 0xFF, 0xFF]), null);
     assert.ok(Math.abs(M.decode(D.pfTemp[0], [0x62, 0x43, 0x4A, 0x97, 0x6F]) - 600) < 0.01);       // 38767
     assert.ok(Math.abs(M.decode(D.load[0], [0x62, 0x53, 0x71, 0x80, 0x74]) - 45.9) < 0.2);
+    // the pressure across the filter from the engine unit (I243): 24467 is 120 hPa; all ones is a filler
+    assert.ok(Math.abs(M.decode(D.dpDde[0], [0x62, 0x44, 0xED, 0x5F, 0x93]) - 120) < 0.1);
+    assert.strictEqual(M.decode(D.dpDde[0], [0x62, 0x44, 0xED, 0xFF, 0xFF]), null);
+    assert.ok(!M.CATALOG.dpDde, 'a petrol unit is not asked for it');
     assert.strictEqual(M.untilByAverage(312, 680), 370);
     assert.strictEqual(M.untilByAverage(900, 680), 0);
     assert.strictEqual(M.untilByAverage(null, 680), null);

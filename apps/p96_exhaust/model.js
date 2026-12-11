@@ -63,6 +63,9 @@ const CATALOG_DIESEL = {
     noxIn: [Object.assign({ did: 0x450A }, NOX)],
     noxOut: [Object.assign({ did: 0x4508 }, NOX)],
     scrClean: [{ did: 0x4DF7, t: 'u16', k: 0.1, min: 1, max: 100 }],
+    // the pressure across the filter, hPa (= mbar), where the car does not answer the standard OBD 01 7A (a B57 refuses
+    // OBD 01 0B, 23, 2F; I243, one G05 40d, unsure on DDE 7 and 9). Shown as dp1 only then (main.js build)
+    dpDde: [{ did: 0x44ED, t: 'u16', k: 0.04577707, o: -1000, min: -100, max: 1500 }],
 };
 const catalogFor = (fuel) => (fuel === 'diesel' ? CATALOG_DIESEL : CATALOG);
 /** Reads a value from a 22 reply (62 <did> <data>) with its entry, or null. */
