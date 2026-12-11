@@ -601,6 +601,18 @@ def build_start_widget(spec, app_id, icon_src, out, pkg_out=None, language='en')
     return {'component': comp, 'layout': ui['containers']['500']['components'][str(WIDGET_COMPONENT_ID)]['cells']['Widget']['value']}
 
 
+DISK_DEFAULT = 20971520   # maxDiskUsage of an app.json that sets none (the kit's default)
+
+
+def dir_bytes(path):
+    """The size of every file under path, in bytes."""
+    total = 0
+    for folder, _, names in os.walk(path):
+        for name in names:
+            total += os.path.getsize(os.path.join(folder, name))
+    return total
+
+
 def build(app_id, language='en', preview_only=False):
     language = normalize_language(language)
     if not preview_only and not all(os.path.isfile(os.path.join(SDK, name)) for name in ('index.js', 'package.json')):
@@ -642,7 +654,7 @@ def build(app_id, language='en', preview_only=False):
         'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': 'UNLICENSED',
         'engines': {'node': '>=8.7.0'},
         'oapAppSettings': {
-            'maxDiskUsage': spec.get('maxDiskUsage', 20971520), 'cpuLimit': spec.get('cpuLimit', 60),
+            'maxDiskUsage': spec.get('maxDiskUsage', DISK_DEFAULT), 'cpuLimit': spec.get('cpuLimit', 60),
             'memoryThresholdKB': spec.get('memoryKB', 196608), 'priority': 'PRIO_LOW',
             'visibility': 'FOREGROUND', 'latencyClass': 'FOREGROUND', 'loggingId': spec['loggingId'],
             'userLoginRequired': False, 'backgroundPriority': 200, 'someipManifest': 'manifest.json',
@@ -760,6 +772,15 @@ def build(app_id, language='en', preview_only=False):
     if credit(language):
         locale['credit'] = credit(language)['corner']
     json.dump(locale, open(os.path.join(src, 'javascript', 'kit', 'locale.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
+    # the head unit refuses an update when maxDiskUsage is not over twice the package (the new copy counts beside the
+    # old one; idrive7-apps #10, #12), and every app's limit is taken from one budget for all apps (mgu-store #417): a
+    # warning only, since the unit adds the SDK's two small files after this and data may count too
+    unpacked = dir_bytes(src)
+    limit = spec.get('maxDiskUsage', DISK_DEFAULT)
+    print('  disk: %d bytes unpacked, maxDiskUsage %d' % (unpacked, limit))
+    if limit <= 2 * unpacked:
+        print('  WARNING: maxDiskUsage %d is not over twice the package (%d bytes): the head unit would refuse its update'
+              % (limit, 2 * unpacked))
     if preview_only:
         print('%s %s: offline preview in %s (NO SDK, NOT INSTALLABLE)' % (app_id, ver, stage))
         return
