@@ -225,7 +225,8 @@ mgu.run({
             const c = V.regionColours[key];
             lights.overlay('reg|' + key, c ? (l) => P.regionOf(l) === key : null, () => ({ rgb: c.rgb, bright: c.bright }), true);
         };
-        const sendScene = () => { if (bmw) return; V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(V.scene); } }); };
+        // from ({ rgb, bright }, a change of drive mode with Fade into the new colour on): 1.5 s from it into the scene, then the scene
+        const sendScene = (from) => { if (bmw) return; V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(from ? Object.assign({}, V.scene, { kind: 'cross', from: from, then: V.scene }) : V.scene); } }); };
         /*
          * A colour for each drive mode (owner 2026-12-09 03:16: red in Sport, blue in Comfort), off by default: a change of
          * mode puts that mode's colour on the whole cabin, through the same scene as a colour tapped. A region's own colour
@@ -262,9 +263,12 @@ mgu.run({
             // (Fade through its colours would hide the mode's colour, as Rainbow would: both become Solid in it)
             const runs = V.scene.kind === 'rainbow' || V.scene.kind === 'fade';
             if (!regions.length && !runs && V.sceneSent && !V.scene.own && up.rgb.join() === rgb.join()) return;
+            // Fade into the new colour (on by default): from the colour the cabin had, when it had one of ours and the
+            // mode changed (not the first mode after the start)
+            const from = V.modes.cross !== false && was && V.sceneSent && !V.scene.own && !regions.length ? { rgb: up.rgb.slice(), bright: up.bright } : null;
             V.scene = Object.assign({}, V.scene, { own: false, kind: runs ? 'solid' : V.scene.kind, upper: { rgb: rgb, bright: up.bright }, lower: { rgb: rgb, bright: up.bright } });
-            log.info('lights: ' + m + ', its colour ' + rgb.join(', '));
-            sendScene();
+            log.info('lights: ' + m + ', its colour ' + rgb.join(', ') + (from ? ', faded into over 1.5 s' : ''));
+            sendScene(from);
             if (lights) regions.forEach((k) => lights.overlay('reg|' + k, null));
         };
         /*
@@ -280,7 +284,8 @@ mgu.run({
             if (bmw) { V.looksNote = 'BMW colours only is on: turn it off to put a look on'; return; }
             V.looksNote = null;
             log.info('lights: saved look ' + (i + 1) + ' put on');
-            V.modes = Object.assign({}, P.MODE_COLOURS, JSON.parse(JSON.stringify(lk.modes))); keepModes();
+            // (the crossing is a choice of its own, not part of a look)
+            V.modes = Object.assign({}, P.MODE_COLOURS, JSON.parse(JSON.stringify(lk.modes)), { cross: V.modes.cross !== false }); keepModes();
             const regions = Object.keys(lk.regions);
             // the car's own colour, no region of its own: as The car's own colour does (the drive mode colours as the look has them)
             if (lk.scene.own && !regions.length) { stopAll('saved look', true); return; }
@@ -543,6 +548,7 @@ mgu.run({
             bmwSlot: (n) => { if (!bmw) act.bmwOnly(true); V.bmwNote = slots.pick(n); },
             bmwBack: () => { V.bmwNote = slots.back(); },
             modes: (on) => { V.modes.on = !!on; keepModes(); if (on) modeColour(true); },
+            modesCross: (on) => { V.modes.cross = !!on; keepModes(); },
             modeColour: (m, rgb) => { V.modes[m] = rgb; keepModes(); if (m === modeNow()) modeColour(true); },
             colour: (rgb) => setColour(rgb),
             // Custom: a palette instead of the tiles; the colour picked there is kept for next time

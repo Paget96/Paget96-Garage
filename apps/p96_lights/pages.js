@@ -74,7 +74,8 @@ function regionsOf(lights) {
 
 const COLOURS = [['Red', [255, 30, 20]], ['Orange', [255, 110, 0]], ['Amber', [255, 170, 30]], ['White', [255, 245, 230]],
     ['Ice', [120, 200, 255]], ['Blue', [30, 80, 255]], ['Purple', [150, 40, 255]], ['Green', [40, 220, 90]]];
-const MODE_COLOURS = { on: false, comfort: COLOURS[5][1], sport: COLOURS[0][1], eco: COLOURS[7][1] }, MODE_ROWS = [['comfort', 'Comfort'], ['sport', 'Sport'], ['eco', 'Eco Pro']];
+// cross: a change of mode fades into the new colour over 1.5 s (on by default)
+const MODE_COLOURS = { on: false, cross: true, comfort: COLOURS[5][1], sport: COLOURS[0][1], eco: COLOURS[7][1] }, MODE_ROWS = [['comfort', 'Comfort'], ['sport', 'Sport'], ['eco', 'Eco Pro']];
 const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave'], ['fade', 'Fade']];
 const SPEEDS = [[1, 'Slow'], [2, 'Normal'], [3, 'Fast']];
 
@@ -88,7 +89,7 @@ const INFO = {
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
-        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.' },
+        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.\n\nFade into the new colour (on by default): at a change of mode the cabin goes from the colour it had into the new one over 1.5 s instead of at once.' },
     looks: { label: 'Saved looks', title: 'The whole cabin, kept for later', draw: null,
         text: 'A look keeps every region\'s colour, the effect, how bright and the drive mode colours, as the cabin shows them when you save it. Up to 8. A tap puts a look on: the same writes as picking those colours yourself, and nothing once the car is locked and left or while BMW colours only is on.\n\n' +
             'Save the cabin puts what the cabin shows now into the place picked (Save over it) or into the first empty place. Rename and Delete act on the place picked. Looks are kept on this head unit only.' },
@@ -400,7 +401,12 @@ function pageModes(cv, v, x, w, act) {
             if (cv.target) cv.target(cx - cw / 2, cy - rr - 9, cw, 2 * rr + 18, () => act.modeColour(r[0], c[1]), 'lmode|' + r[0] + '|' + j, 12);
         });
     });
-    UI.button(cv, x + 20, T + UI.hh() - 64, 'Done', () => act.modesOpen(false), { key: 'lmodesdone' });
+    const dw = UI.button(cv, x + 20, T + UI.hh() - 64, 'Done', () => act.modesOpen(false), { key: 'lmodesdone' });
+    // the crossing: beside Done, its switch on the right
+    if (act.modesCross) {
+        cv.text('Fade into the new colour (1.5 s)', x + 20 + dw + 40, T + UI.hh() - 32, 18, C.text, lit);
+        UI.toggle(cv, x + w - 20, T + UI.hh() - 38, m.cross !== false, act.modesCross, 'lmodescross');
+    }
 }
 
 /**

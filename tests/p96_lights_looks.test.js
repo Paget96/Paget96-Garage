@@ -85,6 +85,20 @@ test('fade: starts from the colour on and the next one, adds one not in it yet; 
     assert.strictEqual(LK.of('x', Object.assign({}, s, { colours: [[1, 2, 3]] }), {}, {}).scene.colours, undefined, 'one colour is no fade list');
 });
 
+test('drive mode crossing: 1.5 s from the colour before into the new one, eased, then the scene after it', () => {
+    const blue = { rgb: [30, 80, 255], bright: 70 }, red = [255, 30, 20], light = { part: 'upper', name: 'Dash', y: 0 };
+    const then = sc(red), s = Object.assign({}, then, { kind: 'cross', from: blue, then: then });
+    assert.strictEqual(SC.lasts(s), 1500);
+    assert.ok(SC.moves(s), 'written as it goes');
+    assert.deepStrictEqual(SC.lightAt(s, light, 0), blue);
+    const mid = SC.lightAt(s, light, 750).rgb;
+    assert.ok(mid.every((c, i) => Math.abs(c - Math.round((blue.rgb[i] + red[i]) / 2)) <= 1), 'half way at 0.75 s: ' + mid);
+    assert.deepStrictEqual(SC.lightAt(s, light, 1500).rgb, red);
+    assert.deepStrictEqual(SC.lightAt(s, light, 9000).rgb, red, 'stays at the new colour');
+    assert.ok(SC.lightAt(s, light, 200).rgb[0] - blue.rgb[0] < (red[0] - blue.rgb[0]) * 200 / 1500, 'eased: slow at the start');
+    assert.strictEqual(P.MODE_COLOURS.cross, true, 'on by default');
+});
+
 /* ---------- the card ---------- */
 const nop = () => {};
 function draws(looks, extra) {
@@ -135,6 +149,14 @@ test('fade rows: with Fade on All, its places and + and the speed are targets; n
     assert.ok(five.rec.targets.some((q) => q.key === 'lfade|4') && !five.rec.targets.some((q) => q.key === 'lfade|5'), 'five at most, no +');
     const reg = draws({ open: false, list: LK.clean([]), on: [] }, { ambient: amb, region: 'dash' });
     assert.ok(!reg.rec.targets.some((q) => /^lfade\|/.test(q.key)), 'a region picked: its own colour, no Fade rows');
+});
+test('drive mode card: Fade into the new colour is a switch beside Done', () => {
+    const d = draws({ open: false, list: LK.clean([]), on: [] }, { modesOpen: true, modes: Object.assign({}, P.MODE_COLOURS, { on: true }) });
+    assert.ok(d.texts.indexOf('Fade into the new colour (1.5 s)') >= 0, d.texts.join(' | '));
+    const sw = d.rec.targets.filter((q) => /lmodescross/.test(q.key))[0];
+    assert.ok(sw, 'its switch: ' + d.rec.targets.map((q) => q.key).join(','));
+    sw.run();
+    assert.deepStrictEqual(d.calls.pop(), ['modesCross', false]);
 });
 test('looks card: the name keyboard and the Delete question cover the page', () => {
     const list = LK.clean([LK.of('Calm', sc([120, 200, 255]), {}, {})]);

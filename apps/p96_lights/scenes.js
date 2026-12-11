@@ -12,11 +12,13 @@
  *   wave       a band of colour rolling from one side of the cabin to the other (bus by bus)
  *   welcome    a sweep of the colour from the dash to the rear, once (then solid)
  *   pulse      red for 1.5 s, then the colour (Sport)
+ *   cross      from scene.from ({ rgb, bright }) into the colour over 1.5 s, once, then scene.then
  * speed: 1 slow, 2 normal, 3 fast.
  */
 const KINDS = ['solid', 'breathing', 'rainbow', 'fade', 'wave'];
-const ONCE = { welcome: 2600, pulse: 2000 };
-const NAMES = { solid: 'Solid', breathing: 'Breathing', rainbow: 'Rainbow', fade: 'Smooth fade', wave: 'Colour wave', welcome: 'Welcome sweep', pulse: 'Sport pulse' };
+// (cross, Paget96 Garage: a change of drive mode fades from the colour before, scene.from, into the new one, then scene.then)
+const ONCE = { welcome: 2600, pulse: 2000, cross: 1500 };
+const NAMES = { solid: 'Solid', breathing: 'Breathing', rainbow: 'Rainbow', fade: 'Smooth fade', wave: 'Colour wave', welcome: 'Welcome sweep', pulse: 'Sport pulse', cross: 'Crossing' };
 const PERIOD = { 1: 1.6, 2: 1, 3: 0.55 };      // x the base time of each animation
 
 function hsv(h, s, v) {
@@ -88,6 +90,11 @@ function lightAt(scene, light, t) {
         // the lights come on from the dash to the rear
         const front = t / ONCE.welcome * 1.4 - 0.2, f = Math.max(0, Math.min(1, (front - light.y) / 0.2));
         return { rgb: own.rgb, bright: Math.round(own.bright * f) };
+    }
+    case 'cross': {
+        // eased, so the writes about five a second still look soft
+        const from = scene.from || own, f = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t / ONCE.cross)));
+        return { rgb: mix(from.rgb, own.rgb, f), bright: Math.round(from.bright + (own.bright - from.bright) * f) };
     }
     case 'pulse': {
         // one long red: the lights are written one after the other, quick flashes would never reach them all

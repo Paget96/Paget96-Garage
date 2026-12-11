@@ -42,7 +42,8 @@ light is a write of its own to the car and more of them make the blink slower. A
 change of mode puts it on the whole cabin. It is the same write as a colour you tap, to the ambient lights only, also while
 driving; a region's own colour goes with the change, and Rainbow and Fade become Solid in the mode's colour, and nothing is sent once the car is locked and left. A colour
 tapped by hand, or The car's own colour, stays until the next change of mode; the colours set here do not change. Stop all turns it
-off. Lights starts with the head unit, so the drive mode colours, a colour kept and Open door red work without opening the app,
+off. Fade into the new colour (on by default): at a change of mode the cabin goes from its colour into the new one over 1.5 s, written
+as it goes like the other effects, instead of at once. Lights starts with the head unit, so the drive mode colours, a colour kept and Open door red work without opening the app,
 and every other Garage app takes the colour the cabin has. A car that never says whether it is locked and left counts as left after
 15 minutes without driving and without the app on the screen, so its body unit can sleep.
 
