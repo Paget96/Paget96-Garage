@@ -176,6 +176,8 @@ DSC button always works, and every new start begins with DSC on.
   corners to learn which way each of these counts, and it uses the wheelbase of a mid size BMW, so on a much smaller or
   bigger car it is less exact. The steering ratio is a mid size BMW's too until the car's own is learned: from gentle
   corners at 12 to 60 km/h where the car grips, 14 seconds of them that agree, at least 4 each way, never from a slide.
+  The yaw sensor's zero is read at every stop and trimmed on the move as well: on straights from 30 km/h, a little at
+  a time, never by more than 1 degree a second. A gentle bend can still move it a little until the next straight.
   Not tried on a car yet, and only for a closed road or a track.
 - Speed of each wheel: the car does not say in which unit it sends it, so the scale is learned on a straight against the
   car's own speed. Until then, and on a car that does not send it, the tile shows nothing.

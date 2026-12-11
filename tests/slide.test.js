@@ -332,6 +332,33 @@ test('T415: corners one way only, a slide, or a saved ratio out of range teach n
     assert.strictEqual(new Slide({ saved: { yaw: 1, lat: 1, ratio: 40 } }).ratio, RATIO);
 });
 
+test('T415: the yaw sensor\'s zero is trimmed on a straight, a sloped one too, not by a long gentle bend, not from far off', () => {
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    // the app started on the move: no stop to read the zero, the sensor reads 0.6 degrees a second too much
+    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    for (let t = 0; t < 120000; t += 20) s.feed(t, { speed: 100 + rnd(), yaw: 0.6 + 0.6 * rnd(), gLat: 0.02 * rnd(), steer: 2 * rnd() });
+    assert(Math.abs(s.bias - 0.6) < 0.08, 'bias ' + s.bias);
+    const worst = drive(s, 120000, 10, { kmh: 100, bias: 0.6, r: () => 0, beta: () => 0, steer: () => 0, check: true });
+    assert(worst < 0.5, 'off by ' + worst);
+    // a road that slopes 2.5 % to its edge: the g sensor reads 0.025 g on the straight, the zero is still the sensor's
+    const slope = new Slide({ saved: { yaw: 1, lat: 1 } });
+    for (let t = 0; t < 120000; t += 20) slope.feed(t, { speed: 100, yaw: -0.4 + 0.4 * rnd(), gLat: 0.025 + 0.01 * rnd(), steer: 1 });
+    assert(Math.abs(slope.bias + 0.4) < 0.06, 'bias ' + slope.bias);
+    // a motorway bend of 0.8 degrees a second for a minute: a true turn, its g says so, the zero stays
+    const bend = new Slide({ saved: { yaw: 1, lat: 1 } }), g = grip(0.8, 90);
+    drive(bend, 0, 60, { kmh: 90, r: () => 0.8, beta: () => g.beta, steer: () => g.steer });
+    assert(Math.abs(bend.bias) < 0.05, 'bias ' + bend.bias);
+    // 2 degrees a second off is more than a trim: left for the next stop
+    const far = new Slide({ saved: { yaw: 1, lat: 1 } });
+    drive(far, 0, 20, { kmh: 100, bias: 2, r: () => 0, beta: () => 0, steer: () => 0 });
+    assert.strictEqual(far.bias, 0);
+    // in a slide nothing is trimmed
+    const slid = new Slide({ saved: { yaw: 1, lat: 1 } });
+    wetDrift(slid, 0, 10);
+    assert.strictEqual(slid.bias, 0);
+});
+
 test('the grades climb with the points', () => {
     assert.deepStrictEqual([0, 2500, 8000, 20000, 45000].map((p) => gradeOf(p).stars), [1, 2, 3, 4, 5]);
 });

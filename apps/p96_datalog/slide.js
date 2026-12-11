@@ -129,6 +129,42 @@ class SteerRatio {
     }
 }
 
+/**
+ * The yaw sensor's zero on the move (T415): a sensor's zero wanders as it warms, and a car that never stops keeps the
+ * one from its last stop. On a straight what the sensor reads is its zero. Straight: 30 km/h and up, no slide, steering
+ * under 10 degrees, the turn rate under 1 degree a second from the zero held, and the sideways g over speed (the turn
+ * rate the g says) under 0.6 degrees a second too, so a long gentle bend is no straight. The g only rules bends out:
+ * a road that slopes to its edge reads as sideways g on a straight, and as a zero it would be off by 0.5 degrees a
+ * second at 100 km/h. 0.7 s of straight is one moment, kept when the means of its two halves agree within 0.3 degrees
+ * a second; each moment moves the zero a thirtieth of the way (a stop sets one further off).
+ *   z.add(t, zero, ok)   t ms; zero: the turn rate as sent (degrees a second); ok: straight as above
+ *   z.take(bias) -> the bias, moved by the moment that just ended, or as it was
+ */
+const ZERO_MS = 700, ZERO_STEP = 1 / 30, ZERO_NEAR = 1, ZERO_HALF = 0.3, ZERO_G = 0.6;
+class StraightZero {
+    constructor() { this.win = null; this.got = null; }
+    add(t, z, ok) {
+        const w = this.win;
+        if (!ok || (w && t - w.last > 200)) this.win = null;
+        if (!ok) return;
+        if (!this.win) this.win = { at: t, last: t, k: [] };
+        this.win.last = t;
+        this.win.k.push([t, z]);
+        if (t - this.win.at < ZERO_MS) return;
+        const q = this.win.k, half = this.win.at + (t - this.win.at) / 2;
+        this.win = null;
+        const mean = (a) => a.reduce((s, x) => s + x[1], 0) / a.length;
+        const a = q.filter((x) => x[0] < half), b = q.filter((x) => x[0] >= half);
+        if (a.length < 3 || b.length < 3 || Math.abs(mean(a) - mean(b)) > ZERO_HALF) return;
+        this.got = mean(q);
+    }
+    take(bias) {
+        const z = this.got;
+        this.got = null;
+        return z !== null && Math.abs(z - bias) < ZERO_NEAR ? bias + (z - bias) * ZERO_STEP : bias;
+    }
+}
+
 const QUIET_MS = 2000, QUIET_YAW = 8;
 class Quiet {
     constructor() { this.t = null; this.lo = null; this.hi = null; }
@@ -142,7 +178,7 @@ class Slide {
         const s = (o && o.saved) || {};
         this.yawDir = new Direction(s.yaw); this.latDir = new Direction(s.lat);
         this.scale = isNum(s.wheel) && s.wheel > 0 ? s.wheel : null; this.form = FORMS[s.form] ? s.form : 'plain';
-        this.ratios = {}; this.steerRatio = new SteerRatio(s.ratio);
+        this.ratios = {}; this.steerRatio = new SteerRatio(s.ratio); this.zero = new StraightZero();
         // points of a slide from before the multiplier counted a tenth
         this.list = ((o && o.list) || []).slice(-KEEP).map((q) => (q.v ? q : Object.assign({}, q, { v: SCORE_V, points: q.points * 10 })));
         this.tapes = ((o && o.tapes) || []).filter((q) => q && isNum(q.at) && Array.isArray(q.rows) && q.rows.length > 1);
@@ -157,7 +193,7 @@ class Slide {
     learned() { return { yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale, form: this.form, ratio: this.steerRatio.value }; }
 
     /** The clock was set: the slide going on is thrown away, the next sample starts a new count. */
-    cut() { this.live = null; this.tapeLive = null; this.recent.length = 0; this.t = null; this.yawAt = null; this.gapT = -Infinity; this.win = null; }
+    cut() { this.zero.win = null; this.live = null; this.tapeLive = null; this.recent.length = 0; this.t = null; this.yawAt = null; this.gapT = -Infinity; this.win = null; }
 
     /** A hole at t: the slide going on is doubtful, and one starting within GAP_BEFORE is too. */
     _gap(t) { this.gapT = t; if (this.live) this.live.gap = true; }
@@ -214,6 +250,9 @@ class Slide {
         if (dt > 0.5 || d.speed < 5) { this._end(t); this.vy = 0; this.spun = false; this.recent.length = 0; this.now = { angle: 0, front: 0, rear: 0, counter: 0, turn: 0, road: d.steer / this.ratio, steady: 0, g: 0 }; return; }
         const v = d.speed / 3.6, r = yaw * this.yawDir.sign * RAD, ay = d.gLat * G0 * this.latDir.sign * this.yawDir.sign, st = d.steer / this.ratio * RAD;
         if (!sliding) this.steerRatio.add(t, d.speed, r, ay, d.steer); else this.steerRatio.win = null;
+        // straight: what the yaw sensor reads is its zero (the g only tells a gentle bend from a straight)
+        this.zero.add(t, d.yaw, !sliding && d.speed >= 30 && Math.abs(yaw) < ZERO_NEAR && Math.abs(d.steer) < 10 && Math.abs(ay / v) / RAD < ZERO_G);
+        this.bias = this.zero.take(this.bias);
         const asSteered = v * st / (BASE + UNDER * v * v), off = (r - asSteered) / RAD;
         const grips = Math.exp(-(off / 7) * (off / 7));
         const rearSays = REAR * r - v * ay * REAR_SLIP, frontSays = v * Math.tan(st - ay * FRONT_SLIP) - FRONT * r;
