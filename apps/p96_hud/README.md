@@ -72,7 +72,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/turn.gif" width="400" alt="Turn"></td>
-<td><b>4. Turn</b><br><br>While a route runs (BMW's navigation, Android Auto or CarPlay): the next turn, its distance and its street.<br><br>The switch The next turn while a route runs, on the HUD page, turns it on and off.</td>
+<td><b>4. Turn</b><br><br>While a route runs (BMW's navigation, Android Auto or CarPlay): the next turn, its distance and its street. The arrival time shows on the turn card when the phone's time and the car's clock agree.<br><br>The switch The next turn while a route runs, on the HUD page, turns it on and off.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/minimal.gif" width="400" alt="Minimal"></td>
@@ -80,7 +80,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/map.gif" width="400" alt="Map"></td>
-<td><b>6. Map</b><br><br>Our own map on the glass: the roads round you, the way you drive always up, the road you are on in light blue. On the right the speed, the limit sign when Speed limit is on, and the next turn while a route runs.<br><br>The roads come from the same OpenStreetMap map the speed limit reads; the app fetches your region once when you drive there with the internet on. CarPlay and Android Auto keep their own map: a phone's picture never reaches an app.<br><br><b>New: not tried on a car yet.</b></td>
+<td><b>6. Map</b><br><br>Our own map on the glass: the roads round you, the way you drive always up, the road you are on in light blue. On the right the speed, the limit sign when Speed limit is on, and the next turn while a route runs.<br><br>Map layout shows, in Settings: Always, or With a route, which keeps the glass to the gear and the speed while no route runs.<br><br>The roads come from the same OpenStreetMap map the speed limit reads; the app fetches your region once when you drive there with the internet on. CarPlay and Android Auto keep their own map: a phone's picture never reaches an app.<br><br><b>New: not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
