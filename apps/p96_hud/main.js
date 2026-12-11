@@ -19,6 +19,7 @@ const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const P = require('./pages');
 const D = require('./demo');
+const H = require('./hud-draw');
 const { Glass, roomOf } = require('./glass');
 const { DriveGate } = require('./drive');
 const { Call, IFACE: CALL_IFACE } = require('./call');
@@ -136,8 +137,14 @@ mgu.run({
             mapShown = { t: t, v: v };
             return v;
         }
-        /** The frame the HUD shows now: the car's values, or the demo drive. */
+        /** The frame the HUD shows now, with the yellow shift band where the setting and a warm engine give one (I451). */
         function frame(t) {
+            const f = frameOf(t);
+            f.band = H.bandOf(f, val('shiftBand'));
+            return f;
+        }
+        /** The car's values, or the demo drive. */
+        function frameOf(t) {
             const r = rev();
             const demo = D.frameAt(t - t0, usingDemo() ? E.revScale(E.demoCar(val('demoCar'))) : r);
             // no car and no demo: one still example (the page rests, D36); the demo drives it

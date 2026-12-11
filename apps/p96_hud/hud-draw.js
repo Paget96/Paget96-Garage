@@ -71,13 +71,30 @@ function segCol(r, f) {
     if (f.cue && f.cue.limiter) return f.blink ? P.high : [255, 122, 108, 90];
     return r >= f.redline ? P.high : r + 250 >= f.shift ? P.mid : P.low;
 }
+/**
+ * Where the yellow shift band starts (I451, like M cars): at the shift point, or lead rpm before it (the setting Yellow
+ * band: 'off', 0, 500, 1000, 1500), up to the red zone; none while the oil is cold (cold.js lowers the scale then).
+ */
+function bandOf(f, lead) {
+    if (!f || lead === 'off' || f.cold || !isNum(f.shift) || !isNum(f.redline)) return null;
+    const at = Math.max(0, f.shift - (Number(lead) || 0));
+    return at < f.redline ? at : null;
+}
+const BAND = [255, 220, 148, 70], RED_ZONE = [255, 122, 108, 70];
 /** The rev bar in (x, y, w, h) with its 1000 rpm numbers over it. */
 function tach(cv, x, y, w, h, f) {
     const max = f.max || 8000, rpm = isNum(f.rpm) ? f.rpm : 0;
     const slant = Math.round(h * 0.4), X = (r) => x + Math.min(1, Math.max(0, r / max)) * (w - slant);
     const seg = (a, b, c) => { const xa = X(a) + 2, xb = X(b) - 2; if (xb > xa) cv.quad([[xa + slant, y], [xb + slant, y], [xb, y + h], [xa, y + h]], c); };
+    const band = isNum(f.band) ? f.band : null;
     for (let r = 0; r < max; r += 500) {
-        seg(r, r + 500, r >= f.redline ? [255, 122, 108, 70] : P.off);
+        if (band === null || r >= f.redline || r + 500 <= band) seg(r, r + 500, r >= f.redline ? RED_ZONE : P.off);
+        else {
+            // the band's part of this segment in yellow, the rest as usual
+            if (band > r) seg(r, band, P.off);
+            seg(Math.max(r, band), Math.min(r + 500, f.redline), BAND);
+            if (f.redline < r + 500) seg(f.redline, r + 500, RED_ZONE);
+        }
         if (rpm > 50 && r + 250 <= rpm) seg(r, Math.min(r + 500, rpm), segCol(r, f));
     }
     if (isNum(f.shift) && f.shift < f.redline) cv.roundRect(X(f.shift) + slant - 1.5, y - 10, 3, 8, 1.5, P.mid);
@@ -213,7 +230,7 @@ function ticks(cv, x, y, w, f) {
     const max = f.max || 8000, rpm = isNum(f.rpm) ? f.rpm : 0, n = max / 250;
     for (let i = 0; i <= n; i++) {
         const r = i * 250, tx = x + w * r / max, big = r % 1000 === 0, h = big ? 22 : 12;
-        const c = r <= rpm ? segCol(r, f) : r >= f.redline ? [255, 122, 108, 110] : P.off;
+        const c = r <= rpm ? segCol(r, f) : r >= f.redline ? [255, 122, 108, 110] : isNum(f.band) && r >= f.band ? [255, 220, 148, 110] : P.off;
         cv.fillRect(tx - 1.5, y + 22 - h, 3, h, c);
         if (big) T(cv, r / 1000, tx, y + 48, 20, r >= f.redline ? P.high : r <= rpm ? P.text : P.sub, { align: 'center' });
     }
@@ -320,4 +337,4 @@ function draw(canvas, f) {
     return canvas;
 }
 
-module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), segCol, P };
+module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), segCol, bandOf, P };

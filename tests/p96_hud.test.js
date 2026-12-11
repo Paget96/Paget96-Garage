@@ -109,6 +109,28 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(g.says(), 'off');
     console.log('ok   p96_hud says why the renderer will not draw');
 }
+// I451: the yellow band of M cars, from the shift point (or a lead before it) to the red zone, only with the oil warm
+{
+    const H = require('../apps/p96_hud/hud-draw');
+    const { Canvas } = require('../kit/runtime/canvas');
+    const w = { shift: 6200, redline: 6500, cold: null };
+    assert.strictEqual(H.bandOf(w, 0), 6200, 'at the shift point');
+    assert.strictEqual(H.bandOf(w, 1000), 5200, '1000 rpm before it');
+    assert.strictEqual(H.bandOf(w, '1500'), 4700, 'a stored string counts too');
+    assert.strictEqual(H.bandOf(w, 'off'), null, 'off');
+    assert.strictEqual(H.bandOf(Object.assign({}, w, { cold: { rpm: 4500 } }), 0), null, 'cold oil: none');
+    assert.strictEqual(H.bandOf({ shift: 6600, redline: 6500 }, 0), null, 'a shift point past the red zone: none');
+    assert.strictEqual(H.bandOf({ shift: null, redline: 6500 }, 0), null, 'no shift point: none');
+    const yellow = (layout, band) => {
+        const cv = new Canvas(H.IW, H.IH);
+        H.draw(cv, Object.assign(D.frameAt(0), { layout: layout, rpm: 1000, peak: null, band: band }));
+        let n = 0;
+        for (let i = 0; i < cv.d.length; i += 4) if (cv.d[i] > 40 && cv.d[i + 1] > 30 && cv.d[i + 2] < cv.d[i + 1] * 0.8 && cv.d[i] >= cv.d[i + 1]) n++;
+        return n;
+    };
+    ['drive', 'minimal'].forEach((l) => assert.ok(yellow(l, 4700) > yellow(l, null) + 50, l + ': the band drawn in yellow'));
+    console.log('ok   p96_hud yellow shift band (I451)');
+}
 // F369: a cluster with no HUD place for apps ("slot locked", "accepted, not mapped") is said after a minute, not before;
 // F381: the display service gone is said at once, logged as its own reason, until the target shows again
 {
