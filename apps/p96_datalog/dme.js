@@ -58,6 +58,8 @@ const OBD = {
     intake: { obd: '0F', bytes: 1, factor: 1, offset: -40, min: -40, max: 120 },
     manifold: { obd: '0B', bytes: 1, factor: 0.01, min: 0.1, max: 2.55 },                 // kPa -> bar abs
     kPa: { obd: '33', bytes: 1, factor: 1, min: 50, max: 115 },
+    // fuel rail pressure, gauge: 10 kPa a step (SAE J1979 PID 23), for a unit without 58EF (T119, I106)
+    rail: { obd: '23', bytes: 2, factor: 0.1, min: 1, max: 3000 },
 };
 /**
  * A petrol engine's cooling (T102): the coolant temperature the engine unit aims for, the map thermostat's heating and

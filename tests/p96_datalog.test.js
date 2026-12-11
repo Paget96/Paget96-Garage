@@ -878,7 +878,7 @@ async function dmeFast(link, opts, fn) {
     Date.now = () => fake;
     const tick = setInterval(() => { fake += 4000; }, 1);
     dme.start();
-    await until(() => fn(link));
+    await until(() => fn(link, got));
     dme.stop();
     clearInterval(tick); Date.now = realNow;
     return got;
@@ -918,6 +918,20 @@ test('petrol cooling (T102): a unit that refuses the shared request is asked one
     const v = Object.assign.apply(null, [{}].concat(got));
     assert.strictEqual(link.sent.filter((q) => isCool(q) && q.length > 4).length, 3, 'the shared request tried 3 times, then not any more');
     near(v.coolantTarget, 105, 1e-9, 'coolant target from its own request');
+});
+
+test('fuel rail: OBD 01 23 when the engine unit has no 58EF (T119), 10 kPa a step', async () => {
+    const link = fakeLink(true);
+    link.raw = { '58EF': null };
+    link.physical = (target, sid, data) => {
+        check(target, sid, data, false);
+        link.sent.push([target, sid].concat(data));
+        return Promise.resolve(sid === 0x01 && data[0] === 0x23 ? [0x41, 0x23, 0x07, 0xD0] : null);
+    };
+    const got = await dmeFast(link, {}, (l, g) => g.some((x) => 'rail' in x));
+    const v = Object.assign.apply(null, [{}].concat(got));
+    near(v.rail, 200, 1e-9, 'rail bar from 2000 x 10 kPa');
+    assert(link.sent.every((q) => q[1] === 0x22 || q[1] === 0x01), 'only reads');
 });
 
 test('petrol cooling (T102): the words beside the coolant, only what the car gave', () => {
