@@ -207,6 +207,7 @@ function addScan(log, scan) {
             if (answered.has(u.addr) || lastKind === 'gone' || lastKind === 'cleared') ev(key, f, 'again');
         } else if ((d.status & 0x02) && !(f.status & 0x02)) {
             ev(key, f, 'again');                     // still stored, and it failed again during this drive
+            added[added.length - 1].stored = true;
         }
         f.status = d.status;
     }));
@@ -220,6 +221,22 @@ function addScan(log, scan) {
     log.units = Array.from(nowUnits);
     log.lastAt = scan.at;
     return added;
+}
+/**
+ * One line for the Faults page from addScan's events: what is new and what is gone since the previous scan, or ''
+ * when nothing changed or there was no previous scan to compare with (then every fault would look new).
+ */
+function scanSummary(added, hadScan) {
+    if (!hadScan) return '';
+    const n = { first: 0, again: 0, stored: 0, gone: 0, cleared: 0 };
+    (added || []).forEach((e) => { const k = e.kind === 'again' && e.stored ? 'stored' : e.kind; if (n[k] != null) n[k]++; });
+    const parts = [];
+    if (n.first) parts.push(n.first + ' new');
+    if (n.again) parts.push(n.again + ' back');
+    if (n.stored) parts.push(n.stored + ' failed again');
+    if (n.gone) parts.push(n.gone + ' gone by itself');
+    if (n.cleared) parts.push(n.cleared + ' cleared');
+    return parts.length ? 'Since the last scan: ' + parts.join(', ') + '. History shows each one.' : '';
 }
 /** Marks that this app cleared the fault memory now: the next scan calls what went missing 'cleared'. */
 function markCleared(log, t) { log.clearedAt = t; }
@@ -925,7 +942,7 @@ module.exports = {
     faultCost, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,
-    fkey, addScan, markCleared, historyRows, EVENT_WORDS,
+    fkey, addScan, scanSummary, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,

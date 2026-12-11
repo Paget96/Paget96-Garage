@@ -153,6 +153,20 @@ test('history: still stored and failing again this drive is "again"; info memory
     const e = M.addScan(log, { at: 2, units: [{ addr: 0x12, dtcs: [{ code: 'AA0001', status: 0x0A, mem: 'fault' }] }] });
     assert.deepStrictEqual(e.map((x) => x.kind), ['again']);
     assert.strictEqual(Object.keys(log.faults).length, 1);
+    assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 failed again. History shows each one.');
+});
+test('since the last scan: new, back, gone; nothing on the first scan or when nothing changed', () => {
+    const log = {};
+    const sc = (at, units) => M.addScan(log, { at: at, km: null, units: units });
+    const u = (addr, codes) => ({ addr: addr, dtcs: codes.map((c) => ({ code: c, status: 0x08, mem: 'fault' })) });
+    let e = sc(1, [u(0x12, ['120408', '120409']), u(0x40, ['801C20'])]);
+    assert.strictEqual(M.scanSummary(e, false), '');           // the first scan: no previous one to compare with
+    e = sc(2, [u(0x12, ['120408', '120409']), u(0x40, ['801C20'])]);
+    assert.strictEqual(M.scanSummary(e, true), '');
+    e = sc(3, [u(0x12, ['120408', 'AB0001']), u(0x40, [])]);
+    assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 new, 2 gone by itself. History shows each one.');
+    e = sc(4, [u(0x12, ['120408', 'AB0001', '120409'])]);  // the body unit silent: its fault not counted either way
+    assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 back. History shows each one.');
 });
 test('history rows: newest first, present flag', () => {
     const rows = M.historyRows(DEMO.faultLog(Date.now()), 4);

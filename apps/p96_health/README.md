@@ -54,6 +54,8 @@ while the Charging page is shown the battery sensor's current (5852) and tempera
 from the engine unit the oil level and the km on the
 oil and spark plugs. While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
 car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not. Nothing is read in the background over the diagnostic link.
+After each scan the Faults page says what is new, back, failed again or gone since the previous scan; a unit that
+did not answer both times is left out, so its faults never look gone.
 
 **What it writes, and only these two.** Both only when you tap and confirm, with the engine off and the ignition on,
 never by themselves:

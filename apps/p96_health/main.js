@@ -393,6 +393,7 @@ mgu.run({
                     } catch (e) { log.warn('permanent faults: ' + e); }
                 }
                 live.units = Array.from(units.values());
+                const hadScan = !!P.log.lastAt;
                 const added = M.addScan(P.log, { at: Date.now(), km: null, units: live.units });
                 added.forEach((e) => {
                     const s = P.seen[e.code] = P.seen[e.code] || { count: 0 };
@@ -402,8 +403,9 @@ mgu.run({
                     if (e.kind === 'gone') change('ok', what + ' fault gone by itself');
                     if (e.kind === 'cleared') change('info', what + ' fault cleared');
                 });
-                faultMsg = live.units.length ? '' : 'No unit answered: ignition on?';
-                faultMsgColor = live.units.length ? null : 'warm';
+                const since = live.units.length ? M.scanSummary(added, hadScan) : '';
+                faultMsg = live.units.length ? since : 'No unit answered: ignition on?';
+                faultMsgColor = live.units.length ? (since ? 'info' : null) : 'warm';
                 save();
             } catch (e) {
                 faultMsg = 'Scan failed: ' + (e.message || e); faultMsgColor = 'bad';
