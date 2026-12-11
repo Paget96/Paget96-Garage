@@ -5,6 +5,14 @@
 Your video links, kept in the car. Add a link from your phone, give it a name, and it stays in the app with its
 folder, a star for your favourites and the place where you stopped.
 
+![Video working](../../docs/media/p96_video/video.gif)
+
+| My links | Add a link |
+|---|---|
+| ![](../../docs/media/p96_video/links.png) | ![](../../docs/media/p96_video/add.png) |
+| **YouTube** | **A link** |
+| ![](../../docs/media/p96_video/youtube.png) | ![](../../docs/media/p96_video/video.png) |
+
 ## What a link can be
 
 - A video file from a link: MP4, MKV, WebM.

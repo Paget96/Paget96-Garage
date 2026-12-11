@@ -153,6 +153,7 @@ code of any bundle of the same length, so the old app would keep running (the St
 | <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules, the particulate filter and its regenerations, and a better sound without changing anything |
 | <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; it gives way to calls and the car's own lists (new, seen on the glass of one iDrive 8 car so far) |
 | <img src="apps/p96_electric/icon.png" width="48"> | [Electric](#p96_electric) | The high-voltage battery of a plug-in hybrid or an electric car (a mild hybrid's 48 V battery): the real electric range learned from your driving, electric and engine km per drive, where the power goes, regen, cells, health, charging and every charge with its cost (new, not yet tried on a car) |
+| <img src="apps/p96_video/icon.png" width="48"> | [Video](#p96_video) | Your video links kept in the car: video files, live streams, whole lists and YouTube, added from your phone by a QR code or typed in; the picture only while parked (still being built, not in the Store yet) |
 
 ## Gallery
 
@@ -172,6 +173,18 @@ code of any bundle of the same length, so the old app would keep running (the St
 <tr>
 <td><img src="docs/media/p96_standby/clock.png" alt="Standby Clock"><br><b>Standby</b>: the calm clock</td>
 <td><img src="docs/media/p96_standby/glance.png" alt="Standby Glance"><br><b>Standby</b>: the car at a glance</td>
+</tr>
+<tr>
+<td><img src="docs/media/p96_roadconditions/now.png" alt="Road Conditions Now"><br><b>Road Conditions</b>: ice risk and side wind in one word</td>
+<td><img src="docs/media/p96_lights/ambient.png" alt="Lights Ambient"><br><b>Lights</b>: the ambient light by region, on a cabin you turn</td>
+</tr>
+<tr>
+<td><img src="docs/media/p96_hud/hud.png" alt="HUD"><br><b>HUD</b>: gear, your values and the shift point on the glass</td>
+<td><img src="docs/media/p96_electric/phev-range.png" alt="Electric Range"><br><b>Electric</b>: the real electric range from your driving</td>
+</tr>
+<tr>
+<td><img src="docs/media/p96_video/links.png" alt="Video My links"><br><b>Video</b>: your links as tiles, each continues where you stopped</td>
+<td><img src="docs/media/p96_video/add.png" alt="Video Add a link"><br><b>Video</b>: add a link from your phone by a QR code</td>
 </tr>
 </table>
 
@@ -802,6 +815,34 @@ mode helpers for plug-in hybrids that are off until you turn them on. Electric i
 | A mild hybrid's 48 V | ![](docs/media/p96_electric/mhev-48v.png) |
 
 Every page, the driving mode helpers and what is read from the car: [apps/p96_electric/README.md](apps/p96_electric/README.md).
+
+<a id="p96_video"></a>
+### Video
+
+Your video links, kept in the car: a video file, a live stream (m3u8), a whole list (m3u) or YouTube. Add a link from
+your phone by a QR code or type it on the screen, give it a name and a folder, and it stays in the app with a star for
+your favourites and the place where you stopped. The picture shows only while the car stands; while driving the sound
+goes on. Netflix, HBO, Disney+, Prime and other protected services do not play. Video is still being built and is not
+in the Store yet: links can be kept already, the player comes in a later version.
+
+![Video working](docs/media/p96_video/video.gif)
+
+| Page | Screenshot |
+|---|---|
+| My links | ![](docs/media/p96_video/links.png) |
+| Add a link | ![](docs/media/p96_video/add.png) |
+| Type the link | ![](docs/media/p96_video/type.png) |
+| YouTube | ![](docs/media/p96_video/youtube.png) |
+| A link | ![](docs/media/p96_video/video.png) |
+| Card info | ![](docs/media/p96_video/popup.png) |
+| Only while parked | ![](docs/media/p96_video/popup-park.png) |
+| How to use | ![](docs/media/p96_video/help.png) |
+| Settings | ![](docs/media/p96_video/settings.png) |
+
+**What it reads from the car:** only the speed (for the picture), day or night, the cluster's clock and the ambient
+light's colour. It asks no control unit anything and writes nothing to the car. The links stay in the car.
+
+Every page, the USB stick and what is not there yet: [apps/p96_video/README.md](apps/p96_video/README.md).
 
 ## How every app works
 
