@@ -217,6 +217,62 @@ test('Exhaust: the flap rules show mph and °F in Imperial; an edit there round-
     } finally { R.setUnits(null); }
 });
 
+/* ---------- setting rows in the driver's units (T524, F367) ---------- */
+
+test('rowIn: a pressure row in psi, a volume and a price per volume in Imperial, nothing in Metric', () => {
+    const E = require(path.join(__dirname, '..', 'lib', 'engine'));
+    assert.strictEqual(U.rowIn(E.LIMIT_ROWS.boostMax, 'metric'), null);
+    assert.strictEqual(U.rowIn({ key: 'x', type: 'number', unit: 'bar' }, 'imperial'), null, 'no measure: as it is');
+    const b = U.rowIn(E.LIMIT_ROWS.boostMax, 'metric_psi');
+    assert.strictEqual(b.row.unit, 'psi');
+    assert.strictEqual(b.row.step, 1);
+    assert.strictEqual(b.row.decimals, 0);
+    near(b.row.max, 58.02, 'top of the range');
+    assert.strictEqual(b.show(1.5), 22, '1.5 bar (21.8 psi) shown on the 1 psi grid');
+    assert.strictEqual(b.show(0), 0, 'Auto stays 0');
+    assert.strictEqual(b.store(0), 0);
+    near(b.store(22), 1.5168, '22 psi stored in bar');
+    const r = U.rowIn(E.LIMIT_ROWS.railMax, 'uk');
+    assert.deepStrictEqual(r.row.options.map((o) => o[1]), ['Auto', '2 900 psi', '5 080 psi', '7 250 psi', '29 000 psi', '36 300 psi', '43 500 psi']);
+    assert.deepStrictEqual(r.row.options.map((o) => o[0]), E.LIMIT_ROWS.railMax.options.map((o) => o[0]), 'the stored values stay bar');
+    assert.strictEqual(r.store(350), 350);
+    assert.strictEqual(U.rowIn({ key: 't', type: 'number', min: 30, max: 120, step: 1, unit: 'l', measure: 'vol' }, 'uk'), null, 'the UK keeps litres');
+    const t = U.rowIn({ key: 't', type: 'number', default: 60, min: 30, max: 120, step: 1, decimals: 0, unit: 'l', measure: 'vol' }, 'imperial');
+    assert.strictEqual(t.row.unit, 'gal');
+    near(t.row.default, 15.85, '60 l');
+    near(t.store(16), 60.57, '16 gal');
+    const p = U.rowIn({ key: 'p', type: 'number', steps: [1.2, 1.4, 1.6], decimals: 2, unit: '/l', measure: 'perVol' }, 'imperial');
+    assert.strictEqual(p.row.unit, '/gal');
+    assert.strictEqual(p.row.decimals, 2);
+    near(p.row.steps[2], 6.06, '1.60 a litre');
+    near(p.store(p.row.steps[1]), 1.4, 'a stop comes back to its stored value');
+});
+
+test('Settings page: Boost scale and Fuel rail scale show and step in psi, and store bar', () => {
+    const UI = require(path.join(__dirname, '..', 'lib', 'ui'));
+    const E = require(path.join(__dirname, '..', 'lib', 'engine'));
+    const rows = [E.LIMIT_ROWS.boostMax, E.LIMIT_ROWS.railMax, U.ROW];
+    const page = (values, got) => {
+        const rec = new Recorder(UI.W, UI.H);
+        UI.settingsShow('Limits');
+        const words = drawn(() => UI.settingsPage(rec, rows.map((r) => Object.assign({ group: 'Limits' }, r)), values, (k, v) => got.push([k, v]), { title: 'Units test' }));
+        return { rec, words };
+    };
+    let got = [], s = page({ units: 'metric_psi', boostMax: 1.5, railMax: 350 }, got);
+    assert.ok(/22 psi/.test(s.words), 'Boost scale in psi: ' + s.words);
+    assert.ok(/5 080 psi/.test(s.words), 'Fuel rail scale in psi');
+    assert.ok(!/1\.50 bar|350 bar/.test(s.words), 'no bar left');
+    const plus = s.rec.targets.filter((q) => /set\|boostMax/.test(q.key || ''));
+    assert.ok(plus.length >= 2, 'the stepper has its buttons');
+    plus[plus.length - 1].run();
+    assert.strictEqual(got.length, 1);
+    assert.strictEqual(got[0][0], 'boostMax');
+    near(got[0][1], 1.5858, '+ on 22 psi gives 23 psi, stored in bar');
+    got = [];
+    s = page({ units: 'metric', boostMax: 1.5, railMax: 350 }, got);
+    assert.ok(/1\.50 bar/.test(s.words) && /350 bar/.test(s.words), 'Metric as before');
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }

@@ -302,6 +302,10 @@ Units are one setting for every app (`lib/units.js`, T52): Metric, Metric with p
 metric and converted only on the screen. A change made in one app is written as a small note in that app's own data
 folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
 ever writes another app's files. Every app has the Units row (Datalog, Health, Exhaust, Standby, Electric, HUD, Lights, Road Conditions).
+A setting that holds a pressure, a volume or a price per volume says so with `measure: 'press'`, `'vol'` or `'perVol'` on
+its row: the Settings page then shows it, its options and its steps in the driver's units (psi, US gallons, a price per
+gallon) and still stores it metric (`lib/units.js` `rowIn()`); `shown: { step, decimals }` sets the step in the other
+unit. The UK keeps litres. Boost scale and Fuel rail scale (`lib/engine.js` `LIMIT_ROWS`) do this.
 
 | Key | Setting | Choices | Default |
 |---|---|---|---|
