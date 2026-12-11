@@ -986,7 +986,14 @@ function pageXdrive(cv, m, t) {
         cv.text(ws === null ? '--' : String(ws), tx, wy + 9, big, C.strong, { font: 'bold', align: left ? 'right' : 'left', literal: true });
         cv.text(w, tx, wy + 32, 15, C.dim, { font: 'label', align: left ? 'right' : 'left', literal: true });
     });
-    cv.text(v.wheels ? U.speedU + ', each wheel' : 'wheel speeds come once the car drives', cx, T + UI.hh() - 14, 15, C.dim, { font: 'label', align: 'center', literal: true });
+    // the car's own torque split (T121), only when the car sends it valid: the share at each axle
+    const rs = m.isDemo() ? (on ? 62 : 100) : isNum(v.rearShare) ? v.rearShare : null;
+    if (rs !== null) {
+        cv.text(Math.round(100 - rs) + ' %', cx, fy - 14 * k, 20, C.strong, { font: 'bold', align: 'center', literal: true });
+        cv.text(Math.round(rs) + ' %', cx, ry + 30 * k, 20, C.strong, { font: 'bold', align: 'center', literal: true });
+    }
+    cv.text((v.wheels ? U.speedU + ', each wheel' : 'wheel speeds come once the car drives') + (rs !== null ? '; % of the torque to each axle, as the car says' : ''),
+        cx, T + UI.hh() - 14, 15, C.dim, { font: 'label', align: 'center', literal: true });
     // right top: xDrive's state as the DSC says it
     const x = L + lw + 14, w = R - x, h1 = Math.round(UI.hh() * 0.33);
     UI.card(cv, x, T, w, h1, 'State of xDrive', { info: INFO.xdriveState });

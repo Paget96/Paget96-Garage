@@ -322,6 +322,8 @@ class Model {
                 if (q.gone(now)) v[k] = undefined;
             });
             v.wheelsRaw = Date.now() - (L.wheelsT || 0) < 1500 ? L.wheelsRaw : null;
+            // the car's own torque split to the rear in % (xdview.js rearShare), stale after 10 s
+            v.rearShare = typeof L.rearShare === 'number' && Date.now() - (L.rearShareT || 0) < 10000 ? L.rearShare : null;
             this.v = v;
             this._derive(t);
             this._see(v);

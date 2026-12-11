@@ -91,6 +91,9 @@ mgu.run({
                 basicDataSet: (v) => {
                     gearOil.broadcast(v && v.valueTemperatureTransmissionOil, L.oil);
                     L.gearbox = gearOil.value(Date.now());
+                    // the car's own torque split to the rear, only when its qualifier says valid (xdview.js, T121)
+                    const rs = require('./xdview').rearShare(v && v.valueDistributionLongitudinalTorqueRearAxisFrontAxis, v && v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis);
+                    if (rs !== null) { L.rearShare = rs; L.rearShareT = Date.now(); }
                 },
             },
         };

@@ -98,6 +98,22 @@ test('axles: front minus rear only while driving with all four wheels', () => {
     assert.strictEqual(a.diff, 3);
 });
 
+test('rearShare: the car\'s own split only when its qualifier says valid, in % or 0.01 % steps', () => {
+    assert.strictEqual(XV.rearShare(60, 2), 60);
+    assert.strictEqual(XV.rearShare(100, 10), 100);
+    assert.strictEqual(XV.rearShare(6200, 'SIGNALWERT_IST_GUELTIG'), 62);
+    assert.strictEqual(XV.rearShare(7000, 'SIGNALWERT_IST_GUELTIG__REKALIBRIERUNGSBEDARF'), 70);
+    // not valid, no value, out of range, not a whole number
+    assert.strictEqual(XV.rearShare(60, 0), null);
+    assert.strictEqual(XV.rearShare(60, 'SIGNALWERT_UNGUELTIG'), null);
+    assert.strictEqual(XV.rearShare(60, undefined), null);
+    assert.strictEqual(XV.rearShare(0, 2), null);
+    assert.strictEqual(XV.rearShare(65535, 2), null);
+    assert.strictEqual(XV.rearShare(10001, 2), null);
+    assert.strictEqual(XV.rearShare(60.5, 2), null);
+    assert.strictEqual(XV.rearShare(undefined, 2), null);
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e)); }

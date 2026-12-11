@@ -130,4 +130,21 @@ function axles(wheels, speed) {
     return { front, rear, diff: front - rear };
 }
 
-module.exports = { XDriveView, axles, sgbdIndex, lmvState, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS };
+/**
+ * The car's own torque split (T121, I108): BasicDataSet valueDistributionLongitudinalTorqueRearAxisFrontAxis and its
+ * qualifier -> the share to the rear axle in %, or null. Taken only when the qualifier says valid (2 or 10, or a name
+ * starting SIGNALWERT_IST_GUELTIG, "with recalibration needed" included). Two upstream readings of the field differ:
+ * the share in % (1 to 100) or in steps of 0.01 % (up to 10000). xDrive always drives the rear, so a share of 1 % or
+ * less does not happen: 1 to 100 is read as %, 101 to 10000 as 0.01 %; 0, 65535 and anything else is no value.
+ * Neither reading is proven on a car (from two upstream apps, both marked not seen on a car).
+ */
+const SPLIT_FRESH_MS = 10000;
+function rearShare(raw, qual) {
+    const valid = qual === 2 || qual === 10 || (typeof qual === 'string' && /^SIGNALWERT_IST_GUELTIG/.test(qual));
+    if (!valid || typeof raw !== 'number' || !isFinite(raw) || raw !== Math.round(raw)) return null;
+    if (raw >= 1 && raw <= 100) return raw;
+    if (raw > 100 && raw <= 10000) return raw / 100;
+    return null;
+}
+
+module.exports = { XDriveView, axles, sgbdIndex, lmvState, rearShare, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS };
