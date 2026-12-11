@@ -216,11 +216,10 @@ const INFO = {
         label: 'xDrive', title: 'The drivetrain', draw: A.xdriveArt,
         text: 'The car from above: the engine and gearbox drive the rear axle all the time, and the transfer case in the middle ' +
             'sends part of the torque forward to the front axle while xDrive is normal. Beside each wheel its speed, from the ' +
-            'car\'s own wheel sensors.\n\nWhere the car sends its own torque split and marks it valid, the share of the torque ' +
+            'car\'s wheel sensors. Where the car sends its own torque split and marks it valid, the share of the torque ' +
             'at each axle shows on the axle, in %. A car that does not send it is asked its transfer case instead: the torque ' +
-            'it sends to the front axle shows in Nm (no %, the whole drive torque is not known), or "clutch open" with all ' +
-            'to the rear. A car that gives neither shows no numbers there.\n\nThis page is only on a ' +
-            'car whose transfer case answers: a rear-wheel drive car never shows it.',
+            'it sends to the front axle shows in Nm (no %: the total is not known) or "clutch open" with all ' +
+            'to the rear. A car giving neither shows no numbers. Only a car whose transfer case answers has this page.',
         note: 'The split is the car\'s own figure, not worked out by the app. It has not been checked on a car yet.',
     },
     xdriveState: {
