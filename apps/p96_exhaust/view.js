@@ -315,7 +315,7 @@ function home(cv, S, V, A, t) {
     const H = UI.hh(), f = S.flap || {}, fs = flapShown(S), two = has(S, 'flap2');
     const word = fs === 'OEM' ? 'Car decides' : fs === 'CLOSED' ? 'Closed' : 'Open';
     const big = H >= 300, ws = big ? 42 : 34, wy = TOP + (big ? 26 : 16);
-    UI.watermark(cv, fs === 'OEM' ? 'Auto' : fs === 'CLOSED' ? 'Closed' : 'Open', X0 + 40, wy + ws + (big ? 30 : 10), big ? 140 : 90);
+    // no large faint word behind the title any more (owner, 2026-12-11: no text may lie over other text)
     cv.text(two ? 'Flaps' : 'Flap', X0, wy + 4, 18, C.dim, { font: 'label', literal: true });
     cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
@@ -330,10 +330,14 @@ function home(cv, S, V, A, t) {
     const cw = X1 - X0 - 540;
     if (cw > 260) {
         const fs2 = flapShown(S);
-        const box = { x: X1 - cw, y: TOP - 6, w: cw, h: big ? 250 : 170 };
+        // the car large, right of the choice field, its rear close (owner 2026-12-11: "auto si previse smanjio, zumiran
+        // toliko da se bas lepo vidi zadnji deo"): the box tall enough for the large picture, its floor light spreading
+        // down behind the values row; the body itself ends above the values' labels
+        const bx = X0 + (big ? 720 : 560), vTop = wy + ws + (big ? 96 : 66) + (big ? 56 : 36);
+        const box = { x: bx, y: TOP - 24, w: X1 - bx, h: Math.max(120, vTop - (TOP - 24) + (big ? 26 : 10)) };
         carBox.box = box;
         const car = car3d().drawCar(cv, box, (V && V.carView) || { yaw: 14, pitch: 70 },
-            {});
+            { spread: big ? [1.5, 2.2] : [1.3, 1.6] });
         exhaustSmoke(cv, car, fs2, v.rpm, t);
     }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
@@ -389,7 +393,8 @@ function homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw) {
     list.slice(0, shown).forEach((r, k) => {
         const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
         UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + r.name,
-            sub: (lit ? 'active now: ' : '') + R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
+            // on Home the lit tile and its green line say it holds now: no "active now:" taking a line of its own
+            sub: R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
             on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
     });
     const ap = at(shown);
@@ -402,7 +407,7 @@ function homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw) {
 }
 function rulesCard(cv, S, V, A, x, w, top, hgt) {
     const TOP = top == null ? UI.CONTENT_TOP : top, H = hgt == null ? UI.hh() : hgt, list = S.rules || [], active = S.active || {};
-    const onHome = top != null, th = onHome ? 80 : 84, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
+    const onHome = top != null, th = onHome ? 88 : 88, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
     // all the rules in a list a finger scrolls, as the side menu (owner 2026-12-09 05:03: no buttons to page a list)
     // on All rules Add a rule is a button under the list, always in reach; on Home the list's last tile
     // Home never scrolls (owner 2026-12-09 17:38, photo from the car: "U ovom delu ne sme biti skrola"): it shows the

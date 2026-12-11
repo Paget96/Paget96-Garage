@@ -101,7 +101,8 @@ function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
         tileKey[id] = key;
     }
     // the tile a control face (it is a choice), the picture on its own dark glass (black is the glass)
-    ctlFace(cv, x, y, w, h, 'ctl');
+    // in the OS X look the same glass tile as every other tile of the app (UI.osxFace), else a control face
+    if (!(UI.osxFace && UI.osxFace(cv, x, y, w, h, on))) ctlFace(cv, x, y, w, h, 'ctl');
     const ih = Math.round((w - 16) * H.IH / H.IW);
     cv.roundRect(x + 8, y + 8, w - 16, ih, 6, [3, 10, 24, 235]);
     if (cv.image) cv.image(TILE_ID[id], x + 8, y + 8, w - 16, ih);
@@ -188,15 +189,17 @@ function pagePosition(cv, f, st, act) {
     cv.strokeRoundRect(bx + bw * p.cx - fw / 2, by + bh * p.cy - fh / 2, fw, fh, 8, 1.5, UI.withAlpha(C.accent, 0.7));
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, hh, 'Position', { info: INFO.position });
+    // OS X sliders (UI rework 2026-12-11): the explanation under the title, a slider per value, the reset as a text action
+    const small = st.scene && st.scene.w < 480, ix = x + 24, iw = w - 48;
+    UI.explain(cv, ix, T + 66, iw, small ? 'iDrive 8 gives apps one part of the HUD, over its speed: the picture moves inside it.' : 'Set Show on the HUD to Test to see the frame on the glass while you move it.');
+    const LIM = { hudSize: [60, 140], hudX: [-200, 200], hudY: [-160, 160] };
     const rows = [['hudSize', 'Size', '%', 10], ['hudX', 'Left and right', 'px', 20], ['hudY', 'Up and down', 'px', 20]];
     rows.forEach((r, i) => {
-        const ry = T + 92 + i * 64;
-        cv.text(r[1], x + 20, ry + 6, 16, C.dim, lit);
-        UI.stepper(cv, x + w - 20, ry, Number(s[r[0]]) || 0, { unit: r[2], decimals: 0, key: 'hud' + r[0], onMinus: () => act.nudge(r[0], -r[3]), onPlus: () => act.nudge(r[0], r[3]) });
+        const v = Number(s[r[0]]) || 0, l = LIM[r[0]];
+        UI.sliderRow(cv, ix, T + 112 + i * Math.min(60, Math.floor((hh - 112 - 52) / 3)), iw, { name: r[1], text: (r[0] !== 'hudSize' && v > 0 ? '+' : '') + v + ' ' + r[2], part: (v - l[0]) / (l[1] - l[0]),
+            from: r[0] === 'hudSize' ? 0 : 0.5, key: 'hud' + r[0], onMinus: () => act.nudge(r[0], -r[3]), onPlus: () => act.nudge(r[0], r[3]) });
     });
-    const small = st.scene && st.scene.w < 480;
-    UI.fitText(cv, small ? 'iDrive 8 gives apps one part of the HUD, over its speed: the picture moves inside it.' : 'Set Show on the HUD to Test to see the frame on the glass while you move it.', x + 20, T + 92 + 3 * 64 + 6, 14, C.sub || C.dim, lit, w - 40);
-    UI.button(cv, x + 20, T + hh - 64, 'Back to the middle', act.recentre, { key: 'hudcentre' });
+    UI.textAction(cv, ix, T + hh - 24, 'reset', 'Back to the middle', act.recentre, 'hudcentre');
 }
 
 function head(cv, st, act) {

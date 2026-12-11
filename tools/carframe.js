@@ -57,7 +57,13 @@ if (process.env.GARAGE_FRAME !== 'off') {
             if (frame) g = geom();
             // text set at the size it shows at, as the kit's recorder does there (display.js canvas)
             super(w, h, frame && g.S !== 1 ? Object.assign({}, o, { textScale: g.S }) : o);
-            if (frame) { this.place = { full: true }; this._extra = g.EXTRA; }
+            if (frame) {
+                this.place = { full: true };
+                // the room the car gives below the 520 (display.js): a shot tool's own GARAGE_EXTRA must not replace it,
+                // or every picture shows the page squeezed into 520 over an empty band the car fills
+                const ex = g.EXTRA;
+                Object.defineProperty(this, 'extra', { get: () => ex, set: () => {}, configurable: true });
+            }
         }
     }
     REC.Recorder = Rec;

@@ -59,12 +59,11 @@ function pillRight(cv, right, y, text, color, filled) {
     UI.pill(cv, right - w, y, text, color, filled);
     return w;
 }
-/** A check box: round corners, a tick in it when on (data colour orange: what is picked). */
+/** A pick mark as OS X draws it (UI rework 2026-12-11): a ring, filled pale with a tick when on (the same as UI.pick). */
 function checkBox(cv, x, y, on) {
-    if (on) {
-        cv.roundRect(x, y, 26, 26, 7, C.orange);
-        cv.stroke([[x + 6, y + 13], [x + 11, y + 19], [x + 20, y + 7]], 3.5, C.dark);
-    } else cv.strokeRoundRect(x, y, 26, 26, 7, 2, C.dim);
+    const cx = x + 13, cy = y + 13;
+    if (on) { cv.circle(cx, cy, 13, UI.pale()); cv.stroke([[cx - 6, cy], [cx - 1.5, cy + 4.5], [cx + 6, cy - 4.5]], 2.4, UI.look.theme === 'light' ? '#ffffff' : '#06203c'); }
+    else cv.arc(cx, cy, 11.5, 13, 0, 360, UI.withAlpha(C.text, 0.6));
 }
 /** A round-ended chevron, for "more" and the list arrows. */
 function chev(cv, x, y, s, dir, c) {
@@ -105,19 +104,45 @@ function checkCard(cv, x, y, w, h, c) {
     checkFace(cv, x, y, w, h, c);
     if (en.a < 1) cv.alpha(1);
 }
+/** One Overview check open on the page (no tile), laid out as Exhaust's values. */
+function checkOpen(cv, x, y, w, h, c) {
+    // the block stands in the middle of its cell: name, value, bar and verdict together
+    const vs0 = Math.round(Math.max(36, Math.min(52, h * 0.3))), block = 34 + vs0 + (c.frac != null ? 46 : 30);
+    y += Math.max(0, Math.round((h - block) / 2) - 6);
+    const en = UI.enter(x, y);
+    y += en.dy;
+    if (en.a < 1) cv.alpha(en.a);
+    const color = col(c.color), ic = UI.mix(color, '#ffffff', UI.look.theme === 'light' ? 0 : 0.25);
+    // the name with its icon, the DEMO mark and the (i) on the right, as every value block
+    for (let k = 3; k >= 1; k--) cv.circle(x + 13, y + 14, 6 + k * 5, UI.withAlpha(color, 0.06));
+    UI.drawIcon(cv, CARD_ICON[c.cap] || 'check', x + 13, y + 14, 24, ic, ic);
+    UI.fitText(cv, c.label, x + 38, y + 21, 18, C.dim, { font: 'label', literal: true }, w - 38 - 90);
+    UI.demoTag(cv, x, y - 11, w + 6, info(c.info));
+    if (info(c.info)) UI.infoIcon(cv, x + w - 14, y + 15);
+    UI.infoTarget(cv, x + w - 64, y - 8, 64, 48, info(c.info));
+    // the value large, its unit small beside it
+    const vs = vs0, vy = y + 34 + vs;
+    const vw = cv.text(c.value, x - 2, vy, vs, c.value === '--' ? C.dim : C.strong, { font: 'light', literal: true });
+    if (c.unit) cv.text(c.unit, x + vw + 8, vy, 18, C.dim, { font: 'label', literal: true });
+    let sy = vy + 30;
+    if (c.frac != null) { UI.bar(cv, x, vy + 16, Math.min(w, 220), 6, c.frac, c.barColor || c.color, 'ov|' + c.info); sy = vy + 46; }
+    if (c.sub) UI.fitText(cv, c.sub, x, Math.min(sy, y + h - 2), 17, color, { font: 'label', literal: true }, w);
+    if (en.a < 1) cv.alpha(1);
+}
 function checkFace(cv, x, y, w, h, c) {
     UI.tileFace(cv, x, y, w, h);
     UI.card(cv, x, y, w, h, c.label, { info: info(c.info) });
-    const cx = x + w / 2, iy = y + h * 0.36, s = Math.min(56, h * 0.26);
+    // laid out from the bottom up, so the verdict, the bar and the value never run into each other on a short card
+    const subY = y + h - 14, barY = subY - 27, vs = Math.round(Math.min(34, h * 0.17)), vy = c.frac != null ? barY - 9 : subY - 30;
+    const cx = x + w / 2, s = Math.min(56, h * 0.24, vy - vs - y - 44), iy = (y + 44 + vy - vs) / 2;
     for (let k = 4; k >= 1; k--) cv.circle(cx, iy, s * (0.3 + k * 0.12), UI.withAlpha(col(c.color), 0.05));
     const ic = UI.mix(col(c.color), '#ffffff', 0.25);
     UI.drawIcon(cv, CARD_ICON[c.cap] || 'check', cx, iy, s * 0.62, ic, ic);      // the verdict's colour, all of it
-    const vs = Math.round(Math.min(34, h * 0.17)), vy = y + h * 0.66;
     const vw = cv.textWidth(c.value, vs, { font: 'bold', literal: true }), uw = c.unit ? cv.textWidth(c.unit, 15, { literal: true }) + 6 : 0;
     cv.text(c.value, cx - (vw + uw) / 2, vy, vs, c.value === '--' ? C.dim : C.strong, { font: 'bold', literal: true });
     if (c.unit) cv.text(c.unit, cx - (vw + uw) / 2 + vw + 6, vy, 15, C.soft, { literal: true });
-    if (c.frac != null) UI.bar(cv, x + w * 0.2, vy + 14, w * 0.6, 6, c.frac, c.barColor || c.color, 'ov|' + c.info);
-    if (c.sub) UI.fitText(cv, c.sub, cx, y + h - 16, 15, col(c.color), { align: 'center', literal: true }, w - 30);
+    if (c.frac != null) UI.bar(cv, x + w * 0.2, barY, w * 0.6, 6, c.frac, c.barColor || c.color, 'ov|' + c.info);
+    if (c.sub) UI.fitText(cv, c.sub, cx, subY, 15, col(c.color), { align: 'center', literal: true }, w - 30);
 }
 
 function overview(cv, S, V, A, t) {
@@ -128,11 +153,15 @@ function overview(cv, S, V, A, t) {
         color: sc.color, scale: [0, 25, 50, 75, 100], info: ringInfo });
     cv.text(sc.word, X0 + 172, TOP + 348, 22, col(sc.color), { font: 'bold', align: 'center', spacing: 1, literal: true });
     cv.text(S.checkedText || '', X0 + 172, TOP + 376, 15, C.dim, { align: 'center', literal: true });
-    const gx = 14, x = X0 + 360, cw = Math.floor((X1 - x - 2 * gx) / 3), ch = Math.floor((UI.hh() - 16) / 2);
+    // the six checks open on the page, as Exhaust's values (owner 2026-12-11: the cards did not belong here): thin
+    // lines between them, each its icon in the verdict's colour with a soft glow, the value large, a level bar, the verdict
+    const x = X0 + 360, cw = Math.floor((X1 - x) / 3), ch = Math.floor(UI.hh() / 2);
+    UI.hline(cv, x, TOP + ch, X1 - x);
+    [1, 2].forEach((k) => cv.fillRect(Math.round(x + k * cw), TOP + 12, 1, UI.hh() - 24, C.hair));
     S.cards.forEach((c, i) => {
-        const cx = x + (i % 3) * (cw + gx), cy = TOP + Math.floor(i / 3) * (ch + 16), to = CARD_PAGE[c.cap];
-        // a tap on a card opens its page, so nobody looks for it in the menu (owner, 2026-12-01 19:01)
-        checkCard(cv, cx, cy, cw, ch, c);
+        const cx = x + (i % 3) * cw, cy = TOP + Math.floor(i / 3) * ch, to = CARD_PAGE[c.cap];
+        // a tap on a check opens its page, so nobody looks for it in the menu (owner, 2026-12-01 19:01)
+        checkOpen(cv, cx + (i % 3 ? 26 : 0), cy + (i >= 3 ? 18 : 0), cw - (i % 3 ? 26 : 0) - 18, ch - 18, c);
         // after the card, so its (i) is found first and still opens the info
         if (to != null && A.tab && cv.target) cv.target(cx, cy, cw, ch, () => A.tab(to), 'ovgo|' + c.cap, 18);
     });
@@ -562,47 +591,53 @@ function service(cv, S, V, A, t) {
     if (oursCol) serviceOurs(cv, S, A, X0 + (carCol ? w1 + gap : 0), w2);
     serviceParts(cv, S, A, X1 - w3, w3);
 }
+// the icon a service item shows (OS X tiles, UI rework 2026-12-11)
+function serviceIcon(name) {
+    const n = String(name).toLowerCase();
+    return /brake fluid|oil|gearbox/.test(n) ? 'drop' : /brake|pad|disc/.test(n) ? 'wrench' : /spark|plug/.test(n) ? 'engine' : /filter/.test(n) ? 'filter'
+        : /coolant/.test(n) ? 'temp' : /check|inspection/.test(n) ? 'check' : 'wrench';
+}
+const TILE_H = 52, TILE_Y = 48;
+// rows share the card's room: up to 60 apart, closer on a short page, the line under them still inside the card
+let TILE_P = 60;
+const fitRows = (n) => { TILE_P = Math.max(TILE_H + 6, Math.min(64, Math.floor((UI.hh() - TILE_Y - 34) / Math.max(1, n)))); };
+// how many rows the card holds whole, with the line under them
+const rowsFit = () => Math.max(1, Math.floor((UI.hh() - TILE_Y - 34) / (TILE_H + 6)));
+// the line under a list: right below its last row, so it never lands on one
+const footY = (n) => TOP + TILE_Y + Math.max(1, n) * TILE_P + 18;
 function serviceCar(cv, S, A, X0, w1) {
-    // the car's
+    // the car's: one OS X tile per item, its time left as the second line, a Drift bar of how much is left
     UI.card(cv, X0, TOP, w1, UI.hh(), 'The car recommends', { info: info('cbs') });
-    const items = (S.service || []).slice(0, 5);
-    items.forEach((it, i) => {
-        const yy = TOP + 50 + i * 58;
-        cv.text(it.name, X0 + 20, yy + 26, 19, C.text, { font: 'bold', literal: true });
-        cv.text(it.left, X0 + w1 - 20, yy + 24, 17, C.text, { align: 'right', literal: true });
-        UI.bar(cv, X0 + 20, yy + 38, w1 - 40, 10, it.frac == null ? 0 : it.frac, it.color, 'cbs|' + it.id);
-        if (cv.target && it.resettable) cv.target(X0 + 8, yy, w1 - 16, 54, () => A.askReset(it), 'cbs|' + it.id, 14);
-    });
-    if (!items.length) cv.text('Waiting for the car\'s service list', X0 + 20, TOP + 80, 17, C.dim, { literal: true });
+    const items = (S.service || []).slice(0, Math.min(5, rowsFit()));
+    fitRows(items.length);
+    items.forEach((it, i) => UI.rowTile(cv, X0 + 16, TOP + TILE_Y + i * TILE_P, w1 - 32, TILE_H, {
+        icon: serviceIcon(it.name), title: it.name, sub: it.left, subColor: it.color, part: it.frac == null ? 0 : it.frac, partColor: it.color,
+        key: 'cbs|' + it.id, onPress: it.resettable ? () => A.askReset(it) : null }));
+    if (!items.length) UI.explain(cv, X0 + 24, TOP + 80, w1 - 48, 'Waiting for the car\'s service list');
     const canReset = (S.service || []).some((it) => it.resettable);
-    cv.text(S.serviceMsg || (canReset ? 'From the car (CBS). Tap an item to reset it after the work.' : 'From the car (CBS).'), X0 + 20, TOP + 374, 14, S.serviceMsgColor ? col(S.serviceMsgColor) : C.dim, { literal: true });
+    const msg = S.serviceMsg || (canReset ? 'Tap an item to reset it after the work.' : 'From the car (CBS).');
+    if (S.serviceMsgColor) cv.text(msg, X0 + 24, footY(items.length), 17, col(S.serviceMsgColor), { font: 'label', literal: true });
+    else UI.explain(cv, X0 + 24, footY(items.length), w1 - 48, msg);
 }
 function serviceOurs(cv, S, A, ox, w2) {
     UI.card(cv, ox, TOP, w2, UI.hh(), 'Your intervals', { info: info('ours') });
-    (S.ours || []).forEach((o, i) => {
-        const yy = TOP + 50 + i * 58;
-        cv.text(o.name, ox + 20, yy + 24, 19, C.text, { font: 'bold', literal: true });
-        cv.text(o.everyText, ox + 20, yy + 44, 13, C.dim, { literal: true });
-        cv.text(o.leftText, ox + w2 - 20, yy + 22, 17, o.color === 'bad' ? C.red : C.text, { align: 'right', literal: true });
-        UI.bar(cv, ox + 240, yy + 34, w2 - 260, 10, o.frac == null ? 0 : o.frac, o.color, 'ours|' + o.key);
-        if (cv.target) cv.target(ox + 8, yy, w2 - 16, 54, () => A.askDone(o), 'ours|' + o.key, 14);
-    });
-    cv.text('Yours and the factory\'s: tap one to change them or mark it done.', ox + 20, TOP + 374, 14, C.dim, { literal: true });
+    const nO = Math.min(5, rowsFit(), (S.ours || []).length);
+    fitRows(nO);
+    (S.ours || []).slice(0, nO).forEach((o, i) => UI.rowTile(cv, ox + 16, TOP + TILE_Y + i * TILE_P, w2 - 32, TILE_H, {
+        icon: serviceIcon(o.name), title: o.name, sub: String(o.everyText || '').split(',')[0], value: o.leftText, part: o.frac == null ? 0 : o.frac, partColor: o.color,
+        key: 'ours|' + o.key, onPress: () => A.askDone(o) }));
+    UI.explain(cv, ox + 24, footY(nO), w2 - 48, 'Tap one to change it or mark it done.');
 }
 function serviceParts(cv, S, A, px, w3) {
     UI.card(cv, px, TOP, w3, UI.hh(), 'Parts', { info: info('parts') });
-    const parts = (S.parts || []).map((p) => [p, true]).concat((S.partsOff || []).map((p) => [p, false])).slice(0, 5);
+    const parts = (S.parts || []).map((p) => [p, true]).concat((S.partsOff || []).map((p) => [p, false])).slice(0, Math.max(1, Math.min(5, Math.floor((UI.hh() - 120) / 52))));
     parts.forEach((p, i) => {
-        const yy = TOP + 50 + i * 52;
-        checkBox(cv, px + 20, yy + 6, p[1]);
-        cv.text(p[0], px + 58, yy + 27, 19, p[1] ? C.text : C.dim, { font: p[1] ? 'bold' : 'label', literal: true });
-        if (cv.target) cv.target(px + 8, yy, w3 - 16, 44, () => A.togglePart(p[0]), 'part|' + p[0], 12);
+        const cy = TOP + 82 + i * 52;
+        if (i) cv.fillRect(px + 24, cy - 26, w3 - 48, 1, UI.withAlpha(C.text, 0.1));
+        UI.pick(cv, px + 24, cy, p[1], p[0], () => A.togglePart(p[0]), 'part|' + p[0]);
     });
-    if (!parts.length) cv.text('Nothing planned yet', px + 20, TOP + 80, 17, C.dim, { literal: true });
-    const ay = TOP + 330, aw = w3 - 40;
-    ctlFace(cv, px + 20, ay, aw, 44, 'ctl');
-    cv.text('+ Add a part', px + 20 + aw / 2, ay + 29, 18, C.accent, { font: 'bold', align: 'center' });
-    if (cv.target) cv.target(px + 20, ay, aw, 44, A.addPart, 'addpart', 22);
+    if (!parts.length) UI.explain(cv, px + 24, TOP + 80, w3 - 48, 'Nothing planned yet');
+    UI.textAction(cv, px + 24, TOP + 82 + Math.max(1, parts.length) * 52 + 4, '+', 'Add a part', A.addPart, 'addpart');
 }
 
 /** The body of the Add a part dialog: three columns of parts to pick. */

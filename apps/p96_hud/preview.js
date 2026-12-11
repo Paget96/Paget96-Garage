@@ -69,8 +69,10 @@ function layout(pw, ph, p, pkey) {
     const fade = new Float32Array(pw * ph);
     for (let yy = 0; yy < ph; yy++) {
         for (let xx = 0; xx < pw; xx++) {
-            const dx = (xx + 0.5 - pw / 2) / (pw / 2), dy = (yy + 0.5 - ph / 2) / (ph / 2), rr = Math.sqrt(dx * dx * 0.7 + dy * dy * 0.75);
-            const a = rr > 0.72 ? Math.max(0, 1 - (rr - 0.72) / 0.3) : 1;
+            // an ellipse inside the box that is gone before every edge (owner 2026-12-11: it was cut off at the left and
+            // right edges): the road melts into the page all round, nothing of it reaches the box's border
+            const dx = (xx + 0.5 - pw / 2) / (pw / 2), dy = (yy + 0.5 - ph / 2) / (ph / 2), rr = Math.sqrt(dx * dx + dy * dy);
+            const a = Math.max(0, Math.min(1, (0.97 - rr) / 0.42));
             fade[yy * pw + xx] = a * a * (3 - 2 * a);
         }
     }

@@ -702,6 +702,10 @@ class Display {
             pl = { x: eb.x, y: eb.y, w: eb.w, h: eb.h, full: true, embed: true, scale: s,
                 ox: Math.round((B.rail || 0) * s), oy: Math.round(PAGE_GAP - (B.top || 0) * s) };
             pl.extra = Math.max(0, Math.floor((eb.h - PAGE_GAP - pl.oy) / s - PAGE.h));
+            // the HMI page's box is ours from its left edge, as on the whole-screen page: the < and the menu start at the
+            // left edge with the page's margin (owner 2026-12-11: "meni da povuces levo do kraja"), not right of a back
+            // column the HMI does not draw here
+            B.hmiBack = true;
         } else if (B && pl.full && this.gpu.mode === 'full') {
             // the whole-screen page (mgu-render PR 382, X_MODE 2 1): our surface is the screen, the HMI draws its title
             // strip (top FULL_EMBED.top px) over it; its back column is claimed and dead, so the rail starts at the screen's
