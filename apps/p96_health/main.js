@@ -70,6 +70,12 @@ const ENGINE_STOPPED_RPM = 400;       // a hybrid's stopped engine leaves its ru
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        // a timer that throws is logged, once per message, and keeps running: uncaught, the kit ends the app (F229)
+        const warned = {};
+        const safe = (name, fn) => () => {
+            const bad = (e) => { const t = name + ': ' + (e && e.message ? e.message : e); if (warned[name] !== t) { warned[name] = t; log.warn(t); } };
+            try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(bad); } catch (e) { bad(e); }
+        };
         UI.attach(ctx);         // the layout setting, and touch in the Standard layout
         const t0 = Date.now();
 
@@ -93,12 +99,12 @@ mgu.run({
         let slept = !!(P.seenAt && t0 - P.seenAt > REST_AFTER), ranSinceStart = false, tickAt = t0, ticks = 0;
         const parkedNow = () => !!((P.lastDriveEnd && Date.now() - P.lastDriveEnd > REST_AFTER) || (slept && !ranSinceStart));
         // a tick a minute; a save every 5, so seenAt says when the car was last awake
-        setInterval(() => {
+        setInterval(safe('minute tick', () => {
             const now = Date.now();
             if (now - tickAt > REST_AFTER) { slept = true; ranSinceStart = false; }
             tickAt = now;
             if (++ticks % 5 === 0) save();
-        }, 60000);
+        }), 60000);
         /*
          * F111: "this car has none" was noted from a read that got no answer or a stray refusal (every app sees every
          * unit's replies), and a value noted so is never asked again, so whole pages and values stayed away on cars that
@@ -281,7 +287,7 @@ mgu.run({
                 if (w.oil.length > 20 || Date.now() - w.at > 10.5 * 60000) { clearInterval(warmTimer); warmTimer = null; save(); }
             };
             take();
-            warmTimer = setInterval(take, 30000);
+            warmTimer = setInterval(safe('warm-up', take), 30000);
         }
 
         /* ---------- while the screen is shown ---------- */
@@ -663,7 +669,7 @@ mgu.run({
         }
         /** A new drive: a fresh Drive check from what was learned. */
         function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; plaus.clear(); busc.clear(); }
-        setInterval(sampleDrive, 3000);
+        setInterval(safe('drive check', sampleDrive), 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */
         let engineProbed = false, probing = false;
@@ -678,13 +684,13 @@ mgu.run({
         /** Every second while the Engine page is shown (a few shared requests, lib/reads.js); stops when it is left. Also once at start, for the page to appear. */
         function watchEngine() {
             const on = shown && V.page === 8;
-            if (on && !engineValTimer) { readEngineValues(); engineValTimer = setInterval(readEngineValues, 1000); }
+            if (on && !engineValTimer) { readEngineValues(); engineValTimer = setInterval(safe('engine values', readEngineValues), 1000); }
             if (!on && engineValTimer) { clearInterval(engineValTimer); engineValTimer = null; }
         }
         /** Reads the readiness now and every 15 s while the Faults page is shown; stops when it is left. */
         function watchReadiness() {
             const on = shown && V.page === 1;
-            if (on && !readyTimer) { readReadiness(); readyTimer = setInterval(readReadiness, 15000); }
+            if (on && !readyTimer) { readReadiness(); readyTimer = setInterval(safe('readiness', readReadiness), 15000); }
             if (!on && readyTimer) { clearInterval(readyTimer); readyTimer = null; }
         }
 
@@ -692,7 +698,7 @@ mgu.run({
         let chargeTimer = null, chargeBusy = false;
         function watchCharging() {
             const on = shown && V.page === M.CHARGING_PAGE;
-            if (on && !chargeTimer) { readCharging(); chargeTimer = setInterval(readCharging, 2000); }
+            if (on && !chargeTimer) { readCharging(); chargeTimer = setInterval(safe('charging', readCharging), 2000); }
             if (!on && chargeTimer) { clearInterval(chargeTimer); chargeTimer = null; }
         }
         async function readCharging() {
@@ -738,7 +744,7 @@ mgu.run({
             if (on && !startProbe) {
                 startProbe = { min: null, started: null, timer: null };
                 const sp = startProbe;
-                sp.timer = setInterval(async () => {
+                sp.timer = setInterval(safe('start dip', async () => {
                     if (!shown || useDemo() || reading) return;
                     const now = Date.now();
                     if (!engineStopped() && !(sp.started && now - sp.started < 4000)) return;
@@ -751,7 +757,7 @@ mgu.run({
                         P.startMin = sp.min; P.starts.push([now, sp.min]); P.starts = P.starts.slice(-14);
                         sp.started = null; sp.min = null; save(); changed();
                     }
-                }, 500);
+                }), 500);
             } else if (!on && startProbe) { clearInterval(startProbe.timer); startProbe = null; }
         }
 
@@ -1165,7 +1171,7 @@ mgu.run({
         }
         if (ctx.widget) ctx.widget.loop(1, renderWidget);
         // the reminders also while Health is open: a 500 km step passed on this drive shows without opening it again
-        setInterval(() => { if (shown) { try { remindOnOpen(); } catch (e) { log.warn('reminder: ' + e); } } }, 30000);
+        setInterval(safe('reminder', () => { if (shown) remindOnOpen(); }), 30000);
 
         /* ---------- drawing ---------- */
         let lastFrame = 0, drawnVersion = -1;
@@ -1215,7 +1221,7 @@ mgu.run({
                 getLink().then(() => {
                     if (!shown) return;
                     (parkedNow() && engineStopped() ? readEngine() : Promise.resolve()).then(() => scan()).then(() => { lastScanAt = live.units ? Date.now() : lastScanAt; changed(); return readEngine(); }).then(() => probeEngine()).then(() => { if (shown) remindOnOpen(); });
-                    engineTimer = setInterval(() => { if (shown && !reading) readEngine(); }, 60000);
+                    engineTimer = setInterval(safe('engine read', () => { if (shown && !reading) return readEngine(); }), 60000);
                 });
             } else { V.dialog = null; save(); }
             changed();

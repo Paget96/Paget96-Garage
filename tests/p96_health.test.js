@@ -72,6 +72,12 @@ test('km: the speed is re-read every second, the car sends it only when it chang
     assert.ok(m && +m[1] <= 1000, 'Vehicle2 not re-read every second');
     assert.ok(/watch\(b\[0\], '1', b\[1\], log, POLL\[b\[0\]\] \? \{ pollMs: POLL\[b\[0\]\] \}/.test(src), 'the POLL table is not passed to the watch');
 });
+test('F229: every timer body is wrapped, so a throw or a rejected read is logged and the app keeps running', () => {
+    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    const all = src.match(/setInterval\(/g) || [], wrapped = src.match(/setInterval\(safe\('/g) || [];
+    assert.ok(all.length >= 9, 'timers not found');
+    assert.strictEqual(wrapped.length, all.length, 'a setInterval body is not wrapped in safe()');
+});
 
 test('fault replies: a status bit outside the availability mask means nothing (F346)', () => {
     // the unit supports only bits 2 and 3 (0x0C): bit 0 set on a stored fault is not "failing now"
