@@ -1,0 +1,530 @@
+{
+"024400": [
+"Energy saving mode on",
+"Right headlight: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"024408": [
+"Unit not coded",
+"Right headlight: the unit has no coding data. It needs to be coded in a workshop or with coding software before it works as it should"
+],
+"024409": [
+"Coding data transfer failed",
+"Right headlight: an error happened while coding data was being written. Try the coding again; keep the 12 V battery supported during programming"
+],
+"02440A": [
+"Coding data signature invalid",
+"Right headlight: the signature on the coding data was not accepted. The data may be damaged or not from a valid source; code it again"
+],
+"02440B": [
+"Coding data does not fit the car",
+"Right headlight: the coding data does not match this car. Check that the right data was used and code it again"
+],
+"02440C": [
+"Coding data not plausible",
+"Right headlight: the coding data received during coding did not make sense. Try the coding again"
+],
+"02FF44": [
+"Test entry (component)",
+"Right headlight: a placeholder entry used for tests, a note and not a fault. Harmless"
+],
+"805B00": [
+"LED class coding 5: fault",
+"Right headlight: the brightness class coding for LED group 5 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B01": [
+"Temp sensor 5: open wire",
+"Right headlight: temperature sensor 5 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B02": [
+"Cornering/motorway light: short to ground",
+"Right headlight: the cornering and motorway light is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805B03": [
+"Cornering/motorway light: short to supply",
+"Right headlight: the cornering and motorway light is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805B04": [
+"Temp sensor 5: short",
+"Right headlight: temperature sensor 5 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B05": [
+"Temp sensor 6: open wire",
+"Right headlight: temperature sensor 6 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B06": [
+"Cornering/motorway light: string voltage off",
+"Right headlight: the cornering and motorway light has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805B07": [
+"Temp sensor 6: short",
+"Right headlight: temperature sensor 6 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B08": [
+"Cornering/motorway light: string current off",
+"Right headlight: the cornering and motorway light draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805B09": [
+"Cornering/motorway light: open circuit",
+"Right headlight: the cornering and motorway light has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805B0A": [
+"LED class coding 1: fault",
+"Right headlight: the brightness class coding for LED group 1 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B0B": [
+"Temp sensor 7: short",
+"Right headlight: temperature sensor 7 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B0C": [
+"Low beam: short to ground",
+"Right headlight: the low beam is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805B0D": [
+"Low beam: short to supply",
+"Right headlight: the low beam is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805B0E": [
+"Temp sensor 1: short",
+"Right headlight: temperature sensor 1 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B0F": [
+"Temp sensor 7: open wire",
+"Right headlight: temperature sensor 7 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B10": [
+"Temp sensor 1: open wire",
+"Right headlight: temperature sensor 1 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B11": [
+"LED class coding 4: fault",
+"Right headlight: the brightness class coding for LED group 4 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B12": [
+"Low beam: string voltage off",
+"Right headlight: the low beam has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805B13": [
+"Low beam: string current off",
+"Right headlight: the low beam draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805B14": [
+"Temp sensor 4: open wire",
+"Right headlight: temperature sensor 4 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B15": [
+"Low beam: open circuit",
+"Right headlight: the low beam has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805B16": [
+"Low beam: too hot, switched off",
+"Right headlight: the low beam got too hot and was switched off to protect it. It should return once it cools"
+],
+"805B17": [
+"LED class coding 2: fault",
+"Right headlight: the brightness class coding for LED group 2 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B18": [
+"Indicator: some LEDs out",
+"Right headlight: part of the indicator LEDs have failed. Look at the headlight unit"
+],
+"805B1B": [
+"Temp sensor 2: short",
+"Right headlight: temperature sensor 2 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B1C": [
+"Temp sensor 4: short",
+"Right headlight: temperature sensor 4 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B1D": [
+"Temp sensor 2: open wire",
+"Right headlight: temperature sensor 2 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B1E": [
+"LED class coding 7: fault",
+"Right headlight: the brightness class coding for LED group 7 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B1F": [
+"LED class coding 8: fault",
+"Right headlight: the brightness class coding for LED group 8 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B20": [
+"LED class coding 6: fault",
+"Right headlight: the brightness class coding for LED group 6 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B21": [
+"LED class coding 9: fault",
+"Right headlight: the brightness class coding for LED group 9 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B22": [
+"LED class coding 10: fault",
+"Right headlight: the brightness class coding for LED group 10 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B24": [
+"LED class coding 3: fault",
+"Right headlight: the brightness class coding for LED group 3 (the resistor that tells the unit the LED's class) reports a fault. Look at the headlight unit and its connector"
+],
+"805B26": [
+"High beam: short to ground",
+"Right headlight: the high beam is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805B27": [
+"High beam: short to supply",
+"Right headlight: the high beam is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805B28": [
+"Temp sensor 3: short",
+"Right headlight: temperature sensor 3 in the headlight is shorted. The unit cannot read this temperature reliably"
+],
+"805B29": [
+"Low beam on as a fallback",
+"Right headlight: the low beam was switched on because the signals it received did not make sense. Look at the connector and wiring"
+],
+"805B2A": [
+"Temp sensor 3: open wire",
+"Right headlight: temperature sensor 3 in the headlight has a broken connection. The unit cannot read this temperature"
+],
+"805B2B": [
+"High beam: string voltage off",
+"Right headlight: the high beam has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805B2D": [
+"High beam: string current off",
+"Right headlight: the high beam draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805B2E": [
+"High beam: open circuit",
+"Right headlight: the high beam has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805B2F": [
+"High beam: too hot, switched off",
+"Right headlight: the high beam got too hot and was switched off to protect it. It should return once it cools"
+],
+"805B31": [
+"Fan 1: open wire",
+"Right headlight: cooling fan 1 in the headlight has a broken connection. Look at the fan connector"
+],
+"805B32": [
+"Fan 1: short",
+"Right headlight: cooling fan 1 in the headlight is shorted. Look at the fan connector"
+],
+"805B34": [
+"Unit internal fault",
+"Right headlight: the unit reported an internal fault. The text gives no more detail; a workshop check may be needed"
+],
+"805B35": [
+"Unit temp sensor faulty",
+"Right headlight: the unit's own temperature sensor is faulty, so it cannot read its own temperature"
+],
+"805B36": [
+"Fitting position not plausible",
+"Right headlight: the unit's recognition of the position it is fitted in did not make sense. Check the connector and the coding"
+],
+"805B37": [
+"Supply voltage too low",
+"Right headlight: the supply voltage was too low. Check the 12 V battery and the headlight fuse and connector"
+],
+"805B38": [
+"Supply voltage too high",
+"Right headlight: the supply voltage was too high. Check the 12 V battery and charging"
+],
+"805B39": [
+"Cornering/motorway light: too hot, switched off",
+"Right headlight: the cornering and motorway light got too hot and was switched off to protect it. It should return once it cools"
+],
+"805B3A": [
+"Low beam: function faulty",
+"Right headlight: the low beam function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805B3E": [
+"Variable light pattern: faulty",
+"Right headlight: the variable light distribution (the adaptive beam pattern) function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805B41": [
+"Levelling motor: driver faulty",
+"Right headlight: the electronics that drive the headlight levelling motor are faulty"
+],
+"805B45": [
+"Indicator: function faulty",
+"Right headlight: the indicator function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805B46": [
+"Fan 2: open wire",
+"Right headlight: cooling fan 2 in the headlight has a broken connection. Look at the fan connector"
+],
+"805B47": [
+"Swivel: sensor signal missing",
+"Right headlight: the adaptive (swivel) headlight did not get an expected signal edge from its sensor. Look at the swivel motor connector"
+],
+"805B48": [
+"Fan 2: short",
+"Right headlight: cooling fan 2 in the headlight is shorted. Look at the fan connector"
+],
+"805B6D": [
+"Side marker: function faulty",
+"Right headlight: the side marker light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E00": [
+"Indicator: string voltage off",
+"Right headlight: the indicator has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805E01": [
+"Indicator: string current off",
+"Right headlight: the indicator draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805E03": [
+"Accent light: short to ground",
+"Right headlight: the accent light is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805E04": [
+"Accent light: short to supply",
+"Right headlight: the accent light is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805E0B": [
+"Accent light: open circuit",
+"Right headlight: the accent light has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805E0C": [
+"Accent light: too hot, switched off",
+"Right headlight: the accent light got too hot and was switched off to protect it. It should return once it cools"
+],
+"805E13": [
+"Indicator: short to ground",
+"Right headlight: the indicator is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805E14": [
+"Indicator: short to supply",
+"Right headlight: the indicator is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805E1B": [
+"Indicator: open circuit",
+"Right headlight: the indicator has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805E1C": [
+"Indicator: too hot, switched off",
+"Right headlight: the indicator got too hot and was switched off to protect it. It should return once it cools"
+],
+"805E1E": [
+"Indicator: control not plausible",
+"Right headlight: the indicator control signals do not make sense together. Look at the connector and the control signal"
+],
+"805E23": [
+"Side marker light: short to ground",
+"Right headlight: the side marker light is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805E24": [
+"Side marker light: short to supply",
+"Right headlight: the side marker light is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805E2B": [
+"Side marker light: open circuit",
+"Right headlight: the side marker light has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805E2C": [
+"Side marker light: too hot, switched off",
+"Right headlight: the side marker light got too hot and was switched off to protect it. It should return once it cools"
+],
+"805E32": [
+"Daytime light: function faulty",
+"Right headlight: the daytime running light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E34": [
+"Daytime running light: short to ground",
+"Right headlight: the daytime running light is shorted to ground. Look at the headlight connector and wiring first"
+],
+"805E35": [
+"Daytime running light: short to supply",
+"Right headlight: the daytime running light is shorted to the supply voltage. Look at the headlight connector and wiring first"
+],
+"805E3C": [
+"Daytime running light: open circuit",
+"Right headlight: the daytime running light has an open circuit (the LED string is not connected through). Look at the connector"
+],
+"805E3D": [
+"Daytime running light: too hot, switched off",
+"Right headlight: the daytime running light got too hot and was switched off to protect it. It should return once it cools"
+],
+"805E4A": [
+"Cornering motor: coil short or open",
+"Right headlight: the cornering light motor has a short or an open wire in coil 1. Look at the motor connector"
+],
+"805E52": [
+"Cornering motor: too hot, off",
+"Right headlight: the cornering light motor got too hot and was switched off to protect it. It should return once it cools"
+],
+"805E53": [
+"Levelling motor: coil short or open",
+"Right headlight: the headlight levelling motor has a short or an open wire in coil 1. Look at the motor connector"
+],
+"805E5B": [
+"Levelling motor: too hot, off",
+"Right headlight: the headlight levelling motor got too hot and was switched off to protect it. It should return once it cools"
+],
+"805E5C": [
+"Accent light: string voltage off",
+"Right headlight: the accent light has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805E5D": [
+"Accent light: string current off",
+"Right headlight: the accent light draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805E5E": [
+"Side marker light: string current off",
+"Right headlight: the side marker light draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805E5F": [
+"Side marker light: string voltage off",
+"Right headlight: the side marker light has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805E60": [
+"Daytime running light: string voltage off",
+"Right headlight: the daytime running light has a voltage outside its normal range. Look at the connector and the fuse"
+],
+"805E61": [
+"Alarm flashing: faulty",
+"Right headlight: the flashing of the indicators during an alarm function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E62": [
+"Cornering light: faulty",
+"Right headlight: the cornering light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E63": [
+"High beam/flash: faulty",
+"Right headlight: the high beam and flash to pass function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E64": [
+"High beam flashing: faulty",
+"Right headlight: the high beam flashing function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E65": [
+"Follow me home: faulty",
+"Right headlight: the follow me home light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E66": [
+"Panic flashing: faulty",
+"Right headlight: the flashing of the indicators during a panic alarm function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E67": [
+"Parking light: faulty",
+"Right headlight: the parking light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E69": [
+"Remote light: faulty",
+"Right headlight: the remote light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E6B": [
+"Side light: faulty",
+"Right headlight: the side light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E6C": [
+"Panic alarm: faulty",
+"Right headlight: the panic alarm light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E6E": [
+"Welcome light: faulty",
+"Right headlight: the welcome light function is reported faulty. The text gives no more detail; check the lamp and its connector"
+],
+"805E6F": [
+"Daytime running light: string current off",
+"Right headlight: the daytime running light draws a current outside its normal range. Look at the connector and the lamp unit"
+],
+"805E70": [
+"Cornering motor: driver faulty",
+"Right headlight: the electronics that drive the cornering light motor are faulty"
+],
+"DA045F": [
+"Data bus (body): wiring fault",
+"Right headlight: a physical fault on the body data bus wiring was found. Look at the bus wiring and connector"
+],
+"DA0468": [
+"Data bus (body): unit cut off",
+"Right headlight: the unit switched itself off the body data bus after repeated errors. Look at the bus wiring and connector"
+],
+"DA050B": [
+"Data bus (B2): wiring fault",
+"Right headlight: a physical fault on the B2 data bus wiring was found. Look at the bus wiring and connector"
+],
+"DA0514": [
+"Data bus (B2): unit cut off",
+"Right headlight: the unit switched itself off the B2 data bus after repeated errors. Look at the bus wiring and connector"
+],
+"DA0BFF": [
+"Test entry (network)",
+"Right headlight: a placeholder entry used for tests, a note and not a fault. Harmless"
+],
+"DA0C00": [
+"Sub-bus signal timeout",
+"Right headlight: a signal from a connected part on the unit's local sub-bus (LIN) did not arrive in time. Look at that connector"
+],
+"DA1400": [
+"Indicator message missing",
+"Right headlight: the indicator message from the car did not arrive in time. Look at the data bus wiring and the unit's connector"
+],
+"DA1401": [
+"Light message 2 missing",
+"Right headlight: the second exterior light control message from the car did not arrive in time. Look at the data bus wiring and the unit's connector"
+],
+"DA1402": [
+"Light message missing",
+"Right headlight: the exterior light control message from the car did not arrive in time. Look at the data bus wiring and the unit's connector"
+],
+"DA2C00": [
+"Indicator status signal invalid",
+"Right headlight: the indicator status signal from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C01": [
+"Light message counter bad",
+"Right headlight: the running counter in the exterior light control message from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C02": [
+"Light message check value bad",
+"Right headlight: the check value of the exterior light control message from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C03": [
+"Cornering light request (right) invalid",
+"Right headlight: the right cornering light request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C04": [
+"Low beam request (right) invalid",
+"Right headlight: the right low beam request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C05": [
+"Light pattern request (right) invalid",
+"Right headlight: the right driving light pattern request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C06": [
+"Special flash mode invalid",
+"Right headlight: the special flashing mode signal from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C07": [
+"Special flash phase invalid",
+"Right headlight: the special flashing phase signal from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C08": [
+"Welcome light request invalid",
+"Right headlight: the welcome light request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C09": [
+"Follow me home request invalid",
+"Right headlight: the follow me home request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C0A": [
+"Parking light request invalid",
+"Right headlight: the parking light request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C0B": [
+"Remote light request invalid",
+"Right headlight: the remote light request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C0C": [
+"Side light request invalid",
+"Right headlight: the side light request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"DA2C0D": [
+"Daytime light request invalid",
+"Right headlight: the daytime running light request from the car was invalid. If it comes back, a workshop check of the data bus helps"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Right headlight: a fault was logged without a known location. The text gives no more detail"
+]
+}
