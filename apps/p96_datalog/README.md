@@ -2,7 +2,7 @@
 
 Part of [Paget96 Garage](../../README.md), by Danijel Markov (Paget96).
 
-Your car's strip day in one app. Datalog times 201 m, 402 m and 1/2 mile runs from a standstill, with 0 to 100 km/h,
+Your car's strip day in one app. Datalog times 201 m, 402 m, 1/2 mile and 1000 m runs from a standstill, with 0 to 100 km/h,
 60 to 100 km/h, 201 m, the trap speed and your reaction, and corrects every time to standard air (SAE J1349) so runs
 on different days compare fairly. Next to that: a dyno sheet from a full throttle pull, Bottleneck (what holds the car
 back under hard load and what to upgrade first), the boost and the wastegate, the three air
@@ -248,7 +248,7 @@ Demo car shows each layout.
 | Electric: the speed ring in place of the boost | ![](../../docs/media/cars/datalog-electric.png) |
 
 **Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
-Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m or 1/2 mile), Downhill runs (a run on a road that falls more than 2 % is marked and never the best time; 1 % or Count all), Rollout (off by default: the time starts after the first 30 cm, as on a US drag strip), Boost target (the
+Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m, 1/2 mile or 1000 m; a 1/2 mile or 1000 m run also times 100 to 200 km/h), Own window from and to (Off by default: set To above From, in km/h, and every run also times that speed window, for example 200 to 250; it shows under the other splits and in Compare when both runs timed the same window; a run that never reaches its To speed shows -- for it), Downhill runs (a run on a road that falls more than 2 % is marked and never the best time; 1 % or Count all), Rollout (off by default: the time starts after the first 30 cm, as on a US drag strip), Boost target (the
 
 **Map under the track** (Settings, off by default): on the Laps page, the roads round a learned track under it, from the OpenStreetMap map pack the HUD keeps for its speed limit (or a pack in Datalog's own maps/ folder). Reads only: nothing is fetched or sent, and the track's place never leaves the car. Map data (c) OpenStreetMap contributors, ODbL.
 
@@ -273,7 +273,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/start-a-run.gif" width="400" alt="Start a run"></td>
-<td><b>2. Start a run</b><br><br>Stop the car on a closed road or strip. Datalog shows READY when the car has stood still for a second.<br><br>Go full throttle. The time starts the moment the car moves, so your reaction is shown on its own and not counted.<br><br>At the run length (Settings: 201 m, 402 m or 1/2 mile) the run is saved with the air, boost and temperatures.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
+<td><b>2. Start a run</b><br><br>Stop the car on a closed road or strip. Datalog shows READY when the car has stood still for a second.<br><br>Go full throttle. The time starts the moment the car moves, so your reaction is shown on its own and not counted.<br><br>At the run length (Settings: 201 m, 402 m, 1/2 mile or 1000 m) the run is saved with the air, boost and temperatures.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/read-the-result.gif" width="400" alt="Read the result"></td>

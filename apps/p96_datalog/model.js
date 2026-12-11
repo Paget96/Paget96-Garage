@@ -76,7 +76,7 @@ class Model {
         this.v = { tyres: { p: {}, t: {}, target: {} } };
         this.real = new RunLog({
             file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_runs.json') : null,
-            length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, air: () => this.v, log: this.o.log, onLaunch: (t) => (this.isDemo() ? null : this.lights.launch(t)),
+            length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, window: () => this.ownWindow(), air: () => this.v, log: this.o.log, onLaunch: (t) => (this.isDemo() ? null : this.lights.launch(t)),
         });
         this.lights = new StartLights();
         this.realDyno = new PullLog({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_dyno.json') : null, air: () => this.v, log: this.o.log, hybrid: () => !!this.car().hybrid });
@@ -181,6 +181,8 @@ class Model {
         const v = this.settings && this.settings.get(k);
         return v === undefined || v === null ? DEFAULTS[k] : v;
     }
+    /** The driver's own speed window [from, to] km/h from Settings (I101), or null while it is Off. */
+    ownWindow() { return M.ownWindow(this.setting('winFrom'), this.setting('winTo')); }
     /**
      * The boost target the pages mark (F65): the setting when it is set (above 0), else the highest target the car's
      * engine unit asked for so far (DID 4AB0, kept between drives), else the engine's own figure (a demo car's, 1.45 bar for a B48).
@@ -218,7 +220,7 @@ class Model {
         if (this.demo && this.demo.car !== car) { this.demo = null; this.peak.demo = { target: 0, boost: 0 }; HIST.forEach((k) => { this.h1[k].length = 0; this.h10[k].length = 0; }); }
         if (!this.demo) {
             this.demo = new Demo(7, t, null, car);
-            this.demoLog = new RunLog({ file: null, length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, air: () => this.v, onLaunch: (x) => this.lights.launch(x) });
+            this.demoLog = new RunLog({ file: null, length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, window: () => this.ownWindow(), air: () => this.v, onLaunch: (x) => this.lights.launch(x) });
             this.demoSlide = new Slide({ saved: { yaw: 1, lat: 1, wheel: 0.0625 } });
             this.demoDyno = new PullLog({ file: null, air: () => this.v });
             this.demoLimits = new Bottleneck({ petrol: !car.diesel });
@@ -419,9 +421,15 @@ const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
 /** Boost target steps: Auto (0), then 0.30 to 3.00 bar by 0.05. */
 const TARGET_STEPS = [0];
 for (let i = 6; i <= 60; i++) TARGET_STEPS.push(i / 20);
+/** The own speed window's steps, km/h: from 0 to 390, to Off (0) or 10 to 400, by 10. */
+const WIN_FROM = [], WIN_TO = [];
+for (let i = 0; i <= 40; i++) { if (i < 40) WIN_FROM.push(i * 10); WIN_TO.push(i * 10); }
 /** The app's own settings (after the Display block), in the shape of app.json "settings". */
 const APP_ROWS = [
-    { key: 'runLength', label: 'Run length', hint: 'The distance a run is timed over', type: 'choice', default: 402, options: [[201, '201 m'], [402, '402 m'], [804, '1/2 mile']] },
+    { key: 'runLength', label: 'Run length', hint: 'The distance a run is timed over', type: 'choice', default: 402, options: [[201, '201 m'], [402, '402 m'], [804, '1/2 mile'], [1000, '1000 m']] },
+    // the driver's own speed window (I101), timed in every run beside 0 - 100 and 60 - 100; To Off: none
+    { key: 'winFrom', label: 'Own window from', hint: 'Your own speed window in every run starts here', type: 'number', default: 80, steps: WIN_FROM, decimals: 0, unit: 'km/h' },
+    { key: 'winTo', label: 'Own window to', hint: 'Off: no own window. Above From: timed in every run', type: 'number', default: 0, steps: WIN_TO, decimals: 0, unit: 'km/h', zero: 'Off' },
     { key: 'slopeLimit', label: 'Downhill runs', hint: 'On a road that falls more than this, a run is not a best time', type: 'choice', default: 2, options: [[0, 'Count all'], [1, 'Over 1 %'], [2, 'Over 2 %']] },
     { key: 'rollout', label: 'Rollout', hint: 'The time starts after the first 30 cm, as on a US drag strip', type: 'bool', default: false },
     E.LIMIT_ROWS.boostMax,

@@ -5,7 +5,8 @@
  * Datalog maths: everything a run is measured with, free of the car and the screen so it can be tested
  * (tools/tests/test_datalog.js).
  *
- *   splitsFor(length)            the splits timed for a run length (201, 402 or 804 m)
+ *   splitsFor(length, own)       the splits timed for a run length (201, 402, 804 or 1000 m), with the driver's window
+ *   ownWindow(from, to)          the driver's own speed window [from, to] from the settings, or null
  *   Reaction                     the time from the throttle opening to the car moving
  *   sae(tempC, kPa)              the SAE J1349 correction factor
  *   densityAltitude(tempC, kPa)  the height in the standard atmosphere with the same air density
@@ -24,14 +25,26 @@
 /* ---------- run lengths and splits ---------- */
 
 const MILE_8 = 201.168, MILE_4 = 402.336, MILE_2 = 804.672;
-const LENGTHS = { 201: MILE_8, 402: MILE_4, 804: MILE_2 };
-const LENGTH_NAME = { 201: '201 m', 402: '402 m', 804: '1/2 mile' };
+const LENGTHS = { 201: MILE_8, 402: MILE_4, 804: MILE_2, 1000: 1000 };
+const LENGTH_NAME = { 201: '201 m', 402: '402 m', 804: '1/2 mile', 1000: '1000 m' };
 
 /**
- * The splits of a run of `length` (201, 402 or 804): speed windows in km/h and distances in metres, in the
- * shape kit/run_timer.js takes. The run ends when the longest distance is reached.
+ * The driver's own speed window (Settings: from and to, km/h, I101) as [from, to], or null: off (to 0), not a
+ * window (to not above from), out of range, or the same as one every run already times.
  */
-function splitsFor(length) {
+function ownWindow(from, to) {
+    from = Number(from); to = Number(to);
+    if (!isFinite(from) || !isFinite(to) || !(to > 0) || from < 0 || to > 400 || to <= from) return null;
+    if ((from === 0 || from === 60) && to === 100) return null;
+    return [from, to];
+}
+
+/**
+ * The splits of a run of `length` (201, 402, 804 or 1000): speed windows in km/h and distances in metres, in the
+ * shape kit/run_timer.js takes. `own`: the driver's speed window [from, to] (ownWindow), timed as the split
+ * 'own'. The run ends when every split is done or the car slows down.
+ */
+function splitsFor(length, own) {
     const out = [
         { key: '0-100', label: '0 - 100 km/h', from: 0, to: 100 },
         { key: '60-100', label: '60 - 100 km/h', from: 60, to: 100 },
@@ -42,6 +55,9 @@ function splitsFor(length) {
         out.push({ key: '100-200', label: '100 - 200 km/h', from: 100, to: 200 });
         out.push({ key: 'd804', label: '804 m (1/2 mile)', dist: MILE_2 });
     }
+    if (length >= 1000) out.push({ key: 'd1000', label: '1000 m', dist: 1000 });
+    const w = own ? ownWindow(own[0], own[1]) : null;
+    if (w && !(w[0] === 100 && w[1] === 200 && length >= 804)) out.push({ key: 'own', label: w[0] + ' - ' + w[1] + ' km/h', from: w[0], to: w[1] });
     return out;
 }
 /** The key of the run's own distance ('d402'). */
@@ -366,9 +382,9 @@ class SlopeMeter {
  * a standstill: the same distance at an even acceleration (d = a t^2 / 2), which is close enough for a few percent of
  * grade. null when the grade is unknown or the result is not plausible.
  */
-function flatTime(key, raw, grade) {
+function flatTime(key, raw, grade, own) {
     if (typeof raw !== 'number' || !(raw > 0) || typeof grade !== 'number' || !isFinite(grade)) return null;
-    const sp = splitsFor(804).filter((x) => x.key === key)[0];
+    const sp = splitsFor(1000, own).filter((x) => x.key === key)[0];
     if (!sp) return null;
     if (sp.dist) {
         const a = 2 * sp.dist / (raw * raw), af = a + G * grade;
@@ -472,7 +488,7 @@ function clockWatch(wall, steady) {
 }
 
 module.exports = {
-    clockWatch, MILE_8, MILE_4, MILE_2, LENGTHS, LENGTH_NAME, splitsFor, finalKey, isDist, Reaction,
+    clockWatch, MILE_8, MILE_4, MILE_2, LENGTHS, LENGTH_NAME, splitsFor, ownWindow, finalKey, isDist, Reaction,
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
     W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,

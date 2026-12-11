@@ -18,7 +18,7 @@
  *   { at, length, result: { '0-100': s, 'd201': s, ... }, trap: { d201: km/h, ... }, reaction,
  *     response (green start light to moving, s, null without the lights),
  *     rollout (true: timed from the first 30 cm on), climb (m up over the run, null unknown), spin (wheelspin in the first 3 s, %, null
- *     unknown), shifts ([[s, the new gear]]), vmax,
+ *     unknown), shifts ([[s, the new gear]]), vmax, window ([from, to] km/h of the driver's own window, result.own; null none),
  *     intake, charge, outside, kPa, cf, da, grade (the road, + uphill, null unknown), boostPeak, boostTarget, trace: [[t, v, boost, manifold, ambient,
  *     intake, charge, outside, wastegate]] } (wastegate % open, null when the car does not report it; older runs lack it)
  * the air (intake, charge, outside in °C, kPa) as it was at the launch; trace every 0.2 s of the run.
@@ -37,7 +37,7 @@ const TRACE = ['t', 'v', 'boost', 'manifold', 'ambient', 'intake', 'charge', 'ou
 
 class RunLog {
     /**
-     * opts: { file (null: kept in memory only, the demo's), length() (201 / 402 / 804), rollout() -> bool, onLaunch(t) -> the response or null, air() -> the values now
+     * opts: { file (null: kept in memory only, the demo's), length() (201 / 402 / 804 / 1000), rollout() -> bool, window() -> [from, to] km/h or null, onLaunch(t) -> the response or null, air() -> the values now
      * { intake, charge, outside, kPa, boost, manifold, ambient, boostTarget }, onDone(run), log }
      */
     constructor(opts) {
@@ -58,11 +58,15 @@ class RunLog {
 
     rollout() { return !!(this.o.rollout && this.o.rollout()); }
 
-    /** A new timer for the run length now (a changed length takes effect from the next run). */
+    /** The driver's own speed window [from, to] (M.ownWindow), or null. */
+    window() { const w = this.o.window ? this.o.window() : null; return w ? M.ownWindow(w[0], w[1]) : null; }
+
+    /** A new timer for the run length now (a changed length or window takes effect from the next run). */
     _timer() {
         this.len = this.length();
         this.ro = this.rollout();
-        this.timer = new RunTimer(M.splitsFor(this.len), {
+        this.win = this.window();
+        this.timer = new RunTimer(M.splitsFor(this.len, this.win), {
             rollout: this.ro,
             onLaunch: () => this._launch(),
             onDone: (r) => this._done(r),
@@ -78,7 +82,7 @@ class RunLog {
     live() { return { dist: this.timer.dist || 0, vmax: this.timer.vmax || 0, result: this.timer.result }; }
 
     sample(t, d) {
-        if (this.timer.state !== 'run' && (this.len !== this.length() || this.ro !== this.rollout())) this._timer();
+        if (this.timer.state !== 'run' && (this.len !== this.length() || this.ro !== this.rollout() || String(this.win) !== String(this.window()))) this._timer();
         this.reaction.feed(t, d.rpm, d.torque, this.timer.state === 'ready');
         // the slope (T57): counted up to and with this sample, before the timer may end the run in feed()
         if (this.slope && this.timer.state === 'run') this.slope.feed(t, d.speed, d.gLong);
@@ -135,6 +139,8 @@ class RunLog {
             // the road's grade (fraction, + uphill) from the car's acceleration sensor, null: unknown (T57)
             grade: this.slope ? this.slope.grade() : null,
             rollout: this.ro, spin: this.spin.percent(), shifts: this.shifts ? this.shifts.list : [],
+            // the driver's own window this run was timed with (its result is result.own), null: none
+            window: this.win,
         };
         run.climb = run.grade === null ? null : Math.round(run.grade * this.timer.dist * 10) / 10;
         if (run.da !== null) run.da = Math.round(run.da);

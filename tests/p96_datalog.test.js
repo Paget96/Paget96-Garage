@@ -121,6 +121,57 @@ test('201 m and 1/2 mile run lengths end where they should', () => {
     near(e[0].result['100-200'], (100 / 3.6) / 4, 0.02, '100-200');
 });
 
+test('a 1000 m run and the driver\'s own speed window (I101)', () => {
+    assert.deepStrictEqual(M.splitsFor(1000).map((s) => s.key), ['0-100', '60-100', 'd201', 'd402', '100-200', 'd804', 'd1000']);
+    assert.strictEqual(M.finalKey(1000), 'd1000');
+    // the window: Off (to 0), not a window, out of range or one every run times already: none
+    [[80, 0], [150, 150], [200, 150], [-10, 100], [0, 500], [0, 100], [60, 100], ['x', 100]].forEach((w) => assert.strictEqual(M.ownWindow(w[0], w[1]), null, String(w)));
+    assert.deepStrictEqual(M.ownWindow(200, 250), [200, 250]);
+    assert.deepStrictEqual(M.splitsFor(402, [200, 250]).map((s) => s.key), ['0-100', '60-100', 'd201', 'd402', 'own']);
+    assert.strictEqual(M.splitsFor(402, [200, 250])[4].label, '200 - 250 km/h');
+    assert(!M.splitsFor(804, [100, 200]).some((s) => s.key === 'own'), '100 - 200 in a 1/2 mile run is timed once');
+    assert(M.splitsFor(402, [100, 200]).some((s) => s.key === 'own'), 'but in a 402 m run it is the own window');
+    // a 1000 m run at 4 m/s² with 150 to 250 km/h of the driver's: both timed, the window saved with the run
+    const d = [];
+    launch(new RunLog({ length: () => 1000, window: () => [150, 250], onDone: (r) => d.push(r) }), { acc: 4, until: 40 });
+    assert.strictEqual(d[0].length, 1000);
+    near(d[0].result.d1000, tDist(1000, 4), 0.02, '1000 m');
+    near(d[0].result.own, (100 / 3.6) / 4, 0.02, '150-250');
+    assert.deepStrictEqual(d[0].window, [150, 250]);
+    near(M.flatTime('own', d[0].result.own, 0, d[0].window), d[0].result.own, 1e-9, 'flat time of the own window');
+    // without a window a run saves none, and a window changed while standing is taken for the next run
+    let w = null;
+    const e = [], log = new RunLog({ length: () => 402, window: () => w, onDone: (r) => e.push(r) });
+    launch(log, { acc: 5 });
+    assert.strictEqual(e[0].window, null);
+    assert.strictEqual(e[0].result.own, undefined);
+    w = [40, 80];
+    launch(log, { acc: 5, t0: 300000 });
+    near(e[1].result.own, (40 / 3.6) / 5, 0.02, '40-80 in the next run');
+    // the card: the window's row under the other splits; on a card short of room trap and top speed, reaction and
+    // the lights share a row, so nothing is drawn over anything
+    const P = require(path.join(APP, 'pages'));
+    const U = { speed: (v) => v, speedU: 'km/h', height: (x) => x + ' m' };
+    const run = Object.assign({}, d[0], { response: 0.4, reaction: 0.5, spin: 12, grade: 0.02, climb: 20 });
+    const all = P.splitRows(run, U);
+    assert(all.some((r) => r[0] === '150 - 250 km/h' && /s$/.test(r[1])), 'the own window row');
+    assert(all.some((r) => r[0] === 'Top speed') && all.some((r) => r[0] === 'Off the lights'));
+    const tight = P.splitRows(run, U, all.length - 2);
+    assert.strictEqual(tight.length, all.length - 2);
+    assert(tight.some((r) => r[0] === 'Trap, top speed') && tight.some((r) => r[0] === 'Reaction, off the lights'));
+    assert.deepStrictEqual(P.splitRows(run, U, all.length), all, 'room enough: as before');
+});
+
+test('Settings: the run lengths and the own window in app.json match the app', () => {
+    const { APP_ROWS, DEFAULTS } = require(path.join(APP, 'model'));
+    const j = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')).settings;
+    const row = (k) => APP_ROWS.filter((r) => r.key === k)[0], js = (k) => j.filter((r) => r.key === k)[0];
+    assert.deepStrictEqual(js('runLength').options.map((o) => o[0]), row('runLength').options.map((o) => o[0]));
+    assert(row('runLength').options.every((o) => M.LENGTHS[o[0]]), 'every length is timed');
+    ['winFrom', 'winTo'].forEach((k) => assert.strictEqual(js(k).default, DEFAULTS[k], k));
+    assert.strictEqual(M.ownWindow(DEFAULTS.winFrom, DEFAULTS.winTo), null, 'off by default');
+});
+
 test('a creep or a launch given up before 201 m is not saved', () => {
     const d = [];
     const log = new RunLog({ length: () => 402, onDone: (r) => d.push(r) });

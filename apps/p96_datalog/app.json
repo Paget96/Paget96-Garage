@@ -2,7 +2,7 @@
   "id": "p96_datalog",
   "title": "Datalog",
   "description": "Paget96 Garage: 402 m runs with splits and weather corrected times, lap timer that learns any track, dyno sheet, boost and wastegate, air, tyres, temperatures, fuel mix and E85 blend, run log and compare",
-  "version": "1.3.149",
+  "version": "1.3.150",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "P96D",
@@ -418,9 +418,15 @@
         [
           804,
           "1/2 mile"
+        ],
+        [
+          1000,
+          "1000 m"
         ]
       ]
     },
+    {"key": "winFrom", "label": "Own window from", "type": "number", "unit": "km/h", "default": 80, "min": 0, "max": 390, "step": 10},
+    {"key": "winTo", "label": "Own window to", "type": "number", "unit": "km/h", "default": 0, "min": 0, "max": 400, "step": 10},
     {
       "key": "slopeLimit",
       "label": "Downhill runs",

@@ -395,7 +395,7 @@ const TOPICS = [
     { title: 'Start a run', draw: A.runArt, note: 'Only on closed roads or a strip. Never in traffic.',
         text: 'Stop the car on a closed road or strip. Datalog shows READY when the car has stood still for a second.\n\n' +
             'Go full throttle. The time starts the moment the car moves, so your reaction is shown on its own and not counted.\n\n' +
-            'At the run length (Settings: 201 m, 402 m or 1/2 mile) the run is saved with the air, boost and temperatures.' },
+            'At the run length (Settings: 201 m, 402 m, 1/2 mile or 1000 m) the run is saved with the air, boost and temperatures.' },
     { title: 'Read the result', draw: A.splitsArt, note: 'Lifting off before the line ends the run early.',
         text: 'Runs shows the last run big, with 0 to 100 km/h, 60 to 100 km/h, 201 m, the trap speed and your reaction.\n\n' +
             'The list on the right has every run of today, the best one marked.' },
