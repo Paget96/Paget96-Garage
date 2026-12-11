@@ -71,11 +71,12 @@ test('F68: a DPF\'s regeneration ends at its own 450 °C, an OPF\'s at 480 °C',
     const run = (fig) => {
         const reg = new M.Regen([], fig), t0 = Date.UTC(2026, 10, 20, 8);
         for (let s = 0; s <= 600; s += 10) reg.feed(t0 + s * 1000, { pfTemp: 600, soot: 30 - s / 60, load: 60 });
-        reg.feed(t0 + 610000, { pfTemp: 470, soot: 19.8, load: 50 });
+        // under the end temperature for 30 s ends it (59efc3d: a short dip no longer splits one in two)
+        for (let s = 610; s <= 650; s += 10) reg.feed(t0 + s * 1000, { pfTemp: 470, soot: 19.8, load: 50 });
         return reg.cur;
     };
     assert.ok(run(E.filterFigures({ filter: 'dpf' })), 'a DPF at 470 °C still regenerates');
-    assert.ok(!run(E.filterFigures({ filter: 'opf' })), 'an OPF at 470 °C has ended');
+    assert.ok(!run(E.filterFigures({ filter: 'opf' })), 'an OPF 40 s at 470 °C has ended');
     const R = require(path.join(__dirname, '..', 'apps', 'p96_exhaust', 'rules'));
     assert.ok(R.KINDS.rpm.max >= 7200, 'an rpm rule reaches the S58 and S63 redline');
 });
