@@ -27,6 +27,7 @@ function rig(o) {
         read: (target, did) => {
             check(target, 0x22, [did >> 8, did & 0xFF], false);   // the kit's read-only rule: a 22 read, nothing else
             asked.push(target.toString(16) + ':' + did.toString(16));
+            if (target === XV.VTG && did === 0xDB32) return Promise.resolve(o.db32 ? o.db32() : null);
             if (target === XV.VTG) return Promise.resolve(o.vtg ? ID(o.vtg) : null);
             if (did === 0xF150) return Promise.resolve(o.dsc ? ID(o.dsc) : null);
             return Promise.resolve([0x62, 0xDB, 0xE1, o.lmv === undefined ? 1 : o.lmv]);
@@ -112,6 +113,48 @@ test('rearShare: the car\'s own split only when its qualifier says valid, in % o
     assert.strictEqual(XV.rearShare(10001, 2), null);
     assert.strictEqual(XV.rearShare(60.5, 2), null);
     assert.strictEqual(XV.rearShare(undefined, 2), null);
+});
+
+const DB32 = (nm) => { const raw = Math.round(nm * 4) & 0xFFFF; return [0x62, 0xDB, 0x32, raw >> 8, raw & 0xFF, 0, 0, 0x20, 0]; };
+
+test('frontTorque: 22 DB 32 signed, Nm x 4, only -200 to 2500 Nm', () => {
+    assert.strictEqual(XV.frontTorque(DB32(400)), 400);
+    assert.strictEqual(XV.frontTorque(DB32(-50)), -50);
+    assert.strictEqual(XV.frontTorque(DB32(0.25)), 0.25);
+    assert.strictEqual(XV.frontTorque(DB32(-201)), null);
+    assert.strictEqual(XV.frontTorque(DB32(2600)), null);
+    assert.strictEqual(XV.frontTorque([0x62, 0xDB, 0x33, 0, 4]), null, 'another identifier');
+    assert.strictEqual(XV.frontTorque([0x62, 0xDB, 0x32, 0]), null, 'too short');
+    assert.strictEqual(XV.frontTorque([0x7F, 0x22, 0x31]), null);
+    assert.strictEqual(XV.frontTorque(null), null);
+});
+
+test('the transfer case\'s front torque: only asked when wanted, smoothed, held 6 s, an open clutch told', async () => {
+    let nm = 400;
+    const r = rig({ vtg: '0F2A10', dsc: '0F2850', db32: () => DB32(nm), record: { has: true, vtg: '0F2A10' } });
+    await r.x.poll(true, false);
+    assert.ok(r.asked.indexOf('19:db32') < 0, 'not asked while the car sends its own split');
+    assert.strictEqual(r.x.view().front, null);
+    r.at(r.now() + XV.POLL_MS);
+    await r.x.poll(true, true);
+    assert.strictEqual(r.x.view().front, 400, 'the first read as it is');
+    assert.strictEqual(r.x.view().frontOpen, false);
+    nm = 0;
+    r.at(r.now() + XV.POLL_MS);
+    await r.x.poll(true, true);
+    assert.strictEqual(r.x.view().front, 400 + 0.35 * (0 - 400), 'then 0.35 of the way to each new read');
+    r.at(r.now() + XV.FRONT_HOLD_MS + 1);
+    assert.strictEqual(r.x.view().front, null, 'gone after the hold');
+    await r.x.poll(true, true);
+    assert.strictEqual(r.x.view().front, 0, 'a read after the hold starts fresh');
+    assert.strictEqual(r.x.view().frontOpen, true, '5 Nm or less: the clutch is open');
+});
+
+test('a transfer case without the front torque is asked three times, then not again this start', async () => {
+    const r = rig({ vtg: '0F2A10', dsc: '0F2850', db32: () => [0x7F, 0x22, 0x31], record: { has: true, vtg: '0F2A10' } });
+    for (let i = 0; i < XV.FRONT_MISSES + 3; i++) { await r.x.poll(true, true); r.at(r.now() + XV.POLL_MS); }
+    assert.strictEqual(r.asked.filter((a) => a === '19:db32').length, XV.FRONT_MISSES);
+    assert.strictEqual(r.x.view().front, null);
 });
 
 (async () => {

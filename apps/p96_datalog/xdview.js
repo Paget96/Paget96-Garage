@@ -15,8 +15,8 @@
  *
  *   const x = new XDriveView({ link, record, now, log });
  *   x.detect()          the check, call it now and then (it does nothing once settled for this start)
- *   x.poll(shown)       one step while the page is shown
- *   x.view()            { has: true | false | null, vtg, dsc, state: 'normal' | 'off' | null, stateAt }
+ *   x.poll(shown, wantFront)  one step while the page is shown (wantFront: also the transfer case's front torque)
+ *   x.view()            { has: true | false | null, vtg, dsc, state: 'normal' | 'off' | null, stateAt, front, frontOpen }
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
@@ -25,12 +25,29 @@ const FIRST_MS = 20000;          // the first check this long after the start: t
 const AGAIN_MS = 60000;          // a check without an answer is asked again this much later
 const NO_ANSWERS = 3;            // this many checks without an answer: no xDrive on this start
 const POLL_MS = 2000;
+const DID_FRONT = 0xDB32;        // the transfer case's front axle torque (T318), asked only when the car sends no split
+const FRONT_MISSES = 3;          // this many reads in a row without a usable answer: not asked again this start
+const FRONT_HOLD_MS = 6000;      // the last good front torque is shown this long
+const FRONT_SMOOTH = 0.35;       // each new read moves the shown torque this share of the way
+const CLUTCH_OPEN_NM = 5;        // this little or less to the front: the clutch is open, all to the rear
 const hex2 = (b) => (b < 16 ? '0' : '') + b.toString(16).toUpperCase();
 
 /** 62 F1 50 <data> -> the SGBD index ('0F2850'), or '' when the reply is not one. */
 function sgbdIndex(uds) {
     if (!uds || uds[0] !== 0x62 || uds[1] !== 0xF1 || uds[2] !== 0x50 || uds.length < 6) return '';
     return Array.prototype.slice.call(uds, 3).map(hex2).join('').replace(/^0+(?=.{6})/, '');
+}
+/**
+ * 62 DB 32 <a b ...> -> the torque the transfer case sends to the front axle in Nm: a and b signed 16 bit, Nm x 4
+ * (T318, I242); null for anything else or a value out of -200 to 2500 Nm. From one upstream app on a G05 45e, not
+ * seen on a car of ours.
+ */
+function frontTorque(uds) {
+    if (!uds || uds.length < 5 || uds[0] !== 0x62 || uds[1] !== 0xDB || uds[2] !== 0x32) return null;
+    let raw = (uds[3] << 8) | uds[4];
+    if (raw & 0x8000) raw -= 0x10000;
+    const nm = raw / 4;
+    return nm >= -200 && nm <= 2500 ? nm : null;
 }
 /** 62 DB E1 vv -> 'normal' (01) or 'off' (00); null for anything else. */
 function lmvState(uds) {
@@ -59,6 +76,9 @@ class XDriveView {
         this.state = null;
         this.stateAt = 0;
         this.nextPoll = 0;
+        this.front = null;                                     // the transfer case's front axle torque, Nm (T318)
+        this.frontAt = 0;
+        this.frontMisses = 0;
     }
 
     async _link() {
@@ -96,8 +116,12 @@ class XDriveView {
         } finally { this.busy = false; }
     }
 
-    /** One step while the page is on the screen: the DSC's identity once, then xDrive's state every POLL_MS. */
-    async poll(shown) {
+    /**
+     * One step while the page is on the screen: the DSC's identity once, then xDrive's state every POLL_MS. wantFront:
+     * the car sends no torque split of its own (BasicDataSet), so the transfer case's front axle torque (22 DB 32) is
+     * asked too; a transfer case that gives no usable answer FRONT_MISSES times in a row is not asked again this start.
+     */
+    async poll(shown, wantFront) {
         if (!shown || this.has !== true || this.busy || this.now() < this.nextPoll) return;
         this.busy = true;
         this.nextPoll = this.now() + POLL_MS;
@@ -107,13 +131,31 @@ class XDriveView {
             if (this.dsc === null) this.dsc = sgbdIndex(await l.read(DSC, DID_ID)) || null;
             const s = lmvState(await l.read(DSC, DID_LMV));
             if (s) { this.state = s; this.stateAt = this.now(); }
+            if (wantFront && this.frontMisses < FRONT_MISSES) {
+                let r = null;
+                try { r = await l.read(VTG, DID_FRONT); } catch (e) { r = null; }
+                const nm = frontTorque(r);
+                if (nm === null) { this.frontMisses++; if (this.frontMisses === FRONT_MISSES) this.log.info('xdrive page: the transfer case gives no front axle torque (22 DB 32), not asked again this start'); }
+                else {
+                    this.frontMisses = 0;
+                    const held = this.front !== null && this.now() - this.frontAt < FRONT_HOLD_MS;
+                    this.front = held ? this.front + FRONT_SMOOTH * (nm - this.front) : nm;
+                    this.frontAt = this.now();
+                }
+            }
         } catch (e) { /* asked again next round */ } finally { this.busy = false; }
     }
 
-    /** What the page shows; a state older than three rounds is no state. */
+    /**
+     * What the page shows; a state older than three rounds is no state. front: the transfer case's front axle torque
+     * in Nm (smoothed), held FRONT_HOLD_MS after the last good read, else null; frontOpen: the clutch is open (all to
+     * the rear).
+     */
     view() {
         const fresh = this.state && this.now() - this.stateAt < POLL_MS * 3;
-        return { has: this.has, vtg: this.vtg, dsc: this.dsc, state: fresh ? this.state : null, stateAt: this.stateAt };
+        const fr = this.front !== null && this.now() - this.frontAt < FRONT_HOLD_MS ? this.front : null;
+        return { has: this.has, vtg: this.vtg, dsc: this.dsc, state: fresh ? this.state : null, stateAt: this.stateAt,
+            front: fr, frontOpen: fr === null ? null : fr <= CLUTCH_OPEN_NM };
     }
 }
 
@@ -147,4 +189,5 @@ function rearShare(raw, qual) {
     return null;
 }
 
-module.exports = { XDriveView, axles, sgbdIndex, lmvState, rearShare, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS };
+module.exports = { XDriveView, axles, sgbdIndex, lmvState, rearShare, frontTorque, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS,
+    FRONT_MISSES, FRONT_HOLD_MS, CLUTCH_OPEN_NM };

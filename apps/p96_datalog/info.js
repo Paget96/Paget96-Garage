@@ -217,7 +217,9 @@ const INFO = {
         text: 'The car from above: the engine and gearbox drive the rear axle all the time, and the transfer case in the middle ' +
             'sends part of the torque forward to the front axle while xDrive is normal. Beside each wheel its speed, from the ' +
             'car\'s own wheel sensors.\n\nWhere the car sends its own torque split and marks it valid, the share of the torque ' +
-            'at each axle shows on the axle, in %. A car that does not send it shows no numbers there.\n\nThis page is only on a ' +
+            'at each axle shows on the axle, in %. A car that does not send it is asked its transfer case instead: the torque ' +
+            'it sends to the front axle shows in Nm (no %, the whole drive torque is not known), or "clutch open" with all ' +
+            'to the rear. A car that gives neither shows no numbers there.\n\nThis page is only on a ' +
             'car whose transfer case answers: a rear-wheel drive car never shows it.',
         note: 'The split is the car\'s own figure, not worked out by the app. It has not been checked on a car yet.',
     },
@@ -437,7 +439,8 @@ const TOPICS = [
     { title: 'xDrive', needs: 'xdrive', draw: A.xdriveArt, note: 'Reads only: this page never changes the car.',
         text: 'xDrive shows the drivetrain from above: the rear axle always driven, the front axle through the transfer case ' +
             'while xDrive is normal, each wheel\'s speed, and whether the DSC says xDrive is normal or off. Where the car sends ' +
-            'its own torque split (BasicDataSet, marked valid by its qualifier), the share at each axle shows in %; not yet checked on a car.\n\n' +
+            'its own torque split (BasicDataSet, marked valid by its qualifier), the share at each axle shows in %; ' +
+            'where it does not, the transfer case\'s torque to the front axle shows in Nm while the page is open; neither is checked on a car yet.\n\n' +
             'The page is there only when the car\'s transfer case answers, so a rear-wheel drive car never shows it.' },
     { title: 'Cockpit sets', draw: HW.cockpitArt, note: 'Your sets are kept on the head unit.',
         text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +

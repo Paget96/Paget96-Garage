@@ -68,7 +68,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
 | Correction: three air temperatures, pressure, the SAE factor | ![](../../docs/media/p96_datalog/correction.png) |
 | Tyres: pressure and temperature, cold to hot | ![](../../docs/media/p96_datalog/tyres.png) |
-| xDrive: the drivetrain, xDrive normal or off as the DSC says, each wheel and both axles, the car's own torque split where it sends one; only on a car whose transfer case answers | ![](../../docs/media/p96_datalog/xdrive.png) |
+| xDrive: the drivetrain, xDrive normal or off as the DSC says, each wheel and both axles, the car's own torque split where it sends one, else the transfer case's torque to the front axle; only on a car whose transfer case answers | ![](../../docs/media/p96_datalog/xdrive.png) |
 | Boost: manifold minus outside, target and peak, the wastegate | ![](../../docs/media/p96_datalog/boost.png) |
 | Temps: oil, coolant, gearbox, air, exhaust, 10 minutes; on a petrol engine the coolant target, thermostat and fan | ![](../../docs/media/p96_datalog/temps.png) |
 | Fuel mix: the ethanol share when the engine reports it, else the E85 blend calculator | ![](../../docs/media/p96_datalog/fuel-mix.png) |
@@ -313,7 +313,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/xdrive.gif" width="400" alt="xDrive"></td>
-<td><b>13. xDrive</b><br><br>xDrive shows the drivetrain from above: the rear axle always driven, the front axle through the transfer case while xDrive is normal, each wheel's speed, and whether the DSC says xDrive is normal or off. Where the car sends its own torque split (BasicDataSet, marked valid by its qualifier), the share at each axle shows in %; not yet checked on a car.<br><br>The page is there only when the car's transfer case answers, so a rear-wheel drive car never shows it.<br><br><b>Reads only: this page never changes the car.</b></td>
+<td><b>13. xDrive</b><br><br>xDrive shows the drivetrain from above: the rear axle always driven, the front axle through the transfer case while xDrive is normal, each wheel's speed, and whether the DSC says xDrive is normal or off. Where the car sends its own torque split (BasicDataSet, marked valid by its qualifier), the share at each axle shows in %; where it does not, the transfer case's torque to the front axle shows in Nm while the page is open; neither is checked on a car yet.<br><br>The page is there only when the car's transfer case answers, so a rear-wheel drive car never shows it.<br><br><b>Reads only: this page never changes the car.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/cockpit-sets.gif" width="400" alt="Cockpit sets"></td>

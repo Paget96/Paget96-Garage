@@ -992,7 +992,15 @@ function pageXdrive(cv, m, t) {
         cv.text(Math.round(100 - rs) + ' %', cx, fy - 14 * k, 20, C.strong, { font: 'bold', align: 'center', literal: true });
         cv.text(Math.round(rs) + ' %', cx, ry + 30 * k, 20, C.strong, { font: 'bold', align: 'center', literal: true });
     }
-    cv.text((v.wheels ? U.speedU + ', each wheel' : 'wheel speeds come once the car drives') + (rs !== null ? '; % of the torque to each axle, as the car says' : ''),
+    // no split from the car: the transfer case's front axle torque (T318), in Nm only: the whole drive torque is not
+    // known (a plug-in hybrid's motor), so no %; an open clutch sends it all to the rear
+    const fnm = rs === null && isNum(x0.front) ? x0.front : null;
+    if (fnm !== null) {
+        cv.text(x0.frontOpen ? 'clutch open' : Math.round(fnm) + ' Nm', cx, fy - 14 * k, 20, x0.frontOpen ? C.dim : C.strong, { font: 'bold', align: 'center', literal: true });
+        if (x0.frontOpen) cv.text('all to the rear', cx, ry + 30 * k, 20, C.strong, { font: 'bold', align: 'center', literal: true });
+    }
+    cv.text((v.wheels ? U.speedU + ', each wheel' : 'wheel speeds come once the car drives') + (rs !== null ? '; % of the torque to each axle, as the car says'
+        : fnm !== null ? '; torque to the front axle, as the transfer case says' : ''),
         cx, T + UI.hh() - 14, 15, C.dim, { font: 'label', align: 'center', literal: true });
     // right top: xDrive's state as the DSC says it
     const x = L + lw + 14, w = R - x, h1 = Math.round(UI.hh() * 0.33);
