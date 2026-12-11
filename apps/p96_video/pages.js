@@ -7,11 +7,12 @@
  *
  *   draw(cv, S, V, t, act)
  *     S:   { links (model.Links), status, statusColor, demo, now, settings, park: 'parked' | 'driving' | 'unknown',
- *            phone: { address, on, why }, added: { ok, why, name, at } | null, player: { ready, why }, report }
+ *            phone: { address, on, why }, added: { ok, why, name, at } | null,
+ *            player: { ready, why, id, active, state, at, dur, live, says }, report }
  *     V:   { page: 'main' | 'help' | 'settings' | 'video' | 'type', tab, filter, more, sel, topic, ask,
  *            typed: { text, caps, sym, why } (the address typed on the screen) }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), demoOff(), filter(name), more(d), open(id), close(),
- *            fav(id), remove(id), play(id), type(), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel() }
+ *            fav(id), remove(id), play(id), skip(s), step(id, d), type(), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel() }
  *     t:   seconds, for the illustrations
  *
  * The picture shows only while parked; while driving the sound goes on and the page says the picture comes back when
@@ -198,37 +199,96 @@ function pageType(cv, S, V, act) {
 
 /* ---------- one link: play it, the picture only while parked ---------- */
 
-function controls(cv, x, y, w, l, act) {
-    const dur = l.dur || 0, pos = Math.min(l.pos || 0, dur), f = dur ? pos / dur : 0;
-    cv.roundRect(x, y, w, 6, 3, UI.withAlpha(C.text, 0.25));
+const SKIP = 10;
+/** Is the player busy with this link (playing, paused, waiting), so its place and time are the player's. */
+const playing = (S, l) => !!(S.player && S.player.id === l.id && S.player.active);
+function controls(cv, x, y, w, l, S, col) {
+    const on = playing(S, l), live = on ? S.player.live : l.live, dur = live ? 0 : (on ? S.player.dur : l.dur) || 0;
+    const pos = Math.min(on ? S.player.at : (l.pos || 0), dur || Infinity), f = dur ? pos / dur : 0;
+    cv.roundRect(x, y, w, 6, 3, UI.withAlpha(col || C.text, 0.25));
     if (dur) { cv.roundRect(x, y, Math.max(6, w * f), 6, 3, C.accent); cv.circle(x + w * f, y + 3, 10, C.accent); }
-    cv.text(l.live ? 'LIVE' : M.fmtTime(pos), x, y + 38, 18, l.live ? C.red : C.text, lit);
-    if (dur) cv.text(M.fmtTime(dur), x + w, y + 38, 18, C.dim, right);
+    cv.text(live ? 'LIVE' : M.fmtTime(pos), x, y + 38, 18, live ? C.red : (col || C.text), lit);
+    if (dur) cv.text(M.fmtTime(dur), x + w, y + 38, 18, col || C.dim, right);
+}
+/**
+ * Previous, back 10 s, play or pause, on 10 s, next: one row centred on cx, as on the page pictures. Without the player
+ * the row is there at 40 % and nothing in it can be pressed; a live stream has no -10 and +10.
+ */
+function transport(cv, cx, cy, S, l, act, col) {
+    col = col || C.text;
+    const ready = !!(S.player && S.player.ready), on = playing(S, l), live = on ? S.player.live : l.live;
+    const paused = !on || S.player.state !== 'playing', g = 116;
+    const at = (k, x, run, ok) => { if (ok && cv.target) cv.target(x - 40, cy - 32, 80, 64, run, k, 12); };
+    if (!ready && cv.alpha) cv.alpha(0.4);
+    let x = cx - 2 * g;
+    cv.fillRect(x - 17, cy - 17, 5, 34, col); cv.fill([[x + 15, cy - 17], [x + 15, cy + 17], [x - 10, cy]], col);
+    at('vprevl', x, () => act.step(l.id, -1), ready);
+    x = cx - g;
+    cv.text('-' + SKIP, x, cy + 8, 22, live ? UI.withAlpha(col, 0.35) : col, mid);
+    at('vbk10', x, () => act.skip(-SKIP), ready && !live);
+    cv.circle(cx, cy, 32, UI.withAlpha(col, 0.16));
+    if (paused) cv.fill([[cx - 11, cy - 18], [cx - 11, cy + 18], [cx + 19, cy]], col);
+    else { cv.roundRect(cx - 15, cy - 17, 10, 34, 3, col); cv.roundRect(cx + 5, cy - 17, 10, 34, 3, col); }
+    at('vpp', cx, () => act.play(l.id), ready);
+    x = cx + g;
+    cv.text('+' + SKIP, x, cy + 8, 22, live ? UI.withAlpha(col, 0.35) : col, mid);
+    at('vfw10', x, () => act.skip(SKIP), ready && !live);
+    x = cx + 2 * g;
+    cv.fill([[x - 15, cy - 17], [x - 15, cy + 17], [x + 10, cy]], col); cv.fillRect(x + 12, cy - 17, 5, 34, col);
+    at('vnextl', x, () => act.step(l.id, 1), ready);
+    if (!ready && cv.alpha) cv.alpha(1);
+}
+/** What the page says under the name: the player's own state first, then the park check, then where it continues. */
+function says(S, l) {
+    if (!S.player.ready) return S.player.why;
+    if (playing(S, l) && S.player.says) return S.player.says;
+    if (S.park === 'driving') return 'The picture comes back when you park.';
+    if (S.park === 'unknown') return 'The car sends no speed now: sound only, to be safe.';
+    if (!playing(S, l) && S.settings.resume !== false && S.links.resumeAt(l.id)) return 'Continues at ' + M.fmtTime(l.pos) + '.';
+    return '';
+}
+/**
+ * Parked and playing: the picture fills the app's whole area (page picture 4). The player's program draws the video
+ * itself; the page keeps the name, the back arrow and the controls over it, on a shade at the top and the bottom.
+ */
+function pageFull(cv, S, V, act) {
+    // the height the screen shows (taller on the car than the 520 px drawing)
+    const l = S.links.get(V.sel), W = UI.W, H = Math.round(UI.H + (Number(cv.extra) || 0)), white = '#ffffff';
+    cv.fillRect(0, 0, W, H, '#000000');
+    // the demo has no player: its own picture stands in for the video
+    if (S.demo) scene(cv, 0, 0, W, H, hash(l.id + l.url));
+    for (let i = 0; i < 6; i++) cv.fillRect(0, i * 14, W, 14, UI.withAlpha('#000000', 0.5 - i * 0.08));
+    for (let i = 0; i < 8; i++) cv.fillRect(0, H - (i + 1) * 20, W, 20, UI.withAlpha('#000000', 0.62 - i * 0.07));
+    const cy = 44;
+    cv.line(L + 20, cy - 14, L + 8, cy, 3, white); cv.line(L + 8, cy, L + 20, cy + 14, 3, white);
+    if (cv.target) cv.target(L - 12, cy - 30, 64, 60, () => act.close(), 'vfback', 12);
+    UI.fitText(cv, l.name, L + 44, cy + 9, 26, white, lit, W / 2);
+    const s = says(S, l);
+    if (s) UI.fitText(cv, s, R, cy + 8, 18, white, right, W / 2 - 80);
+    controls(cv, L + 60, H - 116, R - L - 120, l, S, white);
+    transport(cv, W / 2, H - 42, S, l, act, white);
 }
 function pageVideo(cv, S, V, act, t) {
     const l = S.links.get(V.sel);
     if (!l) return;
     const h = UI.hh(), w = R - L, parked = S.park === 'parked';
     UI.card(cv, L, T, w, h, parked ? l.name : 'Sound only while driving', { info: INFO.park });
-    const pw = parked ? Math.min(560, w - 420) : 330, ph = Math.round(pw * 9 / 16);
-    scene(cv, L + 24, T + 62, pw, ph, hash(l.id + l.url));
-    if (!parked) cv.fillRect(L + 24, T + 62, pw, ph, UI.withAlpha('#000000', 0.35));
+    // fits the smallest page (about 305 high) and anchors the controls to the bottom on a taller one
+    const pw = 260, ph = Math.round(pw * 9 / 16);
+    scene(cv, L + 24, T + 48, pw, ph, hash(l.id + l.url));
+    if (!parked) cv.fillRect(L + 24, T + 48, pw, ph, UI.withAlpha('#000000', 0.35));
     const tx = L + 24 + pw + 30, tw = R - 24 - tx;
-    UI.fitText(cv, l.name, tx, T + 106, parked ? 30 : 36, C.text, lit, tw);
-    cv.text(l.label, tx, T + 140, 18, C.dim, lit);
-    let say;
-    if (!S.player.ready) say = S.player.why;
-    else if (S.park === 'driving') say = 'The picture comes back when you park.';
-    else if (S.park === 'unknown') say = 'The car sends no speed now: sound only, to be safe.';
-    else say = S.settings.resume !== false && S.links.resumeAt(l.id) ?'Continues at ' + M.fmtTime(l.pos) + '.' : '';
-    if (say) UI.fitText(cv, say, tx, T + 186, 19, C.text, lit, tw);
-    const by = T + 230;
+    UI.fitText(cv, l.name, tx, T + 80, 30, C.text, lit, tw);
+    cv.text(l.label, tx, T + 106, 18, C.dim, lit);
+    const say = says(S, l);
+    if (say) UI.fitText(cv, say, tx, T + 136, 19, C.text, lit, tw);
+    const by = T + 150;
     let bx = tx;
-    bx += UI.button(cv, bx, by, 'Play', () => act.play(l.id), { filled: true, key: 'vplay', disabled: !S.player.ready }) + 12;
     bx += UI.button(cv, bx, by, l.fav ? 'Unfavourite' : 'Favourite', () => act.fav(l.id), { key: 'vfav' }) + 12;
-    UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' });
-    UI.button(cv, tx, by + 66, 'Back to my links', () => act.close(), { key: 'vback' });
-    controls(cv, L + 24, T + h - 70, w - 48, l, act);
+    bx += UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' }) + 12;
+    UI.button(cv, bx, by, 'Back to my links', () => act.close(), { key: 'vback' });
+    controls(cv, L + 24, Math.max(T + 215, T + h - 110), w - 48, l, S);
+    transport(cv, L + w / 2, T + h - 34, S, l, act);
 }
 
 /* ---------- illustrations for How to use and the (i) popups ---------- */
@@ -305,6 +365,8 @@ const APP_ROWS = [
 
 /* ---------- the frame ---------- */
 
+/** The whole page for the picture: parked, and this link playing or paused (never while driving or without a speed). */
+function full(S, V) { const l = S.links.get(V.sel); return !!l && S.park === 'parked' && playing(S, l); }
 function tabsWidth(cv) { return TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 64, 0) - 8 + 20; }
 function draw(cv, S, V, t, act) {
     if (V.page === 'help') {
@@ -314,6 +376,8 @@ function draw(cv, S, V, t, act) {
     } else if (V.page === 'settings') {
         UI.settingsPage(cv, APP_ROWS, S.settings, act.set, { title: TITLE, appLabel: 'Video', onBack: act.back, onHelp: act.help,
             onReport: S.report ? () => S.report.open() : null, onLog: S.report ? () => S.report.openLog() : null });
+    } else if (V.page === 'video' && full(S, V)) {
+        pageFull(cv, S, V, act);
     } else {
         UI.background(cv);
         UI.tabs(cv, TABS, V.tab || 0, { w: tabsWidth(cv), onSelect: act.tab });
@@ -331,4 +395,4 @@ function draw(cv, S, V, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };
+module.exports = { draw, full, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };

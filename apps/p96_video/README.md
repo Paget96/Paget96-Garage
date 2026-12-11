@@ -18,7 +18,9 @@ player, and a link does not change that.
 ## Pages
 
 - **My links**: your links as tiles, with filters for Live streams, your folders and Favourites once there are some.
-  Tap one to open it: Play, Favourite, Remove (tap twice).
+  Tap one to open it: Favourite, Remove (tap twice) and the player's row: previous, 10 s back, play or pause, 10 s
+  on, next (in the list the filter shows). Parked, the picture fills the screen with the same row over it. When the
+  connection goes, the video starts again where it stopped, five times before it gives up.
 - **Add a link**: a QR code. Scan it with your phone, paste the link on the page that opens, give it a name and a
   folder if you like. The phone and the car must be on the same network (the car on your Wi-Fi or your phone's
   hotspot). The page on the local network runs only while Add a link is on the car's screen, its address carries a new
@@ -44,5 +46,6 @@ Continue where I stopped (on by default), and the settings every Paget96 Garage 
 
 ## Not there yet
 
-- The player itself: Play says it comes in a later version. Links can be added and kept already.
+- The player program itself: until it comes, the player's row is shown but cannot be pressed and the page says so.
+  Links can be added and kept already.
 - YouTube search inside the app, and files from a USB stick.

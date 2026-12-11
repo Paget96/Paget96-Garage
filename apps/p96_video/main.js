@@ -13,7 +13,8 @@
  *   ComfortFunctionIuK, FES               the ambient colour (the shared look)
  *
  * The player itself (decoding, the picture to the renderer, the sound to the car) is a native program that comes in
- * its own step; until it is there, Play says so and nothing else changes.
+ * its own step; player.js is how the app speaks to it. Until the program is there, Play says so and nothing else
+ * changes. The picture is allowed only while parked, checked four times a second whether the screen shows or not.
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
@@ -25,6 +26,8 @@ const Report = require('./garage_report');
 const M = require('./model');
 const P = require('./pages');
 const { PhonePage } = require('./phone');
+const PL = require('./player');
+const { spawn } = require('child_process');
 
 const PLAYER = 'p96-player';   // the native player, beside main.js once it is built
 
@@ -84,7 +87,26 @@ mgu.run({
             if (now() - lookedAt > 10000) { lookedAt = now(); hasPlayer = fs.existsSync(path.join(__dirname, PLAYER)); }
             return hasPlayer;
         };
-        const player = () => (playerReady() ? { ready: true } : { ready: false, why: 'The player comes in a later version of Video: links can be kept already.' });
+        const pl = new PL.Player({ log: log, start: () => (playerReady() ? PL.program(path.join(__dirname, PLAYER), spawn) : null) });
+        const player = () => (playerReady() ? { ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at,
+            dur: pl.dur, live: pl.live, says: pl.says(now()) } : { ready: false, why: 'The player comes in a later version of Video: links can be kept already.' });
+        // where a link stopped, kept every 10 s while it plays and when it stops (only the car's own links, not the demo's)
+        let keptAt = 0;
+        function keep(force) {
+            const t = now();
+            if (!pl.id || usingDemo() || (!force && t - keptAt < 10000)) return;
+            keptAt = t;
+            if (links.position(pl.id, pl.state === 'ended' ? pl.dur : pl.at, pl.live ? 'live' : pl.dur, t)) { dirty = true; if (force) save(); }
+        }
+        function stopPlayer() { if (pl.id) { keep(true); pl.stop(); } }
+        // the picture only while parked, the player's retries and the place it stopped: whether the screen shows or not
+        setInterval(() => {
+            const t = now();
+            pl.picture(park.state(t) === 'parked');
+            pl.tick(t);
+            if (pl.busy()) keep(false);
+            if (pl.state === 'ended') { keep(true); pl.state = 'idle'; }
+        }, 250);
 
         /* ---------- the screen ---------- */
         const V = { page: 'main', tab: 0, filter: 'All', more: 0, sel: null, topic: 0, ask: null, typed: null };
@@ -102,17 +124,35 @@ mgu.run({
             filter: (f) => { V.filter = f; V.more = 0; },
             more: (d) => { V.more = Math.max(0, V.more + d); },
             open: (id) => { V.page = 'video'; V.sel = id; V.ask = null; },
-            close: () => { V.page = 'main'; V.sel = null; V.ask = null; },
+            close: () => { stopPlayer(); V.page = 'main'; V.sel = null; V.ask = null; },
             fav: (id) => { if (own() && links.favourite(id)) { dirty = true; save(); } else if (!own()) shownLinks().favourite(id); },
             remove: (id) => {
                 // a second tap within 4 s removes it: nothing goes by one touch
                 if (V.ask !== id || now() - askAt > 4000) { V.ask = id; askAt = now(); return; }
+                if (pl.id === id) pl.stop();
                 if (own() ? links.remove(id) : shownLinks().remove(id)) { if (own()) { dirty = true; save(); } }
                 act.close();
             },
+            // the same link again pauses or goes on; another one (or one that failed) starts where it stopped
             play: (id) => {
-                if (!playerReady()) return;
-                log.info('play: ' + ((shownLinks().get(id) || {}).kind || '?'));
+                const l = shownLinks().get(id);
+                if (!playerReady() || !l) return;
+                if (pl.id === l.id && (pl.state === 'playing' || pl.state === 'paused')) { pl.toggle(); return; }
+                stopPlayer();
+                const at = val('resume') !== false ? shownLinks().resumeAt(l.id) : 0;
+                if (pl.open(l, at, now())) log.info('play: ' + l.kind + (at ? ', from the place it stopped' : ''));
+            },
+            skip: (d) => { pl.skip(d); },
+            // previous or next in the list My links shows; Previous a few seconds in starts this one again
+            step: (id, d) => {
+                const fs = shownLinks().filters(), list = shownLinks().shown(fs.indexOf(V.filter) >= 0 ? V.filter : 'All');
+                const to = PL.neighbour(list, id, d, pl.id === id ? pl.at : 0);
+                if (!to) return;
+                if (to === id) { if (pl.id === id) pl.seek(0); return; }
+                const was = pl.id === id && pl.busy();
+                stopPlayer();
+                V.sel = to; V.ask = null;
+                if (was) act.play(to);
             },
             // an address typed on the screen: the same check as one from the phone (model.js Links.add)
             type: () => { V.page = 'type'; V.typed = { text: '', caps: false, sym: false, why: null }; },
@@ -165,7 +205,8 @@ mgu.run({
                 added: added, player: player(), report: report };
             if (V.ask && t - askAt > 4000) V.ask = null;
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
-            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at,
+            const ps = S.player, pv = [ps.state, Math.floor(ps.at || 0), ps.dur, ps.says];
+            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv,
                 L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(',')]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
@@ -176,7 +217,7 @@ mgu.run({
         }
         const report = Report.forApp(ctx);
         ctx.loop('MAIN', 60, render);
-        process.on('exit', () => { phone.stop(); save(); });
+        process.on('exit', () => { stopPlayer(); phone.stop(); save(); });
         log.info('Video started, ' + links.list.length + ' link(s)');
     },
 });
