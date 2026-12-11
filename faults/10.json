@@ -1,0 +1,314 @@
+{
+"021000": [
+"Energy saving mode on",
+"Gateway: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"02FF10": [
+"Test entry",
+"Gateway: a placeholder entry for tests. Harmless"
+],
+"801C00": [
+"Car configuration: write failed",
+"Gateway: writing the car's stored configuration (which units it has) failed. Often after programming or coding; a check with a workshop tester helps"
+],
+"801C01": [
+"Car configuration: read failed",
+"Gateway: reading the car's stored configuration (which units it has) failed"
+],
+"801C02": [
+"Tester helper busy or silent",
+"Gateway: its built-in tester helper was busy or did not answer. Usually during or after programming; often harmless once that is done"
+],
+"801C03": [
+"Configuration signature wrong",
+"Gateway: a value written to the car's configuration had a signature that did not check out, so it was refused"
+],
+"801C04": [
+"Configuration signature not made",
+"Gateway: it could not sign a value of the car's configuration that was being read"
+],
+"801C05": [
+"Unit list differs",
+"Gateway: the units found in the car differ from the list the car expects (a unit added, removed or changed). Common after a repair or retrofit"
+],
+"801C06": [
+"Unit list not made",
+"Gateway: it could not build the list of units actually in the car"
+],
+"801C07": [
+"Swapped unit check failed",
+"Gateway: it could not make the list of units that were replaced"
+],
+"801C10": [
+"Power reset asked: wake-up",
+"Gateway: a restart of the switched power supply (terminal 30F) was asked because something kept the car awake. A sign of a unit that does not let the car sleep"
+],
+"801C11": [
+"Power cut asked: wake-up",
+"Gateway: the switched power supply (terminal 30F) was cut because something kept waking the car. Look for a unit that does not let the car sleep"
+],
+"801C12": [
+"Power down sent",
+"Gateway: it sent the power down order to the other units. A note from the car going to sleep"
+],
+"801C13": [
+"Power reset asked: falling asleep",
+"Gateway: a restart of the switched power supply (terminal 30F) was asked because the car did not fall asleep as it should"
+],
+"801C14": [
+"Power cut asked: falling asleep",
+"Gateway: the switched power supply (terminal 30F) was cut because the car did not fall asleep as it should. Possible battery drain"
+],
+"801C15": [
+"Did not sleep on terminal 30B",
+"Gateway: the car failed to fall asleep with only the basic supply (terminal 30B) on. Possible battery drain"
+],
+"801C16": [
+"Did not sleep: driver away",
+"Gateway: the car failed to fall asleep while parked with the driver gone. Possible battery drain; a unit kept the network awake"
+],
+"801C17": [
+"Did not sleep: parked, battery ok",
+"Gateway: the car failed to fall asleep while parked with a healthy battery. A unit kept the network awake"
+],
+"801C18": [
+"Sleep blocked: battery weak",
+"Gateway: while parked with a weak battery, something stopped the car from falling asleep. Charge the battery and look for a unit keeping the car awake"
+],
+"801C19": [
+"Did not sleep: battery weak",
+"Gateway: the car failed to fall asleep while parked with a weak battery. Charge the battery; check for a drain"
+],
+"801C20": [
+"Fault memory full",
+"Gateway: the central fault memory is full. No unit is faulty for this; it goes after a clear"
+],
+"801C21": [
+"Diagnosis software error",
+"Gateway: an error in its own diagnosis software. Often goes after a restart or a software update"
+],
+"801C22": [
+"Fault memory data lost",
+"Gateway: the saved contents of the central fault memory failed their check and were lost"
+],
+"801C31": [
+"Tester helper software error",
+"Gateway: an error in the software of its built-in tester helper"
+],
+"801C60": [
+"FlexRay learning failed",
+"Gateway: it could not learn the FlexRay network (the fast bus for chassis and drive units). Check units on that bus"
+],
+"801C71": [
+"Routing table wrong",
+"Gateway: its table for passing messages between the networks is not right. Usually needs coding or programming"
+],
+"801C73": [
+"Internal link between its chips",
+"Gateway: the link between its main and second processor inside the unit is disturbed"
+],
+"801C74": [
+"Message tunnel on",
+"Gateway: a two way message tunnel was active (used by testers). A note"
+],
+"801C75": [
+"Coding mode on",
+"Gateway: it is in coding mode. A note; normal during and right after coding"
+],
+"801C76": [
+"Routing not clear",
+"Gateway: a message could go more than one way between the networks. Usually needs coding"
+],
+"801C77": [
+"Debug bus on the diagnosis bus",
+"Gateway: its debug bus is switched onto the diagnosis bus. A development setting"
+],
+"801C78": [
+"Clock crystal not running",
+"Gateway: its clock crystal does not oscillate. A hardware fault in the unit"
+],
+"801C79": [
+"Head unit port monitored",
+"Gateway: traffic on the head unit's port is being monitored (sniffing). A development setting"
+],
+"801C7A": [
+"Internal traffic on OBD",
+"Gateway: the body controller's internal traffic is sent out on the OBD socket. A development setting"
+],
+"801C7B": [
+"Ethernet mirror mode on",
+"Gateway: the Ethernet switch copies traffic to another port (mirror mode). A development setting"
+],
+"801C7C": [
+"Serial logging on",
+"Gateway: serial logging is switched on. A development setting"
+],
+"801C7D": [
+"Ethernet wake line shorted",
+"Gateway: the Ethernet wake-up line has a short circuit. Check the wiring to the units that wake over Ethernet"
+],
+"801C7E": [
+"EEPROM error",
+"Gateway: an error reading or writing its memory chip (EEPROM)"
+],
+"CD040A": [
+"FA-CAN bus off",
+"Gateway: it switched itself off the FA-CAN bus (the drive and chassis CAN) after too many errors. Check that bus and its units"
+],
+"CD040B": [
+"K-CAN wiring fault",
+"Gateway: a physical fault on the K-CAN bus (body CAN): wiring, a connector or a unit pulling the line"
+],
+"CD0414": [
+"K-CAN bus off",
+"Gateway: it switched itself off the K-CAN bus (body CAN) after too many errors"
+],
+"CD041E": [
+"Infotainment CAN bus off",
+"Gateway: it switched itself off the infotainment CAN bus after too many errors"
+],
+"CD041F": [
+"FlexRay branch 0: wiring",
+"Gateway: a physical fault on FlexRay branch 0: wiring, a connector or a unit on that branch"
+],
+"CD0420": [
+"FlexRay controller fault",
+"Gateway: its own FlexRay controller reported an error"
+],
+"CD0421": [
+"FlexRay branch 1: wiring",
+"Gateway: a physical fault on FlexRay branch 1: wiring, a connector or a unit on that branch"
+],
+"CD0423": [
+"FlexRay branch 2: wiring",
+"Gateway: a physical fault on FlexRay branch 2: wiring, a connector or a unit on that branch"
+],
+"CD0425": [
+"FlexRay branch 3: wiring",
+"Gateway: a physical fault on FlexRay branch 3: wiring, a connector or a unit on that branch"
+],
+"CD0427": [
+"FlexRay branch 4: wiring",
+"Gateway: a physical fault on FlexRay branch 4: wiring, a connector or a unit on that branch"
+],
+"CD0429": [
+"FlexRay branch 5: wiring",
+"Gateway: a physical fault on FlexRay branch 5: wiring, a connector or a unit on that branch"
+],
+"CD042B": [
+"FlexRay branch 6: wiring",
+"Gateway: a physical fault on FlexRay branch 6: wiring, a connector or a unit on that branch"
+],
+"CD042D": [
+"FlexRay branch 7: wiring",
+"Gateway: a physical fault on FlexRay branch 7: wiring, a connector or a unit on that branch"
+],
+"CD042F": [
+"FlexRay branch 0: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 0, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD0431": [
+"FlexRay branch 1: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 1, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD0433": [
+"FlexRay branch 2: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 2, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD0435": [
+"FlexRay branch 3: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 3, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD0437": [
+"FlexRay branch 4: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 4, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD0439": [
+"FlexRay branch 5: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 5, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD043B": [
+"FlexRay branch 6: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 6, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD043D": [
+"FlexRay branch 7: wiring (2)",
+"Gateway: a physical fault on FlexRay branch 7, its second entry for that branch: wiring, a connector or a unit on that branch"
+],
+"CD043F": [
+"Message not taken: buffer full",
+"Gateway: a receiving unit did not take a message because its buffer was full"
+],
+"CD0440": [
+"Watchdog reset",
+"Gateway: its watchdog circuit restarted the unit"
+],
+"CD0441": [
+"MOST ring broken",
+"Gateway: the MOST fibre optic ring (audio and video units on older cars) is broken: a unit off, a connector or a fibre"
+],
+"CD0442": [
+"Optical transceiver too hot",
+"Gateway: its fibre optic transceiver got too hot and shut down"
+],
+"CD0443": [
+"Optical transceiver too hot elsewhere",
+"Gateway: the fibre optic transceiver in another unit got too hot and shut down"
+],
+"CD0445": [
+"MOST chip reset",
+"Gateway: its MOST network chip had a serious error and was restarted"
+],
+"CD0468": [
+"B-CAN bus off",
+"Gateway: it switched itself off the B-CAN bus after too many errors"
+],
+"CD0487": [
+"FlexRay not in sync in time",
+"Gateway: the FlexRay controller was still not in sync when fault logging started. Often seen once after a start"
+],
+"CD0514": [
+"B2-CAN bus off",
+"Gateway: it switched itself off the B2-CAN bus after too many errors"
+],
+"CD0600": [
+"Ethernet link lost",
+"Gateway: an Ethernet link to another unit went down when it should not. Check the unit and its cable"
+],
+"CD0602": [
+"Ethernet signal poor",
+"Gateway: the signal quality on an Ethernet link is low. Check the cable and connectors"
+],
+"CD0603": [
+"Ethernet link reset",
+"Gateway: an Ethernet link was reset"
+],
+"CD0604": [
+"Ethernet link up unexpectedly",
+"Gateway: an Ethernet link came up when it was not expected"
+],
+"CD0BFF": [
+"Test entry",
+"Gateway: a placeholder network entry for tests. Harmless"
+],
+"CD1400": [
+"No fault logging block received",
+"Gateway: it did not receive the message that pauses fault logging (sent around engine start)"
+],
+"CD1410": [
+"No system time received",
+"Gateway: it did not receive the car's system time"
+],
+"CD1411": [
+"Drive status signal missing",
+"Gateway: the drive status signal (message 0x3F9) was missing or not valid"
+],
+"CD1412": [
+"Power run-on time signal missing",
+"Gateway: the power supply run-on time signal (message 0x3BE) was missing or not valid"
+],
+"FFFFFF": [
+"Unknown fault place",
+"Gateway: a fault the unit itself could not place"
+]
+}
