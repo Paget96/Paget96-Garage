@@ -1487,8 +1487,15 @@ function pageFuel(cv, m) {
     const pitch = Math.min(52, (H - 80) / 7), set = (k, val) => { if (m.settings) m.settings.set(k, val); };
     const tank = Number(m.setting('tankSize')) || 60, cy0 = T + 74;
     ltext(cv, 'Fuel tank', rx + 22, cy0 + 6, 18, C.soft, null, rw - 250);
-    UI.stepper(cv, rx + rw - 18, cy0, U.imp ? tank / GAL : tank, { decimals: U.imp ? 1 : 0, unit: U.imp ? 'gal' : 'l', key: 'dlfuel|tank',
-        onMinus: () => set('tankSize', Math.max(30, tank - 1)), onPlus: () => set('tankSize', Math.min(120, tank + 1)) });
+    // the same row as in Settings (T574): stored in litres, shown and stepped in whole gallons for Imperial
+    const tr = APP_ROWS.filter((r) => r.key === 'tankSize')[0], mu = UNITS.rowIn(tr, m.setting('units'));
+    const row = mu ? mu.row : tr, shown = mu ? mu.show(tank) : tank;
+    const step = (dir) => {
+        const nv = Math.min(row.max, Math.max(row.min, Math.round(shown) + dir * row.step));
+        set('tankSize', mu ? mu.store(nv) : nv);
+    };
+    UI.stepper(cv, rx + rw - 18, cy0, shown, { decimals: row.decimals, unit: row.unit, key: 'dlfuel|tank|' + row.unit,
+        onMinus: () => step(-1), onPlus: () => step(1) });
     FUEL_IN.forEach((r, i) => {
         const cy = cy0 + (i + 1) * pitch, k = r[0];
         ltext(cv, r[1], rx + 22, cy + 6, 18, C.soft, null, rw - 250);

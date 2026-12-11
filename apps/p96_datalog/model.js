@@ -433,11 +433,14 @@ const APP_ROWS = [
     { key: 'slopeLimit', label: 'Downhill runs', hint: 'On a road that falls more than this, a run is not a best time', type: 'choice', default: 2, options: [[0, 'Count all'], [1, 'Over 1 %'], [2, 'Over 2 %']] },
     { key: 'rollout', label: 'Rollout', hint: 'The time starts after the first 30 cm, as on a US drag strip', type: 'bool', default: false },
     E.LIMIT_ROWS.boostMax,
-    // Auto (0): the car's own target, read from the engine unit (F65); a number set here wins
-    { key: 'boostTarget', label: 'Boost target', hint: 'The mark on the boost ring; Auto: the car\'s own target', type: 'number', default: 0, steps: TARGET_STEPS, decimals: 2, unit: 'bar', zero: 'Auto' },
-    { key: 'tyreTarget', label: 'Tyre target (hot)', hint: 'The Tyres page compares with it', type: 'number', default: 2.4, min: 1.5, max: 3.5, step: 0.05, decimals: 2, unit: 'bar' },
-    // the Fuel mix page's E85 blend calculator fills up to it (I49), litres
-    { key: 'tankSize', label: 'Fuel tank', hint: 'The Fuel mix calculator fills up to it', type: 'number', default: 60, min: 30, max: 120, step: 1, decimals: 0, unit: 'l' },
+    // Auto (0): the car's own target, read from the engine unit (F65); a number set here wins. measure: stored in bar,
+    // shown and stepped in psi for the driver's Units (lib/units.js rowIn, T574)
+    { key: 'boostTarget', label: 'Boost target', hint: 'The mark on the boost ring; Auto: the car\'s own target', type: 'number', default: 0, steps: TARGET_STEPS, decimals: 2, unit: 'bar', zero: 'Auto',
+        measure: 'press', shown: { decimals: 1 } },
+    { key: 'tyreTarget', label: 'Tyre target (hot)', hint: 'The Tyres page compares with it', type: 'number', default: 2.4, min: 1.5, max: 3.5, step: 0.05, decimals: 2, unit: 'bar', measure: 'press' },
+    // the Fuel mix page's E85 blend calculator fills up to it (I49), stored in litres, shown in gallons for Imperial (T574)
+    { key: 'tankSize', label: 'Fuel tank', hint: 'The Fuel mix calculator fills up to it', type: 'number', default: 60, min: 30, max: 120, step: 1, decimals: 0, unit: 'l',
+        measure: 'vol', shown: { step: 1, decimals: 0 } },
     // the ethanol share from an MHD map (T326, mhd.js): Off by default; Off sends nothing. On: a temporary identifier in the
     // engine unit's RAM, defined while Datalog is shown and cleared when it is hidden
     { key: 'mhdEthanol', group: 'Fuel mix', label: 'Ethanol from an MHD map', type: 'bool', default: false,

@@ -997,6 +997,25 @@ test('petrol cooling (T102): the words beside the coolant, only what the car gav
     assert(demoHas({ engine: true, petrol: true }, 'coolantTarget') && !demoHas({ engine: true, petrol: false, diesel: true }, 'thermostat'), 'the demo shows it for petrol only');
 });
 
+test('settings in the driver\'s units (T574): boost and tyre targets in psi, the tank in gallons, all stored metric', () => {
+    const U = require(path.join(ROOT, 'lib', 'units'));
+    const { APP_ROWS } = require(path.join(APP, 'model'));
+    const row = (k) => APP_ROWS.filter((r) => r.key === k)[0];
+    assert.strictEqual(row('boostTarget').measure, 'press');
+    assert.strictEqual(row('tyreTarget').measure, 'press');
+    assert.strictEqual(row('tankSize').measure, 'vol');
+    assert.strictEqual(U.rowIn(row('tankSize'), 'metric'), null, 'metric shows litres as stored');
+    const tank = U.rowIn(row('tankSize'), 'imperial');
+    assert.strictEqual(tank.row.unit, 'gal');
+    assert.strictEqual(tank.show(60), 16, '60 l shows as 16 gal');
+    near(tank.store(17), 64.35, 0.01, '17 gal stored in litres');
+    const boost = U.rowIn(row('boostTarget'), 'imperial');
+    assert.strictEqual(boost.row.unit, 'psi');
+    assert.strictEqual(boost.row.decimals, 1);
+    assert.strictEqual(boost.show(0), 0, 'Auto stays Auto');
+    near(boost.store(boost.show(1.2)), 1.2, 1e-6, 'a boost target comes back to the same bar');
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }

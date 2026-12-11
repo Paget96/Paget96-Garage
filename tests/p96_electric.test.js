@@ -391,6 +391,17 @@ test('F90: power is held within the pack\'s limits, with 10 % slack; unknown lim
     assert.strictEqual(M.clampKw(-300, null), -300);
 });
 
+test('T574: the fuel price is set per gallon in Imperial and stored per litre', () => {
+    const U = require(path.join(__dirname, '..', 'lib', 'units'));
+    const row = require(path.join(APP, 'pages')).APP_ROWS.filter((r) => r.key === 'fuelPrice')[0];
+    assert.strictEqual(row.measure, 'perVol');
+    assert.strictEqual(U.rowIn(row, 'metric'), null, 'metric shows it per litre');
+    const g = U.rowIn(row, 'imperial');
+    assert.strictEqual(g.row.unit, '/gal');
+    near(g.show(1.6), 6.06, 0.01, '1.60 a litre is 6.06 a gallon');
+    near(g.store(g.show(1.6)), 1.6, 1e-6, 'and comes back to the same price per litre');
+});
+
 let fails = 0;
 tests.forEach((t) => {
     try { t[1](); console.log('ok   ' + t[0]); } catch (e) { fails++; console.log('FAIL ' + t[0] + '\n     ' + (e && e.stack || e).split('\n').slice(0, 3).join('\n     ')); }

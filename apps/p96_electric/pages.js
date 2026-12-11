@@ -90,7 +90,8 @@ const APP_ROWS = [
     { key: 'target', label: 'Charge target', hint: 'Time to this charge while charging', type: 'choice', default: '80',
         options: [['80', '80 %'], ['90', '90 %'], ['100', '100 %']] },
     { key: 'price', label: 'Electricity price', hint: 'Per kWh, for the cost of charges and drives', type: 'number', default: 0.25, steps: PRICE_STEPS, decimals: 2, unit: '/kWh' },
-    { key: 'fuelPrice', label: 'Fuel price', hint: 'Per litre, for the cost of a hybrid\'s drives', type: 'number', default: 1.6, steps: FUEL_STEPS, decimals: 2, unit: '/l' },
+    { key: 'fuelPrice', label: 'Fuel price', hint: 'Per litre, or per gallon in Imperial, for the cost of a hybrid\'s drives', type: 'number', default: 1.6, steps: FUEL_STEPS, decimals: 2, unit: '/l',
+        measure: 'perVol' },
     { key: 'readings', label: 'Readings page', hint: 'The battery unit\'s raw replies, to check a car', type: 'bool', default: false },
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
