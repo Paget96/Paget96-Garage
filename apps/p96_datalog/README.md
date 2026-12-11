@@ -70,7 +70,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Tyres: pressure and temperature, cold to hot | ![](../../docs/media/p96_datalog/tyres.png) |
 | xDrive: the drivetrain, xDrive normal or off as the DSC says, each wheel and both axles; only on a car whose transfer case answers | ![](../../docs/media/p96_datalog/xdrive.png) |
 | Boost: manifold minus outside, target and peak, the wastegate | ![](../../docs/media/p96_datalog/boost.png) |
-| Temps: oil, coolant, gearbox, air, exhaust, 10 minutes | ![](../../docs/media/p96_datalog/temps.png) |
+| Temps: oil, coolant, gearbox, air, exhaust, 10 minutes; on a petrol engine the coolant target, thermostat and fan | ![](../../docs/media/p96_datalog/temps.png) |
 | Fuel mix: the ethanol share when the engine reports it, else the E85 blend calculator | ![](../../docs/media/p96_datalog/fuel-mix.png) |
 | Log: sessions and their runs | ![](../../docs/media/p96_datalog/log.png) |
 | Log: a run opened | ![](../../docs/media/p96_datalog/log-run.png) |

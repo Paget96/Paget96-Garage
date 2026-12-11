@@ -1129,6 +1129,20 @@ function pageBottleneck(cv, m, t) {
 
 /* ---------- Temps ---------- */
 
+/**
+ * A petrol engine's cooling beside the coolant (T102): what the engine unit aims the coolant at, how far its map
+ * thermostat heats, and the electric fan. Only what this car gave; null when it gave none.
+ */
+function coolingWords(m, U) {
+    const v = m.v, out = [], val = (k) => (m.has(k) && isNum(v[k]) ? v[k] : null);
+    const tg = val('coolantTarget'), th = val('thermostat'), fan = val('fan'), rpm = val('fanRpm');
+    if (tg !== null) out.push('target ' +Math.round(U.temp(tg)) + ' ' + U.tempU);
+    if (th !== null) out.push('thermostat ' + Math.round(th) + ' %');
+    if (fan !== null) out.push('fan ' + Math.round(fan) + ' %' + (rpm !== null && rpm > 0 ? ', ' + Math.round(rpm) + ' rpm' : ''));
+    else if (rpm !== null) out.push('fan ' + Math.round(rpm) + ' rpm');
+    return out.length ? out.join('   ') : null;
+}
+
 function pageTemps(cv, m) {
     const v = m.v, U = units(m), lw = UI.pw(900);
     UI.card(cv, L, T, lw, UI.hh(), 'Temperatures', { info: INFO.temps });
@@ -1142,6 +1156,7 @@ function pageTemps(cv, m) {
         if (isNum(r[2])) rtext(cv, Math.round(U.temp(UI.glide('dltemp|' + r[1], r[2]))) + ' ' + U.tempU, L + lw - 20, ry, 22, C.text, 'bold');
         else rtext(cv, '--', L + lw - 20, ry, 22, C.dim, 'bold');
         UI.bar(cv, L + UI.pw(272), ry + 14, lw - 292, 10, isNum(r[2]) ? (r[2] - lo) / (z.max - lo) : 0, M.zone(r[1], r[2]), 'dltb' + r[1]);
+        if (r[1] === 'coolant') { const c = coolingWords(m, U); if (c) ltext(cv, c, L + UI.pw(272), ry, 15, C.dim, null, lw - UI.pw(272) - 130); }
     });
     const h = m.h10;
     UI.chart(cv, L + lw + 14, T, R - L - lw - 14, UI.hh(), [
@@ -1614,4 +1629,4 @@ function draw(cv, m, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets, fuelInputs };
+module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords };

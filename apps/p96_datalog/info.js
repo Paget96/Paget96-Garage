@@ -279,7 +279,9 @@ const INFO = {
         label: 'Temperatures', title: 'Is the car ready, or too hot?', draw: THERMO('oil'),
         text: 'Engine oil, coolant and gearbox oil from the car, intake and charge air from the engine unit. Green is ' +
             'ready, amber is still warming up or getting warm, red is too hot.\n\n' +
-            'Wait for the oil to be green before a run: cold oil wears the engine and the engine unit holds power back.',
+            'Wait for the oil to be green before a run: cold oil wears the engine and the engine unit holds power back.\n\n' +
+            'On a petrol engine the coolant line can also show the temperature the engine unit aims for, how far its ' +
+            'thermostat heats and the electric fan, each only when the car reports it.',
         note: 'Oil ready from ' + M.ZONES.oil.cold + ' °C, hot over ' + M.ZONES.oil.hot + ' °C. The exhaust gas line shows only when your car reports it.',
     },
     warmLimit: {

@@ -14,10 +14,11 @@
  * reply); one the reply leaves out is then asked on its own, with its OBD form as a second choice, every few
  * seconds. Identifiers and scalings: BMW's DME8FF_R description (as upstream Live Data lists them).
  *
- *   const dme = new DmeReader(link, { onValues(v), log });   link: a ReadOnlyDiag (init() done by the caller)
+ *   const dme = new DmeReader(link, { onValues(v), log, petrol() });   link: a ReadOnlyDiag (init() done by the caller)
  *   dme.start(); dme.stop();
  *   values: { intake °C, charge °C, manifold bar abs, kPa, boostTargetAbs bar abs, torque Nm, pedal %, egt °C,
- *             wastegate % open, wgDuty %, knock ° pulled back, lambda, rail bar }
+ *             wastegate % open, wgDuty %, knock ° pulled back, lambda, rail bar,
+ *             and on a petrol engine (opts.petrol()) coolantTarget °C, thermostat %, fan %, fanRpm }
  */
 const M = require('./maths');
 // the ethanol share (Fuel mix page, I49): asked only when the engine unit lists OBD PID 52
@@ -58,9 +59,23 @@ const OBD = {
     manifold: { obd: '0B', bytes: 1, factor: 0.01, min: 0.1, max: 2.55 },                 // kPa -> bar abs
     kPa: { obd: '33', bytes: 1, factor: 1, min: 50, max: 115 },
 };
+/**
+ * A petrol engine's cooling (T102): the coolant temperature the engine unit aims for, the map thermostat's heating and
+ * the electric fan. Layouts as measured on an S58 with DME8FF_R (Prototype019/motordaten, not proven in every car). Asked
+ * in a request of their own every COOL_MS (they change slowly, so the boost reads keep their pace), only when the engine
+ * is known to burn petrol (a diesel's unit may give the same identifiers another meaning) and only while the unit
+ * answers. One this car never gives in range SINGLE_TRIES times is not asked again.
+ */
+const COOL = {
+    '4310': { name: 'coolantTarget', bytes: 2, signed: true, factor: 0.01 },               // coolant temperature target, °C
+    '4A74': { name: 'thermostat', bytes: 2, signed: true, factor: 0.1 },                   // map thermostat heating, %
+    '587F': { name: 'fan', bytes: 2, signed: true, factor: 0.0122 },                       // electric fan, % of full
+    '594F': { name: 'fanRpm', bytes: 1, factor: 20 },                                      // electric fan speed, rpm
+};
+const COOL_MS = 2000;
 /** What counts as a reading (outside it: no data, e.g. an unset sensor or FFFF with the engine off). */
 const RANGE = { intake: [-40, 90], charge: [-40, 140], manifold: [0.1, 4.5], kPa: [50, 115], boostTargetAbs: [0.3, 4.5], egt: [-40, 1200], torque: [-300, 1500], pedal: [0, 100.5], wastegate: [0, 100], wgDuty: [0, 100],
-    knock: [-30, 30], lambda: [0.5, 2.5], rail: [1, 3000] };
+    knock: [-30, 30], lambda: [0.5, 2.5], rail: [1, 3000], coolantTarget: [40, 130], thermostat: [0, 100], fan: [0, 100], fanRpm: [0, 5000] };
 /** A value never seen is asked on its own this many times, then only the multi read keeps looking for it (a car without it). */
 const SINGLE_TRIES = 3;
 /** Shared requests refused in a row before a unit is read one identifier a request. */
@@ -165,6 +180,13 @@ class DmeReader {
                 if (!this.on || gen !== this.gen) return;
                 if (e != null) v.ethanol = e;
             }
+            // the cooling every 2 s, petrol engines only (COOL)
+            if (this.cooling !== false && this.o.petrol && this.o.petrol() && Date.now() >= (this.nextCool || 0) && this.units.answering(ECU, Date.now())) {
+                this.nextCool = Date.now() + COOL_MS;
+                const c = await this.readCooling();
+                if (!this.on || gen !== this.gen) return;
+                Object.assign(v, c);
+            }
             if (!this.on || gen !== this.gen) return;
             Object.assign(this.values, v);
             if (this.o.onValues) this.o.onValues(v);
@@ -199,6 +221,40 @@ class DmeReader {
             }
             return FM.parseEthanol(await obd(0x52));
         } catch (e) { return null; }
+    }
+
+    /**
+     * The cooling values (COOL) in one request; once the unit refused it MULTI_FAILS times in a row (one identifier it
+     * lacks spoils the whole request), one identifier a request. Not counted in the unit's answers (lib/live.js), as the ethanol read: a unit
+     * may stay silent on one it lacks. Returns { coolantTarget, thermostat, fan, fanRpm } with what came in range.
+     */
+    async readCooling() {
+        if (!this.coolSeen) { this.coolSeen = {}; this.coolMiss = {}; this.coolGone = {}; }
+        const keys = Object.keys(COOL).filter((k) => !this.coolGone[k]), got = {};
+        if (!keys.length) { this.cooling = false; return {}; }
+        try {
+            if (this.coolMulti !== false) {
+                const uds = await this.link.readMany(ECU, keys.map((k) => parseInt(k, 16)), 1500);
+                Object.assign(got, M.parseMulti(uds, COOL));
+                // MULTI_FAILS refusals in a row: one may be another app's reply (F111)
+                if (uds && uds[0] === 0x7F) { if ((this.coolFails = (this.coolFails || 0) + 1) >= MULTI_FAILS) this.coolMulti = false; }
+                else if (uds) this.coolFails = 0;
+            }
+            if (this.coolMulti === false) {
+                for (const k of keys) {
+                    if (!this.on) break;
+                    Object.assign(got, M.parseMulti(await this.link.read(ECU, parseInt(k, 16), 1500), { [k]: COOL[k] }));
+                }
+            }
+        } catch (e) { /* no answer: nothing this time */ }
+        const v = {}, answering = this.units.answering(ECU, Date.now());
+        keys.forEach((k) => {
+            const name = COOL[k].name;
+            if (ok(name, got[k])) { v[name] = got[k]; this.coolSeen[k] = true; this.coolMiss[k] = 0; }
+            else if (!this.coolSeen[k] && answering && (this.coolMiss[k] = (this.coolMiss[k] || 0) + 1) >= SINGLE_TRIES) this.coolGone[k] = true;
+        });
+        if (Object.keys(COOL).every((k) => this.coolGone[k])) this.cooling = false;
+        return v;
     }
 
     /** A value this car never gave, though it was asked on its own SINGLE_TRIES times. */
@@ -275,4 +331,4 @@ class Bank2Reader {
     }
 }
 
-module.exports = { DmeReader, Bank2Reader, DIDS, OBD, ECU, ECU2, GROUPS, SINGLE_TRIES };
+module.exports = { DmeReader, Bank2Reader, DIDS, OBD, COOL, ECU, ECU2, GROUPS, SINGLE_TRIES };

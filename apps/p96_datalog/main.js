@@ -151,7 +151,8 @@ mgu.run({
          * unit again. m.oldKeys: the values shown as old now, by their name in L.
          */
         const dmeVals = new Live.Values(), dmeUnits = new Live.Units();
-        const PLAIN = ['intake', 'charge', 'manifold', 'kPa', 'egt', 'pedal', 'wastegate', 'wgDuty', 'knock', 'lambda', 'rail', 'wastegate2'];
+        const PLAIN = ['intake', 'charge', 'manifold', 'kPa', 'egt', 'pedal', 'wastegate', 'wgDuty', 'knock', 'lambda', 'rail', 'wastegate2',
+            'coolantTarget', 'thermostat', 'fan', 'fanRpm'];
         const AS = { torque: 'torqueDme', boostTargetAbs: 'boostTarget', charge2: 'boost2' };
         m.oldKeys = {};
         function applyDme(now) {
@@ -186,7 +187,8 @@ mgu.run({
                     opening = (async () => {
                         link = new ReadOnlyDiag(ctx.signals, log);
                         await link.init();
-                        dme = new DmeReader(link, { log, onValues, units: dmeUnits });
+                        // the cooling reads (T102) only on an engine known to burn petrol (lib/engine.js)
+                        dme = new DmeReader(link, { log, onValues, units: dmeUnits, petrol: () => { const p = m.car(); return !!(p && p.engine !== false && p.petrol); } });
                         detector = new E.Detector(link, engineStore, log);
                         log.info('engine unit: read only link ready');
                     })().catch((e) => { log.warn('engine unit: ' + (e && e.message ? e.message : e)); opening = null; });

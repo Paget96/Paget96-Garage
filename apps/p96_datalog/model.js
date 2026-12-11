@@ -42,7 +42,10 @@ const Clip = need('./garage_clip', '../../lib/clip');
 
 /** The values the pages use. Temperatures °C, pressures bar absolute (kPa for the air), speed km/h, wastegate % open. */
 const FIELDS = ['speed', 'rpm', 'torque', 'gear', 'oil', 'coolant', 'gearbox', 'outside', 'intake', 'charge', 'manifold',
-    'ambient', 'kPa', 'boost', 'boostTarget', 'egt', 'pedal', 'wastegate', 'wgDuty', 'boost2', 'wastegate2', 'knock', 'lambda', 'rail', 'steer', 'gLong', 'gLat', 'yaw', 'ethanol'];
+    'ambient', 'kPa', 'boost', 'boostTarget', 'egt', 'pedal', 'wastegate', 'wgDuty', 'boost2', 'wastegate2', 'knock', 'lambda', 'rail', 'steer', 'gLong', 'gLat', 'yaw', 'ethanol',
+    'coolantTarget', 'thermostat', 'fan', 'fanRpm'];
+/** A petrol engine's cooling from the engine unit (T102, dme.js COOL). */
+const COOLING = ['coolantTarget', 'thermostat', 'fan', 'fanRpm'];
 const HIST = ['kPa', 'intake', 'outside', 'charge', 'boost', 'manifold', 'ambient', 'oil', 'coolant', 'gearbox', 'speed', 'wastegate', 'boost2', 'wastegate2'];
 /**
  * What a demo car reports (lib/engine.js DEMO_CARS): an electric car no engine values at all (no boost, no engine
@@ -54,6 +57,7 @@ function demoHas(p, k) {
     if (k === 'ethanol') return false;
     if (!p) return true;
     if (p.engine === false) return ['speed', 'gear', 'outside', 'tyres', 'tyreTemp', 'coolant', 'position'].indexOf(k) >= 0;
+    if (COOLING.indexOf(k) >= 0) return !!p.petrol;
     if (k === 'wastegate' || k === 'wgDuty') return p.ewg !== false;
     if (k === 'boost2' || k === 'wastegate2') return p.units === 2 && (k === 'boost2' || p.ewg !== false);
     return true;

@@ -15,7 +15,7 @@ const ROOT = path.join(__dirname, '..');
 const APP = path.join(ROOT, 'apps', 'p96_datalog');
 const M = require(path.join(APP, 'maths'));
 const { RunLog, column } = require(path.join(APP, 'runs'));
-const { DmeReader, DIDS } = require(path.join(APP, 'dme'));
+const { DmeReader, DIDS, COOL } = require(path.join(APP, 'dme'));
 const { PullLog, sheet, power } = require(path.join(APP, 'dyno'));
 const { check } = require(path.join(ROOT, 'kit', 'runtime', 'readonly-diag'));
 
@@ -200,9 +200,10 @@ function fakeLink(multi) {
     const reply = (dids) => {
         const out = [0x62];
         dids.forEach((did) => {
-            const k = ('000' + did.toString(16).toUpperCase()).slice(-4), d = DIDS[k];
-            const raw = Object.assign({ '580F': 0x5C, '59D4': 0x3000, '4A2D': 0x7980, '4201': 0x61A8, '4AB0': 0x9500, '5891': 0x0300, '5814': 0x1F40, '5896': 0x2710, '5927': 0x80, '4AAB': 0x5000 }, L.raw || {})[k];
-            if (raw === null) return;                 // this car does not have it: left out of the reply
+            const k = ('000' + did.toString(16).toUpperCase()).slice(-4), d = DIDS[k] || COOL[k];
+            const raw = Object.assign({ '580F': 0x5C, '59D4': 0x3000, '4A2D': 0x7980, '4201': 0x61A8, '4AB0': 0x9500, '5891': 0x0300, '5814': 0x1F40, '5896': 0x2710, '5927': 0x80, '4AAB': 0x5000,
+                '4310': 10500, '4A74': 770, '587F': 0x0D00, '594F': 90 }, L.raw || {})[k];
+            if (raw === null || raw === undefined) return;   // this car does not have it: left out of the reply
             out.push(did >> 8, did & 0xFF);
             for (let i = d.bytes - 1; i >= 0; i--) out.push((raw >> (8 * i)) & 0xFF);
         });
@@ -867,6 +868,68 @@ test('Cockpit G tile: braking on top turns the dot round (Settings, G meter, T55
     assert.deepStrictEqual(plain, accel, 'Speeding up on top is the default');
     assert(brake[0] < accel[0], 'braking on top: the braking point is above, not below (' + brake[0] + ' vs ' + accel[0] + ')');
     assert.deepStrictEqual(APP_ROWS.find((r) => r.key === 'gTop').options.map((o) => o[0]), ['accel', 'brake']);
+});
+
+/** Runs a DmeReader with a clock 4 s on every millisecond (every timed read due each loop) until fn(link) holds. */
+async function dmeFast(link, opts, fn) {
+    const got = [], dme = new DmeReader(link, Object.assign({ gapMs: 1, onValues: (v) => got.push(v) }, opts));
+    const realNow = Date.now;
+    let fake = realNow();
+    Date.now = () => fake;
+    const tick = setInterval(() => { fake += 4000; }, 1);
+    dme.start();
+    await until(() => fn(link));
+    dme.stop();
+    clearInterval(tick); Date.now = realNow;
+    return got;
+}
+const isCool = (q) => q.some((b, i) => i >= 2 && i % 2 === 0 && b === 0x43 && q[i + 1] === 0x10);
+
+test('petrol cooling (T102): target, thermostat and fan read and scaled on a petrol engine, read only', async () => {
+    const link = fakeLink(true);
+    const got = await dmeFast(link, { petrol: () => true }, (l) => l.sent.filter(isCool).length >= 3);
+    const v = Object.assign.apply(null, [{}].concat(got));
+    near(v.coolantTarget, 105, 1e-9, 'coolant target °C');
+    near(v.thermostat, 77, 1e-9, 'map thermostat %');
+    near(v.fan, 0x0D00 * 0.0122, 1e-6, 'fan %');
+    near(v.fanRpm, 1800, 1e-9, 'fan rpm');
+    assert(link.sent.filter(isCool).every((q) => q.length === 2 + 2 * 4 && q[1] === 0x22), 'one request of their own, 22 only');
+    assert(typeof v.manifold === 'number', 'the boost reads still go on');
+});
+
+test('petrol cooling (T102): never asked on a diesel or an engine not known yet; one the car lacks is dropped', async () => {
+    const diesel = fakeLink(true);
+    await dmeFast(diesel, { petrol: () => false }, (l) => l.sent.length > 30);
+    assert(!diesel.sent.some(isCool), 'nothing asked on a diesel');
+    const none = fakeLink(true);
+    await dmeFast(none, {}, (l) => l.sent.length > 30);
+    assert(!none.sent.some(isCool), 'nothing asked without the engine known');
+    const noFan = fakeLink(true);
+    noFan.raw = { '594F': null };
+    const got = await dmeFast(noFan, { petrol: () => true }, (l) => l.sent.filter(isCool).length >= 6);
+    const cool = noFan.sent.filter(isCool), hasFan = (q) => q.some((b, i) => i >= 2 && i % 2 === 0 && b === 0x59 && q[i + 1] === 0x4F);
+    assert(hasFan(cool[0]) && !hasFan(cool[cool.length - 1]), 'fan speed asked at first, then left out');
+    assert(got.every((v) => !('fanRpm' in v)) && got.some((v) => typeof v.coolantTarget === 'number'), 'no fan speed made up, the rest still comes');
+});
+
+test('petrol cooling (T102): a unit that refuses the shared request is asked one identifier at a time', async () => {
+    const link = fakeLink(false);
+    const got = await dmeFast(link, { petrol: () => true }, (l) => l.sent.some((q) => q.length === 4 && q[2] === 0x59 && q[3] === 0x4F));
+    const v = Object.assign.apply(null, [{}].concat(got));
+    assert.strictEqual(link.sent.filter((q) => isCool(q) && q.length > 4).length, 3, 'the shared request tried 3 times, then not any more');
+    near(v.coolantTarget, 105, 1e-9, 'coolant target from its own request');
+});
+
+test('petrol cooling (T102): the words beside the coolant, only what the car gave', () => {
+    const P = require(path.join(APP, 'pages'));
+    const U = { temp: (c) => c, tempU: '°C' };
+    const m = (v) => ({ v, has: (k) => k in v });
+    assert.strictEqual(P.coolingWords(m({ coolantTarget: 105, thermostat: 77.4, fan: 40.6, fanRpm: 1800 }), U), 'target 105 °C   thermostat 77 %   fan 41 %, 1800 rpm');
+    assert.strictEqual(P.coolingWords(m({ coolantTarget: 90 }), U), 'target 90 °C');
+    assert.strictEqual(P.coolingWords(m({ fanRpm: 1200 }), U), 'fan 1200 rpm');
+    assert.strictEqual(P.coolingWords(m({}), U), null);
+    const { demoHas } = require(path.join(APP, 'model'));
+    assert(demoHas({ engine: true, petrol: true }, 'coolantTarget') && !demoHas({ engine: true, petrol: false, diesel: true }, 'thermostat'), 'the demo shows it for petrol only');
 });
 
 (async () => {
