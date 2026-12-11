@@ -172,6 +172,19 @@ test('CBS: distance and date parsing', () => {
     assert.strictEqual(M.parseDue('15.09.2027', now), 10);
     assert.strictEqual(M.parseDue('2026-10', now), -1);
     assert.strictEqual(M.parseDue('soon', now), null);
+    assert.strictEqual(M.parseDue('2027년 9월', now), 10);        // a Korean iDrive: year, month
+    assert.strictEqual(M.parseDue('2027年9月', now), 10);
+    assert.strictEqual(M.parseDue('9 2027', now), 10);
+    assert.strictEqual(M.parseDue('2027 13', now), null);
+});
+test('CBS: exhaust emissions test by name, a name the font cannot draw becomes ours', () => {
+    const now = new Date(2026, 10, 26).getTime();
+    const it = M.cbsItems([
+        { id: 0x21, name: '배기가스 검사', way: '', date: '2027년 9월', colour: 3 },
+        { id: 0x30, name: '점검', way: '', date: '', colour: 3 }, { id: 0x31, name: 'Microfilter', way: '', date: '', colour: 3 },
+    ], now);
+    assert.deepStrictEqual(it.map((x) => x.name), ['Exhaust emissions test', 'Service item 48', 'Microfilter']);
+    assert.strictEqual(it[0].left, '10 months left');
 });
 test('CBS: items in order, left text, colours, which are resettable', () => {
     const now = new Date(2026, 10, 26).getTime();

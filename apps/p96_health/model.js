@@ -275,7 +275,13 @@ const CBS = {
     0x07: { name: 'Particulate filter', km: 0, months: 0, reset: false },
     0x20: { name: 'Inspection', km: 0, months: 24, reset: false },
     0x23: { name: 'Gearbox oil', km: 0, months: 0, reset: false },
+    0x21: { name: 'Exhaust emissions test', km: 0, months: 0, reset: false },
 };
+/** The car's own name for an id we do not know, when our fonts can draw it (Latin letters only); else a plain name of ours. */
+function cbsName(e) {
+    const n = String(e.name || '').trim();
+    return n && !/[^ -ſ‘-”]/.test(n) ? n : 'Service item ' + e.id;
+}
 /** The ids Health may reset (D20): oil, front and rear brakes, brake fluid, vehicle check; and only when the cluster lets it. */
 const RESETTABLE = Object.keys(CBS).map(Number).filter((id) => CBS[id].reset);
 
@@ -288,12 +294,17 @@ function parseWay(s) {
     const km = /^mi/i.test(m[3]) ? n * 1.609344 : n;
     return Math.round(m[1] ? -km : km);
 }
-/** "09/2027", "09.2027", "15.09.2027", "2027-09" -> whole months from now (negative: overdue); null when unknown. */
+/**
+ * "09/2027", "09.2027", "15.09.2027", "2027-09", or a date in any language read from its numbers (a Korean iDrive
+ * sends year, a word, month, a word; "9 2027") -> whole months from now (negative: overdue); null when unknown.
+ */
 function parseDue(s, now) {
     const str = String(s || '');
     let y, mo;
     let m = /(\d{1,2})[./](\d{4})/.exec(str);
-    if (m) { mo = Number(m[1]); y = Number(m[2]); } else if ((m = /(\d{4})-(\d{1,2})/.exec(str))) { y = Number(m[1]); mo = Number(m[2]); } else return null;
+    if (m) { mo = Number(m[1]); y = Number(m[2]); } else if ((m = /(\d{4})-(\d{1,2})/.exec(str))) { y = Number(m[1]); mo = Number(m[2]); }
+    else if ((m = /(?:^|\D)(\d{4})\D+(\d{1,2})(?!\d)/.exec(str))) { y = Number(m[1]); mo = Number(m[2]); }
+    else if ((m = /(?:^|\D)(\d{1,2})\D+(\d{4})(?!\d)/.exec(str))) { mo = Number(m[1]); y = Number(m[2]); } else return null;
     if (!(mo >= 1 && mo <= 12)) return null;
     const d = CT.carTime(now || Date.now());
     return (y - d.getFullYear()) * 12 + (mo - 1 - d.getMonth());
@@ -306,7 +317,7 @@ const CBS_COLOURS = { DEFAULT: 0, RED: 1, YELLOW: 2, GREEN: 3, ORANGE: 4 };
 function cbsItems(list, now, units) {
     const order = [0x01, 0x02, 0x06, 0x03, 0x64, 0x11, 0x0A, 0x20];
     return (list || []).filter((e) => e && e.id != null).map((e) => {
-        const def = CBS[e.id] || { name: e.name || 'Service item ' + e.id, km: 0, months: 0 };
+        const def = CBS[e.id] || { name: cbsName(e), km: 0, months: 0 };
         const kmLeft = parseWay(e.way), monthsLeft = parseDue(e.date, now);
         const fr = [];
         if (kmLeft != null && def.km) fr.push(kmLeft / def.km);
