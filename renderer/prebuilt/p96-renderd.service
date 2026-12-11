@@ -36,6 +36,13 @@ Restart=on-failure
 RestartSec=3
 TimeoutStartSec=150
 TimeoutStopSec=5
+# a crash writes no core dump: RLIMIT_CORE 1 makes the kernel skip a piped core_pattern, so the head unit's crash
+# handler never gets one (F220); the shells and nft it runs get the same limit. At most 2 of the 4 cores and 48 tasks
+# (it runs about 5). No Nice= and no Slice=: the renderer draws what the driver sees, and the Store's own renderer has
+# neither (only its network uplink runs in standard.slice). No MemoryMax= until its use is measured on a car.
+LimitCORE=1
+CPUQuota=200%
+TasksMax=48
 
 [Install]
 WantedBy=oapcontroller.service

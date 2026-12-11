@@ -17,6 +17,8 @@ Type=oneshot
 RemainAfterExit=yes
 # at most 30 s, and never in the HMI's way: any failure leaves the stock start
 TimeoutStartSec=30
+# a crash writes no core dump for the head unit's crash handler (F220)
+LimitCORE=1
 ExecStart=-/bin/sh /var/opt/p96-renderd/current/p96-renderd-hmi.sh /var/opt/p96-renderd/current /var/opt/p96-renderd/hmi
 
 [Install]

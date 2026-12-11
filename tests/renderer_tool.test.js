@@ -112,6 +112,14 @@ check('both units are on recmgr\'s restart list, and the renderer never fails wh
     const exec = /^ExecStart=(.*)$/m.exec(unit)[1];
     assert.ok(!/exit 1/.test(exec) && !/^ExecStartPre=/m.test(unit), 'no failing exit before the renderer runs');
 });
+// F220: a crash of a helper on the head unit must not reach the crash handler as a core dump (RLIMIT_CORE 1 skips a
+// piped core_pattern; 0 does not), and the renderer stays within 2 cores and a few tasks.
+check('no core dump from either unit, the renderer within 2 cores and 48 tasks (F220)', () => {
+    const hmi = fs.readFileSync(path.join(PRE, 'p96-renderd-hmi.service'), 'utf8');
+    [unit, hmi].forEach((u) => assert.ok(/^LimitCORE=1$/m.test(u), 'LimitCORE=1'));
+    assert.ok(/^CPUQuota=200%$/m.test(unit) && /^TasksMax=48$/m.test(unit));
+    assert.ok(!/^Exec\w+=[-@:!]*\+/m.test(unit + hmi), 'no + command: it would run outside these limits');
+});
 // F331: the Store's deploy lays zz-mgu-deploy-limits.conf (20 starts in 600 s) over every tool unit, replacing
 // StartLimitBurst=5; ExecStart counts its own starts. Its shell is run here as systemd would hand it to sh ($$ and %%
 // unescaped), with the times file in a temporary folder and the binary replaced by a marker.
