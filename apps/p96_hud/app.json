@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.111",
+  "version": "0.1.112",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -13,8 +13,10 @@
   "requires": {
     "p96-renderd": "0.3.7",
     "idrive7-renderd": "2.1.18",
-    "mgu-inputgate": "1.1.0"
+    "mgu-inputgate": "1.1.0",
+    "cluster-render": "0.8.18"
   },
+  "_requires": "cluster-render 0.8.18 or newer: 0.8.17 took the HUD down after 10 s (fixed in 0.8.18)",
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
       "_optional": "the car's day or night, for the Sunrise / sunset theme",

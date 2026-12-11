@@ -37,6 +37,11 @@ const WIN = { x: 120, y: 120, w: H.IW, h: H.IH };     // what a G21 shows of the
 const FILL = 0.92;                                    // of a smaller HUD: room to move it and for the edge
 const ID8 = { w: 353, h: 203 };                       // iDrive 8's, seen to its edges
 const AGAIN = [8000, 15000, 30000, 60000], BACK_MS = 1000, SETTLED_MS = 30000;
+// a cluster with no HUD place for apps (F369): the target stays "slot locked" (Z4 G29, likely G16) or "accepted, not
+// mapped" (F-series); said on the page once it has lasted NOSLOT_MS, so a slow start is not taken for it
+const NOSLOT = /accepted,? not mapped|slot locked/i, NOSLOT_MS = 60000;
+// the cluster's display service (Dcsm2) gone (F381): it stays gone until the car sleeps, whatever is restarted
+const LOST = /display service gone|dcsm2? not available/i;
 
 /** The HUD's size in cluster-render's list of targets ("panel:1920x720 hud:480x240"), or the usual 800 x 480. */
 function sceneOf(targets) {
@@ -122,6 +127,7 @@ class Glass {
         this.state = 'off';            // what the target says: shown, waiting, yielded (giving way), ...
         this.ready = new Ready(); this.may = ''; this.now = 0; this.why = '';
         this.parkedAt = null; this.shownAt = null; this.backAt = null; this.tries = 0;
+        this.dcsm = false; this.noSlotAt = null; this.noSlotSaid = false;
         this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
     }
     _client() { return new ClusterRender('p96_hud'); }
@@ -137,6 +143,7 @@ class Glass {
             this._seen(String(state));
             const s = state + (holder ? ' behind ' + holder : '') + (reason ? ' (' + reason + ')' : '');
             if (s !== this.state) { this.state = s; this.log.info('hud: ' + s); }
+            this._why(String(state), s);
         });
         this.cr.on('status', (text) => this.ready.heard(text, this.now));
         // why it will not draw (F350): a car the service cannot identify answers the hello with an error and its reason and
@@ -171,6 +178,13 @@ class Glass {
         }
         if (state !== 'parked') this.parkedAt = null; else if (this.parkedAt === null) this.parkedAt = this.now;
     }
+    /** The two target states the page names (F369, F381): no HUD place for apps, and the display service gone. */
+    _why(state, s) {
+        if (LOST.test(s)) {
+            if (!this.dcsm) { this.dcsm = true; this.log.warn('hud: lost: the cluster\'s display service (Dcsm2) is gone, back after the car sleeps (' + s + ')'); }
+        } else if (state === 'shown') this.dcsm = false;
+        if (state !== 'shown' && NOSLOT.test(s)) { if (this.noSlotAt === null) this.noSlotAt = this.now; } else { this.noSlotAt = null; this.noSlotSaid = false; }
+    }
     /** iDrive 8: offered and not shown for a while: taken back for a second, then offered again. */
     _again(now) {
         if (!this.layer || this.cr.backend !== 'id8') return;
@@ -182,9 +196,12 @@ class Glass {
             this.cr.set(this.layer, { visible: false });
         }
     }
-    close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; this.why = ''; }
-    /** What the page says: the renderer's word for the HUD, or why nothing is put there ('refused: <its reason>'). */
-    says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.why ? 'refused: ' + this.why : this.state; }
+    close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; this.why = ''; this.dcsm = false; this.noSlotAt = null; this.noSlotSaid = false; }
+    /** Whether the target has said it has no HUD place for apps for NOSLOT_MS. */
+    noSlot() { return this.noSlotAt !== null && this.now - this.noSlotAt >= NOSLOT_MS; }
+    /** What the page says: the renderer's word for the HUD, or why nothing is put there ('refused: <its reason>', 'dcsm':
+     * the cluster's display service is gone, 'noslot': this cluster gives apps no HUD place). */
+    says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.why ? 'refused: ' + this.why : this.dcsm ? 'dcsm' : this.noSlot() ? 'noslot' : this.state; }
 
     /** Each frame: mode, where it sits, and the frame f to draw (hud-draw.js). Sends only what changed, at most FPS.
      * now: only for the tests, else the clock that is never set. */
@@ -199,6 +216,7 @@ class Glass {
         if (mode !== this.mode || (this.rect && this.rect !== rk && mode === 'test')) this._drop();
         this.mode = mode;
         if (!this.cr || !this.cr.ready) { this.may = ''; return; }
+        if (!this.noSlotSaid && this.noSlot()) { this.noSlotSaid = true; this.log.warn('hud: no HUD place for apps on this cluster: ' + this.state + ' for ' + NOSLOT_MS / 1000 + ' s'); }
         if (this.ready.due(now)) this.cr.status();
         const may = this.ready.state(now);
         if (may !== this.may) {

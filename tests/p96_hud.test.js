@@ -109,6 +109,43 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(g.says(), 'off');
     console.log('ok   p96_hud says why the renderer will not draw');
 }
+// F369: a cluster with no HUD place for apps ("slot locked", "accepted, not mapped") is said after a minute, not before;
+// F381: the display service gone is said at once, logged as its own reason, until the target shows again
+{
+    const EventEmitter = require('events');
+    const warned = [];
+    const g = new G.Glass({ info() {}, warn(m) { warned.push(m); } }), cr = new EventEmitter();
+    Object.assign(cr, { ready: true, targets: 'hud:480x240', connect() {}, close() {}, set() {}, status() {}, pixels: () => true, image: () => 1, drop() {} });
+    g._client = () => cr;
+    const f = Object.assign(D.frameAt(1000), { layout: 'drive' });
+    g.show('on', {}, f, 1000);
+    cr.emit('target', 'hud', 'waiting', '', 'accepted, not mapped');
+    g.show('on', {}, f, 30000);
+    assert.ok(g.says() !== 'noslot', 'half a minute: not yet, a slow start is not taken for it');
+    cr.emit('target', 'hud', 'waiting', '', 'slot locked');
+    g.show('on', {}, f, 62000);
+    assert.strictEqual(g.says(), 'noslot', 'a minute without a HUD place: said');
+    assert.strictEqual(warned.filter((m) => /no HUD place/.test(m)).length, 1, 'logged once');
+    g.show('on', {}, f, 70000);
+    assert.strictEqual(warned.filter((m) => /no HUD place/.test(m)).length, 1, 'still once');
+    cr.emit('target', 'hud', 'shown', '', '');
+    assert.strictEqual(g.says(), 'shown', 'shown: no longer said');
+    cr.emit('target', 'hud', 'lost', '', 'display service gone');
+    assert.strictEqual(g.says(), 'dcsm', 'the display service gone: said at once');
+    assert.strictEqual(warned.filter((m) => /Dcsm2/.test(m)).length, 1, 'logged as its own reason');
+    cr.emit('target', 'hud', 'waiting', '', 'Dcsm2 not available');
+    assert.strictEqual(warned.filter((m) => /Dcsm2/.test(m)).length, 1, 'once');
+    assert.strictEqual(g.says(), 'dcsm');
+    cr.emit('target', 'hud', 'shown', '', '');
+    assert.strictEqual(g.says(), 'shown', 'back: no longer said');
+    g.show('off');
+    assert.strictEqual(g.says(), 'off');
+    // the HUD asks the Store for a cluster-render without 0.8.17's 10 s drop
+    const app = require('../apps/p96_hud/app.json');
+    const v = String(app.requires['cluster-render'] || '0').split('.').map(Number);
+    assert.ok(v[0] > 0 || v[1] > 8 || (v[1] === 8 && v[2] >= 18), 'cluster-render 0.8.18 or newer required');
+    console.log('ok   p96_hud says when the cluster gives no HUD place or its display service is gone (F369, F381)');
+}
 // F194: cluster-render holds the app off until the next ignition ({"ev":"quarantine"} in place of the hello): the client
 // sends nothing but a hello, the page says why, a hello clears it
 {

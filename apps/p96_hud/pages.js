@@ -127,6 +127,9 @@ function pageHud(cv, f, st, act) {
         : g === 'held: starting' ? ['Waiting for the car to be ready to drive', C.amber]
         : g === 'held: call' ? ['Giving way to a ringing call', C.amber]
         : g === 'held: errors' ? ['Stopped after repeated errors: turn Show on the HUD off and on', C.red]
+        // F381: the cluster's display service gone; only a sleeping car brings it back (F369: no HUD place for apps)
+        : g === 'dcsm' ? ['The cluster\'s display service stopped. It comes back after the car is off and locked a few minutes', C.amber]
+        : g === 'noslot' ? ['This car\'s cluster gives apps no place on the HUD (seen on a Z4 and on F-series cars)', C.amber]
         : /^refused: /.test(g) ? ['Cluster renderer will not draw: ' + g.slice(9), C.red]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
         : /yield|^parked/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
