@@ -22,6 +22,7 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 |---|---|
 | Ambient | ![](../../docs/media/p96_lights/ambient.png) |
 | Ambient, the car turned, door pockets red | ![](../../docs/media/p96_lights/ambient-turned.png) |
+| Ambient, BMW colours only: the car's own menu on its colour 4 | ![](../../docs/media/p96_lights/ambient-bmw.png) |
 | Shows | ![](../../docs/media/p96_lights/party.png) |
 | Edit a show | ![](../../docs/media/p96_lights/party-edit.png) |
 | Outside | ![](../../docs/media/p96_lights/outside.png) |
