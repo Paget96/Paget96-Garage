@@ -214,7 +214,35 @@ def entry(path, extra):
     return e
 
 
-def build(mgu_store, out):
+def vkey3(v):
+    """x.y.z as a tuple to compare, or None for anything else."""
+    parts = str(v or '').split('.')
+    return tuple(int(p) for p in parts) if len(parts) == 3 and all(p.isdigit() for p in parts) else None
+
+
+def with_highest(components, before):
+    """Every component gets `highest` (mgu-store #432, docs/PUBLISHING.md): the highest version this catalog has ever
+    listed for it, the version now or one the live catalog `before` listed or named as its highest. A car whose version
+    is above it knows that version never came from here. A version below what was listed before stays listed (a bad
+    version taken back), and says so."""
+    seen = {}
+    for c in (before or {}).get('components', []):
+        for v in (c.get('version'), c.get('highest')):
+            if vkey3(v) and (c.get('id') not in seen or vkey3(v) > vkey3(seen[c.get('id')])):
+                seen[c.get('id')] = v
+    for c in components:
+        h = seen.get(c['id'])
+        if not vkey3(c['version']):
+            sys.exit('%s: version %s is not x.y.z' % (c['id'], c['version']))
+        if h and vkey3(h) > vkey3(c['version']):
+            print('%s: %s is below %s, listed before; highest stays %s' % (c['id'], c['version'], h, h))
+            c['highest'] = h
+        else:
+            c['highest'] = c['version']
+    return components
+
+
+def build(mgu_store, out, before=None):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     components = []
@@ -240,6 +268,7 @@ def build(mgu_store, out):
     # every app linked and started the way the head unit does it, before anything is published
     subprocess.run(['node', os.path.join(ROOT, 'tools', 'check_package.js'), mgu_store]
                    + [os.path.join(out, '%s@%s.tgz' % (a['id'], a['version'])) for a in apps()], check=True)
+    with_highest(components, before)
     for c in components:  # artifact last, so the catalog reads id, kind, version first
         c['artifact'] = c.pop('artifact')
     catalog = {'schema': 2, 'components': components}
@@ -294,7 +323,8 @@ def publish(out):
 
 # What a car sees of a component; the packages themselves are rebuilt with new timestamps each time, so their sha256
 # never matches the live one and cannot tell whether anything changed.
-SEEN = ('kind', 'version', 'title', 'description', 'author', 'mguHmi', 'requires', 'uninstallable', 'mguProvides', 'status', 'build')
+SEEN = ('kind', 'version', 'highest', 'title', 'description', 'author', 'mguHmi', 'requires', 'uninstallable', 'mguProvides',
+        'status', 'build')
 
 
 def summary(cat):
@@ -326,13 +356,14 @@ def main():
                     help='with --publish: publish only when a version, head unit, text or requirement differs from the live '
                          'catalog (the release workflow runs it on every push to main)')
     a = ap.parse_args()
-    cat = build(os.path.abspath(a.mgu_store), os.path.abspath(a.out))
+    # what cars read now: `highest` keeps every version it listed (with_highest), and --if-changed compares with it
+    now = live() if a.publish else None
+    cat = build(os.path.abspath(a.mgu_store), os.path.abspath(a.out), now)
     for c in cat['components']:
         print('%-12s %-8s %8d %s' % (c['id'], c['version'], c['artifact']['size'], c['artifact']['sha256'][:16]))
     for o in cat.get('offers', []):
         print('%-12s offer    %s' % (o['id'], o['status']))
     if a.publish and a.if_changed:
-        now = live()
         if now is not None and summary(now) == summary(cat):
             print('the live catalog already lists these versions: nothing published')
             return
