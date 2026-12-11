@@ -1,0 +1,682 @@
+{
+"026300": [
+"Energy saving mode on",
+"Head unit: the car was in energy saving mode. A note, not a fault; it goes once the mode is ended"
+],
+"026303": [
+"Outside test condition not met",
+"Head unit: an outside condition for its built-in self test was not met. Usually seen during programming or workshop work; have it checked if it comes back"
+],
+"026304": [
+"Built-in self test failed",
+"Head unit: its internal self test failed. A software update or a workshop check may be needed if it stays"
+],
+"026308": [
+"Head unit not coded",
+"Head unit: it has no coding for this car yet. Needs coding in the workshop"
+],
+"026309": [
+"Coding transfer failed",
+"Head unit: an error happened while the coding data was being written. Try the coding again; keep the 12 V battery supported while doing it"
+],
+"02630A": [
+"Coding signature invalid",
+"Head unit: the signature on the coding data was not accepted. The coding data may be wrong or damaged; have it redone in the workshop"
+],
+"02630B": [
+"Coding does not fit the car",
+"Head unit: the coding data does not match this car. Wrong data was probably used; needs recoding in the workshop"
+],
+"02630C": [
+"Coding data not plausible",
+"Head unit: the coding data looked implausible while it was being written. Repeat the coding with correct data"
+],
+"026331": [
+"Software tampering noted",
+"Head unit: an info entry, not a fault: the software was found changed. Seen after unofficial software or coding; have it checked if unexpected"
+],
+"026370": [
+"Secure link not started",
+"Head unit: its secure network link (IPsec) was not set up. A software update or a workshop check may help"
+],
+"026371": [
+"Secure link not locked",
+"Head unit: its secure network link (IPsec) was not locked in place. A software update or a workshop check may help"
+],
+"026372": [
+"Secure link error",
+"Head unit: an error occurred in its secure network link (IPsec). A software update or a workshop check may help"
+],
+"026380": [
+"Factory certificates not ready",
+"Head unit: the factory security certificates and bindings (type 1) are not ready. Needs a workshop check or a software update"
+],
+"026381": [
+"Online certificates not ready",
+"Head unit: the online security certificates and bindings (type 2) are not ready. Online services may fail; a workshop check or update may help"
+],
+"02FF63": [
+"Test entry",
+"Head unit: a dummy entry that exists only for testing. A note, not a fault"
+],
+"031780": [
+"Concierge service problem",
+"Head unit: a problem was noted with the Concierge service. Check the connection and subscription; a workshop check if it persists"
+],
+"031781": [
+"Real-time traffic info problem",
+"Head unit: a problem was noted with real-time traffic information. Check the connection and subscription"
+],
+"031782": [
+"Online services problem",
+"Head unit: a problem was noted with the online services. Check the connection and subscription"
+],
+"031783": [
+"Online logbook problem",
+"Head unit: a problem was noted with the telematic online logbook. Check the connection and subscription"
+],
+"031784": [
+"Map update problem",
+"Head unit: a problem was noted with the map update. Try the update again; a workshop check if it persists"
+],
+"031785": [
+"Breakdown call problem",
+"Head unit: a problem was noted with the breakdown call function. Worth a workshop check, as the call may not work"
+],
+"031787": [
+"Automatic service call problem",
+"Head unit: a problem was noted with the automatic service call. Have it checked in the workshop"
+],
+"031788": [
+"Battery guard service problem",
+"Head unit: a problem was noted with the Teleservice battery guard. Check the 12 V battery and the connection"
+],
+"031790": [
+"Bluetooth connect or pairing problem",
+"Head unit: a problem was noted while connecting or pairing a phone by Bluetooth. Try pairing again after deleting the old pairing"
+],
+"031791": [
+"Bluetooth connection problem",
+"Head unit: a problem was noted with an existing Bluetooth connection. Check the phone and try again"
+],
+"031792": [
+"Wi-Fi connect or pairing problem",
+"Head unit: a problem was noted while connecting or pairing by Wi-Fi. Check the phone or hotspot and try again"
+],
+"031793": [
+"Wi-Fi connection problem",
+"Head unit: a problem was noted with an existing Wi-Fi connection. Check the phone or hotspot and try again"
+],
+"031794": [
+"Phone calls problem",
+"Head unit: a problem was noted with making phone calls. Check the phone connection and try again"
+],
+"031795": [
+"Phone book problem",
+"Head unit: a problem was noted with the phone book. Try loading it again from the phone"
+],
+"031796": [
+"Call list problem",
+"Head unit: a problem was noted with the call list. Try loading it again from the phone"
+],
+"031797": [
+"Bluetooth audio playback problem",
+"Head unit: a problem was noted playing music over Bluetooth. Check the phone and try again"
+],
+"031798": [
+"Bluetooth audio browsing problem",
+"Head unit: a problem was noted browsing music over Bluetooth. Check the phone and try again"
+],
+"031799": [
+"App connection problem",
+"Head unit: a problem was noted with the connection to a phone app. Check the phone and the app"
+],
+"03179A": [
+"CarPlay connection problem",
+"Head unit: a problem was noted with the CarPlay connection. Check the cable or wireless link and the phone"
+],
+"03179C": [
+"Screen mirroring problem",
+"Head unit: a problem was noted with Miracast screen mirroring. Check the phone and try again"
+],
+"03179D": [
+"Text message problem",
+"Head unit: a problem was noted with text messages. Check the phone connection and permissions"
+],
+"038400": [
+"Update: car conditions not met",
+"Head unit: a remote software update could not start because the car did not meet its conditions. Check the 12 V battery and car state, then retry"
+],
+"038401": [
+"Software update not possible",
+"Head unit: a remote software update was not possible. Retry later; a workshop update may be needed"
+],
+"038402": [
+"Update failed, no car release",
+"Head unit: a remote software update failed without the car's release. Retry later; a workshop update may be needed"
+],
+"038403": [
+"Update was started",
+"Head unit: a remote software update was actively started. A note on the update history"
+],
+"038404": [
+"Update: customer conditions not met",
+"Head unit: a remote software update could not start because a condition on the customer side was not met, such as a missing approval. Check and retry"
+],
+"038405": [
+"Update conditions could not be checked",
+"Head unit: the conditions for a remote software update could not be checked. Retry later"
+],
+"038407": [
+"Update: general error",
+"Head unit: a remote software update hit an error not tied to this car. Retry later; a workshop update may be needed"
+],
+"100005": [
+"Video copy protection handshake error",
+"Head unit: an info memory entry: the HDCP key exchange with a video device failed. Check the video source and cable"
+],
+"100006": [
+"Update warning",
+"Head unit: an info entry, not a fault: a remote software update gave a warning. Retry the update later"
+],
+"100009": [
+"Campaign backend timed out",
+"Head unit: an info entry, not a fault: the campaign manager's connection to the backend timed out. Usually a weak connection; try later"
+],
+"10000A": [
+"Campaign job rejected",
+"Head unit: an info entry, not a fault: the campaign manager rejected a job. Usually a note about the online service"
+],
+"10000B": [
+"Script job cancelled, overload",
+"Head unit: an info entry, not a fault: a background script job was cancelled because the unit was overloaded. Usually a one-off"
+],
+"10000C": [
+"Script job crashed",
+"Head unit: an info entry, not a fault: a background script job crashed. A software update may help if it repeats"
+],
+"10000D": [
+"Script job stopped by main app",
+"Head unit: an info entry, not a fault: a background script job was stopped by the main app. Usually a normal protective step"
+],
+"10000E": [
+"Script job over resource limit",
+"Head unit: an info entry, not a fault: a background script job used more resources than allowed. A software update may help if it repeats"
+],
+"100400": [
+"Hard drive SATA start-up error",
+"Hard drive: an info memory entry: the SATA link failed to start up. Have the drive checked if it repeats"
+],
+"100401": [
+"Hard drive start-up cause logged",
+"Hard drive: an info entry: the cause of a drive start-up error was logged. Read it with the other drive entries"
+],
+"100402": [
+"Hard drive health near critical",
+"Hard drive: an info entry: the SMART health status is close to critical. Back up what you can; the drive may need replacing soon"
+],
+"100404": [
+"Hard drive outside contamination",
+"Hard drive: an info entry: contamination from outside was detected. Have the drive checked in the workshop"
+],
+"100405": [
+"Hard drive head crash detected",
+"Hard drive: an info entry: a head crash was detected. The drive may be failing; have it checked or replaced"
+],
+"100406": [
+"Hard drive bit flip detected",
+"Hard drive: an info entry: a bit flip (a data bit changed) was detected. Have the drive checked if it repeats"
+],
+"100600": [
+"Disc drive SATA start-up error",
+"Disc drive: an info memory entry: the SATA link failed to start up. Have the drive checked if it repeats"
+],
+"100601": [
+"Disc drive start-up failed",
+"Disc drive: an info entry: the drive failed to start up. Have the drive checked if it repeats"
+],
+"100602": [
+"Disc loading mechanism defective",
+"Disc drive: an info entry: the loading mechanism is defective. Discs may not load; have the drive checked"
+],
+"100C01": [
+"System crash",
+"Head unit: an info entry: the system crashed and restarted. A software update may help if it repeats"
+],
+"100F00": [
+"Disc not recognised",
+"Disc drive: an info entry, not a fault: the disc type could not be recognised. Try another disc and check it is clean"
+],
+"101706": [
+"Audio source change timed out",
+"Audio: an info entry, not a fault: an audio source did not confirm a change in time. Usually a one-off; a software update may help"
+],
+"101707": [
+"Audio link set-up timed out",
+"Audio: an info entry, not a fault: an audio connection took too long to set up. Usually a one-off; a software update may help"
+],
+"10170F": [
+"Personal settings function silent",
+"Personal settings (PIA): an info entry: a fitted function did not answer the request for its setting. A software update may help"
+],
+"101710": [
+"Unknown personal settings function",
+"Personal settings (PIA): an info entry: a function missing from the configuration request sent a setting. A software update may help"
+],
+"101711": [
+"Personal setting not confirmed",
+"Personal settings (PIA): an info entry: a fitted function did not confirm that its setting was applied. A software update may help"
+],
+"101712": [
+"Personal settings sent unasked",
+"Personal settings (PIA): an info entry: a function sent its configuration without being asked. A software update may help"
+],
+"101713": [
+"Personal settings data corrupt",
+"Personal settings (PIA): an info entry: a function sent corrupt configuration data. A software update may help"
+],
+"101714": [
+"Conflicting personal settings data",
+"Personal settings (PIA): an info entry: one function ID sent several different configurations. A software update may help"
+],
+"101715": [
+"Profile number mismatch",
+"Personal settings (PIA): an info entry: a function reported a profile number different from the one the head unit holds. Usually a one-off"
+],
+"101717": [
+"Video watchdog triggered",
+"Video: an info entry: the video watchdog was triggered. Check the video source and wiring if the picture fails"
+],
+"101719": [
+"Settings run stopped, car state changed",
+"Personal settings (PIA): an info entry, not a fault: a running settings process was stopped because the car state changed. Usually normal"
+],
+"10171A": [
+"Profile numbers differ in set and change",
+"Personal settings (PIA): an info entry: the profile number in SET_PROFILE differs from the one in CHANGE_PROFILE. A software update may help"
+],
+"10171B": [
+"Personal settings queries logged",
+"Personal settings (PIA): an info entry, not a fault: configuration queries were logged. A note on activity"
+],
+"101724": [
+"Key status message missing",
+"Head unit: an info entry: the key status message from the car access system (CAS) was not received. Check the bus wiring if it repeats"
+],
+"101795": [
+"Software consistency check failed",
+"Head unit: an info entry: the software consistency check failed. A software update or reprogramming may be needed"
+],
+"101797": [
+"Component protection not started by BDC",
+"Head unit: an info entry: the body domain controller did not start component protection. Check bus wiring; a workshop check"
+],
+"101798": [
+"Component protection certificate faulty",
+"Head unit: an info entry: a faulty certificate was found when component protection started. Have it checked in the workshop"
+],
+"101799": [
+"Component protection signature faulty",
+"Head unit: an info entry: the signature check failed when component protection started. Have it checked in the workshop"
+],
+"10179A": [
+"Memory error at protection start",
+"Head unit: an info entry: a memory error happened when component protection started. Have it checked in the workshop"
+],
+"10179B": [
+"Protection check: no reply from BDC",
+"Head unit: an info entry: the body domain controller did not reply to a regular component protection check. Check bus wiring and the 12 V battery"
+],
+"10179C": [
+"Protection check: signature faulty",
+"Head unit: an info entry: the signature failed a regular component protection check. Have it checked in the workshop"
+],
+"10179D": [
+"Memory error at refurbish",
+"Head unit: an info entry: a memory error happened during a refurbish reset. Have it checked in the workshop"
+],
+"10179E": [
+"Secure storage set-up failed",
+"Head unit: an info entry: setting up the secure storage failed. A software update or workshop check may help"
+],
+"10179F": [
+"Secure storage tampering detected",
+"Head unit: an info entry: tampering with the secure storage was detected. Have it checked in the workshop"
+],
+"1017A1": [
+"Certificate manager: wrong hub",
+"Head unit: an info entry: the certificate manager reported the wrong hub. A software update may help if it repeats"
+],
+"1017A2": [
+"Signing certificate or signature invalid",
+"Head unit: an info entry: a signing certificate or signature was not valid. Online services may be affected; a software update may help"
+],
+"1017A3": [
+"Backend sub-CA certificate invalid",
+"Head unit: an info entry: the backend sub-CA certificate was not valid. Online services may be affected; a software update may help"
+],
+"1017A4": [
+"Backend service certificate invalid",
+"Head unit: an info entry: the backend service certificate was not valid. Online services may be affected; a software update may help"
+],
+"1017A6": [
+"Invalid data from backend",
+"Head unit: an info entry: invalid data came from the backend. Usually a one-off; try again later"
+],
+"1017A7": [
+"Secure time not gotten in 20 minutes",
+"Head unit: an info entry: secure time was not obtained within 20 minutes. Check the online connection; usually a one-off"
+],
+"1017A9": [
+"Update failed in early phase",
+"Head unit: an info entry: a remote software update hit an error in its first phase. Retry later"
+],
+"1017AA": [
+"TVin encryption not finished",
+"Head unit: an info entry: the TVin encryption was not completed. A software update or workshop check may help"
+],
+"806330": [
+"Car security error logged",
+"Head unit: an info entry: an error from the car's security system was logged. Have it checked in the workshop if it repeats"
+],
+"B7F80F": [
+"GPS antenna open circuit",
+"GPS antenna: the line is broken or not connected. Check the antenna, its cable and plugs; position fixes may be poor or missing"
+],
+"B7F811": [
+"GPS antenna short to ground",
+"GPS antenna: the line is shorted to ground. Check the antenna cable and plugs for damage; navigation may lose position"
+],
+"B7F813": [
+"GPS module not talking",
+"GPS module: the head unit could not communicate with its GPS hardware. Navigation position may fail; a workshop check is advised"
+],
+"B7F817": [
+"Satellite radio pre-activation mode",
+"Head unit: satellite radio (SDARS) is in its pre-activation mode. A note about the radio state, not a fault in itself"
+],
+"B7F81A": [
+"Wi-Fi antenna open circuit",
+"Wi-Fi antenna: the line is broken or not connected. Check the antenna, its cable and plugs; Wi-Fi may be weak or missing"
+],
+"B7F841": [
+"Video signal invalid (analog)",
+"Video: the analog (CVBS) video signal is not valid. Check the camera or video source, its wiring and plugs"
+],
+"B7F84B": [
+"Intelligent transport link open circuit",
+"ITS connection: the line is broken or not connected. Check its antenna, cable and plugs"
+],
+"B7F84C": [
+"USB hub count differs from coding",
+"USB hubs: the number of hubs fitted differs from the number coded. Needs recoding or a check of the fitted parts in the workshop"
+],
+"B7F853": [
+"Hard drive defective",
+"Hard drive: the drive is defective. Stored music or maps may be lost; the drive may need replacing in the workshop"
+],
+"B7F856": [
+"Disc drive defective",
+"Disc drive: the optical drive is defective. Discs may not read; the drive may need replacing in the workshop"
+],
+"B7F859": [
+"Disc error",
+"Disc drive: the disc has an error. Try another disc and check that it is clean and undamaged"
+],
+"B7F864": [
+"Wi-Fi module not talking",
+"Wi-Fi module: the head unit could not communicate with its Wi-Fi hardware. Wi-Fi may fail; a workshop check is advised"
+],
+"B7F867": [
+"Internal temperature error",
+"Head unit: an internal temperature error was found by its voltage and temperature management. Check for heat build-up; a workshop check if it stays"
+],
+"B7F869": [
+"Provisioning check failed (OTA)",
+"Head unit: the signature or VIN check on over-the-air provisioning data failed. The data was not accepted; a workshop check may be needed"
+],
+"B7F86A": [
+"Certificate check failed",
+"Head unit: a security certificate check failed. Online services may be affected; a software update or workshop check may help"
+],
+"B7F86B": [
+"Supply voltage too low",
+"Head unit: the outside supply voltage was too low. Check the 12 V battery, its terminals and charging"
+],
+"B7F86C": [
+"Supply voltage too high",
+"Head unit: the outside supply voltage was too high. Check the 12 V battery and the charging system"
+],
+"B7F86D": [
+"Provisioning check failed (diagnosis)",
+"Head unit: the signature or VIN check on provisioning data sent by diagnosis failed. The data was not accepted; redo it in the workshop"
+],
+"B7F876": [
+"Personal data could not be deleted",
+"Head unit: deleting all personal data was not possible. Try the reset again; a workshop check if it persists"
+],
+"B7F879": [
+"Video copy protection error",
+"Head unit: a serious HDCP (video copy protection) error occurred. Check the video source, its cable and plugs"
+],
+"B7F87A": [
+"Component protection active",
+"Head unit: component protection is active, so the unit is locked to its car. Usually after a part swap; needs the workshop to release it"
+],
+"B7F87B": [
+"Audio setup differs from head unit",
+"Audio: the stored audio configuration of the amplifier does not match the head unit. Needs recoding or a check in the workshop"
+],
+"B7F87D": [
+"Component setup not started",
+"Head unit: its component initialization was not started. A software update or workshop check may be needed"
+],
+"B7F884": [
+"Flash file system faulty",
+"Head unit: its internal flash file system is faulty. A software update or replacing the unit may be needed; workshop check"
+],
+"B7F887": [
+"Hard drive too cold",
+"Hard drive: the temperature is below the critical limit. It should clear as the car warms up"
+],
+"B7F88B": [
+"Backend certificates faulty",
+"Head unit: the certificate manager found faulty backend certificates. Online services may fail; a software update may help"
+],
+"B7F89C": [
+"No GPS for last 40 km",
+"GPS module: no satellite reception in the last 40 kilometres. Check the GPS antenna, cable and plugs, and where the car was driven"
+],
+"B7F89E": [
+"Secure time certificate invalid",
+"Head unit: the backend certificate used for secure time is not valid. Online services may be affected; a software update may help"
+],
+"B7F8AF": [
+"USB port 1 short to ground",
+"USB port 1: the 5 V supply line is shorted to ground. Unplug the device and check the port and cable"
+],
+"B7F8B0": [
+"Provisioning syntax error (OTA)",
+"Head unit: over-the-air provisioning data had a format error. The data was not used; try again or have it checked in the workshop"
+],
+"B7F8B1": [
+"Provisioning syntax error (diagnosis)",
+"Head unit: provisioning data sent by diagnosis had a format error. The data was not used; redo it in the workshop"
+],
+"B7F8B8": [
+"Bluetooth antenna open circuit",
+"Bluetooth antenna: the line is broken or not connected. Check the antenna, its cable and plugs; phone links may be weak"
+],
+"B7F8BB": [
+"Bluetooth module not talking",
+"Bluetooth module: the head unit could not communicate with its Bluetooth hardware. Phone links may fail; a workshop check is advised"
+],
+"B7F8C0": [
+"Central display temperature sensor failed",
+"Central display: its temperature sensor failed. Brightness or protection may be affected; have the display checked"
+],
+"B7F8C1": [
+"Central display light sensor failed",
+"Central display: its ambient light sensor failed. Automatic brightness may not work; have the display checked"
+],
+"B7F8C2": [
+"Central display voltage measuring fault",
+"Central display: its path for measuring supply voltage is faulty. Check the display wiring and plug; have it checked in the workshop"
+],
+"B7F8C3": [
+"Central display link lost",
+"Central display: communication with the display failed. Check the display cable and plugs; the screen may be blank or flicker"
+],
+"B7F8C4": [
+"Central display backlight failed",
+"Central display: the backlight LEDs failed. The screen may be dark or dim; the display may need replacing"
+],
+"B7F8C5": [
+"Central display flash data checksum error",
+"Central display: a checksum error in its stored data. A software update or replacing the display may be needed"
+],
+"B7F8C6": [
+"Central display hot, backlight dimmed",
+"Central display: it was too hot, so the backlight was dimmed. Let the car cool down; a note unless it keeps happening"
+],
+"B7F8C7": [
+"Central display hot, backlight off",
+"Central display: it was too hot, so the backlight was switched off. Let the car cool down; have it checked if it keeps happening"
+],
+"B7F8C8": [
+"Central display voltage too high",
+"Central display: its supply voltage (Vcc) was too high. Check the 12 V battery and charging; a workshop check"
+],
+"B7F8C9": [
+"Central display voltage too low",
+"Central display: its supply voltage (Vcc) was too low. Check the 12 V battery, terminals and wiring; a workshop check"
+],
+"B7F8CA": [
+"Central display type not compatible",
+"Central display: this display variant does not fit the head unit. A wrong part or coding; needs a workshop check"
+],
+"B7F8CB": [
+"Central display picture data bad",
+"Central display: the picture data is invalid or faulty. Check the display link and wiring; a software update may help"
+],
+"B7F8D0": [
+"Hard drive protection active",
+"Head unit: hard drive protection is on, for example after a shock or heat. A protective mode; it should end by itself, workshop check if it stays"
+],
+"B7F8DD": [
+"Critical recovery started",
+"Head unit: a critical system recovery was started, after a serious software problem. A software update or workshop check may help"
+],
+"B7F8E2": [
+"Central display touch sensor error",
+"Central display: the touch sensor reported an error. Touch may not work; have the display checked"
+],
+"B7F8E5": [
+"Debug mode on",
+"Head unit: debugging mode is active. A note about the unit's state, usually after workshop or development work"
+],
+"B7F8E6": [
+"USB port 2 short to ground",
+"USB port 2: the 5 V supply line is shorted to ground. Unplug the device and check the port and cable"
+],
+"B7F8EC": [
+"Touch Command battery temperature",
+"Touch Command: a battery temperature problem in the remote. Let it cool down or warm up; replace it if it keeps happening"
+],
+"B7F8ED": [
+"Touch Command link error",
+"Touch Command: a communication error with the remote. Check that it is charged and close to the car; pair it again if needed"
+],
+"B7F8EE": [
+"USB port 3 short to ground",
+"USB port 3: the 5 V supply line is shorted to ground. Unplug the device and check the port and cable"
+],
+"B7F8EF": [
+"Touch Command app reset",
+"Touch Command: the app on the remote was reset. Usually a one-off; check the remote if it repeats"
+],
+"B7F8F0": [
+"Touch Command not compatible",
+"Touch Command: the remote does not fit this car. Check that it is the right device and software version"
+],
+"B7F8F1": [
+"Touch Command out of memory",
+"Touch Command: the remote ran out of memory. Free up space or update its software"
+],
+"B7F8F2": [
+"Touch Command battery problem",
+"Touch Command: a battery problem in the remote. Charge it; replace it if the problem stays"
+],
+"B7F8F3": [
+"Internal tracing on",
+"Head unit: internal tracing is switched on. A note about the unit's state, usually after workshop work"
+],
+"B7F8F4": [
+"External tracing on",
+"Head unit: external tracing is switched on. A note about the unit's state, usually after workshop work"
+],
+"B7F8F8": [
+"Video signal invalid (Ethernet)",
+"Video: the Ethernet video signal is not valid. Check the camera or video source, its wiring and plugs"
+],
+"B7F8F9": [
+"Watchdog reset",
+"Head unit: the I/O controller's watchdog forced a reset after an error. A software update or workshop check may help if it repeats"
+],
+"B7F8FA": [
+"Secure boot switched off",
+"Head unit: secure boot is switched off. Normally only for development; have it checked if the car is not a test car"
+],
+"B7F8FB": [
+"Certificate revocation list invalid",
+"Head unit: the certificate revocation list is not valid. Online security may be affected; a software update may help"
+],
+"B7F8FE": [
+"Trade fair mode on",
+"Head unit: the power-off (PWF) show mode is active. A note about the unit's state; switch it off in the workshop if not wanted"
+],
+"B7F901": [
+"Central display proximity sensor error",
+"Central display: the proximity sensor reported a hardware error. Hand-approach functions may not work; have the display checked"
+],
+"B7F912": [
+"Satellite radio module not talking",
+"Satellite radio: the application cannot talk to the SXM radio module. Check the module and its plugs; a workshop check"
+],
+"B7F913": [
+"Satellite radio antenna short to ground",
+"Satellite radio antenna: the line between the unit and antenna is shorted to ground. Check the cable, plugs and antenna"
+],
+"B7F914": [
+"Satellite radio antenna open line",
+"Satellite radio antenna: the line between the unit and antenna is open. Check the cable, plugs and antenna"
+],
+"E1C41E": [
+"Infotainment CAN bus off",
+"Head unit: it dropped off the infotainment CAN bus (Bus OFF). Check the bus wiring, plugs and the 12 V battery"
+],
+"E1C600": [
+"Ethernet link down",
+"Ethernet: a physical error, the link is off. Check the network cable, plugs and the unit at the other end"
+],
+"E1C601": [
+"Ethernet CRC errors",
+"Ethernet: an info entry: data arrived with CRC (checksum) errors. Check the network cable and plugs if it repeats"
+],
+"E1C602": [
+"Ethernet link quality low",
+"Ethernet: the quality of the link is low. Check the network cable and plugs for damage or looseness"
+],
+"E1C604": [
+"Unexpected Ethernet link",
+"Ethernet: a link came up that was not expected. Check what is plugged in; a workshop check if it repeats"
+],
+"E1CBFF": [
+"Test entry",
+"Head unit: a dummy network entry that exists only for testing. A note, not a fault"
+],
+"FFFFFF": [
+"Unknown fault source",
+"Head unit: a fault was stored but its source is unknown. Read the other entries and have it checked in the workshop"
+]
+}
