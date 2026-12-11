@@ -50,6 +50,7 @@ const DC = require('./drivecheck');
 const ML = require('./misfires');
 const MON = require('./monitors');
 const Variant = require('./variant');   // the cluster and head unit variant, from two files (I146)
+const Storage = require('./storage');   // the wear of the head unit's eMMC, from two kernel files (I459)
 const ClusterGear = require('./kit/cluster-gear');
 const PL = require('./plausible');          // each unit: answers in time, values that make sense (T55)
 const BC = require('./buscheck');           // what the car sends by itself, against itself (T124)
@@ -782,6 +783,9 @@ mgu.run({
         // the cluster and head unit variant do not change while the app runs: two small file reads, once (I146, T206)
         let variant = null;
         const variantNow = () => variant || (variant = Variant.read());
+        // the eMMC wear moves by a tenth of its life in years: read once per start too (I459, T551)
+        let storage = null;
+        const storageNow = () => storage || (storage = Storage.read());
         const values = () => {
             const o = {};
             VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { o[r.key] = settings.get(r.key); });
@@ -811,7 +815,7 @@ mgu.run({
                     cbs: live.cbs || [],
                     used: { oil: live.oilKm, plugs: live.plugKm, air: kmSince('air'), gearbox: kmSince('gearbox'),
                         coolant: done.coolant && done.coolant.t ? (now - done.coolant.t) / (365.25 * DAY) : null },
-                    parts: P.parts, partsOff: P.partsOff, variant: variantNow(),
+                    parts: P.parts, partsOff: P.partsOff, variant: variantNow(), storage: storageNow(),
                     pressures: live.pressures, tyreTemps: Date.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, cold: P.cold, coldNow: parkedNow(),
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow },
                     warm: P.warm ? { oil: P.warm.oil, coolant: P.warm.coolant, minutes: Math.max(1, P.warm.oil.length / 2), when: M.ago(P.warm.at, now) } : null,
