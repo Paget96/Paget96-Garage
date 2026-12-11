@@ -143,6 +143,23 @@ console.log('ok   p96_hud glass');
     ['drive', 'minimal'].forEach((l) => assert.ok(yellow(l, 4700) > yellow(l, null) + 50, l + ': the band drawn in yellow'));
     console.log('ok   p96_hud yellow shift band (I451)');
 }
+// I119: a road name our fonts cannot draw is left out, never question marks
+{
+    const H = require('../apps/p96_hud/hud-draw');
+    const { Canvas } = require('../kit/runtime/canvas');
+    ['Main Street', 'Königstraße', 'A1 Beograd-Niš', '中山路'].forEach((s) => assert.ok(H.drawable(s, 24), s + ': drawn'));
+    ['Булевар', 'הרצל', 'شارع', '세종대로', 'Οδός']
+        .forEach((s) => assert.ok(!H.drawable(s, 24), s + ': left out'));
+    const pic = (road) => {
+        const cv = new Canvas(H.IW, H.IH);
+        H.draw(cv, Object.assign(D.frameAt(0), { layout: 'turn', turn: { dir: 'left', dist: '200', unit: 'm', road: road } }));
+        return cv.d;
+    };
+    const none = pic(null);
+    assert.ok(Buffer.compare(Buffer.from(pic('הרצל')), Buffer.from(none)) === 0, 'Hebrew: the card as with no road');
+    assert.ok(Buffer.compare(Buffer.from(pic('Main Street')), Buffer.from(none)) !== 0, 'a Latin road is drawn');
+    console.log('ok   p96_hud road names only in letters the fonts have (I119)');
+}
 // F369: a cluster with no HUD place for apps ("slot locked", "accepted, not mapped") is said after a minute, not before;
 // F381: the display service gone is said at once, logged as its own reason, until the target shows again
 {

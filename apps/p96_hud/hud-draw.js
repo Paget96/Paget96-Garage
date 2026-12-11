@@ -41,6 +41,19 @@ const P = { acc: '#86e3f4', sub: '#a8f0ea', text: '#f2f8ff', low: '#86e3f4', mid
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const lit = (o) => Object.assign({ literal: true }, o || {});
 const T = (cv, s, x, y, size, c, o) => cv.text(String(s), x, y, size, c, lit(o));
+const Fonts = (function () { try { return require('./kit/fonts'); } catch (e) { try { return require('../../kit/runtime/fonts'); } catch (x) { return null; } } })();
+/*
+ * A road name only when our fonts draw every letter of it (I119): the car's fonts have Latin, accented Latin as its
+ * base letter, and Chinese; a name in Cyrillic, Greek, Hebrew, Arabic, Thai, Korean and the like would come out as
+ * question marks, so it is left out and the turn shows the arrow and the distance.
+ */
+function drawable(s, size) {
+    if (!Fonts) return true;
+    const f = Fonts.get('label', size, s);
+    if (!f) return false;
+    for (const ch of s) { const cp = ch.codePointAt(0); if (cp !== 63 && Fonts.code(f, cp) === 63) return false; }
+    return true;
+}
 
 // the gear white; an estimate from revs and speed (a manual whose cluster sends none) in the second colour
 const gearCol = (f) => (f.gearGuessed ? P.sub : P.text);
@@ -190,7 +203,7 @@ function turn(cv, f) {
     const cx = 400, t = f.turn || {};
     arrow(cv, cx - 200, 94, t.dir, P.acc);
     T(cv, (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : ''), cx - 130, 124, 44, P.text, { font: 'bold' });
-    if (t.road) T(cv, t.road, cx - 130, 160, 24, P.sub);
+    if (t.road && drawable(t.road, 24)) T(cv, t.road, cx - 130, 160, 24, P.sub);
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
     if (hasSign(f)) sign(cv, cx + 300, 126, 40, f.limit);
     T(cv, f.gear == null ? '-' : f.gear, cx - 270, 266, 64, gearCol(f), { font: 'bold', align: 'center' });
@@ -301,7 +314,7 @@ function map(cv, f) {
     if (t.dir) {
         arrow(cv, rx - 104, 210, t.dir, P.acc);
         T(cv, (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : ''), rx - 44, 246, 34, P.text, { font: 'bold' });
-        if (t.road) T(cv, t.road, rx - 44, 276, 20, P.sub);
+        if (t.road && drawable(t.road, 20)) T(cv, t.road, rx - 44, 276, 20, P.sub);
         if (hasSign(f)) sign(cv, rx - 128, 104, 34, f.limit);
     } else if (hasSign(f)) sign(cv, rx, 250, 42, f.limit);
 }
@@ -337,4 +350,4 @@ function draw(canvas, f) {
     return canvas;
 }
 
-module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), segCol, bandOf, P };
+module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), segCol, bandOf, drawable, P };
