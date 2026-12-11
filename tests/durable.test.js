@@ -45,6 +45,18 @@ const plain = { files: {}, writeFileSync(f, d) { this.files[f] = String(d); }, r
 D.writeWhole('/data/x.json', 'fake', { fs: plain });
 assert.deepStrictEqual(plain.files, { '/data/x.json': 'fake' });
 
+// F374: a mode handed to the write is cut by the umask, so the file is set to it after (another app's uid reads it)
+const modes = [];
+const plain2 = Object.assign({}, plain, { files: {}, chmodSync(f, m) { modes.push([f, m]); } });
+D.writeWhole('/tmp/y.json', 'fake', { fs: plain2, mode: 0o644 });
+assert.deepStrictEqual(modes.map((x) => x[1]), [0o644], 'the fallback write sets the mode after writing');
+// every lib file that writes a file for the other apps (a 0o644 write) sets the mode after it as well
+['lib/ambient.js', 'lib/units.js', 'lib/sound.js'].forEach((f) => {
+    const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const writes = (src.match(/writeFileSync\([^;]*0o644/g) || []).length, chmods = (src.match(/chmodSync\(/g) || []).length;
+    assert.ok(writes > 0 && chmods >= writes, f + ': ' + writes + ' writes for other apps, ' + chmods + ' chmod');
+});
+
 // every save in the kit and lib that keeps something between drives goes through it
 const root = path.join(__dirname, '..');
 ['kit/runtime/engine.js', 'kit/runtime/twin_dme.js', 'kit/runtime/safeboot.js', 'kit/runtime/carclock.js', 'lib/engine.js', 'lib/units.js', 'lib/ambient.js']
@@ -53,4 +65,4 @@ assert.ok(/fsyncSync/.test(fs.readFileSync(path.join(root, 'kit/runtime/mgu.js')
 
 fs.readdirSync(dir).forEach((f) => fs.unlinkSync(path.join(dir, f)));
 fs.rmdirSync(dir);
-console.log('durable: 6 checks passed');
+console.log('durable: 8 checks passed');

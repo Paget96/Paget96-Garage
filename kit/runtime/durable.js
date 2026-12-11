@@ -25,6 +25,7 @@ function writeWhole(file, data, opts) {
     const tmp = file + '.' + process.pid + '.tmp';
     if (typeof fs.openSync !== 'function' || typeof fs.fsyncSync !== 'function') {
         fs.writeFileSync(tmp, data, o.mode != null ? { mode: o.mode } : undefined);
+        if (o.mode != null && typeof fs.chmodSync === 'function') try { fs.chmodSync(tmp, o.mode); } catch (e) { /* the umask's mode stays */ }
         fs.renameSync(tmp, file);
         return;
     }
