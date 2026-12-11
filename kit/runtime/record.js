@@ -61,12 +61,38 @@ function atlasById(id) { const a = atlasList.find((x) => x.id === id); return a 
 
 // pixel images (e.g. a game's frame): id -> { w, h, data (RGBA bytes), ver }. setImage() bumps ver;
 // a frame records id + ver, so a changed picture is a changed frame, and the transport uploads it
+// rect (optional) { x, y, w, h }: the only area that changed since the last setImage of this id at the same size;
+// a renderer connection that has the version before then gets only the changed area (imageChanged, renderd.js
+// _nativeImage). Left out, or a new size: the whole picture counts as changed.
 const imageById = new Map();
-function setImage(id, w, h, data) {
+const IMAGE_RECTS = 8;
+function setImage(id, w, h, data, rect) {
     const im = imageById.get(id) || { ver: 0 };
+    const same = im.w === (w | 0) && im.h === (h | 0);
     im.w = w | 0; im.h = h | 0; im.data = data; im.ver = (im.ver + 1) >>> 0;
+    if (!same || !rect) im.rects = null;
+    else {
+        const x0 = Math.max(0, Math.floor(rect.x)), y0 = Math.max(0, Math.floor(rect.y));
+        const x1 = Math.min(im.w, Math.ceil(rect.x + rect.w)), y1 = Math.min(im.h, Math.ceil(rect.y + rect.h));
+        const list = im.rects || (im.rects = []);
+        list.push(x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 0, h: 0 });
+        if (list.length > IMAGE_RECTS) list.shift();
+    }
     imageById.set(id, im);
     return im;
+}
+/** The area of image `im` changed after version `since` ({ x, y, w, h }, w 0: nothing), or null when that is not
+ *  known (a version in between changed it whole, or more than IMAGE_RECTS versions came since). */
+function imageChanged(im, since) {
+    const k = (im.ver - since) >>> 0, list = im.rects;
+    if (!list || k < 1 || k > list.length) return null;
+    let x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
+    for (let i = list.length - k; i < list.length; i++) {
+        const r = list[i];
+        if (!r.w || !r.h) continue;
+        x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h);
+    }
+    return x1 > x0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : { x: 0, y: 0, w: 0, h: 0 };
 }
 
 // cached layers (static parts of widgets): drawn once, used by id
@@ -443,4 +469,4 @@ function play(words, real) {
     return real;
 }
 
-module.exports = { triangulate, stripTris, Recorder, OP, pack, unpack, rampId, rampList, atlasId, atlasList, atlasById, makeLayer, dropLayer, layerById, play, softLayer, setImage, imageById };
+module.exports = { triangulate, stripTris, Recorder, OP, pack, unpack, rampId, rampList, atlasId, atlasList, atlasById, makeLayer, dropLayer, layerById, play, softLayer, setImage, imageChanged, imageById };

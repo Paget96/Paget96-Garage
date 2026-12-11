@@ -387,22 +387,33 @@ class RenderClient extends EventEmitter {
     }
     /* mgu-render/1 (our renderer on the car, the emulator): an image is an X_PIXMAP (premultiplied RGBA, drawn
      * smoothed, at most 2048 a side) filled by one X_PIXELS rect; the pixmap is made again only when its size
-     * changes. Without this a native connection drew no picture at all (the page's background, the 3D car). */
+     * changes. Without this a native connection drew no picture at all (the page's background, the 3D car).
+     * When the app said which area changed (record.js setImage's rect) and this connection has the version
+     * before, only that area goes (T575): a big picture with a small change no longer sends all of itself. */
     _nativeImage(id, im) {
         if (im.w > 2048 || im.h > 2048) {
             if (!this.imgWarned) { this.imgWarned = true; this.log.warn('renderd: image ' + id + ' is ' + im.w + 'x' + im.h + ', over 2048 a side'); }
             return;
         }
         const sizes = this.pixSize || (this.pixSize = new Map()), key = im.w + 'x' + im.h;
-        if (sizes.get(id) !== key || !this.sent.image.has(id)) {
+        const had = this.sent.image.get(id);
+        let part = null;
+        if (sizes.get(id) !== key || had === undefined) {
             this._write(this._u32msg(X.PIXMAP, [id, im.w, im.h, 1, 1]));
             sizes.set(id, key);
-        }
-        const n = im.w * im.h * 4, b = this._imageBuf(8 + 24 + n);
+        } else part = rec.imageChanged(im, had);
+        if (part && (!part.w || !part.h)) { this.sent.image.set(id, im.ver); return; }
+        const r = part || { x: 0, y: 0, w: im.w, h: im.h };
+        const n = r.w * r.h * 4, b = this._imageBuf(8 + 24 + n);
         b.writeUInt32LE(X.PIXELS, 0); b.writeUInt32LE(24 + n, 4);
         b.writeUInt32LE(id, 8); b.writeUInt32LE(1, 12);
-        b.writeUInt32LE(0, 16); b.writeUInt32LE(0, 20); b.writeUInt32LE(im.w, 24); b.writeUInt32LE(im.h, 28);
-        Buffer.from(im.data.buffer, im.data.byteOffset, n).copy(b, 32);
+        b.writeUInt32LE(r.x, 16); b.writeUInt32LE(r.y, 20); b.writeUInt32LE(r.w, 24); b.writeUInt32LE(r.h, 28);
+        const src = Buffer.from(im.data.buffer, im.data.byteOffset, im.w * im.h * 4);
+        if (!part) src.copy(b, 32);
+        else {
+            const row = r.w * 4;
+            for (let j = 0; j < r.h; j++) { const s = ((r.y + j) * im.w + r.x) * 4; src.copy(b, 32 + j * row, s, s + row); }
+        }
         this._write(b);
         this.sent.image.set(id, im.ver);
     }
