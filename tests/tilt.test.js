@@ -59,6 +59,53 @@ test('nothing in line: the nearest off the line still counts (no place a tilt re
     assert.strictEqual(far('a', 'W'), null);
 });
 
+/** A display with nothing left of the focus: pushing left (deflection 10) runs onUp, else _back. */
+function pushLeft(onUp) {
+    const seen = { back: 0, repaint: 0, tick: 0 };
+    const d = Object.create(Display.prototype);
+    Object.assign(d, {
+        ccuLast: null, ccuCarLast: null, sheet: null, tabInfo: null, gpu: null, focusKey: 'tgt:first', onUp: onUp,
+        tickHandlers: [() => seen.tick++], log: { error: () => {}, info: () => {} },
+        _toward: () => null, _back: () => seen.back++, _repaint: () => seen.repaint++,
+    });
+    d._ccu({ frontRotaryEncoderOperation: 0, frontRotaryEncoderPushButton: 0, frontRotaryEncoderDeflection: 10 });
+    seen.focus = d.focusKey;
+    return seen;
+}
+
+test('F336: pushed left at the edge of a page a level down goes up one level, not out of the app', () => {
+    let ups = 0;
+    const s = pushLeft(() => { ups++; return true; });
+    assert.strictEqual(ups, 1);
+    assert.strictEqual(s.back, 0, 'the app stays open');
+    assert.strictEqual(s.focus, null, 'the old place is let go: the next turn starts on the page');
+    assert.ok(s.tick >= 1, 'the page drawn again');
+});
+
+test('F336: at the top level (onUp false, missing or throwing) pushing left still leaves the app', () => {
+    assert.strictEqual(pushLeft(() => false).back, 1);
+    assert.strictEqual(pushLeft(null).back, 1);
+    assert.strictEqual(pushLeft(() => { throw new Error('x'); }).back, 1);
+});
+
+test('F336: lib/ui.js gives the display onUp: up one level while a page a level down is shown, else false', () => {
+    const UI = require(path.join(__dirname, '..', 'lib', 'ui'));
+    const display = {}, real = [global.setInterval, global.setTimeout];
+    global.setInterval = global.setTimeout = () => 0;
+    try {
+        UI.attach({ settings: { get: () => undefined, set() {}, onChange() {} }, signals: { watch: () => Promise.resolve() },
+            log: { info() {}, warn() {} }, spec: { id: 'x', signals: {} }, display });
+    } finally { global.setInterval = real[0]; global.setTimeout = real[1]; }
+    assert.strictEqual(typeof display.onUp, 'function');
+    UI.setUp(null);
+    assert.strictEqual(display.onUp(), false, 'the top level: the app is left');
+    let ups = 0;
+    UI.setUp(() => ups++, 'How to use');
+    assert.strictEqual(display.onUp(), true);
+    assert.strictEqual(ups, 1);
+    UI.setUp(null);
+});
+
 let failed = 0;
 for (const t of tests) {
     try { t[1](); console.log('ok   ' + t[0]); }

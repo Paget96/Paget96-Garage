@@ -140,6 +140,7 @@ class Display {
         this.sheet = null;                           // sheet.js page drawn over the app's (openSheet)
         this.ccuLast = null;                         // last controller state (knob counter, press, push), the renderer's
         this.ccuCarLast = null;                      // the same from the car's own messages (FrontCCU)
+        this.onUp = null;                            // the app's page a level down goes up one (true), pushed left (_leftEdge)
         this.ownHidden = new Set();                  // more bar buttons left out where the kit runs the screen (hideButton)
         G.onConfirm(() => { this.lastWords = null; this.tickHandlers.forEach((fn) => fn()); });   // a reset asks / runs out
         const canvasScreens = (spec.screens || []).filter((s) => s.kind === 'canvas');
@@ -339,6 +340,17 @@ class Display {
         this.log.info('display: back (controller pushed left)');
         Promise.resolve(this.ui.close(this.screen.name)).catch((e) => this.log.warn('back: ' + e));
     }
+    /**
+     * Pushed left with nothing there: a page a level down (How to use, a detail) goes up one level, as the car's own
+     * menus do; only the app's top level leaves the app (F336: the push left always left the app). onUp is the app's
+     * (lib/ui.js): true when it went up.
+     */
+    _leftEdge() {
+        let up = false;
+        try { up = !!(this.onUp && this.onUp()); } catch (e) { this.log.error('up', e); }
+        if (up) { this._focus(null); this._repaint(); this.tickHandlers.forEach((fn) => fn()); }
+        else this._back();
+    }
     /** A sheet can be shown now (else the app falls back to the HMI's own screens). */
     canSheet() { return this.own() && this.active(); }
 
@@ -431,7 +443,7 @@ class Display {
         // pushed up / down / left / right: the nearest place that way; left with nothing there goes back (leaves the app)
         if (tilt) {
             const to = this._toward(tilt, here);
-            if (to) { this._focus(to); this._repaint(); } else if (tilt === 'W') this._back();
+            if (to) { this._focus(to); this._repaint(); } else if (tilt === 'W') this._leftEdge();
             return;
         }
         // one row of places for the knob: the header's tabs, the page's buttons and rows, the bar
