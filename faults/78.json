@@ -1,0 +1,1690 @@
+{
+"027800": [
+"Energy saving mode on",
+"Climate: the car was in energy saving mode. A note, not a fault; it goes once the mode is ended"
+],
+"027808": [
+"Control unit not coded",
+"Climate: the unit has no coding data yet. Needs coding in a workshop; expected on a new or unprogrammed unit"
+],
+"027809": [
+"Coding transfer failed",
+"Climate: an error happened while the coding data was being written. Try the coding again; check the 12 V battery is strong during it"
+],
+"02780A": [
+"Coding data signature invalid",
+"Climate: the coding data did not pass its authenticity check. Needs correct coding data from a workshop"
+],
+"02780B": [
+"Coding does not fit the car",
+"Climate: the coding data does not match this car. Wrong data or wrong unit fitted; workshop check"
+],
+"02780C": [
+"Implausible coding data",
+"Climate: the coding data looked wrong during the transfer. Redo the coding with correct data"
+],
+"02780D": [
+"Coding data not approved",
+"Climate: the coding data was not accepted as approved. Redo the coding with correct data in a workshop"
+],
+"02FF78": [
+"Test entry",
+"Climate: a dummy fault entry that exists only for testing. A note, not a fault"
+],
+"781000": [
+"Parking heater glow plug short or open",
+"Parking heater, info memory entry: glow plug shorted to plus or broken. Check its plug and wiring if the heater fails"
+],
+"781001": [
+"Parking heater glow plug shorted to ground",
+"Parking heater, info memory entry: glow plug shorted to ground. Check its plug and wiring if the heater fails"
+],
+"781002": [
+"Parking heater glow plug resistance low",
+"Parking heater, info memory entry: glow plug or flame sensor did not reach its reference resistance. Check the part if the heater fails"
+],
+"781003": [
+"Parking heater air fan short or open",
+"Parking heater, info memory entry: combustion air fan shorted to plus or broken. Check its plug and wiring if the heater fails"
+],
+"781004": [
+"Parking heater air fan shorted to ground",
+"Parking heater, info memory entry: combustion air fan shorted to ground. Check its plug and wiring if the heater fails"
+],
+"781005": [
+"Parking heater temp sensor short or open",
+"Parking heater, info memory entry: temperature sensor shorted to plus or broken. Check its plug and wiring if the heater fails"
+],
+"781006": [
+"Parking heater temp sensor shorted to ground",
+"Parking heater, info memory entry: temperature sensor shorted to ground. Check its plug and wiring if the heater fails"
+],
+"781007": [
+"Parking heater control unit defective",
+"Info entry: the parking heater's own control unit reports a memory or software fault. Workshop check if the heater fails"
+],
+"781008": [
+"Parking heater overheat sensor short or open",
+"Parking heater, info memory entry: overheat sensor or thermal fuse shorted to plus or broken. Check if the heater fails"
+],
+"781009": [
+"Parking heater flame sensor sees stray light",
+"Info entry: parking heater flame sensor sees outside light, which can mean a broken glow coil. Workshop check if the heater fails"
+],
+"78100A": [
+"Parking heater flame sensor short or open",
+"Parking heater, info memory entry: flame sensor shorted to plus or broken. Check its plug and wiring if the heater fails"
+],
+"78100B": [
+"Parking heater flame sensor shorted to ground",
+"Parking heater, info memory entry: flame sensor shorted to ground. Check its plug and wiring if the heater fails"
+],
+"78100C": [
+"Parking heater overheat sensor to ground",
+"Parking heater, info memory entry: overheat sensor or thermal fuse shorted to ground. Check if the heater fails"
+],
+"78100D": [
+"Parking heater flame came back",
+"Info entry, a note: the parking heater lit its flame again successfully after it had gone out"
+],
+"781010": [
+"Front panel variant: blower rockers",
+"Info entry: the front climate panel does not match the coding for the number of blower rocker switches. Fitted wrong panel or coding; workshop check"
+],
+"781011": [
+"Front panel variant: temperature dials",
+"Info entry: the front climate panel does not match the coding for the number of temperature dials. Fitted wrong panel or coding; workshop check"
+],
+"781012": [
+"Front panel variant: scent button",
+"Info entry: the front climate panel does not match the coding for the fragrance button. Fitted wrong panel or coding; workshop check"
+],
+"781013": [
+"Front panel variant: climate menu button",
+"Info entry: the front climate panel does not match the coding for the climate menu button. Fitted wrong panel or coding; workshop check"
+],
+"781014": [
+"Front panel variant: ceramic trim",
+"Info entry: the front climate panel does not match the coding for the ceramic trim version. Fitted wrong panel or coding; workshop check"
+],
+"781015": [
+"Front panel variant: steering side",
+"Info entry: the front climate panel does not match the coding for left or right hand drive. Fitted wrong panel or coding; workshop check"
+],
+"781016": [
+"Front panel: country variant",
+"Info entry: the front climate panel does not match the coding for the country version. Fitted wrong panel or coding; workshop check"
+],
+"781017": [
+"Front panel variant: seat heating button",
+"Info entry: the front climate panel does not match the coding for the seat heating button. Fitted wrong panel or coding; workshop check"
+],
+"781018": [
+"Front panel variant: seat ventilation button",
+"Info entry: the front climate panel does not match the coding for the seat ventilation button. Fitted wrong panel or coding; workshop check"
+],
+"781019": [
+"Rear panel variant: temperature dials",
+"Info entry: the rear climate panel does not match the coding for the number of temperature dials. Fitted wrong panel or coding; workshop check"
+],
+"78101A": [
+"Rear panel variant: ceramic trim",
+"Info entry: the rear climate panel does not match the coding for the ceramic trim version. Fitted wrong panel or coding; workshop check"
+],
+"78101B": [
+"Rear panel variant: steering side",
+"Info entry: the rear climate panel does not match the coding for left or right hand drive. Fitted wrong panel or coding; workshop check"
+],
+"78101C": [
+"Rear panel: country variant",
+"Info entry: the rear climate panel does not match the coding for the country version. Fitted wrong panel or coding; workshop check"
+],
+"78101D": [
+"Rear panel: wrong rear climate version",
+"Info entry: the rear climate panel is not the rear climate version the car is coded for. Fitted wrong panel or coding; workshop check"
+],
+"78101E": [
+"Rear panel variant: seat heating button",
+"Info entry: the rear climate panel does not match the coding for the seat heating button. Fitted wrong panel or coding; workshop check"
+],
+"78101F": [
+"Rear panel variant: seat ventilation button",
+"Info entry: the rear climate panel does not match the coding for the seat ventilation button. Fitted wrong panel or coding; workshop check"
+],
+"781020": [
+"Wrong pin assignment detected",
+"Info entry: the unit found that its plug pin assignment does not fit what it expects. Check the unit part number and coding in a workshop"
+],
+"801100": [
+"Fresh air flap stuck",
+"Air flap motor: the fresh air or fresh air/recirculation flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801101": [
+"Fresh air flap motor fault",
+"Air flap motor: the fresh air or fresh air/recirculation flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801102": [
+"Fresh air flap start-up failed",
+"Air flap motor: the fresh air or fresh air/recirculation flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801103": [
+"Recirculation flap stuck",
+"Air flap motor: the recirculation flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801104": [
+"Recirculation flap motor fault",
+"Air flap motor: the recirculation flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801105": [
+"Recirculation flap start-up failed",
+"Air flap motor: the recirculation flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801106": [
+"Defrost flap stuck",
+"Air flap motor: the defrost flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801107": [
+"Defrost flap motor fault",
+"Air flap motor: the defrost flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801108": [
+"Defrost flap start-up failed",
+"Air flap motor: the defrost flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801109": [
+"Left vent flap stuck",
+"Air flap motor: the left vent (or vent/footwell) flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80110A": [
+"Left vent flap start-up failed",
+"Air flap motor: the left vent (or vent/footwell) flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80110B": [
+"Left vent flap motor fault",
+"Air flap motor: the left vent (or vent/footwell) flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80110C": [
+"Right vent flap stuck",
+"Air flap motor: the right vent flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80110D": [
+"Right vent flap motor fault",
+"Air flap motor: the right vent flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80110E": [
+"Right vent flap start-up failed",
+"Air flap motor: the right vent flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80110F": [
+"Left stratification flap stuck",
+"Air flap motor: the left (or single) stratification flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801110": [
+"Left stratification flap motor fault",
+"Air flap motor: the left (or single) stratification flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801111": [
+"Left stratification flap start-up failed",
+"Air flap motor: the left (or single) stratification flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801112": [
+"Right stratification flap stuck",
+"Air flap motor: the right stratification flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801113": [
+"Right stratification flap motor fault",
+"Air flap motor: the right stratification flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801114": [
+"Right stratification flap start-up failed",
+"Air flap motor: the right stratification flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801115": [
+"Left footwell flap stuck",
+"Air flap motor: the left footwell flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801116": [
+"Left footwell flap motor fault",
+"Air flap motor: the left footwell flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801117": [
+"Left footwell flap start-up failed",
+"Air flap motor: the left footwell flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801118": [
+"Right footwell flap stuck",
+"Air flap motor: the right footwell flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801119": [
+"Right footwell flap motor fault",
+"Air flap motor: the right footwell flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80111A": [
+"Right footwell flap start-up failed",
+"Air flap motor: the right footwell flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80111B": [
+"Rear air flap stuck (left)",
+"Air flap motor: the rear air distribution flap motor (left, or single) is blocked. Check for a jammed flap or broken mechanism"
+],
+"80111C": [
+"Rear air flap motor fault (left)",
+"Air flap motor: the rear air distribution flap motor (left, or single) reports an internal fault. Workshop check; plug and wiring first"
+],
+"80111D": [
+"Rear air flap start-up failed (left)",
+"Air flap motor: the rear air distribution flap motor (left, or single) failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80111E": [
+"Rear air flap stuck (right)",
+"Air flap motor: the right rear air distribution flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80111F": [
+"Rear air flap motor fault (right)",
+"Air flap motor: the right rear air distribution flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801120": [
+"Rear air flap start-up failed (right)",
+"Air flap motor: the right rear air distribution flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801121": [
+"Left temperature flap stuck",
+"Air flap motor: the left (or single) temperature mixing flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801122": [
+"Left temperature flap start-up failed",
+"Air flap motor: the left (or single) temperature mixing flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801123": [
+"Left temperature flap motor fault",
+"Air flap motor: the left (or single) temperature mixing flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801124": [
+"Right temperature flap stuck",
+"Air flap motor: the right temperature mixing flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801125": [
+"Right temperature flap motor fault",
+"Air flap motor: the right temperature mixing flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801126": [
+"Right temperature flap start-up failed",
+"Air flap motor: the right temperature mixing flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801127": [
+"Rear temperature flap stuck (left)",
+"Air flap motor: the rear temperature mixing flap motor (left, or single) is blocked. Check for a jammed flap or broken mechanism"
+],
+"801128": [
+"Rear temperature flap motor fault (left)",
+"Air flap motor: the rear temperature mixing flap motor (left, or single) reports an internal fault. Workshop check; plug and wiring first"
+],
+"801129": [
+"Rear temperature flap start-up failed (left)",
+"Air flap motor: the rear temperature mixing flap motor (left, or single) failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80112A": [
+"Rear temperature flap stuck (right)",
+"Air flap motor: the right rear temperature mixing flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80112B": [
+"Rear temperature flap motor fault (right)",
+"Air flap motor: the right rear temperature mixing flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80112C": [
+"Rear temperature flap start-up failed (right)",
+"Air flap motor: the right rear temperature mixing flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80112D": [
+"Rear temp and air flow flap stuck",
+"Air flap motor: the rear temperature and air quantity flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80112E": [
+"Rear temp and air flow motor fault",
+"Air flap motor: the rear temperature and air quantity flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80112F": [
+"Rear temp and air flow start-up failed",
+"Air flap motor: the rear temperature and air quantity flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801131": [
+"Development test code 1",
+"Climate: a development test entry (number 1) from the maker. Not a real fault"
+],
+"801132": [
+"Development test code 2",
+"Climate: a development test entry (number 2) from the maker. Not a real fault"
+],
+"801133": [
+"Development test code 3",
+"Climate: a development test entry (number 3) from the maker. Not a real fault"
+],
+"801136": [
+"Indirect vent flap stuck",
+"Air flap motor: the indirect ventilation flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"801137": [
+"Indirect vent flap motor fault",
+"Air flap motor: the indirect ventilation flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801138": [
+"Indirect vent flap start-up failed",
+"Air flap motor: the indirect ventilation flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"801139": [
+"Left air distribution flap stuck",
+"Air flap motor: the left (or single) air distribution flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80113A": [
+"Left air distribution motor fault",
+"Air flap motor: the left (or single) air distribution flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80113B": [
+"Left air distribution start-up failed",
+"Air flap motor: the left (or single) air distribution flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80113C": [
+"Right air distribution flap stuck",
+"Air flap motor: the right air distribution flap motor is blocked. Check for a jammed flap or broken mechanism"
+],
+"80113D": [
+"Right air distribution motor fault",
+"Air flap motor: the right air distribution flap motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"80113E": [
+"Right air distribution start-up failed",
+"Air flap motor: the right air distribution flap motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80113F": [
+"Central flap drive stuck",
+"Air flap motor: the central flap drive motor is blocked. Check for a jammed mechanism"
+],
+"801140": [
+"Central flap drive motor fault",
+"Air flap motor: the central flap drive motor reports an internal fault. Workshop check; plug and wiring first"
+],
+"801141": [
+"Central flap drive start-up failed",
+"Air flap motor: the central flap drive motor failed its start-up calibration. Check plug, wiring, free movement"
+],
+"80115E": [
+"Flap motor addressing failed",
+"Air flap motors: the climate unit could not give the flap motors their addresses on the LIN bus. Check the flap motor plugs and wiring"
+],
+"80115F": [
+"Mixed flap motor makes fitted",
+"Air flap motors: flap motors from different makers were found together. Wrong or mixed parts were fitted; workshop check"
+],
+"801160": [
+"Evaporator sensor shorted to ground",
+"Evaporator temperature sensor: short to ground. Check the sensor, its plug and wiring"
+],
+"801161": [
+"Evaporator sensor open or shorted to plus",
+"Evaporator temperature sensor: wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"801162": [
+"Evaporator sensor value too high",
+"Evaporator temperature sensor: reading above the valid range. Check the sensor, its plug and wiring"
+],
+"801163": [
+"Evaporator sensor implausible",
+"Evaporator temperature sensor: the reading does not make sense against other values. Check the sensor and wiring; workshop check"
+],
+"801164": [
+"Evaporator sensor value too low",
+"Evaporator temperature sensor: reading below the valid range. Check the sensor, its plug and wiring"
+],
+"801168": [
+"Left vent temp sensor shorted to ground",
+"Vent temperature sensor (left, or single): short to ground. Check the sensor, its plug and wiring"
+],
+"801169": [
+"Left vent temp sensor open or to plus",
+"Vent temperature sensor (left, or single): wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"80116A": [
+"Right vent temp sensor shorted to ground",
+"Right vent temperature sensor: short to ground. Check the sensor, its plug and wiring"
+],
+"80116B": [
+"Right vent temp sensor open or to plus",
+"Right vent temperature sensor: wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"80116C": [
+"Left footwell sensor shorted to ground",
+"Footwell temperature sensor (left, or single): short to ground. Check the sensor, its plug and wiring"
+],
+"80116D": [
+"Left footwell sensor open or to plus",
+"Footwell temperature sensor (left, or single): wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"80116E": [
+"Right footwell sensor shorted to ground",
+"Right footwell temperature sensor: short to ground. Check the sensor, its plug and wiring"
+],
+"80116F": [
+"Right footwell sensor open or to plus",
+"Right footwell temperature sensor: wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"801170": [
+"Rear vent temp sensor shorted to ground",
+"Rear vent temperature sensor: short to ground. Check the sensor, its plug and wiring"
+],
+"801171": [
+"Rear vent temp sensor open or to plus",
+"Rear vent temperature sensor: wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"801172": [
+"Rear footwell sensor shorted to ground",
+"Rear footwell temperature sensor: short to ground. Check the sensor, its plug and wiring"
+],
+"801173": [
+"Rear footwell sensor open or to plus",
+"Rear footwell temperature sensor: wire broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"801180": [
+"Refrigerant pressure sensor implausible",
+"Climate: the refrigerant pressure sensor reading does not make sense. Workshop check of the sensor and wiring; refrigerant work is for a workshop"
+],
+"801181": [
+"Refrigerant pressure too high reading",
+"Climate: the refrigerant pressure sensor reads above its valid range. Workshop check; refrigerant work is for a workshop"
+],
+"801182": [
+"Refrigerant pressure too low reading",
+"Climate: the refrigerant pressure sensor reads below its valid range. Workshop check; refrigerant work is for a workshop"
+],
+"801183": [
+"Refrigerant pressure sensor to ground",
+"Climate: the refrigerant pressure sensor circuit is shorted to ground. Check the sensor, its plug and wiring"
+],
+"801184": [
+"Refrigerant pressure sensor open or to plus",
+"Climate: the refrigerant pressure sensor circuit is broken or shorted to plus. Check the sensor, its plug and wiring"
+],
+"801198": [
+"Blower output stage internal fault",
+"Blower: the output stage that drives the blower reports an internal fault. Workshop check; plug and wiring first"
+],
+"801199": [
+"Blower shorted or jammed",
+"Blower: the blower circuit is shorted or the blower is jammed. Check for something blocking the fan, and the plug and wiring"
+],
+"80119A": [
+"Blower output stage too hot",
+"Blower: the output stage is limiting its power because it is too hot. Check airflow to the blower and that the fan turns freely"
+],
+"80119B": [
+"Blower voltage too low or high",
+"Info entry, Blower: the power stage saw too low or too high a supply voltage. Check the 12 V battery and charging"
+],
+"80119D": [
+"Blower current limit active",
+"Info entry, Blower: the power stage limited its current. Check that the blower turns freely and its wiring"
+],
+"8011A0": [
+"Left stratification pot shorted to ground",
+"Stratification potentiometer (left): short to ground. Check the plug and wiring"
+],
+"8011A1": [
+"Left stratification pot open or to plus",
+"Stratification potentiometer (left): wire broken or shorted to plus. Check the plug and wiring"
+],
+"8011A2": [
+"Right stratification pot shorted to ground",
+"Stratification potentiometer (right): short to ground. Check the plug and wiring"
+],
+"8011A3": [
+"Right stratification pot open or to plus",
+"Stratification potentiometer (right): wire broken or shorted to plus. Check the plug and wiring"
+],
+"8011B8": [
+"Compressor board sensor to ground",
+"Electric A/C compressor: its board temperature sensor (self-check) is shorted to ground. Workshop check"
+],
+"8011B9": [
+"Compressor board sensor to battery",
+"Electric A/C compressor: its board temperature sensor (self-check) is shorted to battery voltage. Workshop check"
+],
+"8011BB": [
+"Compressor board sensor too high",
+"Electric A/C compressor: its board temperature sensor (self-check) reads above its valid range. Workshop check"
+],
+"8011BC": [
+"Compressor board sensor too low",
+"Electric A/C compressor: its board temperature sensor (self-check) reads below its valid range. Workshop check"
+],
+"8011BD": [
+"Compressor board sensor implausible",
+"Electric A/C compressor: its board temperature sensor (self-check) gives an implausible reading. Workshop check"
+],
+"8011C4": [
+"Compressor HV sensor to minus",
+"Electric A/C compressor: its high voltage sensor (self-check) is shorted to minus. High voltage work for a trained workshop only"
+],
+"8011C5": [
+"Compressor HV sensor to plus",
+"Electric A/C compressor: its high voltage sensor (self-check) is shorted to plus. High voltage work for a trained workshop only"
+],
+"8011C7": [
+"Compressor HV sensor too high",
+"Electric A/C compressor: its high voltage sensor (self-check) reads above its valid range. High voltage work for a trained workshop only"
+],
+"8011C8": [
+"Compressor HV sensor too low",
+"Electric A/C compressor: its high voltage sensor (self-check) reads below its valid range. High voltage work for a trained workshop only"
+],
+"8011C9": [
+"Compressor HV sensor implausible",
+"Electric A/C compressor: its high voltage sensor (self-check) gives an implausible reading. High voltage work for a trained workshop only"
+],
+"8011CA": [
+"Compressor motor driver sensor to minus",
+"Electric A/C compressor: the voltage sensor at its motor driver (self-check) is shorted to minus. Workshop check"
+],
+"8011CB": [
+"Compressor motor driver sensor to plus",
+"Electric A/C compressor: the voltage sensor at its motor driver (self-check) is shorted to plus. Workshop check"
+],
+"8011CD": [
+"Compressor motor driver sensor too high",
+"Electric A/C compressor: the voltage sensor at its motor driver (self-check) reads above its valid range. Workshop check"
+],
+"8011CE": [
+"Compressor motor driver sensor too low",
+"Electric A/C compressor: the voltage sensor at its motor driver (self-check) reads below its valid range. Workshop check"
+],
+"8011D0": [
+"Compressor phase 1 current to minus",
+"Electric A/C compressor: its phase 1 current sensor (self-check) is shorted to minus. Workshop check"
+],
+"8011D1": [
+"Compressor phase 1 current to plus",
+"Electric A/C compressor: its phase 1 current sensor (self-check) is shorted to plus. Workshop check"
+],
+"8011D3": [
+"Compressor phase 1 current too high",
+"Electric A/C compressor: its phase 1 current sensor (self-check) reads above its valid range. Workshop check"
+],
+"8011D4": [
+"Compressor phase 1 current too low",
+"Electric A/C compressor: its phase 1 current sensor (self-check) reads below its valid range. Workshop check"
+],
+"8011D5": [
+"Compressor phase 1 current implausible",
+"Electric A/C compressor: its phase 1 current sensor (self-check) gives an implausible reading. Workshop check"
+],
+"8011D6": [
+"Compressor phase 2 current to minus",
+"Electric A/C compressor: its phase 2 current sensor (self-check) is shorted to minus. Workshop check"
+],
+"8011D7": [
+"Compressor phase 2 current to plus",
+"Electric A/C compressor: its phase 2 current sensor (self-check) is shorted to plus. Workshop check"
+],
+"8011D9": [
+"Compressor phase 2 current too high",
+"Electric A/C compressor: its phase 2 current sensor (self-check) reads above its valid range. Workshop check"
+],
+"8011DA": [
+"Compressor phase 2 current too low",
+"Electric A/C compressor: its phase 2 current sensor (self-check) reads below its valid range. Workshop check"
+],
+"8011DB": [
+"Compressor phase 2 current implausible",
+"Electric A/C compressor: its phase 2 current sensor (self-check) gives an implausible reading. Workshop check"
+],
+"8011E2": [
+"Compressor RAM fault",
+"Electric A/C compressor: its electronics found a fault in working memory (RAM) in the self-check. The compressor unit may need replacing; workshop check"
+],
+"8011E3": [
+"Compressor program memory fault",
+"Electric A/C compressor: its electronics found a fault in program memory (ROM) in the self-check. The compressor unit may need replacing; workshop check"
+],
+"8011E4": [
+"Compressor stored data memory fault",
+"Electric A/C compressor: its electronics found a fault in its stored data memory (EEPROM) in the self-check. Workshop check"
+],
+"8011E5": [
+"Compressor software timing fault",
+"Electric A/C compressor: its software ran too long or out of time in the self-check. Workshop check"
+],
+"8011E6": [
+"Compressor software watchdog fault",
+"Electric A/C compressor: its software watchdog tripped in the self-check. Workshop check"
+],
+"8011E7": [
+"Compressor processor peripheral fault",
+"Electric A/C compressor: a fault in the processor's surrounding circuits was found in the self-check. Workshop check"
+],
+"8011E8": [
+"Compressor HV current sensor to ground",
+"Electric A/C compressor: its high voltage DC current sensor (self-check) is shorted to ground. High voltage work for a trained workshop only"
+],
+"8011E9": [
+"Compressor HV current sensor to battery",
+"Electric A/C compressor: its high voltage DC current sensor (self-check) is shorted to battery voltage. High voltage work for a trained workshop only"
+],
+"8011EA": [
+"Compressor HV current sensor open",
+"Electric A/C compressor: its high voltage DC current sensor (self-check) has a broken connection. High voltage work for a trained workshop only"
+],
+"8011EB": [
+"Compressor HV current sensor too high",
+"Electric A/C compressor: its high voltage DC current sensor (self-check) reads above its valid range. High voltage work for a trained workshop only"
+],
+"8011ED": [
+"Compressor HV current implausible",
+"Electric A/C compressor: its high voltage DC current sensor (self-check) gives an implausible reading. High voltage work for a trained workshop only"
+],
+"8011F3": [
+"Compressor function test",
+"Electric A/C compressor: its function test (self-check) reported a problem. Workshop check"
+],
+"8011F4": [
+"Compressor status message fault",
+"Climate: the compressor's diagnosis status message had a communication error. Check wiring and plugs; workshop check"
+],
+"8011F5": [
+"Compressor diagnosis message missing",
+"Climate: the compressor's diagnosis message did not arrive in time. Check wiring and plugs; workshop check"
+],
+"8011F6": [
+"Compressor message counter wrong",
+"Climate: the compressor's diagnosis message had a wrong alive counter, so it may be stale or corrupted. Check wiring and plugs; workshop check"
+],
+"801208": [
+"Compressor off, no engine permission",
+"Compressor: switched off because the engine control did not allow it. Often follows another fault or a condition such as high engine load; workshop check"
+],
+"801209": [
+"Compressor off, operating conditions",
+"Compressor: switched off because of operating conditions of the system. May be a normal protection; workshop check if it repeats"
+],
+"80120A": [
+"Compressor off, refrigerant pressure high",
+"Compressor: switched off because of too high pressure in the refrigerant circuit. Refrigerant work is for a workshop"
+],
+"80120B": [
+"Compressor off, refrigerant pressure low",
+"Compressor: switched off because of too low pressure in the refrigerant circuit. Refrigerant work is for a workshop"
+],
+"80120C": [
+"Compressor off, electronics fault",
+"Electric A/C compressor: switched off because of an electronics fault. Workshop check"
+],
+"80120D": [
+"A/C compressor switched off, system problem",
+"Info entry, Climate: the electric A/C compressor switched itself off because of a system problem. Workshop check"
+],
+"80120E": [
+"Compressor off, HV voltage out of range",
+"Electric A/C compressor: switched off because the high voltage supply was too high or too low. High voltage work for a trained workshop only"
+],
+"80120F": [
+"Compressor off, inverter too hot",
+"Electric A/C compressor: switched off because its inverter got critically hot. Workshop check of the cooling"
+],
+"801210": [
+"Compressor off, A/C shut-off valve fault",
+"Electric A/C compressor: switched off because of a fault in the refrigerant shut-off valve for the climate system. Workshop check"
+],
+"801211": [
+"Compressor off, battery shut-off valve fault",
+"Electric A/C compressor: switched off because of a fault in the refrigerant shut-off valve for the high voltage battery. Workshop check"
+],
+"801212": [
+"Compressor off, start-up problems",
+"Electric A/C compressor: switched off because it had trouble starting. Workshop check"
+],
+"801213": [
+"Cooling or heating power reduced",
+"Electric A/C compressor: its cooling or heating output was reduced by the power management. May be a normal limit; check if it repeats"
+],
+"801215": [
+"A/C compressor power cut, inverter hot",
+"Info entry, Climate: the electric A/C compressor reduced its power because its inverter was too hot. Often passes as it cools; workshop check if it repeats"
+],
+"801228": [
+"Control panel internal fault",
+"Climate control panel: reports an internal fault. Check its plug; the panel may need replacing"
+],
+"801229": [
+"Wrong control panel variant fitted",
+"Climate control panel: the wrong variant of the panel is fitted for this car. Workshop check of the part number"
+],
+"801230": [
+"Ioniser module fault",
+"Ioniser: the module reports an internal fault. Workshop check"
+],
+"801231": [
+"Ioniser emitters not plugged in",
+"Ioniser: one or more emitters are not plugged in. Check the emitter plugs"
+],
+"801238": [
+"Fragrance unit module fault",
+"Fragrance unit: the module reports an internal fault. Workshop check"
+],
+"801240": [
+"Front heater element shorted",
+"Front electric heater element (PTC): short in the heating circuit. Check wiring and the unit; workshop check"
+],
+"801241": [
+"Front PTC heater comms fault",
+"Info entry, Climate: the front PTC heater module had a communication fault. Check its plug and wiring"
+],
+"801242": [
+"Front heater element too hot",
+"Front electric heater element (PTC): over temperature. Check airflow and the unit; workshop check"
+],
+"801243": [
+"Front PTC heater power reduced",
+"Info entry, Climate: the front PTC heater module cut its heat output because of power management. Check the 12 V battery and charging"
+],
+"801244": [
+"Front heater element voltage fault",
+"Front electric heater element (PTC): the supply voltage is too low or too high. Check the 12 V battery and wiring"
+],
+"801245": [
+"Front PTC heater timeout",
+"Info entry, Climate: the front PTC heater module timed out, it did not answer in time. Check its plug and wiring"
+],
+"801246": [
+"Front heater element circuit open",
+"Front electric heater element (PTC): the heating circuit is broken. Check wiring, plugs and the unit"
+],
+"801249": [
+"Electric heater internal fault",
+"Electric auxiliary heater (high voltage): reports an internal fault. Workshop check"
+],
+"80124A": [
+"Electric heater bus timeout",
+"Electric auxiliary heater: it stopped answering on its LIN bus line. Check its plug and wiring"
+],
+"80124B": [
+"Electric heater HV voltage too high",
+"Electric auxiliary heater: the high voltage reading is above the working range. High voltage work for a trained workshop only"
+],
+"80124C": [
+"Electric heater HV voltage too low",
+"Electric auxiliary heater: the high voltage reading is below the working range. High voltage work for a trained workshop only"
+],
+"80124D": [
+"Electric heater running reduced",
+"Electric auxiliary heater: running with reduced function because of a fault. Workshop check"
+],
+"80124E": [
+"Electric heater locked, coolant flow",
+"Electric auxiliary heater: locked out because of a coolant flow problem in the system. Check the coolant level and flow; workshop check"
+],
+"80124F": [
+"Electric heater low voltage or processor fault",
+"Electric auxiliary heater: a low voltage fault or implausible processor communication. Check the 12 V supply; workshop check"
+],
+"801250": [
+"Electric heater coolant sensor fault",
+"Electric auxiliary heater: the coolant temperature sensor is shorted or its wire is broken. Workshop check"
+],
+"801252": [
+"Electric heater board sensor fault",
+"Electric auxiliary heater: the board temperature sensor is shorted or its wire is broken. Workshop check"
+],
+"801253": [
+"Electric heater board sensor out of range",
+"Electric auxiliary heater: the board temperature sensor is outside its working range. Workshop check"
+],
+"801254": [
+"Electric heater board sensor implausible",
+"Electric auxiliary heater: the board temperature sensor (self-check) gives an implausible reading. Workshop check"
+],
+"801255": [
+"Electric heater function test",
+"Electric auxiliary heater: its function test (self-check) reported a problem. Workshop check"
+],
+"801256": [
+"Electric heater coolant sensor to minus",
+"Electric auxiliary heater: its coolant temperature sensor (self-check) is shorted to minus. Workshop check"
+],
+"801257": [
+"Electric heater coolant sensor to plus",
+"Electric auxiliary heater: its coolant temperature sensor (self-check) is shorted to plus. Workshop check"
+],
+"801258": [
+"Electric heater coolant sensor open",
+"Electric auxiliary heater: its coolant temperature sensor (self-check) has a broken connection. Workshop check"
+],
+"801259": [
+"Electric heater coolant temp too high",
+"Electric auxiliary heater: its coolant temperature sensor (self-check) reads above its working range. Workshop check"
+],
+"80125A": [
+"Electric heater coolant temp too low",
+"Electric auxiliary heater: its coolant temperature sensor (self-check) reads below its working range. Workshop check"
+],
+"80125B": [
+"Electric heater coolant temp implausible",
+"Electric auxiliary heater: its coolant temperature sensor (self-check) gives an implausible reading. Workshop check"
+],
+"80125C": [
+"Electric heater board sensor to minus",
+"Electric auxiliary heater: its board temperature sensor (self-check) is shorted to minus. Workshop check"
+],
+"80125D": [
+"Electric heater board sensor to plus",
+"Electric auxiliary heater: its board temperature sensor (self-check) is shorted to plus. Workshop check"
+],
+"80125F": [
+"Electric heater board temp too high",
+"Electric auxiliary heater: its board temperature sensor (self-check) reads above its working range. Workshop check"
+],
+"801260": [
+"Electric heater board temp too low",
+"Electric auxiliary heater: its board temperature sensor (self-check) reads below its working range. Workshop check"
+],
+"801263": [
+"Electric heater RAM fault",
+"Electric auxiliary heater: its electronics found a fault in working memory (RAM) in the self-check. Workshop check"
+],
+"801264": [
+"Electric heater program memory fault",
+"Electric auxiliary heater: its electronics found a fault in program memory (ROM) in the self-check. Workshop check"
+],
+"801265": [
+"Electric heater stored data fault",
+"Electric auxiliary heater: its electronics found a fault in its stored data memory (EEPROM) in the self-check. Workshop check"
+],
+"801266": [
+"Electric heater software timing fault",
+"Electric auxiliary heater: its software ran too long or out of time in the self-check. Workshop check"
+],
+"801267": [
+"Electric heater watchdog fault",
+"Electric auxiliary heater: its software watchdog tripped in the self-check. Workshop check"
+],
+"801268": [
+"Electric heater processor peripheral fault",
+"Electric auxiliary heater: a fault in the processor's surrounding circuits was found in the self-check. Workshop check"
+],
+"801269": [
+"Heater channel 1 mid voltage to minus",
+"Electric auxiliary heater: its channel 1 voltage sensor between the switches (self-check) is shorted to minus. Workshop check"
+],
+"80126A": [
+"Heater channel 1 mid voltage to plus",
+"Electric auxiliary heater: its channel 1 voltage sensor between the switches (self-check) is shorted to plus. Workshop check"
+],
+"80126E": [
+"Heater channel 1 mid voltage implausible",
+"Electric auxiliary heater: its channel 1 voltage sensor between the switches (self-check) gives an implausible reading. Workshop check"
+],
+"80126F": [
+"Heater channel 2 mid voltage to minus",
+"Electric auxiliary heater: its channel 2 voltage sensor between the switches (self-check) is shorted to minus. Workshop check"
+],
+"801270": [
+"Heater channel 2 mid voltage to plus",
+"Electric auxiliary heater: its channel 2 voltage sensor between the switches (self-check) is shorted to plus. Workshop check"
+],
+"801274": [
+"Heater channel 2 mid voltage implausible",
+"Electric auxiliary heater: its channel 2 voltage sensor between the switches (self-check) gives an implausible reading. Workshop check"
+],
+"801275": [
+"Heater channel 3 mid voltage to minus",
+"Electric auxiliary heater: its channel 3 voltage sensor between the switches (self-check) is shorted to minus. Workshop check"
+],
+"801276": [
+"Heater channel 3 mid voltage to plus",
+"Electric auxiliary heater: its channel 3 voltage sensor between the switches (self-check) is shorted to plus. Workshop check"
+],
+"80127A": [
+"Heater channel 3 mid voltage implausible",
+"Electric auxiliary heater: its channel 3 voltage sensor between the switches (self-check) gives an implausible reading. Workshop check"
+],
+"80127B": [
+"Heater current sensor 1 to minus",
+"Electric auxiliary heater: its current sensor 1 (self-check) is shorted to minus. Workshop check"
+],
+"80127C": [
+"Heater current sensor 1 to plus",
+"Electric auxiliary heater: its current sensor 1 (self-check) is shorted to plus. Workshop check"
+],
+"801280": [
+"Heater current sensor 1 implausible",
+"Electric auxiliary heater: its current sensor 1 (self-check) gives an implausible reading. Workshop check"
+],
+"801281": [
+"Heater current sensor 2 to minus",
+"Electric auxiliary heater: its current sensor 2 (self-check) is shorted to minus. Workshop check"
+],
+"801282": [
+"Heater current sensor 2 to plus",
+"Electric auxiliary heater: its current sensor 2 (self-check) is shorted to plus. Workshop check"
+],
+"801286": [
+"Heater current sensor 2 implausible",
+"Electric auxiliary heater: its current sensor 2 (self-check) gives an implausible reading. Workshop check"
+],
+"801287": [
+"Heater current sensor 3 to minus",
+"Electric auxiliary heater: its current sensor 3 (self-check) is shorted to minus. Workshop check"
+],
+"801288": [
+"Heater current sensor 3 to plus",
+"Electric auxiliary heater: its current sensor 3 (self-check) is shorted to plus. Workshop check"
+],
+"80128C": [
+"Heater current sensor 3 implausible",
+"Electric auxiliary heater: its current sensor 3 (self-check) gives an implausible reading. Workshop check"
+],
+"80128D": [
+"Heater upper voltage 1 to minus",
+"Electric auxiliary heater: its voltage sensor above switch 1 (self-check) is shorted to minus. Workshop check"
+],
+"80128E": [
+"Heater upper voltage 1 to plus",
+"Electric auxiliary heater: its voltage sensor above switch 1 (self-check) is shorted to plus. Workshop check"
+],
+"801292": [
+"Heater upper voltage 1 implausible",
+"Electric auxiliary heater: its voltage sensor above switch 1 (self-check) gives an implausible reading. Workshop check"
+],
+"801293": [
+"Heater upper voltage 2 to minus",
+"Electric auxiliary heater: its voltage sensor above switch 2 (self-check) is shorted to minus. Workshop check"
+],
+"801294": [
+"Heater upper voltage 2 to plus",
+"Electric auxiliary heater: its voltage sensor above switch 2 (self-check) is shorted to plus. Workshop check"
+],
+"801298": [
+"Heater upper voltage 2 implausible",
+"Electric auxiliary heater: its voltage sensor above switch 2 (self-check) gives an implausible reading. Workshop check"
+],
+"801299": [
+"Heater upper voltage 3 to minus",
+"Electric auxiliary heater: its voltage sensor above switch 3 (self-check) is shorted to minus. Workshop check"
+],
+"80129A": [
+"HV heater sensor 3 shorted to plus",
+"HV heater: the voltage sensor above switch 3 reads a short to plus. Workshop job, high voltage work; check wiring and the heater unit"
+],
+"80129E": [
+"HV heater sensor 3 implausible",
+"HV heater: the voltage sensor above switch 3 gives a value that does not make sense. Workshop job, high voltage work"
+],
+"80129F": [
+"HV heater voltage sensor shorted to minus",
+"HV heater: its high voltage sensor reads a short to minus. Workshop job, high voltage work; check wiring and the heater unit"
+],
+"8012A0": [
+"HV heater voltage sensor shorted to plus",
+"HV heater: its high voltage sensor reads a short to plus. Workshop job, high voltage work; check wiring and the heater unit"
+],
+"8012A2": [
+"HV heater voltage too high",
+"HV heater: its high voltage sensor reports a voltage above the working range. Workshop job, high voltage work"
+],
+"8012A3": [
+"HV heater voltage too low",
+"HV heater: its high voltage sensor reports a voltage below the working range. Workshop job, high voltage work; the HV battery may be involved"
+],
+"8012A4": [
+"HV heater voltage sensor implausible",
+"HV heater: its high voltage sensor gives a value that does not make sense. Workshop job, high voltage work"
+],
+"8012A5": [
+"HV heater status message failed",
+"HV heater: the diagnosis status message from the heater control did not arrive properly. Check the heater plug and bus wiring"
+],
+"8012A6": [
+"HV heater diagnosis message missing",
+"HV heater: the diagnosis message for the emissions check did not arrive in time. Check the heater plug and bus wiring"
+],
+"8012A7": [
+"HV heater diagnosis counter fault",
+"HV heater: the diagnosis message arrived but its running counter was wrong, so the data is not trusted. Check bus wiring"
+],
+"801308": [
+"Climate bus supply shorted to ground",
+"Climate: the power feed for the climate motor bus (AC-LIN) is shorted to ground. Check wiring and plugs of the flap motors and blower"
+],
+"801309": [
+"Climate bus supply shorted to plus or open",
+"Climate: the power feed for the climate motor bus (AC-LIN) is shorted to plus or broken. Check wiring, plugs and fuses"
+],
+"80130A": [
+"No talk on climate motor bus",
+"Climate: no communication on the climate motor bus (AC-LIN). Check the plugs and wiring of the flap motors, blower and heater"
+],
+"80130B": [
+"No talk on second climate motor bus",
+"Climate: no communication on the second climate motor bus (AC-LIN2). Check the plugs and wiring of the parts on it"
+],
+"80130D": [
+"No talk on control panel bus",
+"Climate: no communication on the control panel bus (K-LIN). Check the panel plug and wiring"
+],
+"801310": [
+"Climate unit internal fault",
+"Climate: the control unit found a fault inside itself. Workshop check; the unit may need replacing"
+],
+"801318": [
+"Climate 12 V too low",
+"Climate: the 12 V supply was too low. Check the 12 V battery and its terminals. Matters for the emissions check on hybrids"
+],
+"801319": [
+"Climate 12 V too high",
+"Climate: the 12 V supply was too high. Check the charging system and the 12 V battery. Matters for the emissions check on hybrids"
+],
+"80131A": [
+"Climate 12 V sensor short or open",
+"Climate: its own 12 V voltage sensor reads a short to ground or a broken line. Workshop check of the unit and wiring"
+],
+"80131C": [
+"Climate 12 V sensor implausible",
+"Climate: its own 12 V voltage sensor gives a value that does not make sense. Check the 12 V battery and wiring, then the unit"
+],
+"801328": [
+"Parked climate stopped, A/C compressor fault",
+"Climate: parked climate control was stopped because of a fault in the electric A/C compressor. Workshop check of the compressor"
+],
+"801329": [
+"Parked climate stopped, low voltage saving",
+"Climate: parked climate control was stopped or held back because the car was saving 12 V power. Check the 12 V battery"
+],
+"80132A": [
+"Parked climate stopped, HV power limit",
+"Climate: parked climate control was stopped or not allowed to start because of high voltage power management. Check the HV battery charge"
+],
+"80132B": [
+"Parked climate stopped, HV heater fault",
+"Climate: parked climate control was stopped because of a fault in the electric auxiliary heater. Workshop check"
+],
+"80132D": [
+"Parked climate stopped, refrigerant valve",
+"Climate: parked climate control was stopped because of a fault at the refrigerant shut off valve. Workshop check; refrigerant work is for a workshop"
+],
+"80132E": [
+"Parked climate ended, time or conditions",
+"Climate: parked climate control ended because the longest run time was reached or its conditions no longer held. Often normal behaviour"
+],
+"801338": [
+"Third row heater internal fault",
+"Third row heater: the unit reports a fault inside itself. Workshop check; the unit may need replacing"
+],
+"801339": [
+"Third row heater element open",
+"Third row heater: the heating element (PTC) circuit is broken. Check the plug and wiring, then the unit"
+],
+"80133A": [
+"Third row heater element shorted",
+"Third row heater: the heating element (PTC) circuit is shorted. Check the plug and wiring, then the unit"
+],
+"80133B": [
+"Third row heater blower shorted",
+"Third row heater: the blower circuit is shorted. Check the plug and wiring, then the blower"
+],
+"80133C": [
+"Third row heater blower open",
+"Third row heater: the blower circuit is broken. Check the plug and wiring, then the blower"
+],
+"801340": [
+"Left SenseTouch internal fault",
+"SenseTouch left: the touch control module reports a fault inside itself. Workshop check; the module may need replacing"
+],
+"801341": [
+"Right SenseTouch internal fault",
+"SenseTouch right: the touch control module reports a fault inside itself. Workshop check; the module may need replacing"
+],
+"801348": [
+"Rear left vent sensor shorted to ground",
+"Rear left vent temperature sensor: shorted to ground. Check its plug and wiring, then the sensor"
+],
+"801349": [
+"Rear left vent sensor short or open",
+"Rear left vent temperature sensor: shorted to plus or the line is broken. Check its plug and wiring, then the sensor"
+],
+"80134A": [
+"Rear right vent sensor shorted to ground",
+"Rear right vent temperature sensor: shorted to ground. Check its plug and wiring, then the sensor"
+],
+"80134B": [
+"Rear right vent sensor short or open",
+"Rear right vent temperature sensor: shorted to plus or the line is broken. Check its plug and wiring, then the sensor"
+],
+"80134C": [
+"Rear left footwell sensor shorted to ground",
+"Rear left footwell temperature sensor: shorted to ground. Check its plug and wiring, then the sensor"
+],
+"80134D": [
+"Rear left footwell sensor short or open",
+"Rear left footwell temperature sensor: shorted to plus or the line is broken. Check its plug and wiring, then the sensor"
+],
+"80134E": [
+"Rear right footwell sensor shorted to ground",
+"Rear right footwell temperature sensor: shorted to ground. Check its plug and wiring, then the sensor"
+],
+"80134F": [
+"Rear right footwell sensor short or open",
+"Rear right footwell temperature sensor: shorted to plus or the line is broken. Check its plug and wiring, then the sensor"
+],
+"801358": [
+"Blower control signal grounded or open",
+"Blower: the control signal line to the blower power stage is shorted to ground or broken. Check the blower plug and wiring"
+],
+"801359": [
+"Blower control signal shorted to plus",
+"Blower: the control signal line to the blower power stage is shorted to plus. Check the blower plug and wiring"
+],
+"801368": [
+"Rear panel internal fault",
+"Climate: the rear climate control panel reports a fault inside itself. Workshop check; the panel may need replacing"
+],
+"801369": [
+"Rear panel wrong version fitted",
+"Climate: the rear climate control panel is not the version the car expects. Often after a part swap; a workshop must check the part and coding"
+],
+"801390": [
+"Parking heater air fan blocked",
+"Parking heater: the combustion air fan is stuck or blocked. Workshop check of the fan and its plug"
+],
+"801391": [
+"Parking heater pump short or open",
+"Parking heater: the water pump circuit is shorted to plus or broken. Check its fuse, plug and wiring"
+],
+"801392": [
+"Parking heater pump shorted to ground",
+"Parking heater: the water pump circuit is shorted to ground. Check its plug and wiring"
+],
+"801393": [
+"Parking heater valve short or open",
+"Parking heater: the changeover valve circuit is shorted to plus or broken. Check its plug and wiring"
+],
+"801394": [
+"Parking heater valve shorted to ground",
+"Parking heater: the changeover valve circuit is shorted to ground. Check its plug and wiring"
+],
+"801395": [
+"Parking heater fuel pump short or open",
+"Parking heater: the fuel metering pump circuit is shorted to plus or broken. Check its fuse, plug and wiring"
+],
+"801396": [
+"Parking heater fuel pump shorted to ground",
+"Parking heater: the fuel metering pump circuit is shorted to ground. Check its plug and wiring"
+],
+"801397": [
+"Parking heater voltage too high",
+"Parking heater: it saw too high a supply voltage. Check the charging system and the 12 V battery"
+],
+"801398": [
+"Parking heater voltage too low",
+"Parking heater: it saw too low a supply voltage. Check the 12 V battery, its terminals and the heater feed"
+],
+"801399": [
+"Parking heater overheated and locked",
+"Parking heater: it overheated and locked itself out. Check coolant level and flow; a workshop should look at it"
+],
+"80139A": [
+"Parking heater locked out",
+"Parking heater: the heater locked itself out after repeated problems. Workshop check; look at other heater entries"
+],
+"80139B": [
+"Parking heater flame went out",
+"Parking heater: the flame went out while running. Check fuel supply and the heater; workshop check if it repeats"
+],
+"80139C": [
+"Parking heater flame keeps going out",
+"Parking heater: the flame went out again and again within one heating cycle. Check fuel supply and the heater in a workshop"
+],
+"80139D": [
+"Parking heater flame did not start",
+"Parking heater: the flame did not start. Check fuel level and supply, glow plug and the heater in a workshop"
+],
+"80139E": [
+"Parking heater data bit error",
+"Parking heater: a bit error on its data line to the climate unit. Check the heater plug and wiring"
+],
+"80139F": [
+"Parking heater data invalid",
+"Parking heater: a signal on its data line came with the marker for invalid. Check the heater plug and wiring"
+],
+"8013A0": [
+"Parking heater ran too long",
+"Parking heater: the longest heating time that was set was exceeded. Mostly a limit being hit; look at other heater entries"
+],
+"8013A2": [
+"Parking heater off, fuel reserve",
+"Parking heater: it switched off by design because the fuel tank reached reserve level. Refuel"
+],
+"8013A3": [
+"Parking heater coolant flow too low",
+"Parking heater: not enough coolant flows through the heater circuit. Check coolant level, hoses and the pump; workshop check"
+],
+"8013A4": [
+"Parking heater wrong fuel type fitted",
+"Parking heater: the heater fitted is the wrong fuel version for this car. Workshop check of the part and coding"
+],
+"8013A5": [
+"Parking heater internal fault",
+"Parking heater: a fault inside the heater (sensors, actuators or electronics). Workshop check"
+],
+"8013FA": [
+"Climate chip peripheral fault",
+"Climate: a fault in the processor's own peripheral parts inside the unit. Workshop check; the unit may need replacing"
+],
+"8013FB": [
+"Climate RAM memory fault",
+"Climate: working memory (RAM) fault inside the unit. Workshop check; the unit may need replacing"
+],
+"8013FC": [
+"Climate program memory fault",
+"Climate: program memory (ROM or flash) fault inside the unit. Workshop check; reprogramming or replacing the unit may be needed"
+],
+"8013FD": [
+"Climate EEPROM fault",
+"Climate: EEPROM (stored settings) fault inside the unit. Workshop check; the unit may need replacing"
+],
+"8013FE": [
+"Climate software run fault",
+"Climate: the unit's software hit a run time error. Check the 12 V battery; a workshop may need to update or replace the unit"
+],
+"8013FF": [
+"Climate software watchdog fault",
+"Climate: the unit's software watchdog tripped. Check the 12 V battery; a workshop may need to update or replace the unit"
+],
+"E70415": [
+"Infotainment CAN physical fault",
+"Climate: a physical fault on the infotainment CAN bus (wiring level). Check the wiring and plugs on the bus; a workshop check is needed"
+],
+"E7041E": [
+"Infotainment CAN bus off",
+"Climate: the unit cut itself off the infotainment CAN bus after too many errors. Check the bus wiring and plugs and the 12 V battery"
+],
+"E70BFF": [
+"Test entry in network faults",
+"Climate: a dummy entry in the network fault area, for tests only. Not a real fault"
+],
+"E70C00": [
+"Fresh air flap motor silent",
+"Air flap motor: the fresh air or fresh air and recirculation motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C01": [
+"Recirculation flap motor silent",
+"Air flap motor: the recirculation motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C02": [
+"Defrost flap motor silent",
+"Air flap motor: the defrost motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C03": [
+"Left vent flap motor silent",
+"Air flap motor: the left vent (or vent and footwell) motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C04": [
+"Right vent flap motor silent",
+"Air flap motor: the right vent motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C05": [
+"Left stratification flap motor silent",
+"Air flap motor: the left (or single) stratification motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C06": [
+"Right stratification flap motor silent",
+"Air flap motor: the right stratification motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C07": [
+"Left footwell flap motor silent",
+"Air flap motor: the left footwell motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C08": [
+"Right footwell flap motor silent",
+"Air flap motor: the right footwell motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C09": [
+"Rear left air distribution motor silent",
+"Air flap motor: the rear left (or single rear) air distribution motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C0A": [
+"Rear right air distribution motor silent",
+"Air flap motor: the rear right air distribution motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C0B": [
+"Left mixing flap motor silent",
+"Air flap motor: the left (or single) temperature mixing motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C0C": [
+"Right mixing flap motor silent",
+"Air flap motor: the right temperature mixing motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C0D": [
+"Rear left mixing flap motor silent",
+"Air flap motor: the rear left (or single rear) temperature mixing motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C0E": [
+"Rear right mixing flap motor silent",
+"Air flap motor: the rear right temperature mixing motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C0F": [
+"Rear temperature and airflow motor silent",
+"Air flap motor: the rear temperature and air amount motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C12": [
+"Indirect vent flap motor silent",
+"Air flap motor: the indirect ventilation motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C13": [
+"Left air distribution motor silent",
+"Air flap motor: the left (or single) air distribution motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C14": [
+"Right air distribution motor silent",
+"Air flap motor: the right air distribution motor does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C15": [
+"Central flap drive silent",
+"Air flap motor: the central drive does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C2D": [
+"Blower power stage silent",
+"Blower: the blower power stage does not answer on the climate bus. Check its plug, wiring and fuse"
+],
+"E70C2E": [
+"Electric auxiliary heater silent",
+"Climate: the electric auxiliary heater does not answer on the climate bus. Check its plug, wiring and fuse; high voltage parts are for a workshop"
+],
+"E70C2F": [
+"Parking heater silent",
+"Parking heater: it does not answer on the climate bus. Check its plug, wiring and fuse"
+],
+"E70C30": [
+"Electric A/C compressor silent",
+"Climate: the electric A/C compressor does not answer on the climate bus. Check its plug and wiring; high voltage parts are for a workshop"
+],
+"E70C32": [
+"Front panel silent",
+"Climate: the front climate control panel does not answer on the panel bus. Check the panel plug and wiring"
+],
+"E70C33": [
+"Rear panel silent",
+"Climate: the rear climate control panel does not answer on the panel bus. Check the panel plug and wiring"
+],
+"E70C3A": [
+"HV heater silent",
+"Climate: the electric heater (eDH) does not answer on the climate bus. Check its plug and wiring; high voltage parts are for a workshop"
+],
+"E70C3B": [
+"Air ioniser silent",
+"Climate: the air ioniser does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C3C": [
+"Fragrance unit silent",
+"Climate: the fragrance (scent) unit does not answer on the climate bus. Check its plug and wiring"
+],
+"E70C3D": [
+"Third row heater silent",
+"Third row heater: it does not answer on the panel bus. Check its plug and wiring"
+],
+"E70C3E": [
+"Left SenseTouch silent",
+"SenseTouch left: the touch module does not answer on the panel bus. Check its plug and wiring"
+],
+"E70C3F": [
+"Right SenseTouch silent",
+"SenseTouch right: the touch module does not answer on the panel bus. Check its plug and wiring"
+],
+"E71400": [
+"Outside temperature message missing",
+"Climate: the outside temperature message (0x2CA) from the car is missing. Check other control units and bus wiring. Matters for the emissions check on hybrids"
+],
+"E71401": [
+"Dimming message missing",
+"Climate: the light dimming message (0x202) from the car is missing. Check other control units and bus wiring"
+],
+"E71402": [
+"Drivetrain data 2 message missing",
+"Climate: the drivetrain data 2 message (0x3F9) is missing. Check the engine control and bus wiring. Matters for the emissions check on hybrids"
+],
+"E71403": [
+"Mileage and range message missing",
+"Climate: the mileage and range message (0x330) is missing. Check the instrument cluster and bus wiring"
+],
+"E71405": [
+"Display brightness message missing",
+"Climate: the display brightness control message (0x393) is missing. Check the sender and bus wiring"
+],
+"E71406": [
+"Power management message missing",
+"Climate: the power management consumer control message (0x3B3) is missing. Check the sender and bus wiring"
+],
+"E71407": [
+"Sun sensor message missing",
+"Climate: the sun sensor status message (0x3D3) is missing. Check the sun sensor, its plug and bus wiring"
+],
+"E71408": [
+"Front passenger seat message missing",
+"Climate: the front passenger seat status message (0x22A) is missing. Check the seat module, its plug and bus wiring"
+],
+"E71409": [
+"Refrigerant pressure message missing",
+"Climate: the refrigerant circuit pressure message (0x2D2) is missing. Check the pressure sensor plug and bus wiring. Matters for the emissions check on hybrids"
+],
+"E7140A": [
+"Driver seat message missing",
+"Climate: the driver seat status message (0x232) is missing. Check the seat module, its plug and bus wiring"
+],
+"E7140B": [
+"Windscreen fogging message missing",
+"Climate: the front windscreen fogging status message (0x2D1) is missing. Check the sensor, its plug and bus wiring"
+],
+"E7140D": [
+"Rear stratification message missing",
+"Climate: the rear stratification status message (0x2D3) is missing. Check the sender and bus wiring"
+],
+"E7140E": [
+"Air quality sensor message missing",
+"Climate: the air quality sensor message (0x2D0) is missing. Check the sensor, its plug and bus wiring"
+],
+"E71410": [
+"Compressor valve message missing",
+"Climate: the A/C compressor valve status message (0x2D6) is missing. Check the compressor, its plug and bus wiring"
+],
+"E71411": [
+"Extra water pump message missing",
+"Climate: the auxiliary water pump status message (0x2CF) is missing. Check the pump, its plug and bus wiring"
+],
+"E71413": [
+"Engine torque message missing",
+"Climate: the engine crankshaft torque message (0x0A5) is missing. Check the engine control and bus wiring"
+],
+"E71414": [
+"Vehicle speed message missing",
+"Climate: the vehicle speed message (0x1A1) is missing. Check the sender and bus wiring"
+],
+"E71415": [
+"Drivetrain data 1 message missing",
+"Climate: the drivetrain data 1 message (0x3FB) is missing. Check the engine control and bus wiring"
+],
+"E71416": [
+"Engine heat management message missing",
+"Climate: the engine heat management message (0x1B9) is missing. Check the engine control and bus wiring"
+],
+"E71417": [
+"Outside temperature signal invalid",
+"Climate: the outside temperature value in message 0x2CA arrived marked as invalid. Check the outside temperature sensor and the sending unit"
+],
+"E71418": [
+"Lighting switch signal invalid",
+"Climate: the lighting switch value in message 0x202 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E7141A": [
+"Engine temperature signal invalid",
+"Climate: the engine temperature value in message 0x3F9 arrived marked as invalid. Check the engine control and bus wiring"
+],
+"E7141C": [
+"Passenger sun sensor signal invalid",
+"Climate: the passenger side sun sensor value in message 0x3D3 arrived marked as invalid. Check the sun sensor and its plug"
+],
+"E7141D": [
+"Driver sun sensor signal invalid",
+"Climate: the driver side sun sensor value in message 0x3D3 arrived marked as invalid. Check the sun sensor and its plug"
+],
+"E7141E": [
+"Passenger seat heating signal invalid",
+"Climate: the passenger seat heating status in message 0x22A arrived marked as invalid. Check the seat module and its plug"
+],
+"E7141F": [
+"Passenger seat climate signal invalid",
+"Climate: the passenger seat ventilation status in message 0x22A arrived marked as invalid. Check the seat module and its plug"
+],
+"E71420": [
+"Refrigerant pressure signal invalid",
+"Climate: the refrigerant pressure value in message 0x2D2 arrived marked as invalid. Check the pressure sensor and its plug"
+],
+"E71421": [
+"Driver seat heating signal invalid",
+"Climate: the driver seat heating status in message 0x232 arrived marked as invalid. Check the seat module and its plug"
+],
+"E71422": [
+"Driver seat climate signal invalid",
+"Climate: the driver seat ventilation status in message 0x232 arrived marked as invalid. Check the seat module and its plug"
+],
+"E71423": [
+"Windscreen fogging signal invalid",
+"Climate: the windscreen fogging value in message 0x2D1 arrived marked as invalid. Check the fogging sensor and its plug"
+],
+"E71427": [
+"Rear stratification data invalid",
+"Climate: the rear climate stratification data in message 0x2D3 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E71428": [
+"Rear stratification status invalid",
+"Climate: the rear climate stratification status in message 0x2D3 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E71429": [
+"Air quality sensor signal invalid",
+"Climate: the air quality sensor value in message 0x2D0 arrived marked as invalid. Check the sensor and its plug"
+],
+"E7142C": [
+"Compressor clutch signal invalid",
+"Climate: the A/C compressor clutch status in message 0x2D6 arrived marked as invalid. Check the compressor and its plug"
+],
+"E7142D": [
+"Extra water pump signal invalid",
+"Climate: the auxiliary water pump status in message 0x2CF arrived marked as invalid. Check the pump and its plug"
+],
+"E71431": [
+"Engine speed signal invalid",
+"Climate: the engine speed value in message 0x0A5 arrived marked as invalid. Check the engine control and bus wiring"
+],
+"E71432": [
+"Vehicle speed signal invalid",
+"Climate: the vehicle speed value in message 0x1A1 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E71433": [
+"Target display brightness invalid",
+"Climate: the target display brightness in message 0x393 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E71434": [
+"Display brightness damping invalid",
+"Climate: the display brightness damping value in message 0x393 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E71436": [
+"Parked consumer control signal invalid",
+"Climate: the parked consumer control value in message 0x3B3 arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E71439": [
+"Vehicle state message missing",
+"Climate: the vehicle state message (0x3A0) is missing. Check other control units and bus wiring. Matters for the emissions check on hybrids"
+],
+"E7143A": [
+"Compressor control message missing",
+"Climate: the A/C compressor control message (0x38C) is missing. Check the sender and bus wiring. Matters for the emissions check on hybrids"
+],
+"E7143B": [
+"Compressor release signal invalid",
+"Climate: the A/C compressor release value in message 0x38C arrived marked as invalid. Check the sending unit and bus wiring"
+],
+"E7143D": [
+"HV battery 1 status message missing",
+"Climate: the high voltage battery 1 status message (0x1FA) is missing. Workshop check of the battery control and bus wiring. Matters for the emissions check on hybrids"
+],
+"E7143E": [
+"HV battery heat exchanger temp invalid",
+"Climate: the HV battery heat exchanger temperature in message 0x1FA arrived marked as invalid. Workshop check of the battery control"
+],
+"E7143F": [
+"HV battery cooling request invalid",
+"Climate: the HV battery cooling request in message 0x1FA arrived marked as invalid. Workshop check of the battery control"
+],
+"E71440": [
+"HV battery cooling valve message missing",
+"Climate: the HV battery cooling valve status message (0x389) is missing. Workshop check; matters for the emissions check on hybrids"
+],
+"E71441": [
+"Refrigerant shut off valve signal invalid",
+"Climate: the refrigerant shut off valve status in message 0x389 arrived marked as invalid. Workshop check; refrigerant work is for a workshop"
+],
+"E71448": [
+"Auto start stop message missing",
+"Climate: the engine auto start stop status message (0x30B) is missing. Check the engine control and bus wiring"
+],
+"E71449": [
+"Auto start stop signal invalid",
+"Climate: the auto start stop function status in message 0x30B arrived marked as invalid. Check the engine control and bus wiring"
+],
+"E7144A": [
+"Refrigerant valves message missing",
+"Climate: the refrigerant shut off valves status message (0x1B2) is missing. Workshop check; refrigerant work is for a workshop"
+],
+"E7144B": [
+"Front refrigerant valve signal invalid",
+"Climate: the front refrigerant shut off valve status in message 0x1B2 arrived marked as invalid. Workshop check"
+],
+"E7144C": [
+"Rear refrigerant valve signal invalid",
+"Climate: the rear refrigerant shut off valve status in message 0x1B2 arrived marked as invalid. Workshop check"
+],
+"E7144D": [
+"Windscreen temperature signal invalid",
+"Climate: the front windscreen temperature value in message 0x2D1 arrived marked as invalid. Check the sensor and its plug"
+],
+"E7144E": [
+"Engine OBD message missing",
+"Climate: the engine emissions diagnosis message (0x397) is missing. Check the engine control and bus wiring. Matters for the emissions check on hybrids"
+],
+"E7144F": [
+"Electric drive OBD message missing",
+"Climate: the electric drive emissions diagnosis message (0x3E8) is missing. Workshop check of the drive control and bus wiring"
+],
+"E71450": [
+"Climate power release message missing",
+"Climate: the power release for climate functions message (0x2DF) is missing. Check the sender and bus wiring. Matters for the emissions check on hybrids"
+],
+"E71451": [
+"Ignition terminals message missing",
+"Climate: the ignition terminals message (0x12F) is missing. Check the sender, bus wiring and the 12 V battery"
+],
+"E71452": [
+"Relative time message missing",
+"Climate: the relative time message (0x328) is missing. Check the sender and bus wiring"
+],
+"E71453": [
+"HV battery 2 status message missing",
+"Climate: the high voltage battery 2 status message (0x112) is missing. Workshop check of the battery control and bus wiring"
+],
+"E71454": [
+"Engine heat management message missing",
+"Climate: the engine heat management message (0x1B9) is missing, reported for the emissions check. Check the engine control and bus wiring"
+],
+"E71455": [
+"Battery sensor message missing",
+"Climate: the engine control battery sensor message (0x304) is missing. Check the engine control, the battery sensor and bus wiring"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Climate: a fault entry the unit cannot name. Read the other entries and have a workshop check it"
+]
+}
