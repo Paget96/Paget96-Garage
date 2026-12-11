@@ -2,7 +2,7 @@
   "id": "p96_standby",
   "title": "Standby",
   "description": "A calm clock for waiting and night drives: digits that never move, outside with an ice warning, 12 V battery, range, doors, seat and wheel heating, climate, this drive and today, and a trip book: every drive, the months and since the last refuelling",
-  "version": "1.1.135",
+  "version": "1.1.136",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGS1",
@@ -71,7 +71,7 @@
       "statusAirConditionDRStatus": "rs"
     },
     "de.bmw.infrastructure.VehicleCondition": {
-      "_optional": "the car locked and left: no request to any unit, so it can sleep",
+      "_optional": "the car locked and left: no request to any unit, so it can sleep; the ignition off after a drive: the parking note card",
       "VehicleCondition": "s",
       "vehicleConditionNoCrc": "s"
     },
@@ -125,6 +125,7 @@
     {"key": "menuDelay", "label": "Hide the menu after", "type": "choice", "default": 10,
      "options": [[5, "5 s"], [10, "10 s"], [30, "30 s"], [0, "Never"]]},
     {"key": "trips", "label": "Trip book", "type": "bool", "default": true},
+    {"key": "parkNote", "label": "Parking note", "type": "bool", "default": true},
     {"key": "openWheel", "label": "When Standby opens", "type": "choice", "default": "none", "options": [["none", "Nothing"], ["toggle", "Wheel heating on / off"], ["on", "Wheel heating on"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ],

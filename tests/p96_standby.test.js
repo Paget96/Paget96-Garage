@@ -337,7 +337,95 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
 test('pages: Settings and How to use draw', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     ['settings', 'help'].forEach((p) => { const rec = new Recorder(1600, 520); P.draw(rec, v, Object.assign({}, baseSt, { page: p }), 1, ACT); });
-    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'openWheel', 'units']);
+    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'parkNote', 'openWheel', 'units']);
+});
+
+/* ---------- the parking note (parked.js) ---------- */
+const PK = require(path.join(APP, 'parked'));
+test('parking note: the card comes after a kept drive, with the ignition off or at the drive\'s end, and goes when the car moves', () => {
+    const t0 = at(9, 0).getTime();
+    // a roll in the car park: no card
+    const p = new PK.Parked();
+    p.feed(t0 + 60000, { start: t0, end: t0, km: 0.01 }, 5);
+    assert.strictEqual(p.shown(), null);
+    // a real drive standing with the ignition still on (10): nothing yet; off (5) for 5 s: the card
+    const d = { start: t0, end: t0 + 600000, km: 4.2 };
+    p.feed(d.end + 10000, d, 10);
+    assert.strictEqual(p.shown(), null, 'ignition on: waiting at a light');
+    p.feed(d.end + 2000, d, 5);
+    assert.strictEqual(p.shown(), null, 'not still long enough');
+    p.feed(d.end + 6000, d, 5);
+    assert.deepStrictEqual(p.shown(), { at: d.end, km: 4.2, text: '' });
+    assert.ok(p.dirty);
+    // typed on the keyboard, then the drive ends after 3 minutes: the note stays
+    assert.ok(p.write('  level -2,   spot 41 '));
+    p.park(d);
+    assert.strictEqual(p.shown().text, 'level -2, spot 41');
+    // kept across a restart
+    const q = new PK.Parked(JSON.parse(JSON.stringify(p)));
+    assert.deepStrictEqual(q.shown(), p.shown());
+    // the same drive moves again: the note is done
+    q.feed(d.end + 400000, { start: t0, end: d.end + 390000, km: 5 }, 10);
+    assert.strictEqual(q.shown(), null);
+    // a car that never says its condition: the card at the drive's end; a new drive ends it
+    const r = new PK.Parked();
+    r.feed(d.end + 60000, d, null);
+    assert.strictEqual(r.shown(), null);
+    r.park(d);
+    assert.ok(r.shown());
+    r.feed(d.end + 3600000, { start: d.end + 3600000, end: d.end + 3600000, km: 0 }, 10);
+    assert.strictEqual(r.shown(), null);
+    // removed: gone until the next drive
+    const s = new PK.Parked(); s.park(d); s.remove();
+    assert.strictEqual(s.shown(), null); assert.strictEqual(s.write('x'), false);
+    // a broken saved note is dropped
+    assert.strictEqual(new PK.Parked({ text: 'x' }).shown(), null);
+});
+test('parking note: the keyboard types, spaces once, deletes and stops at 100 characters; nothing odd is kept', () => {
+    let t = '';
+    'L2'.split('').forEach((k) => { t = PK.press(t, k); });
+    t = PK.press(t, 'space'); t = PK.press(t, 'space');
+    t = PK.press(t, '4'); t = PK.press(t, '1');
+    assert.strictEqual(t, 'L2 41');
+    assert.strictEqual(PK.press(t, 'delete'), 'L2 4');
+    assert.strictEqual(PK.press('', 'space'), '');
+    let long = '';
+    for (let i = 0; i < 120; i++) long = PK.press(long, 'A');
+    assert.strictEqual(long.length, PK.MAX);
+    assert.strictEqual(PK.clean('a\nb\u0007c'), 'a b c');
+    assert.strictEqual(new PK.Parked({ start: 1, at: 2, km: 3, text: 'x'.repeat(300) }).shown().text.length, PK.MAX);
+});
+test('parking note: Glance shows the card with Write, the Clock the note, the keyboard has every key as a target', () => {
+    const texts = (rec) => { const out = [], text = rec.text.bind(rec); rec.text = (s, x, y, z, c, o) => { out.push(String(s)); return text(s, x, y, z, c, o); }; return out; };
+    const pk = { at: at(9, 10).getTime(), km: 14.2, text: '' };
+    const v = { has: () => false, drives: new M.Drives(), seats: {}, parked: pk };
+    assert.deepStrictEqual(P.glanceCards(v).map((c) => c.label), ['Parked here']);
+    let opened = 0;
+    const act = Object.assign({}, ACT, { noteOpen: () => { opened++; } });
+    const g = new Recorder(1600, 520), gt = texts(g);
+    P.draw(g, v, Object.assign({}, baseSt, { tab: 1 }), 1, act);
+    assert.ok(gt.indexOf('Where did you park?') >= 0, gt.join(' | '));
+    const w = g.targets.filter((q) => q.key === 'p96button|sbpark')[0];
+    assert.ok(w, 'Write is a target'); w.run();
+    assert.strictEqual(opened, 1);
+    // a long note: drawn whole on the card, never cut
+    const long = 'LEVEL -2 NEXT TO THE LIFT SPOT 41 BLUE ZONE ' + 'X'.repeat(56);
+    const lc = new Recorder(1600, 520), lt = texts(lc);
+    P.glanceCards(Object.assign({}, v, { parked: Object.assign({}, pk, { text: long }) })).filter((c) => c.label === 'Parked here')[0].extra(lc, 28, 112, 308, 189);
+    assert.strictEqual(lt.filter((s) => s !== 'P').join(' ').replace(/\s+/g, ''), long.replace(/\s+/g, ''));
+    // the Clock shows the note above the time
+    const c = new Recorder(1600, 520), ct = texts(c);
+    P.draw(c, Object.assign({}, v, { parked: Object.assign({}, pk, { text: 'LEVEL -2 SPOT 41' }) }), Object.assign({}, baseSt, { tab: 0 }), 1, ACT);
+    assert.ok(ct.indexOf('LEVEL -2 SPOT 41') >= 0);
+    // the keyboard: 37 characters (10 digits, 26 letters, a dash), space and delete, then Remove, Cancel and Save
+    const keys = [];
+    const kact = Object.assign({}, ACT, { noteKey: (k) => keys.push(k), noteSave() {}, noteCancel() {}, noteRemove() {} });
+    let k;
+    for (let i = 0; i < 30; i++) { k = new Recorder(1600, 520); P.draw(k, v, Object.assign({}, baseSt, { tab: 1, noteEdit: { text: 'L2' } }), 1 + i / 60, kact); }
+    const kt = k.targets.filter((q) => /^sbkey\|/.test(q.key));
+    assert.strictEqual(kt.length, 37 + 2);
+    assert.ok(k.targets.some((q) => q.key === 'p96dlg|2'), 'Save');
+    assert.ok(!k.targets.some((q) => /^p96tab/.test(q.key)), 'the page under it is not pressable');
 });
 
 let failed = 0;

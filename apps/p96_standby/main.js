@@ -15,7 +15,8 @@
  *   Vehicle.statusDayNightChangeOver                     the car's day / night, for the night colour
  *   DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus   doors (windows and lock when present)
  *   Climate.statusSeatHeatingDR / PS, SteeringWheelClimate.heatingState, ClimateMaster, Climate2   comfort states
- *   VehicleCondition.VehicleCondition                    locked and left: no request at all, so the car can sleep
+ *   VehicleCondition.VehicleCondition                    locked and left: no request at all, so the car can sleep; the ignition
+ *                                                        off after a drive: the parking note's card (parked.js, kept here only)
  * From the Electric app (lib/engine.js electricShare, a file it writes): a hybrid's or an electric car's charge, electric
  * range and charging. A petrol or diesel car has no such file: nothing changes for it.
  * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
@@ -36,6 +37,7 @@ const Volts = require('./garage_volts');
 const M = require('./model');
 const P = require('./pages');
 const Trips = require('./trips');
+const PK = require('./parked');
 const WH = require('./wheelheat');
 const { WheelHeat } = WH;
 
@@ -71,6 +73,9 @@ mgu.run({
         try { saved = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch (e) { /* first start */ }
         const seen = new M.Seen(saved.seen);
         const drives = new M.Drives(saved.drives);
+        // the parking note (parked.js): kept here only, never written to the log
+        const parked = new PK.Parked(saved.parked);
+        let demoPark = null;
         // the trip book in its own file: written when a drive ends or the tank changes, not every minute
         const BOOK = path.join(ctx.dataDir, 'trips.json');
         let savedBook = null;
@@ -87,15 +92,15 @@ mgu.run({
         let dirty = false;
         function save() {
             saveBook();
-            if (!dirty && !seen.dirty) return;
-            dirty = false; seen.dirty = false;
-            try { fs.writeFileSync(FILE + '.tmp', JSON.stringify({ seen: seen.list(), drives: drives.toJSON() })); fs.renameSync(FILE + '.tmp', FILE); }
+            if (!dirty && !seen.dirty && !parked.dirty) return;
+            dirty = false; seen.dirty = false; parked.dirty = false;
+            try { fs.writeFileSync(FILE + '.tmp', JSON.stringify({ seen: seen.list(), drives: drives.toJSON(), parked: parked.toJSON() })); fs.renameSync(FILE + '.tmp', FILE); }
             catch (e) { log.warn('save: ' + e); }
         }
 
         /* ---------- live values ---------- */
         const live = { outside: null, volts: null, charge: null, range: null, fuelL: null, fuelAvg: null, speed: null, carNight: null,
-            odo: null, doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false, electric: null };
+            odo: null, doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false, cond: null, electric: null };
         const hist = { outside: [], volts: [], seq: 0 };
         let lastCar = 0;
         const put = (k, v) => { live[k] = v; if (v !== null && v !== undefined) { seen.mark(k); lastCar = now(); } };
@@ -167,8 +172,9 @@ mgu.run({
             } }],
             ['de.bmw.infrastructure.VehicleCondition', {
                 // 1 to 3: parked, nobody in the car; a car may send only one of the two fields (kit/sleep.js)
-                VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) live.left = n <= 3; },
-                vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) live.left = n <= 3; },
+                // and 5 or 12 (ignition off, drive ended) after a drive: the parking note's card (parked.js)
+                VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) { live.left = n <= 3; live.cond = n; } },
+                vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) { live.left = n <= 3; live.cond = n; } },
             }],
         ];
         const POLL = { Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000 };
@@ -219,7 +225,11 @@ mgu.run({
         let demoDrives = null, histAt = 0, shareAt = 0;
         const demoCar = () => E.demoCar(val('demoCar'));
         // a roll in the car park was taken off the list again: no trip either
-        function ended(d) { if (booking() && drives.list.indexOf(d) >= 0) { book.add(d); saveBook(); } }
+        function ended(d) {
+            if (drives.list.indexOf(d) < 0) return;
+            if (booking()) { book.add(d); saveBook(); }
+            parked.park(d);        // the drive was kept: the parking note's card comes (if it has not yet)
+        }
         setInterval(safe('clock', () => {
             const t = now();
             if (!usingDemo()) {
@@ -230,6 +240,8 @@ mgu.run({
                 if (c && c !== was) { book.mark(c); c.odo0 = live.odo; }
                 if (c) c.odo1 = live.odo;
                 if (was && !c) ended(was);
+                parked.feed(t, drives.cur, live.cond);
+                if (parked.dirty) save();    // the card came or went: kept at once, the head unit may switch off soon
             }
             if (t - histAt >= HIST_MS) {
                 histAt = t;
@@ -243,6 +255,14 @@ mgu.run({
         }), 250);
         setInterval(safe('save', () => { if (drives.cur || drives.list.length) dirty = true; save(); }), 60000);
 
+        /* ---------- the parking note: the car's, or the demo's (in memory only) ---------- */
+        function park() {
+            if (!usingDemo()) return parked;
+            if (!demoPark) demoPark = new PK.Parked({ start: 1, at: now() - 25 * 60000, km: 14.2, text: '' });
+            return demoPark;
+        }
+        const parkShown = () => (val('parkNote') !== false ? park().shown() : null);
+
         /* ---------- the values the pages draw ---------- */
         function values(t) {
             if (usingDemo()) {
@@ -251,11 +271,13 @@ mgu.run({
                 d.outsideHist = hist.outside.length > 1 ? hist.outside : [d.outside + 1.5, d.outside];
                 d.voltsHist = hist.volts.length > 1 ? hist.volts : [d.volts, d.volts];
                 d.book = M.Demo.book(t, demoCar()); d.drives = demoDrives; d.histSeq = hist.seq;
+                d.parked = parkShown();
                 d.has = (k) => d[k] !== undefined && d[k] !== null;
                 return d;
             }
             const v = Object.assign({}, live);
             v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.histSeq = hist.seq; v.drives = drives; v.book = book;
+            v.parked = parkShown();
             v.has = (k) => seen.has(k) && live[k] !== null && live[k] !== undefined;
             return v;
         }
@@ -271,6 +293,12 @@ mgu.run({
             wake: () => touch(),
             // the DEMO pill (or badge, with the menu hidden): tapped or pressed, the demo goes off at once
             demoOff: () => { settings.set('demo', 'off', 'user'); touch(); },
+            // the parking note's keyboard (pages.js noteDialog): the text lives in st.noteEdit until Save
+            noteOpen: () => { const p = parkShown(); if (p) { st.noteEdit = { text: p.text }; touch(); } },
+            noteKey: (k) => { if (st.noteEdit) { st.noteEdit.text = PK.press(st.noteEdit.text, k); touch(); } },
+            noteSave: () => { if (st.noteEdit) { park().write(st.noteEdit.text); st.noteEdit = null; save(); touch(); } },
+            noteCancel: () => { st.noteEdit = null; touch(); },
+            noteRemove: () => { park().remove(); st.noteEdit = null; save(); touch(); },
         };
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
@@ -313,7 +341,9 @@ mgu.run({
             // the seconds and the blinking colon: a frame on every new second, not up to REST_MS late
             const tick = st.page === 'main' && st.tab === 0 && st.settings.secs !== 'none' ? Math.floor(t / 1000) : 0;
             const msgA = st.wheelMsg ? UI.anim('sbwheelmsg', t - st.wheelMsg.t < 4000 ? 1 : 0, 250) : 0;
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20)]);
+            // the open keyboard's text and the parking note: a key press or a new card shows at once
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20),
+                st.noteEdit, parkShown()]);
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
@@ -325,6 +355,7 @@ mgu.run({
             await ui.image('MAIN_GFX', cv);
         }
         ctx.loop('MAIN', 60, render);   // the most; render() paces itself (UI.frameFps)
+        // a drive under way when Standby stops ends here; ended() also brings the parking note's card for it
         process.on('exit', () => { const c = drives.cur; drives.finish(); if (c) ended(c); dirty = true; save(); });
         log.info('Standby started' + (seen.list().length ? ', this car reports: ' + seen.list().join(' ') : ''));
     },

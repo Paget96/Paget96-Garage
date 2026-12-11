@@ -7,9 +7,10 @@
  *
  *   draw(cv, v, st, t, act)
  *     v:   the values (main.js live(), or the demo): outside, outsideHist, volts, voltsHist, charge, range, fuelL,
- *          doors, windows, locked, seats, wheel, climate, ac, blower, drives, has(key)
- *     st:  { page: 'main' | 'help' | 'settings', tab, topic, settings, status, statusColor, demo, now, menuA, nightP, report (lib/report.js Flow) }
- *     act: { tab(i), help(), settings(), back(), topic(i), set(key, v), wake() }
+ *          doors, windows, locked, seats, wheel, climate, ac, blower, drives, parked ({ at, km, text } or null), has(key)
+ *     st:  { page: 'main' | 'help' | 'settings', tab, topic, settings, status, statusColor, demo, now, menuA, nightP, report (lib/report.js Flow),
+ *            noteEdit ({ text } while the parking note's keyboard is open) }
+ *     act: { tab(i), help(), settings(), back(), topic(i), set(key, v), wake(), noteOpen(), noteKey(k), noteSave(), noteCancel(), noteRemove() }
  *     t:   seconds, for the illustrations
  *
  * Only what the car reports is drawn: a card, a row or a small value appears once the car has sent it
@@ -28,6 +29,7 @@ const G = kit('gauges');
 const A = require('./art');
 const M = require('./model');
 const TP = require('./tripspage');
+const PK = require('./parked');
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 // the shared Units choice (lib/units.js, T52), set each frame by draw(): values stay metric, only the screen converts
@@ -54,6 +56,7 @@ const APP_ROWS = [
     { key: 'menuDelay', label: 'Hide the menu after', hint: 'On the Clock page; a tap brings it back', type: 'choice', default: 10,
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
+    { key: 'parkNote', label: 'Parking note', hint: 'A Parked here card on Glance after each drive', type: 'bool', default: true },
     // steering wheel heating from a favourite button (T329, wheelheat.js): shown only on a car that reports the heating;
     // Off: nothing is sent
     { key: 'openWheel', label: 'When Standby opens', hint: 'Put Standby on a favourite button: one press switches the wheel heating', type: 'choice', default: 'none',
@@ -94,6 +97,9 @@ const INFO = {
         text: 'A trip starts when the car moves and ends when it has stood for 3 minutes. The distance is the car\'s speed added up; from 50 km on it is the odometer\'s, when the two agree.\n\nThe litres are what the tank went down by. The car gives whole litres and the level moves on every slope, so they are only about right and shown from 2 litres on. The newest 400 trips are kept, on this head unit only. Settings, Trip book turns it off.' },
     months: { label: 'By month', title: 'How much you drive', draw: TP.art,
         text: 'The distance of each of the last six months, the number of drives and the time at the wheel this month. The consumption comes from the tank, once at least 5 litres were used: with less, a litre up or down would make any figure.' },
+    parked: { label: 'Parked here', title: 'Where did I leave the car?', draw: A.doorsArt,
+        text: 'After a drive, write where you parked: the level, the spot, the street. Up to 100 characters, typed on the screen. The note is kept with the time and the distance of the drive before it, on this head unit only, and nothing is sent.\n\n' +
+            'The card comes once the car has really driven and then stands with the ignition off, or has stood for 3 minutes; never while it is only parked with the climate on. The next drive ends the note.' },
     refuel: { label: 'Since refuelling', title: 'What this tank gives', draw: A.rangeArt,
         text: 'A refuelling is the tank rising by 5 litres or more and staying there for two minutes, so a car parked on a slope does not count as one. From then on: the distance, the litres used and, from 5 litres on, the consumption.' },
 };
@@ -230,6 +236,63 @@ function pageClock(cv, v, st) {
         cv.text(it[0], xs + i * gap, 486 + clockDy, 24, it[2], { font: 'bold', align: 'center', literal: true });
         cv.text(it[1], xs + i * gap, 510 + clockDy, 15, small, { align: 'center', literal: true });
     });
+    // the parking note above the time, while the car stands where it was left
+    if (v.parked && v.parked.text) {
+        // the whole note, never cut: a long one gets a little smaller (100 characters fit at 15)
+        const txt = v.parked.text, room = UI.W - 2 * L - 80;
+        let size = 20;
+        while (size > 15 && cv.textWidth(txt, size, { font: 'bold' }) > room) size--;
+        const tw = Math.ceil(cv.textWidth(txt, size, { font: 'bold' })), x0 = Math.round(cxs - (tw + 40) / 2);
+        cv.roundRect(x0, 150 + clockDy, 26, 26, 5, tone(PARK_BLUE, nightSmall));
+        cv.text('P', x0 + 13, 170 + clockDy, 18, tone('#ffffff', nightBig), { font: 'bold', align: 'center', literal: true });
+        cv.text(txt, x0 + 40, 170 + clockDy, size, small, { font: 'bold', literal: true });
+    }
+}
+const PARK_BLUE = '#1f5fbf';     // the blue of a parking sign
+
+/* ---------- the parking note's keyboard ---------- */
+
+/** One key: a control face with its word, drawn once into a layer as the dialog's buttons are (lib/ui.js dialogButton). */
+function noteKey(c, x, y, w, h, word, size, col) {
+    c.blit(UI.layer('sbkey|' + word + '|' + w + '|' + h + '|' + size + '|' + col + '|' + C.text, w, h, (k) => {
+        UI.ctlFace(k, 0, 0, w, h, 'ctl');
+        k.text(word, w / 2, h / 2 + Math.round(size * 0.36), size, col, { font: 'label', align: 'center', literal: true });
+    }, c.textScale), x, y);
+}
+/**
+ * The dialog to write the note in: the field with its count, the keys (digits, letters, a dash, space, delete), and
+ * Remove the note, Cancel and Save. Every key is a touch target and a controller stop, in reading order.
+ * e = { text } (st.noteEdit), act: noteKey(key), noteSave(), noteCancel(), noteRemove().
+ */
+function noteDialog(e, act) {
+    return {
+        label: 'Parked here', title: '', w: 940, h: 440,
+        body: (c, x, y, w) => {
+            const fy = y - 30, lit2 = { font: 'label', literal: true };
+            UI.ctlFace(c, x, fy, w, 52, 'field');
+            // the whole note in the field, smaller as it grows (100 characters fit at 13)
+            let tsize = 24;
+            while (tsize > 13 && c.textWidth(e.text, tsize, lit2) > w - 130) tsize--;
+            const tw = c.textWidth(e.text, tsize, lit2);
+            if (e.text) c.text(e.text, x + 18, fy + 26 + Math.round(tsize * 0.38), tsize, C.text, lit2);
+            else c.text('The level, the spot, the street', x + 22, fy + 34, 20, C.dim, lit2);
+            c.fillRect(x + (e.text ? 20 + tw : 18), fy + 12, 2, 28, C.accent);
+            c.text(e.text.length + ' / ' + PK.MAX, x + w - 16, fy + 33, 16, C.dim, { font: 'label', align: 'right', literal: true });
+            const kw = Math.floor((w - 9 * 6) / 10), kh = 44, key = (kx, ky, kwid, word, k, size, col) => {
+                noteKey(c, kx, ky, kwid, kh, word, size, col);
+                if (c.target && act.noteKey) c.target(kx, ky, kwid, kh, () => act.noteKey(k), 'sbkey|' + k, 8);
+            };
+            PK.KEYS.forEach((row, r) => {
+                const ky = fy + 66 + r * (kh + 6), rx = x + (w - (row.length * (kw + 6) - 6)) / 2;
+                const last = r === PK.KEYS.length - 1;
+                // the last row: space on its left, delete on its right
+                if (last) key(x, ky, rx - x - 12, 'space', 'space', 18, C.soft);
+                row.split('').forEach((ch, k) => key(rx + k * (kw + 6), ky, kw, ch, ch, 20, C.text));
+                if (last) { const dx = rx + row.length * (kw + 6) + 6; key(dx, ky, x + w - dx, 'delete', 'delete', 18, C.soft); }
+            });
+        },
+        buttons: [{ label: 'Remove the note', kind: 'bad', run: act.noteRemove }, { label: 'Cancel', run: act.noteCancel }, { label: 'Save', kind: 'primary', run: act.noteSave }],
+    };
 }
 
 /* ---------- Glance ---------- */
@@ -263,8 +326,32 @@ function wheelGlyph(cv, cx, cy, on, lvl) {
     cv.text(word, cx, cy + 37, 14, on ? C.orange : C.dim, { align: 'center', literal: true });
 }
 
-/** The cards this car can fill, in a fixed order. */
-function glanceCards(v) {
+/** text on lines no wider than w: at word breaks, and a word longer than a line broken where it must. */
+function noteLines(cv, text, size, w) {
+    const o = { font: 'bold' }, lines = [];
+    let cur = '';
+    String(text).split(' ').forEach((wd) => {
+        const next = cur ? cur + ' ' + wd : wd;
+        if (cv.textWidth(next, size, o) <= w) { cur = next; return; }
+        if (cur) lines.push(cur);
+        cur = '';
+        for (let i = 0; i < wd.length; i++) {
+            if (cur && cv.textWidth(cur + wd[i], size, o) > w) { lines.push(cur); cur = ''; }
+            cur += wd[i];
+        }
+    });
+    if (cur) lines.push(cur);
+    return lines;
+}
+/** The size that shows the whole note in w by h: 22 down to 13, so even 100 characters on the narrowest card. */
+function noteFit(cv, text, w, h) {
+    let size = 22, lines = noteLines(cv, text, size, w);
+    while (size > 13 && lines.length * Math.round(size * 1.25) > h) { size--; lines = noteLines(cv, text, size, w); }
+    return { size: size, lh: Math.round(size * 1.25), lines: lines };
+}
+
+/** The cards this car can fill, in a fixed order. act: the Parked here card's Write button; clock: '24' or '12'. */
+function glanceCards(v, act, clock) {
     const out = [];
     if (v.has('outside')) {
         const r = M.iceRisk(v.outside);
@@ -321,6 +408,20 @@ function glanceCards(v) {
                 if (wheel) wheelGlyph(cv, bx + (seats ? 2 : 0) + 20, gy + 5, !!v.wheel || !!wl, wl);
             } });
     }
+    if (v.parked) {
+        const pk = v.parked, empty = !pk.text, label = empty ? 'Write' : 'Edit';
+        out.push({ kind: 'word', label: 'Parked here', big: '', sub: M.shortTime(pk.at, clock || '24') + ', after ' + dist(pk.km, 1), color: 'dim', info: INFO.parked,
+            extra: (cv, x, y, w, h) => {
+                h = h || 180;
+                // the blue P sign, then the whole note (smaller when long, never cut) or the question; Write or Edit under it
+                cv.roundRect(x + 20, y + 54, 40, 40, 8, PARK_BLUE);
+                cv.text('P', x + 40, y + 85, 28, '#ffffff', { font: 'bold', align: 'center', literal: true });
+                const tw = w - 96, room = h - 54 - 68, fit = noteFit(cv, empty ? 'Where did you park?' : pk.text, tw, room);
+                fit.lines.forEach((ln, i) => cv.text(ln, x + 76, y + 54 + fit.size + i * fit.lh, fit.size, empty ? C.dim : C.text, { font: 'bold', literal: true }));
+                const bw = Math.ceil(cv.textWidth(label, 17, { font: 'label' })) + 48;
+                UI.button(cv, x + w - 20 - bw, y + h - 62, label, act && act.noteOpen ? act.noteOpen : null, { key: 'sbpark' });
+            } });
+    }
     if (v.has('climate')) {
         const parts = [];
         if (v.ac === true || v.ac === false) parts.push('A/C ' + (v.ac ? 'on' : 'off'));
@@ -330,8 +431,8 @@ function glanceCards(v) {
     return out;
 }
 
-function pageGlance(cv, v) {
-    const cards = glanceCards(v);
+function pageGlance(cv, v, st, act) {
+    const cards = glanceCards(v, act, st && st.settings ? st.settings.clock : '24');
     if (!cards.length) {
         UI.card(cv, L, T, CW, UI.hh());
         cv.text('Waiting for the car', UI.W / 2, T + 190, 30, C.dim, { font: 'bold', align: 'center', literal: true });
@@ -422,6 +523,9 @@ const TOPICS = [
         text: 'This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.' },
     { title: 'Trips', draw: TP.art,
         text: 'A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.' },
+    { title: 'Where I parked', draw: A.doorsArt,
+        text: 'After a drive, Glance shows a Parked here card. Tap Write and type the level or the spot on the screen\'s keyboard. Back at the car, the Clock shows the note above the time until you drive off.\n\n' +
+            'Kept on this head unit only, nothing is sent. Settings, Parking note turns the card off.' },
     { title: 'Wheel heating button', draw: A.heatArt,
         text: 'On a car that has steering wheel heating, Settings, When Standby opens can switch it: put Standby on one of the car\'s favourite buttons, and one press opens Standby and switches the heating on and off (or only on). Made for a heated wheel without its own switch.\n\n' +
             'It sends one request through the head unit\'s own climate service, else the wheel\'s own, and shows for a few seconds what the car says. Nothing is sent while the setting is Nothing, the default.' },
@@ -448,6 +552,8 @@ function draw(cv, v, st, t, act) {
         head(cv, st, act);
         PAGES[st.tab || 0](cv, v, st, act);
     }
+    // the parking note's keyboard over the page; null once closed, so it fades out
+    UI.dialogHold(cv, 'sbnote', st.page === 'main' && st.noteEdit ? noteDialog(st.noteEdit, act) : null, t);
     UI.overlay(cv, t);
 }
 
