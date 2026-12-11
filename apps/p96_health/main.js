@@ -881,7 +881,7 @@ mgu.run({
                 V.context = { reading: true };
                 getLink().then(() => link.readContext(d.addr, d.code)).then((c) => {
                     if (V.detail === d) { V.context = M.contextRows(c); changed(); }
-                }).catch((e) => { log.warn('fault details: ' + e); if (V.detail === d) { V.context = { rows: [] }; changed(); } });
+                }).catch((e) => { log.warn('fault details: ' + e); if (V.detail === d) { V.context = { rows: [], failed: true }; changed(); } });
             },
             back: () => {
                 if (V.mode !== 'main') V.mode = 'main'; else V.detail = null;
@@ -1005,7 +1005,8 @@ mgu.run({
             openDialog({ label: 'Describe faults', labelColor: 'warm', h: 420, title: w.title, text: w.text,
                 buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Install Internet uplink', kind: 'primary', run: async () => {
                     openDialog({ label: 'Internet uplink', labelColor: 'info', title: 'Asking the MGU Store...', text: 'It downloads and installs Internet uplink.', h: 300, buttons: [] });
-                    const r = await Uplink.install({ app: 'p96_health' });
+                    // the waiting dialog always ends, also when asking the Store throws (F249)
+                    const r = await Uplink.install({ app: 'p96_health' }).catch((e) => ({ ok: false, text: 'The MGU Store could not be asked: ' + String((e && e.message) || e).slice(0, 160) + '.' }));
                     log.info('uplink install: ' + (r.ok ? 'asked' : r.text));
                     okDialog('Internet uplink', r.ok ? 'Installing' : 'Not installed', r.text, r.ok ? 'ok' : 'warm');
                 } }] });

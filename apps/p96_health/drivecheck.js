@@ -236,10 +236,11 @@ class DriveCheck {
     /* air: the intercooler brings the charge air near the outside air at speed; far above it under load, the
      * intercooler is blocked or the air is heat soaked */
     _air(s, cond) {
-        if (s.chargeAir == null || s.outside == null) return;
+        // no speed signal at all is not "moving": some head units never send it, and standing still the charge air
+        // is always far above the outside air (F249)
+        if (s.chargeAir == null || s.outside == null || s.speed == null) return;
         this.seen.intercooler = (this.seen.intercooler || 0) + 1;
-        const moving = s.speed == null || s.speed > 50;
-        if (this._held('ic', moving && s.load != null && s.load > 50 && s.chargeAir - s.outside > 40, 3))
+        if (this._held('ic', s.speed > 50 && s.load != null && s.load > 50 && s.chargeAir - s.outside > 40, 3))
             this._event('intercooler', 'intercooler', 0, 'the charge air stays ' + this._dt(s.chargeAir - s.outside) + ' above the outside air under load: the intercooler is blocked, dirty or the air heat soaked', s.t, s.chargeAir - s.outside - 25, cond, 'dtemp');
     }
 

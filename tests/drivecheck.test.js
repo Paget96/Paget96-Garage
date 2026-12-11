@@ -85,6 +85,11 @@ test('air: the intercooler; mechanics: a tyre that loses pressure', () => {
     const dc = drive(300, (i, s) => { s.tyres = [2.4, 2.4, 2.3 - i * 0.002, 2.3]; });
     assert.ok(dc.findings().some((f) => f.check === 'tyres' && /rear left/.test(f.words)));
 });
+test('no speed signal at all is not driving: the intercooler is not judged (F249)', () => {
+    const dc = drive(120, (i, s) => { s.speed = null; if (i > 30) { s.chargeAir = 70; s.load = 75; } });
+    assert.ok(!dc.findings().some((f) => f.check === 'intercooler'), JSON.stringify(dc.findings()));
+    assert.strictEqual(dc.checks().filter((c) => c.key === 'intercooler')[0].state, 'nodata');
+});
 // F199: the app read only the boost target, so on a car mixture, fuel pressure and camshafts could never be judged.
 // Here the engine unit answers every identifier Health reads, decoded the way main.js does it.
 test('every actual and its target come from the engine unit (F199)', () => {

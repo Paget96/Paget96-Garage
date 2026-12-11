@@ -321,7 +321,7 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
             cv.text(r[0], cx, cy, 16, C.dim, { literal: true });
             cv.text(r[1], cx + cw - (i % 2 ? 0 : 24), cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
         });
-    } else cv.text(d.mem === 'perm' ? 'Permanent faults carry no freeze frame here.' : 'The unit kept no freeze frame for it.', fx, TOP + 208, 17, C.dim, { literal: true });
+    } else cv.text(d.mem === 'perm' ? 'Permanent faults carry no freeze frame here.' : V.context && V.context.failed ? 'Not read: no answer. Open it again to retry.' : 'The unit kept no freeze frame for it.', fx, TOP + 208, 17, C.dim, { literal: true });
     // events
     const f = S.log && S.log.faults && S.log.faults[M.fkey(d.addr, d)];
     const evs = f ? f.events.slice(-3) : [];
