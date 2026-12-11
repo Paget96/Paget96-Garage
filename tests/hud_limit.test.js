@@ -246,6 +246,29 @@ test('the sign asks for a map only where no map in the car reaches', () => {
     assert.strictEqual(asked.length, 1);
 });
 
+test('a position that jumps is left out, a gap over 10 s starts again (I380)', () => {
+    const clock = { t: 0 };
+    const s = new Limit({ dirs: [dir], now: () => clock.t });
+    // 1 degree of latitude is about 111 km: 0.001 is about 111 m, 0.0001 about 11 m
+    assert.strictEqual(s.fix(45, 20, 0, 50), true);
+    clock.t += 1000; assert.strictEqual(s.fix(45.0001, 20, 0, 50), true, '11 m in 1 s');
+    clock.t += 1000; assert.strictEqual(s.fix(45.0101, 20, 0, 50), false, '1.1 km in 1 s at 50 km/h');
+    assert.strictEqual(s.pos.lat, 45.0001, 'the last good one is kept');
+    // at 200 km/h, 1 s: 200 / 3.6 x 2 + 30 = 141 m allowed; 130 km/h when not known: 102 m
+    clock.t += 1000; assert.strictEqual(s.fix(45.0013, 20, 0, 200), true, '133 m in 2 s at 200 km/h');
+    clock.t += 1000; assert.strictEqual(s.fix(45.0023, 20, 0, null), false, '111 m in 1 s, speed unknown');
+    clock.t += 1000; assert.strictEqual(s.fix(45.0021, 20, 0, null), true, '89 m in 2 s, speed unknown');
+    // standing: never less than 80 m
+    clock.t += 1000; assert.strictEqual(s.fix(45.0027, 20, 0, 0), true, '67 m standing');
+    // a gap over 10 s takes the new one, so a bad one is never held for long
+    clock.t += 11000; assert.strictEqual(s.fix(46, 20, 0, 50), true, 'after a gap');
+    // off and on again: any position is taken
+    s.reset(); clock.t += 500; assert.strictEqual(s.fix(45, 20, 0, 50), true, 'after off');
+    // nonsense is never taken
+    assert.strictEqual(s.fix(95, 20, 0, 50), false);
+    assert.strictEqual(s.fix(0, 0, 0, 50), false);
+});
+
 (async () => {
     let fail = 0;
     for (const [name, fn] of tests) {

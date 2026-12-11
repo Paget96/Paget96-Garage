@@ -83,8 +83,10 @@ mgu.run({
         ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
             currentLocation: (v) => {
                 if (!(limitOn() || mapOn()) || !v || v.coordinatesValid === false) return;
-                limit.fix(v.latitude, v.longitude, v.heading);
-                if (mapOn()) heading.feed({ lat: v.latitude, lon: v.longitude, heading: v.heading }, car.carPresent() ? car.data().speed : null);
+                const kmh = car.carPresent() ? car.data().speed : null;
+                // a position that jumps is left out of the sign and the map alike (I380)
+                if (!limit.fix(v.latitude, v.longitude, v.heading, kmh)) return;
+                if (mapOn()) heading.feed({ lat: v.latitude, lon: v.longitude, heading: v.heading }, kmh);
             },
         }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
         let limitWas = false;
