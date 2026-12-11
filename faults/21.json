@@ -1,0 +1,482 @@
+{
+"022100": [
+"Energy saving mode on",
+"Front radar: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"022108": [
+"Radar not coded",
+"Front radar: the unit has not been coded for this car yet. It needs coding by a workshop before it can work properly"
+],
+"022109": [
+"Coding transfer failed",
+"Front radar: an error happened while the coding data was being written to the unit. Coding should be repeated by a workshop; check the 12 V battery first"
+],
+"02210A": [
+"Coding data signature invalid",
+"Front radar: the coding data failed its authenticity check, so the unit did not trust it. Needs a workshop to code it again with correct data"
+],
+"02210B": [
+"Coding does not fit car",
+"Front radar: the coding data does not match this car. It may be the wrong data or the wrong unit; a workshop should check and recode"
+],
+"02210C": [
+"Implausible coding data",
+"Front radar: the coding data looked impossible or inconsistent while it was being written. A workshop should repeat the coding"
+],
+"02210D": [
+"Coding data not qualified",
+"Front radar: the coding data was not confirmed as approved. Info memory entry; a workshop should check the coding"
+],
+"022122": [
+"Ethernet fault (general)",
+"Front radar: info memory entry for a general fault on the wired network (Ethernet) link. Check plugs and wiring if other network faults appear"
+],
+"022123": [
+"Flash memory fault (general)",
+"Front radar: a general fault in the unit's program memory. Often needs reprogramming or a new unit; have a workshop check it"
+],
+"022126": [
+"Hardware fault (general)",
+"Front radar: a general fault in the unit's electronics. A workshop should check it; a new unit may be needed"
+],
+"022129": [
+"Software fault (general)",
+"Front radar: a general fault in the unit's software. A workshop can check for an update or reprogram it"
+],
+"02FF21": [
+"Test entry (dummy)",
+"Front radar: a dummy entry made only for testing the fault memory. Not a real fault"
+],
+"482105": [
+"Radar internal watchdog fault",
+"Front radar: the unit's self-monitoring detected that its processor stopped working normally. Check the 12 V battery and have a workshop read it out"
+],
+"482109": [
+"Unknown hardware version",
+"Front radar: the unit does not recognise its own hardware version. May be a wrong or faulty unit; a workshop should check"
+],
+"48210B": [
+"Radar internal voltage fault",
+"Front radar: a fault in the unit's own internal supply voltages. Check the 12 V battery and wiring; the unit may need replacing"
+],
+"482111": [
+"Start-up fault, level 2 software",
+"Front radar: info memory entry. A part of the unit's software (category 2) failed at start-up. A workshop should check, or update the software"
+],
+"482130": [
+"Radar not calibrated",
+"Front radar: the radar has not been calibrated. Needed after replacement or a front bumper repair; a workshop must do the calibration"
+],
+"482131": [
+"Radar disturbed by interference",
+"Front radar: a brief disturbance of the radar by other radar signals or strong radiation. Often passes by itself; if it keeps coming back, have it checked"
+],
+"482136": [
+"Radar misaligned",
+"Front radar: the radar is pointing off its correct direction. Can follow a front bumper repair or knock; a workshop must realign and calibrate it"
+],
+"482137": [
+"Radar blind (info)",
+"Front radar: info memory entry. The radar was blind, for example from dirt, snow, ice or a sticker over it. Clean the area; if it stays, have it checked"
+],
+"482138": [
+"Radar too hot",
+"Front radar: the radar got hotter than it is meant to work. It may switch its functions off until it cools; if it recurs, have it checked"
+],
+"482139": [
+"Radar too cold",
+"Front radar: the radar got colder than it is meant to work. Functions may be limited until it warms; if it recurs, have it checked"
+],
+"48213A": [
+"Radar starting to go blind",
+"Front radar: info memory entry. The radar began to lose its view, for example from dirt, snow or ice on the cover. Clean the area in front of it"
+],
+"48213E": [
+"Low local supply voltage",
+"Front radar: the voltage inside the unit's supply dropped too low. Check the 12 V battery, grounds and wiring, then a workshop check"
+],
+"48213F": [
+"High internal overall voltage",
+"Front radar: the unit measured too high an overall voltage on its own internal side. A workshop should check the unit and car charging"
+],
+"482140": [
+"Low supply voltage from car",
+"Front radar: the supply voltage coming from the car was too low. Check the 12 V battery, its terminals and the wiring"
+],
+"482141": [
+"High local supply voltage",
+"Front radar: the voltage inside the unit's supply rose too high. A workshop should check the unit and its wiring"
+],
+"482142": [
+"Low internal overall voltage",
+"Front radar: the unit measured too low an overall voltage on its own internal side. Check the 12 V battery, then a workshop check"
+],
+"482143": [
+"High supply voltage from car",
+"Front radar: the supply voltage coming from the car was too high. Have the charging system and 12 V battery checked"
+],
+"482144": [
+"Radar function disturbed inside",
+"Front radar: the radar function inside the unit is not working properly. A workshop should read it out; the unit may need replacing"
+],
+"482145": [
+"Radar heating wire broken",
+"Front radar: the heating for the radar cover has a broken circuit. Ice or snow may then not melt off; check wiring and plug, then workshop"
+],
+"482146": [
+"Radar heating short circuit",
+"Front radar: the heating for the radar cover has a short circuit. A workshop should check the wiring and the unit"
+],
+"482147": [
+"Radar heating output too low",
+"Front radar: info memory entry. The heating for the radar cover gave too little power, so ice or snow may not melt off. Check wiring, then workshop"
+],
+"482148": [
+"Radar heating control faulty",
+"Front radar: the part of the unit that switches the cover heating is faulty. A workshop check is needed; the unit may need replacing"
+],
+"482149": [
+"Wrong radar heating hardware",
+"Front radar: the cover heating hardware fitted does not match what the unit expects. Possibly a wrong part; a workshop should check"
+],
+"48214A": [
+"Radar blind",
+"Front radar: the radar cannot see properly, for example because of dirt, snow, ice or a sticker over it. Clean the area; if it stays, have it checked"
+],
+"48215F": [
+"Time not synchronised",
+"Front radar: info memory entry. The unit's clock was not in step with the rest of the car. Often temporary; if it recurs, a workshop should check"
+],
+"482160": [
+"Start-up fault, level 1 software",
+"Front radar: info memory entry. A part of the unit's software (category 1) failed at start-up. A workshop should check, or update the software"
+],
+"482161": [
+"System limit reached",
+"Front radar: a function hit the limit of what the system can do at that moment. Often a temporary situation; if it keeps coming back, have it checked"
+],
+"600001": [
+"Calibration running",
+"Front radar: info memory entry. The radar was being calibrated at the time. A note, normal during a calibration"
+],
+"600002": [
+"Object list count mismatch",
+"Front radar: info memory entry. The count of detected objects did not match between the radar and the driver assistance unit. A workshop should check if it recurs"
+],
+"600003": [
+"Object list time not matched",
+"Front radar: info memory entry. The time stamps of the object list could not be brought in step with the driver assistance unit. A workshop should check if it recurs"
+],
+"600004": [
+"Brake warning not available",
+"Front radar: info memory entry. The warning part of the automatic braking function was not available. Check the radar view and other faults stored"
+],
+"600005": [
+"Automatic braking not available",
+"Front radar: info memory entry. The automatic braking part of the function was not available. Check the radar view and other faults stored"
+],
+"600006": [
+"Brake preparation not available",
+"Front radar: info memory entry. The brake preparation part of the braking function was not available. Check the radar view and other faults stored"
+],
+"600007": [
+"Driver watching not available",
+"Front radar: info memory entry. The part of the braking function that observes the driver was not available. Check other faults stored"
+],
+"600008": [
+"Pre-crash function fault",
+"Front radar: info memory entry. The pre-crash function reported a malfunction. A workshop should read out the car and check related faults"
+],
+"600009": [
+"System limit reached (info)",
+"Front radar: info memory entry. A function hit the limit of what the system can do at that moment. Often temporary; if it recurs, have it checked"
+],
+"60000A": [
+"Braking function not ready",
+"Front radar: info memory entry. The automatic braking function was not ready to operate. Check the radar view and other faults stored"
+],
+"60000B": [
+"Pedestrian function not ready",
+"Front radar: info memory entry. The pedestrian protection function was not ready to operate. Check the radar view and other faults stored"
+],
+"60000C": [
+"Braking function status entry",
+"Front radar: info memory entry. A status record from the automatic braking function's condition monitoring. A workshop reads it with other faults"
+],
+"60000D": [
+"Pedestrian function status entry",
+"Front radar: info memory entry. A status record from the pedestrian protection function's condition monitoring. A workshop reads it with other faults"
+],
+"60000E": [
+"Network command ignored",
+"Front radar: info memory entry. A diagnostic command over the wired network was ignored by the unit. Usually linked to a workshop tool or a network fault"
+],
+"60000F": [
+"Radar partly covered, near left",
+"Front radar: info memory entry. The radar's near view on the left was partly blocked, for example by dirt, snow or a sticker. Clean the cover"
+],
+"600010": [
+"Radar partly covered, near middle",
+"Front radar: info memory entry. The radar's near view in the middle was partly blocked, for example by dirt, snow or a sticker. Clean the cover"
+],
+"600011": [
+"Radar partly covered, near right",
+"Front radar: info memory entry. The radar's near view on the right was partly blocked, for example by dirt, snow or a sticker. Clean the cover"
+],
+"600012": [
+"Radar partly covered, far left",
+"Front radar: info memory entry. The radar's far view on the left was partly blocked, for example by dirt, snow or a sticker. Clean the cover"
+],
+"600013": [
+"Radar partly covered, far middle",
+"Front radar: info memory entry. The radar's far view in the middle was partly blocked, for example by dirt, snow or a sticker. Clean the cover"
+],
+"600014": [
+"Radar partly covered, far right",
+"Front radar: info memory entry. The radar's far view on the right was partly blocked, for example by dirt, snow or a sticker. Clean the cover"
+],
+"600015": [
+"Assist function reduced",
+"Front radar: info memory entry. The driver assistance function was running with reduced ability. Check other faults stored"
+],
+"600016": [
+"Brake chain reduced",
+"Front radar: info memory entry. The chain of parts that performs the braking was running with reduced ability. Check other faults stored"
+],
+"600017": [
+"Warning chain reduced",
+"Front radar: info memory entry. The chain of parts that gives warnings was running with reduced ability. Check other faults stored"
+],
+"600018": [
+"Brake prefill reduced",
+"Front radar: info memory entry. The brake prefill (preparing the brakes for a hard stop) was running with reduced ability. Check other faults stored"
+],
+"600019": [
+"Brake parameter setup reduced",
+"Front radar: info memory entry. The braking parameter setup was running with reduced ability. A workshop should check the coding and other faults"
+],
+"60001A": [
+"Braking function reduced",
+"Front radar: info memory entry. The automatic braking function was running with reduced ability. Check the radar view and other faults stored"
+],
+"60001B": [
+"Pedestrian function reduced",
+"Front radar: info memory entry. The pedestrian protection function was running with reduced ability. Check the radar view and other faults stored"
+],
+"60001C": [
+"Object list event data differs",
+"Front radar: info memory entry. The event data quality marker of the object list did not match between units. A workshop should check if it recurs"
+],
+"60001D": [
+"Time sync request frame error",
+"Front radar: info memory entry. A time synchronisation request on the network had an error. Often temporary; check network faults if it recurs"
+],
+"60001E": [
+"Diagnostic socket forced open",
+"Front radar: info memory entry. The unit's diagnostic network connection was forced open. Usually happens during workshop work; a note"
+],
+"D14600": [
+"Ethernet link lost",
+"Front radar: the wired network (Ethernet) connection is physically down. Check the plug and cable, then a workshop check"
+],
+"D14601": [
+"Ethernet CRC error",
+"Front radar: info memory entry. Data on the wired network (Ethernet) arrived damaged. Check the plug and cable if it recurs"
+],
+"D14602": [
+"Ethernet link quality low",
+"Front radar: the wired network (Ethernet) connection is poor. Check the cable and plug; a workshop can test the line"
+],
+"D14603": [
+"Ethernet link dropped by reset",
+"Front radar: the wired network (Ethernet) connection broke off because the unit restarted. Check the 12 V battery and wiring"
+],
+"D14BFF": [
+"Test entry (dummy, network)",
+"Front radar: a dummy network entry made only for testing the fault memory. Not a real fault"
+],
+"D16D62": [
+"No environment info message",
+"Front radar: the message with environment information (infrastructure data) did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16D64": [
+"Environment info invalid",
+"Front radar: the environment information received from the car's infrastructure data was marked invalid. A workshop should check the sending unit"
+],
+"D16D83": [
+"No accelerator pedal message",
+"Front radar: the accelerator pedal message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16D84": [
+"Accelerator pedal message check failed",
+"Front radar: the accelerator pedal message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16D85": [
+"Accelerator pedal signal invalid",
+"Front radar: the accelerator pedal value received was marked invalid. A workshop should check the pedal and the sending unit"
+],
+"D16D89": [
+"No driver assist status message",
+"Front radar: the driver assistance control and status message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16D8B": [
+"Driver assist status invalid",
+"Front radar: the driver assistance control and status signal was marked invalid. A workshop should check the sending unit"
+],
+"D16D8C": [
+"No front camera object message",
+"Front radar: the object detection message from the front camera did not arrive in time. Check the camera, its wiring and the 12 V battery"
+],
+"D16D8D": [
+"Front camera object check failed",
+"Front radar: the front camera's object message failed its integrity check, so it could not be trusted. A workshop should check the camera and wiring"
+],
+"D16D8E": [
+"Front camera object signal invalid",
+"Front radar: the object data from the front camera was marked invalid. A workshop should check the camera, which may be blocked or misaligned"
+],
+"D16DEC": [
+"No driver assist comfort message",
+"Front radar: the driver assistance comfort and security message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16DED": [
+"Driver assist comfort signal invalid",
+"Front radar: the driver assistance comfort and security signal was marked invalid. A workshop should check the sending unit"
+],
+"D16DEE": [
+"Driver assist comfort check failed",
+"Front radar: the driver assistance comfort and security message failed its integrity check. A workshop should check wiring and the sender"
+],
+"D16DF2": [
+"No lane lines message",
+"Front radar: info memory entry. The lane boundary message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16DF3": [
+"Lane lines signal invalid",
+"Front radar: info memory entry. The lane boundary signal was marked invalid. A workshop should check the sending unit, often the front camera"
+],
+"D16DF4": [
+"Lane lines message check failed",
+"Front radar: info memory entry. The lane boundary message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16DF5": [
+"No light message",
+"Front radar: info memory entry. The light status message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16DFB": [
+"No radar control message",
+"Front radar: the radar control message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16DFC": [
+"Radar control signal invalid",
+"Front radar: the radar control signal was marked invalid. A workshop should check the sending unit"
+],
+"D16DFD": [
+"Radar control check failed",
+"Front radar: info memory entry. The radar control message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16DFE": [
+"No road navigation message",
+"Front radar: info memory entry. The road and navigation data message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16DFF": [
+"Road navigation signal invalid",
+"Front radar: info memory entry. The road and navigation data signal was marked invalid. A workshop should check the sending unit"
+],
+"D16E00": [
+"Road navigation check failed",
+"Front radar: info memory entry. The road and navigation data message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16E01": [
+"No speed message",
+"Front radar: the speed and acceleration message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16E02": [
+"Speed signal invalid",
+"Front radar: the speed and acceleration signal was marked invalid. A workshop should check the sending unit and wheel speed sensors"
+],
+"D16E03": [
+"Speed message check failed",
+"Front radar: the speed and acceleration message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16E04": [
+"No vehicle condition message",
+"Front radar: the vehicle condition message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16E05": [
+"Vehicle condition signal invalid",
+"Front radar: the vehicle condition signal was marked invalid. A workshop should check the sending unit"
+],
+"D16E06": [
+"Vehicle condition check failed",
+"Front radar: the vehicle condition message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16E07": [
+"No vehicle model message",
+"Front radar: info memory entry. The vehicle model message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16E08": [
+"Vehicle model signal invalid",
+"Front radar: info memory entry. The vehicle model signal was marked invalid. A workshop should check the sending unit"
+],
+"D16E09": [
+"Vehicle model check failed",
+"Front radar: info memory entry. The vehicle model message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16E0A": [
+"No stability control message",
+"Front radar: the vehicle stabilisation message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16E0B": [
+"Stability control signal invalid",
+"Front radar: the vehicle stabilisation signal was marked invalid. A workshop should check the sending unit"
+],
+"D16E0C": [
+"Stability control check failed",
+"Front radar: the vehicle stabilisation message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16E10": [
+"No wiper message",
+"Front radar: info memory entry. The wiper status message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16E11": [
+"Wiper signal invalid",
+"Front radar: info memory entry. The wiper status signal was marked invalid. A workshop should check the sending unit"
+],
+"D16E41": [
+"Front camera signal invalid, blind",
+"Front radar: the front camera's object data was marked invalid because the camera is blind. Clean the windscreen area in front of it, then have it checked"
+],
+"D16EBA": [
+"Driver steering angle check failed",
+"Front radar: the driver's steering angle message failed its integrity check, so it could not be trusted. A workshop should check wiring and the sender"
+],
+"D16EBB": [
+"No driver steering angle message",
+"Front radar: the driver's steering angle message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16EBC": [
+"Driver steering angle invalid",
+"Front radar: the driver's steering angle signal was marked invalid. A workshop should check the steering angle sensor and the sender"
+],
+"D16EBD": [
+"Front axle steering check failed",
+"Front radar: the effective front axle steering angle message failed its integrity check. A workshop should check wiring and the sender"
+],
+"D16EBE": [
+"No front axle steering message",
+"Front radar: the effective front axle steering angle message did not arrive in time. Check wiring, the 12 V battery and the sending unit"
+],
+"D16EBF": [
+"Front axle steering angle invalid",
+"Front radar: the effective front axle steering angle signal was marked invalid. A workshop should check the steering system and the sender"
+],
+"D16FD6": [
+"Light signal invalid",
+"Front radar: info memory entry. The light status signal was marked invalid. A workshop should check the sending unit"
+],
+"FFFFFF": [
+"Unknown fault location",
+"Front radar: a fault was stored that the unit cannot name. A workshop should read the unit out and check it"
+]
+}
