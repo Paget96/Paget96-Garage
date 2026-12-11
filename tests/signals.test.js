@@ -60,7 +60,7 @@ fs.readdirSync(path.join(ROOT, 'apps')).forEach((app) => {
     const b = /Bus\.start\([^,]+,[^,]+,\s*(\[[^\]]*\])/.exec(src);
     if (b) {
         const ids = arr(b[1]) || [];
-        ids.forEach((id) => { const s = Bus.SIGNALS[id]; if (s) need.push([s[0], s[1], 'lib/bus.js ' + id]); });
+        ids.forEach((id) => { const s = Bus.SIGNALS[id]; if (s) [s[1]].concat(s[4] || []).forEach((f) => need.push([s[0], f, 'lib/bus.js ' + id])); });
         // boost comes in the car's own pressure unit (lib/bus.js reads Vehicle statusNewCurrentUnitsStatusExt)
         if (ids.indexOf('boost') >= 0) need.push(['de.bmw.infotainment.vehicle.Vehicle', 'statusNewCurrentUnitsStatusExt', 'lib/bus.js boost unit']);
     }
