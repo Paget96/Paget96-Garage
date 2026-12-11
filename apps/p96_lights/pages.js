@@ -190,6 +190,9 @@ function gateLine(v, what) {
         if (a.error) return ['The car did not take the colour: ' + String(a.error).slice(0, 60), C.amber];
         if (a.hung && a.state !== 'none') return ['The car did not answer when the colour of its light was read. Look again tries once more.', C.amber];
         if (a.state === 'none') return ['The car\'s ambient lights did not answer. Lights asks again every 2 minutes.', C.amber];
+        // blind (lights.js _tryBlind): the body module took a test write but never said which lights it has, so nothing
+        // proves the colour shows (a 2023 XM on iDrive 8, 2026-12-11: the cabin stayed blue): say so, BMW colours beside
+        if (a.blind) return ['Not confirmed by the car. Cabin not changing? Try BMW colours.', C.amber];
     }
     if (what !== 'ambient' && v.moving !== false) return [v.moving ? 'Only while the car stands still.' : 'Waiting for the car\'s speed: stand still with the engine on.', C.amber];
     if (v.lamps && v.lamps.note) return [v.lamps.note, v.lamps.noteType === 'warn' ? C.amber : C.dim];
@@ -246,10 +249,13 @@ function pageAmbient(cv, v, st, t, act) {
     const g = gateLine(v, 'ambient');
     if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
     // what the car's own menu says now, and which lights the body controller has (read from the car)
-    const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.n ? v.ambient.n + ' lights found' : null;
+    const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.blind ? 'Lights not listed by the car: one colour for the whole cabin' : v.ambient && v.ambient.n ? v.ambient.n + (v.ambient.n === 1 ? ' light found' : ' lights found') : null;
     if (carSet || found) cv.text([carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit);
     const am = v.ambient || {};
-    if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
+    let bx = L + 20;
+    if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) bx += UI.button(cv, bx, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' }) + 12;
+    // the colours go blind on this car: BMW colours (the car's own menu, a write the car answers for) one tap away
+    if (v.armed && am.blind && !am.comfort && !(v.bmw && (v.bmw.on || v.bmw.open))) UI.button(cv, bx, T + UI.hh() - 90, 'Try BMW colours', () => act.bmwOpen(true), { key: 'lbmwtry' });
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     // Open door red on this page too, not only in Settings (owner 2026-12-11: "zasto nemamo ovo u ambijentalnom delu"):
     // the same setting, the line on an open door blinks red until it shuts

@@ -42,6 +42,7 @@ const PAUSE_MS = 10000, FAILS = 4, RELEASE_TRIES = 3;
 const ALL = 0;                 // NAD 0: every light of the bus
 const AGAIN_MS = 700;          // a still colour's (or a give-back's) writes once more, this long after the last of them
 const HOLD_WAIT_MS = 3000;     // hold(): the longest it waits for a write (or read-back) of ours under way
+const TRACE_N = 14;            // lines of the search kept for Send a report (trace)
 const BUSY_TRIES = 6, BUSY_MS = 400;   // a read answered "busy": asked again up to 6 times, 0.4 s, 0.8 s, ... apart
 
 const echo = (sid, did) => (u) => (u[0] === sid + 0x40 && u[1] === did[0] && u[2] === did[1]) || (u[0] === 0x7f && u[1] === sid);
@@ -50,7 +51,15 @@ const same = (a, b) => !!a && !!b && Math.abs(a.bright - b.bright) < 2 && a.rgb.
 class Lights extends EventEmitter {
     constructor(o) {
         super();
-        this.diag = o.diag; this.log = o.log; this.now = o.now || Date.now; this.checkMs = o.checkMs;
+        this.diag = o.diag; this.now = o.now || Date.now; this.checkMs = o.checkMs;
+        /*
+         * The search's own lines (units answering, each read and write test and how it ended), the last TRACE_N of them,
+         * for Send a report: the report carries only warnings from the log, and on a car where Lights finds nothing that
+         * works (a 2023 XM on iDrive 8, 2026-12-11: one light, the cabin stayed blue) these lines are what tells why.
+         */
+        this.trace = [];
+        const base = o.log, keep = (m) => { const x = String(m).replace(/^lights: /, ''); if (this.trace[this.trace.length - 1] === x) return; this.trace.push(x); if (this.trace.length > TRACE_N) this.trace.shift(); };
+        this.log = Object.assign(Object.create(base), { info: (m) => { keep(m); base.info(m); }, warn: (m) => { keep(m); base.warn(m); } });
         this.sleep = o.sleep || ((ms) => new Promise((res) => setTimeout(res, ms)));
         const ok = (l) => l && typeof l === 'object' && (l.bus === 0 || l.bus === 1) && typeof l.nad === 'number' && typeof l.name === 'string';
         this.lights = Array.isArray(o.known) && o.known.every(ok) ? o.known.map((l) => Object.assign({}, l)) : [];

@@ -201,7 +201,21 @@ mgu.run({
 
         /* ---------- what is on screen ---------- */
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false, now: t0 };
-        st.report = Report.forApp(ctx);
+        /*
+         * Send a report carries how Lights reaches this car's lights (a 2023 XM on iDrive 8, 2026-12-11: one light, the
+         * cabin stayed blue whatever was picked, a show lit nothing): the search's lines, whether the colours go blind
+         * (writes taken, nothing read back), the drive mode as the car sends it and BMW colours' place. Nothing else.
+         */
+        st.report = Report.forApp(ctx, { details: () => {
+            const L = [];
+            const hx = (n) => (typeof n === 'number' ? n.toString(16).toUpperCase() : '-');
+            L.push('Lights: ' + (lights ? lights.state + ', ' + lights.lights.length + (lights.blind ? ' (blind: writes taken, nothing read back)' : '') + ', body module at ' + hx(lights.bdc) + (lights.kind ? ' ' + lights.kind : '') : 'not linked yet' + (linkWhy ? ' (' + linkWhy + ')' : '')));
+            if (lights && lights.error) L.push('Last error: ' + lights.error);
+            L.push('Drive mode: ' + (driveMode.now() == null ? 'not sent' : String(driveMode.now())) + ', BMW colours ' + (bmw ? 'on' : 'off') + ', the car on colour ' + (slots.slot || '-'));
+            if (lamps) L.push('Outside lamps: ' + (lamps.kind || '-') + (lamps.note ? ', ' + lamps.note : ''));
+            if (lights) lights.trace.forEach((x) => L.push(x));
+            return L;
+        } });
         // the light shows: the ready made ones and the user's own (profiles.js), shown a group at a time
         const PFILE = path.join(ctx.dataDir, 'profiles.json'), store = PF.load(PFILE);
         const listOf = (g) => PF.inGroup(g, store).filter((p) => p.pattern !== 'fogSides' || (lamps && lamps.fogSides === true));
@@ -739,7 +753,7 @@ mgu.run({
             const beatF = V.playAt != null || !armed() ? ((t - (V.playAt || t0)) / PF.msOf(p, store)) % PF.BEATS : 0, beat = Math.floor(beatF);
             return {
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
-                ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
+                ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, blind: !!(lights && lights.blind), lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
                 carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(),
                 fadeSel: V.fadeSel || 0,
                 looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,

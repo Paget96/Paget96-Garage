@@ -64,6 +64,10 @@ tells every Garage app. A car whose body controller does not answer that read on
 
 **When the lights do not answer** the Ambient page says so and has Look again. Lights also asks again by itself every 2 minutes
 while someone is in the car.
+A car whose body module takes a colour but never lists its lights (one colour for the whole cabin, nothing read back) gets
+"Not confirmed by the car" and Try BMW colours, which opens BMW colours: there the car's own menu moves, a write the car
+answers for. Settings, Send a report then carries how Lights looked for the lights on that car (each read, the write test, the
+body module's address), the drive mode as the car sends it and BMW colours' place.
 
 **With the Comfort tool** (behind IterioDev's Ambient Light and Seats apps) colouring the cabin, Lights writes nothing to the
 ambient light and says so, instead of both writing over each other. It only looks at that tool's files.

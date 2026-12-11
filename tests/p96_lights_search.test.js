@@ -115,6 +115,35 @@ test('the Ambient page says what holds it, with Look again only when the lights 
     p = page({ state: 'car', n: 3 }); assert.ok(!/did not answer|Comfort tool|Looking for/.test(p.words) && !p.look);
 });
 
+test('blind (writes taken, nothing read back): the page says it is not confirmed and offers BMW colours, not "1 lights found"', () => {
+    const page = (a, bmw) => {
+        const rec = new Recorder(UI.W, UI.H), said = [], text = rec.text, opened = [];
+        const act = new Proxy({}, { get: (o, k) => (k === 'bmwOpen' ? (on) => opened.push(on) : () => {}) });
+        rec.text = function (str) { said.push(String(str)); return text.apply(rec, arguments); };
+        P.draw(rec, { armed: true, moving: false, lamps: { running: null }, bmw: bmw || { on: false, open: false }, ambient: Object.assign({ n: 0, lights: [] }, a) }, { page: 'main', tab: 0, settings: P.DEFAULTS, status: 'X' }, 1, act);
+        const btn = rec.targets.find((q) => q.key === 'p96button|lbmwtry');
+        if (btn) btn.run();
+        return { words: said.join(' '), btn: !!btn, opened };
+    };
+    let p = page({ state: 'ours', n: 1, blind: true, lights: [{ bus: 0, nad: 0, name: 'All lights, bus 1', blind: true }] });
+    assert.ok(/Not confirmed by the car/.test(p.words) && /not listed by the car/.test(p.words), p.words);
+    assert.ok(!/1 lights found/.test(p.words));
+    assert.ok(p.btn, 'Try BMW colours'); assert.deepStrictEqual(p.opened, [true], 'it opens BMW colours');
+    p = page({ state: 'ours', n: 1, blind: true }, { on: true, open: true, slot: 3 }); assert.ok(!p.btn, 'not with BMW colours on');
+    p = page({ state: 'car', n: 1 }); assert.ok(/1 light found/.test(p.words) && !/Not confirmed/.test(p.words) && !p.btn);
+});
+test('the search keeps its own lines for Send a report: the reads, the write test, the outcome, the last 14', async () => {
+    // a body module that answers nothing to the light reads and takes the give-back write (the XM of 2026-12-11)
+    const diag = { physical: (a, sid, d) => Promise.resolve(sid === 0x2e ? [0x6e, d[0], d[1]] : null) };
+    const l = new Lights({ diag, log, writeFirst: true, sleep: () => Promise.resolve() });
+    await l.find(); l.stop();
+    assert.ok(l.blind && l.lights.length >= 1);
+    assert.ok(l.trace.some((x) => /^write test at 40 bus 1/.test(x)), l.trace.join(' | '));
+    assert.ok(l.trace.some((x) => /takes writes but not the light reads/.test(x)));
+    for (let i = 0; i < 30; i++) l.log.info('lights: line ' + i);
+    assert.strictEqual(l.trace.length, 14); assert.strictEqual(l.trace[13], 'line 29');
+});
+
 (async () => {
     let failed = 0;
     for (const q of tests) { try { await q[1](); console.log('ok   ' + q[0]); } catch (e) { failed++; console.log('FAIL ' + q[0] + '\n     ' + (e.stack || e)); } }
