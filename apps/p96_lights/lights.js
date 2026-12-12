@@ -39,6 +39,10 @@ const S = require('./scenes');
 
 const HOLD_S = 60, RENEW_MS = 40000, MOVE_HOLD_S = 5, MOVE_RENEW_MS = 3000;
 const PAUSE_MS = 10000, FAILS = 4, RELEASE_TRIES = 3;
+// the head unit's link turned the writes away as busy (another app's request on it): asked again after 1 s, not 10 s,
+// and again and again until the colour is in, whenever in the drive (owner 2026-12-12: "postoji sansa da nece raditi")
+const BUSY_PAUSE_MS = 1000;
+const linkBusy = (e) => /TEMPORARILY_NOT_ACCEPTED|BUSY/i.test(String(e || ''));
 const ALL = 0;                 // NAD 0: every light of the bus
 const AGAIN_MS = 700;          // a still colour's (or a give-back's) writes once more, this long after the last of them
 const HOLD_WAIT_MS = 3000;     // hold(): the longest it waits for a write (or read-back) of ours under way
@@ -577,7 +581,7 @@ class Lights extends EventEmitter {
                     this.error = reply ? 'the body module refused (' + (reply[2] || 0).toString(16) + ')' : this.error || 'no answer from the body module';
                     if (++this._fails >= FAILS) {
                         this.log.warn('lights: ' + this.error + ', pausing');
-                        this._fails = 0; this._pauseTill = this.now() + PAUSE_MS;
+                        this._fails = 0; this._pauseTill = this.now() + (!reply && linkBusy(this.error) ? BUSY_PAUSE_MS : PAUSE_MS);
                         this._last.clear();
                         this.emit('change');
                     }
