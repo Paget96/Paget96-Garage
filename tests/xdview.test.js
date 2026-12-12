@@ -157,6 +157,19 @@ test('a transfer case without the front torque is asked three times, then not ag
     assert.strictEqual(r.x.view().front, null);
 });
 
+test('a transfer case that gave the front torque is asked again after a quiet spell on the road', async () => {
+    let quiet = false;
+    const r = rig({ vtg: '0F2A10', dsc: '0F2850', db32: () => (quiet ? null : [0x62, 0xDB, 0x32, 0x01, 0x90]), record: { has: true, vtg: '0F2A10' } });
+    await r.x.poll(true, true); r.at(r.now() + XV.POLL_MS);
+    quiet = true;
+    for (let i = 0; i < XV.FRONT_MISSES + 3; i++) { await r.x.poll(true, true); r.at(r.now() + XV.POLL_MS); }
+    quiet = false;
+    const n = r.asked.filter((a) => a === '19:db32').length;
+    await r.x.poll(true, true);
+    assert.strictEqual(r.asked.filter((a) => a === '19:db32').length, n + 1, 'still asked');
+    assert.notStrictEqual(r.x.view().front, null, 'the value is back');
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e)); }

@@ -526,7 +526,7 @@ mgu.run({
         const eng = { cyl: { misfire: {}, rough: {}, ignition: {} } };
         const demoCar = () => E.demoCar(settings.get('demoCar'));
         const engineNow = () => (useDemo() ? demoCar() : E.profile(detector ? detector.facts : engineStore.get() || {}));
-        let readingEngine = false, engineValTimer = null, railMisses = 0;
+        let readingEngine = false, engineValTimer = null, railMisses = 0, railSeen = false;
         /*
          * Which unit answers (lib/live.js, T51): a value is taken as "this car has none" only from a unit that answers
          * (a refusal is an answer), never from one that is asleep or went quiet (before, an engine unit asleep when
@@ -597,9 +597,10 @@ mgu.run({
                     let v = M.decodeNum(d, d.did, replyOf(got, 0x12, d.did)), no = reader.none(0x12, d.did);
                     if (v == null && k === 'rail' && el) {
                         // the standard OBD form (01 23: rail pressure, kPa x 10), as diesels report it
-                        // (three times without an answer: not asked again until the next start)
-                        const r = railMisses >= 3 ? null : await el.physical(0x12, 0x01, [0x23], 1500, (x) => (x[0] === 0x41 && x[1] === 0x23) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
-                        if (r && r[0] === 0x41 && r.length >= 4) v = ((r[2] << 8) | r[3]) * 10 / 100;
+                        // (three times without an answer: not asked again until the next start, unless it answered before:
+                        // a unit quiet for a moment on the road is asked again)
+                        const r = railMisses >= 3 && !railSeen ? null : await el.physical(0x12, 0x01, [0x23], 1500, (x) => (x[0] === 0x41 && x[1] === 0x23) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
+                        if (r && r[0] === 0x41 && r.length >= 4) { v = ((r[2] << 8) | r[3]) * 10 / 100; railSeen = true; }
                         railMisses = r ? 0 : railMisses + 1;
                         no = no && Reads.none(r);          // neither form
                     }

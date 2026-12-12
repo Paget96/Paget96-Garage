@@ -219,9 +219,10 @@ class DmeReader {
     async readEthanol() {
         const byDid = async () => {
             const r = await this.link.read(ECU, 0x550D, 1500), e = FM.parseEthanolDid(r);
-            if (e != null) { this.didTries = 0; return e; }
+            if (e != null) { this.didTries = 0; this.ethSeen = true; return e; }
             if (r && r[0] === 0x62) this.nextEth = Date.now() + 60000;
-            else if ((this.didTries = (this.didTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false;
+            // a unit that gave the share before is not given up for missed answers on the road, only for a refusal
+            else if ((!this.ethSeen || (r && r[0] === 0x7F)) && (this.didTries = (this.didTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false;
             return null;
         };
         const obd = (pid) => this.link.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));

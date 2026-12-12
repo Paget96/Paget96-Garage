@@ -135,9 +135,10 @@ class XDriveView {
                 let r = null;
                 try { r = await l.read(VTG, DID_FRONT); } catch (e) { r = null; }
                 const nm = frontTorque(r);
-                if (nm === null) { this.frontMisses++; if (this.frontMisses === FRONT_MISSES) this.log.info('xdrive page: the transfer case gives no front axle torque (22 DB 32), not asked again this start'); }
+                // only a transfer case that never gave it is left alone: one that did is asked again after a quiet spell
+                if (nm === null) { if (!this.frontSeen) this.frontMisses++; if (this.frontMisses === FRONT_MISSES) this.log.info('xdrive page: the transfer case gives no front axle torque (22 DB 32), not asked again this start'); }
                 else {
-                    this.frontMisses = 0;
+                    this.frontMisses = 0; this.frontSeen = true;
                     const held = this.front !== null && this.now() - this.frontAt < FRONT_HOLD_MS;
                     this.front = held ? this.front + FRONT_SMOOTH * (nm - this.front) : nm;
                     this.frontAt = this.now();
