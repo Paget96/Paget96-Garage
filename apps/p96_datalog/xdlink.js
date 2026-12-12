@@ -68,13 +68,13 @@ class XdLink {
         check(DSC, 0x2E, data);
         this.log.info('xdrive -> DSC: 2E ' + data.map(hex2).join(' '));
         return PRIVATE.get(this).diag.physical(DSC, 0x2E, data, 3000,
-            (u) => (u[0] === 0x6E && u[1] === LMV_DID[0] && u[2] === LMV_DID[1]) || (u[0] === 0x7F && u[1] === 0x2E));
+            (u) => (u[0] === 0x6E && u[1] === LMV_DID[0] && u[2] === LMV_DID[1]) || (u[0] === 0x7F && u[1] === 0x2E), { urgent: true });
     }
     /** The DSC's extended session (10 03), only to try a write it refused as not in this session. Resolves 50 03 .. / 7F 10 nn or null. */
     session() {
         check(DSC, 0x10, [0x03]);
         this.log.info('xdrive -> DSC: 10 03');
-        return PRIVATE.get(this).diag.physical(DSC, 0x10, [0x03], 3000, (u) => (u[0] === 0x50 && u[1] === 0x03) || (u[0] === 0x7F && u[1] === 0x10));
+        return PRIVATE.get(this).diag.physical(DSC, 0x10, [0x03], 3000, (u) => (u[0] === 0x50 && u[1] === 0x03) || (u[0] === 0x7F && u[1] === 0x10), { urgent: true });
     }
 }
 

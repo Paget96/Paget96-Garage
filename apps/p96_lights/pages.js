@@ -179,6 +179,17 @@ function stopAll(cv, v, x, y, act) {
     return w;
 }
 
+/**
+ * A refusal in plain words: the transport's own code (APP_REQUEST_TEMPORARILY_NOT_ACCEPTED) ran past the card into
+ * the next one on the owner's G20 (2026-12-12) and said nothing to a driver.
+ */
+function plainErr(e) {
+    const s = String(e == null ? '' : e);
+    if (/TEMPORARILY_NOT_ACCEPTED|BUSY/i.test(s)) return 'the car\'s link was busy, Lights tries again';
+    if (/CAR_PARKED/.test(s)) return 'the car is parked, Lights tries again when it wakes';
+    return s.replace(/^transport refused: /, 'refused: ').slice(0, 60);
+}
+
 function gateLine(v, what) {
     // no arming (owner 2026-12-02 01:52: the app works at once): a line only when something holds it back (the demo
     // has its DEMO pill, the car moving holds the shows), else nothing
@@ -187,7 +198,7 @@ function gateLine(v, what) {
         const a = v.ambient || {};
         if (a.comfort) return ['The Comfort tool colours the cabin. Turn its ambient light off to use this.', C.red];
         if (a.looking && !a.n) return ['Looking for the car\'s ambient lights...', C.dim];
-        if (a.error) return ['The car did not take the colour: ' + String(a.error).slice(0, 60), C.amber];
+        if (a.error) return ['The car did not take the colour: ' + plainErr(a.error), C.amber];
         if (a.hung && a.state !== 'none') return ['The car did not answer when the colour of its light was read. Look again tries once more.', C.amber];
         if (a.state === 'none') return ['The car\'s ambient lights did not answer. Lights asks again every 2 minutes.', C.amber];
         // blind (lights.js _tryBlind): the body module took a test write but never said which lights it has, so nothing
@@ -247,10 +258,10 @@ function pageAmbient(cv, v, st, t, act) {
     }
     // that it turns by finger (owner, 2026-11-27 00:48), right of the buttons
     const g = gateLine(v, 'ambient');
-    if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
+    if (g) UI.fitText(cv, g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit, lw - 40);
     // what the car's own menu says now, and which lights the body controller has (read from the car)
     const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.blind ? 'Lights not listed by the car: one colour for the whole cabin' : v.ambient && v.ambient.n ? v.ambient.n + (v.ambient.n === 1 ? ' light found' : ' lights found') : null;
-    if (carSet || found) cv.text([carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit);
+    if (carSet || found) UI.fitText(cv, [carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit, lw - 40);
     const am = v.ambient || {};
     let bx = L + 20;
     if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) bx += UI.button(cv, bx, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' }) + 12;
@@ -259,7 +270,9 @@ function pageAmbient(cv, v, st, t, act) {
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     // Open door red on this page too, not only in Settings (owner 2026-12-11: "zasto nemamo ovo u ambijentalnom delu"):
     // the same setting, the line on an open door blinks red until it shuts
-    const dOn = ((st && st.settings && st.settings.doorRed) || 'on') === 'on', dy = T + UI.hh() - 46 - (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort ? 62 : 0);
+    // (above Look again or Try BMW colours when one shows: Try BMW colours sat under it, 2026-12-12)
+    const btnRow = (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) || (v.armed && am.blind && !am.comfort && !(v.bmw && (v.bmw.on || v.bmw.open)));
+    const dOn = ((st && st.settings && st.settings.doorRed) || 'on') === 'on', dy = T + UI.hh() - 46 - (btnRow ? 62 : 0);
     const dw = Math.ceil(cv.textWidth('Open door red', 16, { font: 'bold' }));
     cv.text('Open door red', L + 20, dy + 6, 16, C.text, { font: 'bold', literal: true });
     UI.toggle(cv, L + 20 + dw + 74, dy, dOn, (on) => act.set('doorRed', on ? 'on' : 'off'), 'ldoorred');
@@ -441,7 +454,8 @@ function pageModes(cv, v, x, w, act) {
         // what the last change of mode did, and what the lights answered (a write refused says so)
         const ml = v.modeLast, err = (v.ambient && v.ambient.error) || v.modeLink;
         const name = (MODE_ROWS.filter((r) => r[0] === ml.m)[0] || [ml.m, ml.m])[1];
-        UI.fitText(cv, 'Last change, ' + name + ': ' + ml.what + (err ? '. The lights: ' + err : ''), x + 20, y0 + 46, 15, err ? C.amber : C.dim, lit, w - 40);
+        // (two lines at most, the first a little higher, clear of the Comfort row: one long line ran into it, 2026-12-12)
+        UI.fitText(cv, 'Last change, ' + name + ': ' + ml.what + (err ? '. The lights: ' + plainErr(err) : ''), x + 20, y0 + 46, 15, err ? C.amber : C.dim, Object.assign({ up: 9 }, lit), w - 40);
     }
     MODE_ROWS.forEach((r, i) => {
         const y = y0 + 60 + i * ph, cw = (w - 40) / COLOURS.length, rr = Math.min(22, ph / 2 - 20, cw / 2 - 6), now = v.mode === r[0];
@@ -534,7 +548,7 @@ function pageParty(cv, v, st, t, act) {
     const bw = (lw - 40) / PF.BEATS;
     for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? UI.withAlpha(C.accent, 0.38) : C.row);   // in the page's blues, no grey (owner 2026-12-01 23:38)
     const g = gateLine(v, 'sequence');
-    if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
+    if (g) UI.fitText(cv, g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit, lw - 40);
     const sw = stopAll(cv, v, L + lw - 20, T + 52, act);
     // the same Read coding as on Outside (owner 2026-12-04 03:31: both pages need what the car's units say), to the
     // same reading page

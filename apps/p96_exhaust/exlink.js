@@ -183,7 +183,7 @@ class ExLink {
             check(unit.addr, 0x2F, data);
             this.log.info('flap -> ' + hex2(unit.addr) + ': 2F ' + data.map(hex2).join(' '));
             const echo = data.slice(0, 3);
-            const u = await diag.physical(unit.addr, 0x2F, data, 3000, (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F));
+            const u = await diag.physical(unit.addr, 0x2F, data, 3000, (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F), { urgent: true });
             if (!u) return { ok: false, detail: 'no answer' };
             if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')', notNow: u[2] === 0x22 };
             return { ok: true, detail: 'accepted' };

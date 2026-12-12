@@ -127,7 +127,7 @@ class Lights extends EventEmitter {
             for (let bus = 0; bus < BUSES.length; bus++) {
                 const f = releaseFrame(bus, ALL);
                 let r = null;
-                try { r = await this.diag.physical(at, 0x2e, f, 1500, echo(0x2e, f), { retryBaseMs: 20, maxRetries: 10 }); } catch (e) { r = null; }
+                try { r = await this.diag.physical(at, 0x2e, f, 1500, echo(0x2e, f), { retryBaseMs: 20, maxRetries: 10, urgent: true }); } catch (e) { r = null; }
                 this.log.info('lights: write test at ' + at.toString(16).toUpperCase() + ' bus ' + (bus + 1) + ' (' + why + '): ' + (r ? r.map((x) => x.toString(16)).join(' ') : 'no answer'));
                 if (r && r[0] === 0x6e) took.push(bus);
             }
@@ -380,7 +380,7 @@ class Lights extends EventEmitter {
             if (this._stopped || left-- <= 0) return;
             const f = writeFrame(j.lights[0].bus, j.nad, j.want.rgb, j.want.bright, MOVE_HOLD_S);
             let r = null;
-            try { r = await this.diag.physical(this.bdc, 0x2e, f, 1500, echo(0x2e, f), { retryBaseMs: 20, maxRetries: 10 }); } catch (e) { r = null; }
+            try { r = await this.diag.physical(this.bdc, 0x2e, f, 1500, echo(0x2e, f), { retryBaseMs: 20, maxRetries: 10, urgent: true }); } catch (e) { r = null; }
             if (r && r[0] === 0x6e) j.lights.forEach((l) => this._last.set(l, { rgb: j.want.rgb, bright: j.want.bright, at: this.now(), hold: MOVE_HOLD_S }));
         }
     }
@@ -540,7 +540,7 @@ class Lights extends EventEmitter {
                 if (this._cmds.length) {
                     const c = this._cmds.shift();
                     let r = null;
-                    try { r = await this.diag.physical(this.bdc, 0x2e, c.data, 1500, echo(0x2e, c.data), { retryBaseMs: 20, maxRetries: 10 }); } catch (e) { r = null; }
+                    try { r = await this.diag.physical(this.bdc, 0x2e, c.data, 1500, echo(0x2e, c.data), { retryBaseMs: 20, maxRetries: 10, urgent: true }); } catch (e) { r = null; }
                     c.res(r);
                     continue;
                 }
@@ -559,7 +559,7 @@ class Lights extends EventEmitter {
                 }
                 let reply = null;
                 // one write at a time (the gateway takes no second); a busy gateway is asked again soon, not after 1 s
-                try { reply = await this.diag.physical(this.bdc, 0x2e, w.frame, 1500, echo(0x2e, w.frame), { retryBaseMs: 20, maxRetries: 10 }); } catch (e) { this.error = String(e && e.message || e); }
+                try { reply = await this.diag.physical(this.bdc, 0x2e, w.frame, 1500, echo(0x2e, w.frame), { retryBaseMs: 20, maxRetries: 10, urgent: true }); } catch (e) { this.error = String(e && e.message || e); }
                 if (reply && reply[0] === 0x6e) {
                     this._fails = 0; this.writes++; this._times.push(this.now());
                     // (a bus given back: once more later; one not taken is not)

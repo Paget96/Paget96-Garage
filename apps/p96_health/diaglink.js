@@ -115,7 +115,7 @@ class HealthLink {
         if (kind !== 'read') this._use(grant, kind);
         const diag = PRIVATE.get(this).diag;
         const accept = (u) => (u[0] === sid + 0x40 && (sid !== 0x19 || u[1] === data[0])) || (u[0] === 0x7F && u[1] === sid);
-        return functional ? diag.functional(sid, data, opts) : diag.physical(target, sid, data, (opts && opts.timeoutMs) || 4000, accept);
+        return functional ? diag.functional(sid, data, opts) : diag.physical(target, sid, data, (opts && opts.timeoutMs) || 4000, accept, kind === 'read' ? undefined : { urgent: true });
     }
 
     /* ---------- reads ---------- */

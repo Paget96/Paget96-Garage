@@ -14,6 +14,7 @@
  */
 const EventEmitter = require('events');
 const Sleep = require('./sleep');
+const LinkClaim = require('./link_claim');
 
 const IFACE = 'com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu';
 const INSTANCE = 'SystemFunctionsInternalTasuInst1';
@@ -82,6 +83,7 @@ class Diag extends EventEmitter {
      * The transport turns requests away while it is still busy with an earlier one (e.g. a second
      * functional request a few seconds after the first: APP_REQUEST_TEMPORARILY_NOT_ACCEPTED), so
      * such a verdict is retried a few times with a growing pause (busyMs x 1, 2, 3, 4: 1, 2, 3, 4 s).
+     * opts.urgent: a write the driver waits for; the other apps' reads wait for it (link_claim.js).
      */
     async send(target, sid, data, opts) {
         if (!this.p) throw new Error(this.error || 'no diagnostic link');
@@ -89,9 +91,13 @@ class Diag extends EventEmitter {
         const maxRetries = opts && opts.maxRetries != null ? opts.maxRetries : 4;
         const callTimeoutMs = opts && opts.callTimeoutMs || 8000;
         const retryBaseMs = opts && opts.retryBaseMs || this.busyMs;
+        const urgent = !!(opts && opts.urgent);
         if (!this.quiet) this.log.info('UDS -> ' + hex(target) + ': ' + hex(sid) + ' ' + d.map((x) => hex(x)).join(' '));
         for (let attempt = 0; ; attempt++) {
             if (this._asleep()) return 'CAR_PARKED';          // also between two tries
+            // a write goes before the other apps' reads: it says so, and a read waits while another app writes
+            // (link_claim.js: the drive mode colours were turned away try after try while other apps read)
+            if (urgent) LinkClaim.touch(); else if (LinkClaim.others()) await LinkClaim.yieldTo();
             const r = await this.signals.call(this.p, 'sendTasuRequest', {
                 sourceAddress: TESTER, targetAddress: target, serviceID: sid, subroutineID: 0,
                 udsDataLength: d.length, udsData: Buffer.from(d), deadlockTime: 0,
