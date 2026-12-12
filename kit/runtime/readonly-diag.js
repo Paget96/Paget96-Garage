@@ -16,8 +16,11 @@
  * settings (85), any functional request but 22 F1 50, and a physical request to 0xDF.
  *
  * It also paces: one request at a time and at least gapMs between two (25 ms), a 1 s pause after a
- * unit answers busy (NRC 21), and a unit that didn't answer silentAfter requests in a row is skipped
- * until wake(address) (asleep, or not there).
+ * unit answers busy (NRC 21), and a unit that didn't answer silentAfter requests in a row is held back
+ * (asleep, or not there): until wake(address), only one request in RETRY_MIN_MS goes to it, the gap doubling up
+ * to RETRY_MAX_MS, and its first answer lets everything through again. Before, a held unit was asked again only
+ * once the car had been parked and woke, so a DME quiet for a few seconds while driving stayed dropped for the
+ * rest of the drive (Datalog's air and pressure cards went to dashes after 1.5 h of driving).
  * stats: requests sent, replies and the time they took (ms / timed), ones without an answer (missed),
  * refused requests (blocked).
  *
@@ -34,6 +37,8 @@ const { Diag, hex, NRC, ALL } = require('./diag');
 
 const READ = Object.freeze({ 0x22: 'ReadDataByIdentifier', 0x01: 'OBD current data', 0x06: 'OBD on-board monitoring results', 0x09: 'OBD vehicle information' });
 const MAX_DIDS = 8;                   // identifiers in one 22 request
+const RETRY_MIN_MS = 2000;            // a held unit: the first probe after this long
+const RETRY_MAX_MS = 16000;           // and the gap doubles up to this
 const DISCOVER = Object.freeze([0xF1, 0x50]);
 const LINKS = new WeakMap();          // ReadOnlyDiag -> its Diag, out of reach of the app
 
@@ -70,6 +75,7 @@ class ReadOnlyDiag {
         this.gapMs = (opts && opts.gapMs) || 25;
         this.silentAfter = (opts && opts.silentAfter) || 5;
         this.misses = {};             // address -> requests in a row without an answer
+        this.retry = {};              // address -> { at, gap }: when a held unit may be probed next (this.now())
         this.stats = { sent: 0, replies: 0, missed: 0, silent: 0, blocked: 0, ms: 0, timed: 0 };
         this.chain = Promise.resolve();
         this.now = (opts && opts.now) || steady;   // the clock the pacing goes by, never the wall clock
@@ -86,9 +92,19 @@ class ReadOnlyDiag {
     /** how often the transport said busy so far */
     get busy() { return LINKS.get(this).busy; }
 
-    /** Has this unit stopped answering? (skipped until wake()) */
+    /** Has this unit stopped answering? (held back: one probe now and then, see the top of this file) */
     silent(target) { return (this.misses[target] || 0) >= this.silentAfter; }
-    wake(target) { if (target === undefined) this.misses = {}; else delete this.misses[target]; }
+    wake(target) { if (target === undefined) { this.misses = {}; this.retry = {}; } else { delete this.misses[target]; if (this.retry) delete this.retry[target]; } }
+
+    /** A held unit: may a probe go now? Sets the next one (the gap doubles up to RETRY_MAX_MS). */
+    probeDue(target) {
+        const r = this.retry[target] || (this.retry[target] = { at: 0, gap: 0 }), t = this.now();
+        if (!r.at) { r.gap = RETRY_MIN_MS; r.at = t + r.gap; return false; }
+        if (t < r.at) return false;
+        r.gap = Math.min(RETRY_MAX_MS, r.gap * 2);
+        r.at = t + r.gap;
+        return true;
+    }
 
     /** Drop every request still waiting in the queue: they resolve with undefined (not sent), not null. */
     cancel() { this.gen++; }
@@ -97,7 +113,7 @@ class ReadOnlyDiag {
     physical(target, sid, data, timeoutMs, accept) {
         const d = Array.isArray(data) ? data.slice() : data;          // checked = sent: no change after the check
         try { check(target, sid, d, false); } catch (e) { return this.blocked(e); }
-        if (this.silent(target)) return Promise.resolve(null);
+        if (this.silent(target) && !this.probeDue(target)) return Promise.resolve(null);
         return this.queue(async () => {
             // parked and left: not sent, and no miss of the unit's
             if (LINKS.get(this).sleep.held()) { LINKS.get(this).sleep.skip(); return null; }
@@ -108,10 +124,11 @@ class ReadOnlyDiag {
             if (!uds) {
                 this.stats.missed++;
                 this.misses[target] = (this.misses[target] || 0) + 1;
-                if (this.silent(target)) { this.stats.silent++; this.log.info('unit ' + hex(target) + ': no answer ' + this.silentAfter + ' times in a row - skipped until woken'); }
+                if (this.misses[target] === this.silentAfter) { this.stats.silent++; this.log.info('unit ' + hex(target) + ': no answer ' + this.silentAfter + ' times in a row - held back, probed now and then'); }
                 return null;
             }
             this.misses[target] = 0;
+            delete this.retry[target];
             this.stats.replies++;
             if (uds[0] === 0x7F && uds[2] === 0x21) this.next = Math.max(this.next, this.now() + 1000);      // busy: give it a second
             return uds;
@@ -175,4 +192,4 @@ class ReadOnlyDiag {
     }
 }
 
-module.exports = { ReadOnlyDiag, check, READ, NRC, MAX_DIDS };
+module.exports = { ReadOnlyDiag, check, READ, NRC, MAX_DIDS, RETRY_MIN_MS, RETRY_MAX_MS };
