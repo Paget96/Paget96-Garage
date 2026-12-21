@@ -276,7 +276,8 @@ mgu.run({
             L.push('Lights: ' + (lights ? lights.state + ', ' + lights.lights.length + (lights.blind ? ' (blind: writes taken, nothing read back)' : '') + ', body module at ' + hx(lights.bdc) + (lights.kind ? ' ' + lights.kind : '') : 'not linked yet' + (linkWhy ? ' (' + linkWhy + ')' : '')));
             if (lights && lights.error) L.push('Last error: ' + lights.error);
             L.push('Drive mode: ' + (driveMode.now() == null ? 'not sent' : String(driveMode.now())) + ', BMW colours ' + (bmw ? 'on' : 'off') + ', the car on colour ' + (slots.slot || '-'));
-            if (lamps) L.push('Outside lamps: ' + (lamps.kind || '-') + (lamps.note ? ', ' + lamps.note : ''));
+            if (lamps) L.push('Outside lamps: ' + (lamps.kind || lamps.unverified || '-') + (lamps.fnAt ? ' at ' + hx(lamps.fnAt) : '')
+                + (lamps.note ? ', ' + lamps.note : ''));
             if (lights) lights.trace.forEach((x) => L.push(x));
             return L;
         } });
@@ -573,13 +574,13 @@ mgu.run({
                 };
                 for (const side of [[0x43, 'Left'], [0x44, 'Right']]) {
                     const r = await rd(side[0], 0xD6DB);           // FLM02 (a G20's LED headlights): 15 channels of 5 bytes, PWM % first
-                    if (!r) continue;
+                    if (!r || r.length !== 3 + 15 * 5) continue;  // D6DB also exists on 14- and 17-channel units
                     let lit = 0;
                     for (let ch = 0; ch < 15; ch++) { const pwm = r[3 + ch * 5]; if (pwm) { lit++; rows.push([side[1] + ' headlight, channel ' + (ch + 1), pwm + ' %', true]); } }
                     if (!lit) rows.push([side[1] + ' headlight', 'all off', false]);
                 }
                 const b = await rd(0x40, 0xE3B9);                   // the body controller's lamp outputs (BDC_G05)
-                if (b) { let n = 0; for (let i = 4; i < b.length; i++) if (b[i]) n++; rows.push(['Body controller outputs on', String(n), false]); }
+                if (b && b.length === 68) { let n = 0; for (let i = 4; i < b.length; i++) if (b[i]) n++; rows.push(['Body controller outputs on', String(n), false]); }
                 V.live.rows = rows;
                 V.live.note = rows.length ? null : answered ? 'The car answered with no lamp data'
                     : !asked && none ? 'This car\'s headlights and body controller have no lamp data: asked again in 30 min'
@@ -813,7 +814,7 @@ mgu.run({
             try {
                 await link();
                 if (!lamps) { say('The car\'s diagnostics did not open' + (linkWhy ? ': ' + linkWhy : '')); return; }
-                if (!lamps.kind) { say('Looking for the car\'s light functions...'); await findLamps(); }
+                if (!lamps.kind && !lamps.unverified) { say('Looking for the car\'s light functions...'); await findLamps(); }
                 const why = allowed('lamps');
                 if (!mine()) return;
                 if (why) { say('Not started: ' + why); return; }

@@ -54,6 +54,7 @@ const LAMPS = [0x0f, 0x0e, 0x0c, 0x12, 0x10, 0x04];      // bus 1's light places
 const BUS = [{ read: 'DA5F', write: 'DA5E', locs: LAMPS }, { read: 'E3D1', write: 'E3D1', locs: [0x15, 0x17, 0x13, 0x01] }];
 BUS.forEach((b, i) => b.locs.forEach((x, n) => { cabin[i + '/' + (n + 1)] = null; }));
 const fnSeen = [], cabinSeen = [];
+let rightChannels = 15;
 let doorRedLoc = null, carRgb = [30, 20, 10], frontDead = false, lightReads = 0, lightDead = 0;
 function reply(target, sid, d) {
     const did = hx(d[0] || 0) + hx(d[1] || 0), echo = [sid + 0x40].concat(d.slice(0, 2));
@@ -68,8 +69,8 @@ function reply(target, sid, d) {
             return echo.concat(out);
         }
         if (did === 'F150') return echo.concat([0x0F, 0x26, 0x80]);
-        if (did === 'D542') return echo.concat([0, 0, 0, 0]);
-        if (did === 'E3B9') return echo.concat([0, 1, 0, 1]);
+        if (did === 'D542') return echo.concat(new Array(20).fill(0));
+        if (did === 'E3B9') return echo.concat([0, 1, 0, 1], new Array(61).fill(0));
         if (did === 'E468') return echo.concat([1]);         // the body module's drive mode: Sport (T450)
         return [0x7F, 0x22, 0x31];
     }
@@ -84,7 +85,7 @@ function reply(target, sid, d) {
     }
     if ((target === 0x43 || target === 0x44) && sid === 0x22 && did === 'D6DB') {
         const out = [];
-        for (let c = 0; c < 15; c++) out.push(c === 2 ? 80 : 0, 0, 0, 0, 0);
+        for (let c = 0; c < (target === 0x44 ? rightChannels : 15); c++) out.push(c === 2 ? 80 : 0, 0, 0, 0, 0);
         return echo.concat(out);
     }
     return [0x7F, sid, 0x31];
@@ -246,6 +247,14 @@ const ok = (s) => console.log('ok   ' + s);
         assert.ok(Date.now() < end, 'Lamps now: ' + w);
     }
     ok('Lamps now reads both headlights and the body controller');
+    rightChannels = 17;
+    for (const end = Date.now() + 20000; ;) {
+        await frame();
+        const w = drawn.join(' | ');
+        if (/Left headlight, channel 3/.test(w) && !/Right headlight/.test(w)) break;
+        assert.ok(Date.now() < end, 'Lamps now: 17-channel report interpreted as FLM02');
+    }
+    ok('Lamps now skips a 17-channel report');
 
     // By drive mode, with a region in its own colour still on
     await tap('p96tab0');
