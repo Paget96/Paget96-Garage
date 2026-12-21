@@ -114,6 +114,42 @@ const log = { info() {}, warn() {} };
             await s.start({ pattern: 'alternate' }); const b = s.note;
             ok(diag.sent.length === 0 && /not with this car/.test(a) && /not with this car/.test(b), 'BCP_SP21: no light show, no in turn, nothing sent (' + a + ' / ' + b + ')');
         }
+        // the gate as main.js has it for a BCP_SP21 (allowed('parked'): a fresh speed not moving, then still.js stopped()),
+        // the speed re-read every 2 s (speed(t) from the run's start; undefined: no answer), with the test's clock
+        {
+            const STILL = require('../apps/p96_lights/still');
+            const POLL_MS = 2000;
+            const runWith = async (speed) => {
+                const m = makeSp21({}), g = STILL.gate(() => m.clock.t);
+                let polled = 0;
+                m.s.allowed = () => {
+                    while (polled + POLL_MS <= m.clock.t) { polled += POLL_MS; const v = speed(polled - m.diag.from); if (v !== undefined) g.take({ speedVehicleCentreOfGravity: v }); }
+                    return g.moving() !== false || !g.stopped() ? 'the car is not known to stand still' : null;
+                };
+                if (speed(-1) !== undefined) g.take({ speedVehicleCentreOfGravity: speed(-1) });
+                await m.found();
+                if (speed(0) !== undefined) g.take({ speedVehicleCentreOfGravity: speed(0) });
+                polled = m.clock.t;
+                const run = m.s.start({ pattern: 'police' });
+                let done = false;
+                const tick = () => (done ? null : m.clock.t - m.diag.from >= 12000 ? m.s.stop() : setImmediate(tick)); setImmediate(tick);
+                await run; done = true;
+                const flashes = m.diag.sent.filter((x) => /^10 2E D5 42 00 05 00 [0-9A-F]{2}$/.test(x) && !/ 00 00$/.test(x)).length;
+                return { flashes, took: m.clock.t - m.diag.from, note: m.s.note, sent: m.diag.sent };
+            };
+            const handedBack = (r) => r.sent.slice(-2).join() === '10 2E D5 42 00 05 00 00,10 10 01';
+            const still = await runWith(() => 0);
+            ok(still.flashes > 20 && /Strobe stopped$/.test(still.note) && handedBack(still), 'standstill run: a fresh 0 all along runs until Stop (' + still.flashes + ' flashes, ' + still.note + ')');
+            // a reading that is no 0 stops it at the flash after its poll; no reading, once the last 0 is STOP_MS old
+            const soon = 3000 + POLL_MS + 1000, stale = 3000 + STILL.STOP_MS + POLL_MS + 1000;
+            for (const [name, speed, by] of [['the speed stops coming', (t) => (t < 3000 ? 0 : undefined), stale], ['2 km/h', (t) => (t < 3000 ? 0 : 128), soon], ['invalid', (t) => (t < 3000 ? 0 : 65535), soon]]) {
+                const r = await runWith(speed);
+                ok(r.flashes > 0 && /stand still/.test(r.note) && r.took <= by && handedBack(r),
+                    'standstill run, ' + name + ' after 3 s: stopped at a flash, handed back (' + r.took + ' ms, ' + r.note + ')');
+            }
+            const none = await runWith(() => undefined);
+            ok(none.sent.length === 0 && /stand still/.test(none.note), 'standstill run: no speed read, nothing sent (' + none.note + ')');
+        }
     }
     console.log('lights sp21: ' + checks + ' checks, ' + fails + ' failed');
     process.exit(fails ? 1 : 0);

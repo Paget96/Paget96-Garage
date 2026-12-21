@@ -56,6 +56,15 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
         assert.ok(proxy.asked >= 2, 'the next poll reads again');
         await w.shutdown();
     });
+    await test('every poll answered hands its value on, the same value each time', async () => {
+        proxy = provider();
+        const got = [];
+        const w = await signals.watch(IFACE, '1', { level: (v) => got.push(v) }, null, { pollMs: 20 });
+        for (let i = 0; i < 3; i++) { await tick(30); proxy.answer(0); }
+        await tick(10);
+        assert.deepStrictEqual(got, [0, 0, 0]);
+        await w.shutdown();
+    });
     await test('an answer from before the provider went away is dropped, and a new read goes when it is back', async () => {
         proxy = provider();
         const got = [];
@@ -267,6 +276,6 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
         assert.strictEqual(signals.shown(), true);
         await a.shutdown(); await b.shutdown();
     });
-    console.log('12 tests, ' + failed + ' failed');
+    console.log('13 tests, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 })();

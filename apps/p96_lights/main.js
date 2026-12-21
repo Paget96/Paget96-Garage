@@ -108,6 +108,8 @@ mgu.run({
             if (!armed()) return 'simulated';
             if (left) return 'the car is locked and left';
             if (what !== 'ambient' && moving() !== false) return moving() ? 'the car is moving' : still.why();
+            // a BCP_SP21's high beam strobe: a fresh valid 0 before every flash (still.js stopped())
+            if (what === 'parked' && !still.stopped()) return 'the car is not known to stand still';
             // the front fogs one side at a time answered only with the ignition on and the engine off (state 7, PRUEFEN_ANALYSE_DIAGNOSE)
             if (what === 'fogs' && vstate !== 7) return vstate >= 8 ? 'the engine is running (it works only with the engine off)' : 'the ignition is off (switch it on without starting the engine)';
             return null;
@@ -126,7 +128,7 @@ mgu.run({
                     lights = new Lights({ diag, log, known: settings.get('lightsKnown'), bdc: settings.get('lightsBdc') });
                     footwells();
                     lights.on('found', safe('lights found', () => { if (!lights.blind && settings.get('frontHung') && asked) settings.set('frontHung', false, 'app'); asked = false; if (UI.look.ambient && !V.ours && !comfort) UI.look.ambient.read(lights.lights, now() - 30000); try { settings.set('lightsKnown', lights.lights, 'app'); if (settings.get('lightsBdc') !== lights.bdc) settings.set('lightsBdc', lights.bdc, 'app'); } catch (e) { /* not saved */ } }));
-                    lamps = new Lamps({ diag, log, allowed: (w) => (V.run ? allowed(w === 'fogs' ? 'fogs' : 'lamps') : 'you stopped it'), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
+                    lamps = new Lamps({ diag, log, allowed: (w) => (V.run ? allowed(w === 'fogs' || w === 'parked' ? w : 'lamps') : 'you stopped it'), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
                     if (comfort) lights.hold('comfort', true);
                     // looked for only with someone in the car; a car that never says so: only while the app is on screen
                     const guard = Sleep.of(ctx.signals, log);
@@ -816,7 +818,7 @@ mgu.run({
                 await link();
                 if (!lamps) { say('The car\'s diagnostics did not open' + (linkWhy ? ': ' + linkWhy : '')); return; }
                 if (!lamps.kind && !lamps.unverified) { say('Looking for the car\'s light functions...'); await findLamps(); }
-                const why = allowed('lamps');
+                const why = allowed(lamps.only ? 'parked' : 'lamps');
                 if (!mine()) return;
                 if (why) { say('Not started: ' + why); return; }
                 V.note = null;
@@ -851,7 +853,7 @@ mgu.run({
         function stalkSay(r) {
             if (r === 'stop') { if (V.run && V.run.stalk) { stopShow('the stalk was held'); stalk.running(false, now()); } return; }
             if (r !== 'start' || V.run || V.playAt != null || !armed()) return;
-            const why = allowed('lamps');
+            const why = allowed(lamps && lamps.only ? 'parked' : 'lamps');
             if (why) { log.info('lights: stalk pulls seen, not started: ' + why); return; }
             const flash = listOf('Flash'), name = settings.get('stalkPreset'), p = flash.filter((q) => q.name === name)[0] || flash[0];
             if (!p) return;

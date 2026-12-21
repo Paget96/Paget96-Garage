@@ -49,12 +49,40 @@ test('a 0 that is not read again for more than 10 s is no standing still (F342)'
     assert.strictEqual(g.moving(), false, 'a new reading counts again');
 });
 
+test('stopped(): a fresh valid 0 only; stale, invalid, missing or above 0 is no, also after a 0, and back with the next 0', () => {
+    let t = 0;
+    const g = ST.gate(() => t), seen = [];
+    const at = (dt, v) => { t += dt; if (v !== undefined) g.take(v); seen.push(g.stopped()); };
+    const raw = (n) => ({ speedVehicleCentreOfGravity: n });
+    at(0);                  // nothing read yet
+    at(0, raw(0));
+    at(ST.STOP_MS);         // as old as allowed
+    at(1);                  // older
+    at(60000);              // a minute without a reading
+    at(0, raw(0));          // the 2 s re-read of the same 0 counts as new
+    at(0, raw(65535));      // invalid after a 0
+    at(0, raw(0));
+    at(0, raw(NaN));
+    at(0, raw(0));
+    at(0, {});
+    at(0, null);
+    at(0, raw(128));        // 2 km/h
+    at(0, raw(1));          // creeping
+    at(0, raw(0));
+    assert.deepStrictEqual(seen, [false, true, true, false, false, true, false, true, false, true, false, false, false, false, true]);
+    assert.ok(ST.STOP_MS > 2000, 'longer than the 2 s re-read');
+});
+
 test('main.js gates on the fresh speed and stops a running show when the speed stops coming', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_lights', 'main.js'), 'utf8');
     assert.ok(/statusCarSpeed2: \(v\) => still\.take\(v\)/.test(src), 'the speed goes through the gate');
     assert.ok(/const moving = \(\) => still\.moving\(\);/.test(src));
     assert.ok(!/\bspeed = k \* 0\.015625/.test(src), 'a speed kept without its age');
     assert.ok(/V\.run && armed\(\) && moving\(\) !== false\) stopShow/.test(src), 'a running show is not stopped on an old speed');
+    // a BCP_SP21: the lamps' 'parked' reaches allowed(), which asks stopped(); a show and the stalk ask for it before they start
+    assert.ok(/allowed\(w === 'fogs' \|\| w === 'parked' \? w : 'lamps'\)/.test(src), 'parked passed through');
+    assert.ok(/if \(what === 'parked' && !still\.stopped\(\)\) return/.test(src), 'parked asks stopped()');
+    assert.strictEqual((src.match(/allowed\((lamps && )?lamps\.only \? 'parked' : 'lamps'\)/g) || []).length, 2, 'show and stalk start');
 });
 
 let failed = 0;
