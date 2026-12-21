@@ -283,7 +283,8 @@ mgu.run({
         } });
         // the light shows: the ready made ones and the user's own (profiles.js), shown a group at a time
         const PFILE = path.join(ctx.dataDir, 'profiles.json'), store = PF.load(PFILE);
-        const listOf = (g) => PF.inGroup(g, store).filter((p) => p.pattern !== 'fogSides' || (lamps && lamps.fogSides === true));
+        // (a high beam only controller: no left and right)
+        const listOf = (g) => PF.inGroup(g, store).filter((p) => (p.pattern !== 'fogSides' || (lamps && lamps.fogSides === true)) && !(p.pattern === 'alternate' && lamps && lamps.only));
         let presets = listOf('Party');
         const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', customOpen: false, custom: settings.get('customColour') || null, regionColours: {}, strips: [], paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: true, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
             flash: { pattern: 'both', rate: 'normal' }, playAt: null };

@@ -10,6 +10,9 @@
  *   cornering light left / right, front fog, indicators, brake, reverse ...) and the body controller switches it off
  *   again by itself after the time. One request is one flash, as bright as the car makes that light, timed by the car:
  *   the flash stays short however slowly the requests come (one about every 200 ms). Read with 22 D542.
+ *   BCP_SP21 (22 D542 33 bytes ending FD FD FD): the high beam only, with the car standing still. Its timed high beam
+ *   is a request of its own next to the driver's: a high beam the driver has on stays on through a flash and after
+ *   it, time 0 ends only the flash. Its other functions are not used.
  *
  * The headlight units (left 0x43, right 0x44): on LED headlights the high beam is theirs, the body controller's lamp
  * output does nothing. _LEUCHTEN_AUSSENLICHT_KANAL 31 01 3000 <current/10 mA, PWM %> for every LED channel sets the
@@ -79,6 +82,7 @@ const CHANNELS = [0x30, 0x00];
 // the body controller's light functions (TAB_LAMPEN_FUNKTION, the same numbers in BDC, BDC_G11, BDC_G05)
 const FN = [0xD5, 0x42];
 const reserves = (r) => r.slice(-3).every((b) => b === 0xFD);
+const SP21_FNS = ['high'];
 // E3B9 is shared with the 47-byte BCP report, whose output assignments differ.
 const outputReply = (r, kind) => reply(r, KINDS[kind].status) &&
     (kind === 'g05' ? r.length === 68 : r.length >= 3 + KINDS.bdc.first + FL_R);
@@ -144,7 +148,7 @@ class Strobe extends EventEmitter {
     constructor(o) {
         super();
         this.diag = o.diag; this.log = o.log;
-        this.allowed = o.allowed || (() => 'not set up');        // allowed('strobe' | 'show' | 'learn'): null, may run; else why not
+        this.allowed = o.allowed || (() => 'not set up');        // allowed('strobe' | 'show' | 'learn' | 'parked'): null, may run; else why not
         this.now = o.now || Date.now;
         this.sleep = o.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
         this.learned = Array.isArray(o.channels) && o.channels.length ? o.channels : null;   // [{ ch, cur, pwm }]
@@ -212,13 +216,17 @@ class Strobe extends EventEmitter {
     }
 
     async _useFn(r, at) {
-        // BDC_G11, BDC and BDC_G05 use the known timed functions. A BCP_SP21 status has
-        // different slots (no separate cornering lights) and establishes no write capability.
+        // BDC_G11, BDC and BDC_G05 use the known timed functions; a BCP_SP21 only its high beam, and no headlight unit
+        if (r.length === 33 && reserves(r)) {
+            this.fnAt = at; this.only = SP21_FNS;
+            this.kind = 'fn'; this.sides = [at];
+            this.log.info('strobe: body controller light functions at ' + hex([at]) + ' (BCP_SP21: high beam, standing still; 22 D542 ' + hex(r.slice(3, 9)) + ')');
+            this.emit('change');
+            return 'fn';
+        }
         if (r.length !== 22 && r.length !== 23 && !(r.length === 35 && reserves(r))) {
-            const sp21 = r.length === 33 && reserves(r);
-            if (sp21) this.fnAt = at;
             this.unverified = 'Controller detected, lamp control unverified';
-            this.log.info('strobe: ' + this.unverified + ' (D542 at ' + hex([at]) + ', ' + r.length + ' bytes' + (sp21 ? ', BCP_SP21' : '') + ')');
+            this.log.info('strobe: ' + this.unverified + ' (D542 at ' + hex([at]) + ', ' + r.length + ' bytes)');
             this.emit('change');
             return null;
         }
@@ -251,7 +259,7 @@ class Strobe extends EventEmitter {
     get head() { return HEAD[this.kind] || null; }
     /** The high beam's channels on the headlight units: learned, or the kind's own. */
     get high() { return this.head ? this.learned || this.head.high : null; }
-    get kindName() { return this.kind === 'fn' ? 'body controller light functions' : this.head ? this.head.name : this.kind ? KINDS[this.kind].name : null; }
+    get kindName() { return this.kind === 'fn' ? (this.only ? 'body controller high beam' : 'body controller light functions') : this.head ? this.head.name : this.kind ? KINDS[this.kind].name : null; }
     /** Police, all lights / high beam: what this way to the lamps can do. */
     get patterns() { return this.kind === 'fn' || this.head; }
 
@@ -260,7 +268,7 @@ class Strobe extends EventEmitter {
         if (this.running || this._starting) return this.kind;
         if (this._finding) return this._finding;
         this.kind = null; this.sides = []; this.mask = null;
-        this.fnAt = null; this.unverified = null; this.fitted = null; this._each = null;
+        this.fnAt = null; this.only = null; this.unverified = null; this.fitted = null; this._each = null;
         this.headKind = null; this.headSides = [];
         this.fogSides = false;
         this._finding = this._find();
@@ -455,7 +463,7 @@ class Strobe extends EventEmitter {
 
     /** Whether the body controller is a BDC_G05 (its lamp outputs read with 22 E3B9): reads only. Sets this.fogSides. */
     async findFog() {
-        const r = this.unverified || this.fnAt === 0x10 ? null : await this._probe(BDC, 0x22, KINDS.g05.status, 3000);
+        const r = this.unverified || this.only || this.fnAt === 0x10 ? null : await this._probe(BDC, 0x22, KINDS.g05.status, 3000);
         this.fogSides = !!outputReply(r, 'g05');
         const unsupported = r && r[0] === 0x7F && [0x11, 0x12, 0x31].indexOf(r[2]) >= 0;
         this.log.info('strobe: front fogs one side at a time ' + (this.fogSides ? 'possible (BDC_G05)' : unsupported ? 'unsupported' : 'unconfirmed'));
@@ -508,8 +516,12 @@ class Strobe extends EventEmitter {
         }
     }
 
+    /** What the gate is asked for a run: a BCP_SP21's only with the car standing still. */
+    _gate(what) { return this.allowed(this.only ? 'parked' : what); }
+
     /** One light function on for ticks x 10 ms (0: off). */
     async _fn(name, ticks) {
+        if (this.only && this.only.indexOf(name) < 0) return 'not used on this car';
         const r = await this._ask(this.fnAt, 0x2E, FN.concat([0x00, F[name], (ticks >> 8) & 0xFF, ticks & 0xFF]));
         return r && r[0] === 0x6E ? true : refusal(r);
     }
@@ -522,7 +534,7 @@ class Strobe extends EventEmitter {
             const r = await this._ask(this.fnAt, 0x10, [0x03]);
             if (!r || r[0] !== 0x50) { end = [what + ': the body controller refused the diagnostic session' + refusedWhy(r), 'warn']; return; }
             while (!this._stop) {
-                const stopWhy = this.allowed(this.running);
+                const stopWhy = this._gate(this.running);
                 if (stopWhy) { end = [what + ' stopped: ' + stopWhy, 'warn']; break; }
                 if (this.now() - t0 > ms) { end = [what + ' done (' + Math.round(ms / 1000) + ' s)', 'dim']; break; }
                 const at = this.now(), name = seq[step % seq.length];
@@ -625,7 +637,7 @@ class Strobe extends EventEmitter {
     _why() {
         if (!this.kind) return this.unverified || 'no headlight or lamp output control found';
         if (this.head && !this.high) return 'the high beam\'s channels are not known yet (Learn)';
-        return this._resting() || this.allowed('strobe');
+        return this._resting() || this._gate('strobe');
     }
 
     _rest(t0) {
@@ -660,12 +672,15 @@ class Strobe extends EventEmitter {
         if (why) { this._say('Strobe not started: ' + why, 'warn'); return; }
         if (this.kind === 'fn') {
             const pat = FN_PATTERNS[o && o.pattern] || FN_PATTERNS.police;
+            const all = pat[o && o.lights === 'high' ? 'high' : 'all'];
+            const seq = this.only ? all.filter((n) => n === 'pause' || this.only.indexOf(n) >= 0) : all;
+            if (!seq.some((n) => n !== 'pause')) { this._say('Strobe not started: not with this car\'s body controller', 'warn'); return; }
             this.running = 'strobe'; this._stop = false; this._say('Strobe starting...');
             const base = FLASH[o && o.rate] || FLASH.fast;
             // every: the time from one flash to the next (ms; 0 or less than a request takes: as fast as it goes)
             const flash = { on: o && o.flashMs ? flashTicks(o.flashMs) : base.on, gap: o && o.every != null ? Math.max(0, Math.min(2000, +o.every || 0)) : base.gap };
             if ((!o || !o.pattern || o.pattern === 'police') && this.mask) return this._runPolice(flash, MAX_MS, o);
-            return this._runFn(pat[o && o.lights === 'high' ? 'high' : 'all'], flash, MAX_MS, 'Strobe');
+            return this._runFn(seq, flash, MAX_MS, 'Strobe');
         }
         const head = !!this.head;
         // police: one headlight flashes, then the other, one write each (the fastest there is: ~200 ms a write)
@@ -776,7 +791,8 @@ class Strobe extends EventEmitter {
     show(o) { return this._held(() => this._show(o)); }
     async _show(o) {
         if (this.running) return;
-        const why = !this.kind ? this.unverified || 'no headlight or lamp output control found' : this._resting() || this.allowed('show');
+        const why = !this.kind ? this.unverified || 'no headlight or lamp output control found' : this.only ? 'not with this car\'s body controller'
+            : this._resting() || this.allowed('show');
         if (why) { this._say('Light show not started: ' + why, 'warn'); return; }
         const s0 = this.now();
         if (this.kind === 'fn') {
@@ -890,10 +906,12 @@ class Strobe extends EventEmitter {
 
 /*
  * Whether the strobe and the light show may run now: switched on in the settings and someone in the car; the light show
- * (every headlight LED against all dark) also only with the car standing still. The high beam strobe may run while driving.
- *   gateChecks({ setting, away, moving }) -> [[label, ok, why, only], ...]   (only: the check is for that one alone)
- *   gateWhy(checks, what) -> null (what - 'strobe', 'show', 'learn' - may run) | why not
+ * (every headlight LED against all dark) also only with the car standing still. The high beam strobe may run while driving,
+ * except on a BCP_SP21 ('parked': a speed read, and 3 km/h or less).
+ *   gateChecks({ setting, away, moving, still }) -> [[label, ok, why, only], ...]   (only: the check is for that one alone)
+ *   gateWhy(checks, what) -> null (what - 'strobe', 'show', 'learn', 'parked' - may run) | why not
  * moving: kit/parked.js's moving() - a speed over 3 km/h, and quiet after driving counts as moving until a speed is read again.
+ * still: a speed was read and moving() is false.
  */
 function gateChecks(o) {
     return [
@@ -901,6 +919,8 @@ function gateChecks(o) {
         ['Someone in the car', !o.away],
         ['The car standing still (light show)', !o.moving, null, 'show'],
         ['The car standing still (sequence)', !o.moving, null, 'sequence'],
+        // a BCP_SP21's strobe (strobe.js _gate)
+        ['The car standing still', o.still === true, null, 'parked'],
         // the front fogs one side at a time (BDC_G05): seen to work only with the ignition on and the engine off
         ['The car standing still (fog strobe)', !o.moving, null, 'fogs'],
         ['The ignition on and the engine off (fog strobe)', o.engineOff === true, null, 'fogs'],
