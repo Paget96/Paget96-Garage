@@ -61,7 +61,7 @@ mgu.run({
 
         /* ---------- the car: speed, locked and left ---------- */
         let left = false, ignition = null, shown = false, vstate = null;      // ignition: null until the car says it
-        const still = STILL.gate(now);       // the speed, with its age: an old 0 is no standing still (F342)
+        const still = STILL.gate(now, STILL.steady);       // the speed, with its age: an old 0 is no standing still (F342)
         ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
             statusCarSpeed2: (v) => still.take(v),
         }, log, { pollMs: 2000 }).catch(() => {});

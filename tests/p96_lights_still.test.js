@@ -73,6 +73,30 @@ test('stopped(): a fresh valid 0 only; stale, invalid, missing or above 0 is no,
     assert.ok(ST.STOP_MS > 2000, 'longer than the 2 s re-read');
 });
 
+test('stopped() with two clocks: the wall clock set back or ahead, or a sleep, ends the 0 for good; a new 0 counts', () => {
+    const c = { m: 0, w: 0 }, seen = [];
+    const g = ST.gate(() => c.w, () => c.m);
+    const at = (dm, dw, v) => { c.m += dm; c.w += dw; if (v !== undefined) g.take({ speedVehicleCentreOfGravity: v }); seen.push(g.stopped()); };
+    at(0, 0, 0);                    // a 0
+    at(1000, 1500);                 // clocks half a second apart: fine
+    at(0, -60000);                  // the wall clock set back a minute
+    at(0, 60000);                   // and forward again: that 0 stays gone
+    at(0, 0, 0);
+    at(0, 10000);                   // asleep 10 s (the steady clock stood still)
+    at(0, 0, 0);
+    at(1000, 3000);                 // the wall clock set 2 s ahead
+    at(0, -2000);
+    at(0, 0, 0);
+    at(0, -500);                    // the wall clock half a second behind the 0: no
+    at(0, 500, 0);
+    at(ST.STOP_MS + 500, ST.STOP_MS - 200);  // older than allowed by the steady clock, not by the wall clock: no
+    at(0, 0, 0);
+    at(ST.STOP_MS + 1, ST.STOP_MS + 1);
+    assert.deepStrictEqual(seen, [true, true, false, false, true, false, true, false, false, true, false, true, false, true, false]);
+    assert.ok(/STILL\.gate\(now, STILL\.steady\)/.test(fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_lights', 'main.js'), 'utf8')), 'main.js gives the steady clock');
+    const s0 = ST.steady(); assert.ok(typeof s0 === 'number' && ST.steady() >= s0);
+});
+
 test('main.js gates on the fresh speed and stops a running show when the speed stops coming', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_lights', 'main.js'), 'utf8');
     assert.ok(/statusCarSpeed2: \(v\) => still\.take\(v\)/.test(src), 'the speed goes through the gate');
