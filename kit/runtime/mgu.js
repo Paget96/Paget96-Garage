@@ -838,7 +838,8 @@ async function runInner(impl) {
     // a perf: line once a minute and a CPU profile on SIGUSR2 (perf.js, T434)
     try { require('./perf').start({ proc: process, dataDir: DATA_DIR, note: fileLog }); } catch (e) { log.warn('perf: ' + (e && e.message || e)); }
     // a stall: line when the app stood 400 ms or more, at most one per 5 s (stall.js, T744)
-    try { require('./stall').start({ proc: process, note: fileLog }); } catch (e) { log.warn('stall: ' + (e && e.message || e)); }
+    let stallMeter = null;
+    try { stallMeter = require('./stall').start({ proc: process, note: fileLog }); } catch (e) { log.warn('stall: ' + (e && e.message || e)); }
     const app = new OnlineApp();
     // a tap on the tile while the app still starts is kept and opened once it is ready (entry.js entryStart)
     const taps = entryStart(6, log);
@@ -947,6 +948,8 @@ async function runInner(impl) {
     const entryHandlers = {};
     const ctx = {
         app, ui, settings, log, spec: SPEC, dataDir: DATA_DIR, display, widget, background, starts,
+        /** stall: the stutter meter (stall.js): stats() -> { count, worstMs } since the app started; null when it did not start */
+        stall: stallMeter,
         /**
          * initialized: a promise, true once app.initialized() is through (the app is registered with MainApp and its
          * start reason known), false when that call failed. Never rejects. A HUD holds its first glass and cluster

@@ -32,6 +32,22 @@ test('the same state again is counted, not kept twice', () => {
     assert.deepStrictEqual(st.lm.lines(), ['-0 s frame late (x3)']);
 });
 
+test('a dump ends with what the kit\'s stutter meter counted, when the app has one (I494)', () => {
+    const st = { t: 1000000, warns: [] };
+    let stats = { count: 3, worstMs: 1240.4 };
+    const lm = LM.create({ now: () => st.t, log: { warn: (s) => st.warns.push(s) }, stall: { stats: () => stats } });
+    lm.note('frame late');
+    lm.dump('frame stalled');
+    assert.deepStrictEqual(st.warns, ['last minute before "frame stalled": 1 states', '  -0 s frame late', '  the app itself stood 3 times since it started, 1240 ms at most']);
+    stats = { count: 0, worstMs: 0 };
+    assert.strictEqual(LM.stallLine({ stats: () => stats }), 'the app itself never stood 400 ms or more since it started');
+    assert.strictEqual(LM.stallLine({ stats: () => ({ count: 1, worstMs: 500 }) }), 'the app itself stood 1 time since it started, 500 ms at most');
+    // no meter, a meter that throws or gives no numbers: no line, never an error
+    assert.strictEqual(LM.stallLine(null), '');
+    assert.strictEqual(LM.stallLine({ stats: () => { throw new Error('gone'); } }), '');
+    assert.strictEqual(LM.stallLine({ stats: () => ({ count: 'x' }) }), '');
+});
+
 test('dump writes the states to the log under one heading, once a minute for the same reason', () => {
     const st = setup();
     st.lm.note('display lost');

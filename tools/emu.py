@@ -36,6 +36,29 @@ def copy_over(src, dst):
         shutil.copy(src, dst)
 
 
+def packs_of(app_dir):
+    """The car packs an app really opens (I495), read from its own sources, so an app that draws no car carries none:
+    each pack is 11 to 41 MB, and every emulator copy carried all three.
+      garage_car.bin    an app that draws the car: lib/car3d.js itself (shipped as garage_car3d) or the shared
+                        drawings that use it (UI.carTop, UI.carWithTyres)
+      garage_cabin.bin  one that draws the car with lib/car3d.js and shows its cabin
+      garage_drift.bin  the one that names it"""
+    text = ''
+    for n in sorted(os.listdir(app_dir)):
+        if n.endswith('.js'):
+            with open(os.path.join(app_dir, n), encoding='utf-8', errors='replace') as f:
+                text += f.read()
+    want = set()
+    own = 'garage_car3d' in text
+    if own or 'UI.carTop' in text or 'UI.carWithTyres' in text:
+        want.add('garage_car.bin')
+    if own and 'cabin' in text:
+        want.add('garage_cabin.bin')
+    if 'garage_drift.bin' in text:
+        want.add('garage_drift.bin')
+    return [p for p in PACKS if os.path.basename(p) in want]
+
+
 def room(spec_path, extra):
     """The emulator's copy of an app carries every pack: its maxDiskUsage grows by them, twice over, so kit/tools/build.py's
     install check passes (the copy is never installed; the app's own app.json keeps its limit)."""
@@ -63,7 +86,7 @@ def setup(upstream, emu):
         for name, as_name in LIB.items():
             shutil.copy(os.path.join(ROOT, 'lib', name), os.path.join(app, as_name))
         packs = 0
-        for pack in PACKS:
+        for pack in packs_of(os.path.join(ROOT, 'apps', app_id)):
             if os.path.isfile(pack):
                 shutil.copy(pack, app)
                 packs += os.path.getsize(pack)
