@@ -57,11 +57,6 @@ function info(key) {
 
 /** A thin divider inside a card. */
 const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.hair);
-/** Text that never runs past maxW: shortened with "..." (cached per string by the UI's wrap). */
-function fit(cv, s, size, maxW, font) {
-    // never cut (owner 2026-12-01 22:12): the whole text, every time; fitText() makes it fit
-    return String(s);
-}
 /** A filled pill with dark text, or a tinted one (UI.pill), right aligned at `right`. */
 function pillRight(cv, right, y, text, color, filled) {
     const w = Math.ceil(cv.textWidth(text, 15, { font: 'bold' })) + 28;
@@ -101,18 +96,6 @@ function frame(cv, S, V, A) {
 /** A check card: label and (i), a dot, a big value with a word after it, an optional bar, a coloured line at the bottom. */
 /** The picture of each Overview tile (the car's line icons). */
 const CARD_ICON = { faults: 'alert', volts: 'battery', oilLevel: 'temp', cbs: 'wrench', tpms: 'tyre', cc: 'car', vanos: 'engine', memory: 'chip' };
-/**
- * One Overview check as the car's cockpit tile (OS X, the owner's M Cockpit photos 2026-12-01 20:50): its name small
- * at the top, a picture in light lines with a soft glow in the middle, the value large under it, a thin bar where
- * the value is a level, the verdict in its colour at the bottom.
- */
-function checkCard(cv, x, y, w, h, c) {
-    const en = UI.enter(x, y);
-    y += en.dy;
-    if (en.a < 1) cv.alpha(en.a);
-    checkFace(cv, x, y, w, h, c);
-    if (en.a < 1) cv.alpha(1);
-}
 /** One Overview check open on the page (no tile), laid out as Exhaust's values. */
 function checkOpen(cv, x, y, w, h, c) {
     // the block stands in the middle of its cell: name, value, bar and verdict together
@@ -137,21 +120,6 @@ function checkOpen(cv, x, y, w, h, c) {
     if (c.frac != null) { UI.bar(cv, x, vy + 16, Math.min(w, 220), 6, c.frac, c.barColor || c.color, 'ov|' + c.info); sy = vy + 46; }
     if (c.sub) UI.fitText(cv, c.sub, x, Math.min(sy, y + h - 2), 17, color, { font: 'label', literal: true }, w);
     if (en.a < 1) cv.alpha(1);
-}
-function checkFace(cv, x, y, w, h, c) {
-    UI.tileFace(cv, x, y, w, h);
-    UI.card(cv, x, y, w, h, c.label, { info: info(c.info) });
-    // laid out from the bottom up, so the verdict, the bar and the value never run into each other on a short card
-    const subY = y + h - 14, barY = subY - 27, vs = Math.round(Math.min(34, h * 0.17)), vy = c.frac != null ? barY - 9 : subY - 30;
-    const cx = x + w / 2, s = Math.min(56, h * 0.24, vy - vs - y - 44), iy = (y + 44 + vy - vs) / 2;
-    for (let k = 4; k >= 1; k--) cv.circle(cx, iy, s * (0.3 + k * 0.12), UI.withAlpha(col(c.color), 0.05));
-    const ic = UI.mix(col(c.color), '#ffffff', 0.25);
-    UI.drawIcon(cv, CARD_ICON[c.cap] || 'check', cx, iy, s * 0.62, ic, ic);      // the verdict's colour, all of it
-    const vw = cv.textWidth(c.value, vs, { font: 'bold', literal: true }), uw = c.unit ? cv.textWidth(c.unit, 15, { literal: true }) + 6 : 0;
-    cv.text(c.value, cx - (vw + uw) / 2, vy, vs, c.value === '--' ? C.dim : C.strong, { font: 'bold', literal: true });
-    if (c.unit) cv.text(c.unit, cx - (vw + uw) / 2 + vw + 6, vy, 15, C.soft, { literal: true });
-    if (c.frac != null) UI.bar(cv, x + w * 0.2, barY, w * 0.6, 6, c.frac, c.barColor || c.color, 'ov|' + c.info);
-    if (c.sub) UI.fitText(cv, c.sub, cx, subY, 15, col(c.color), { align: 'center', literal: true }, w - 30);
 }
 
 function overview(cv, S, V, A, t) {
@@ -308,7 +276,7 @@ function carView(cv, S, V, A, t, rx, rw) {
     const top = TOP + 80, bottom = TOP + UI.hh() - 20, k = Math.min(1.1, (bottom - top) / 305);
     const cx = rx + rw / 2, cy = (top + bottom) / 2, hw = 70 * k, hl = 152.5 * k;
     UI.carTop(cv, cx, cy, k * 0.98);
-    const cm = M.carMarks(S.units), units = (S.values || {}).units;
+    const cm = M.carMarks(S.units);
     const at = (m) => ({ x: cx + m.s * hw * 0.78, y: cy - hl + m.f * 2 * hl });
     const open = (a) => () => { if (V.unit !== a) A.unit(a); A.mem('fault'); };
     // the labels: left of the car for units on its left, right for the right, the middle ones to the side with fewer
@@ -1243,7 +1211,6 @@ function engine(cv, S, V, A, t) {
         cv.fillRect(cx0 - 8, Math.round(base), cx1 - cx0 + 16, 1, UI.ink(70));
         // the scale: its top, its zero (or the others' average) and its bottom, each in the value's unit
         const fmt = (q) => (q > 0 && lo < 0 ? '+' : '') + q.toFixed(kind === 'misfire' ? 0 : 1);
-        const unitS = kind === 'misfire' ? (byDrive ? 'this drive' : 'just now') : f.unit;
         cv.text(fmt(hi), gx, ct + 6, 14, C.dim, { font: 'num', literal: true });
         cv.text(kind === 'ignition' ? 'average' : kind === 'rough' ? '0 even' : '0', gx, base + 5, 14, C.dim, { literal: true });
         if (kind === 'ignition') cv.text(mean.toFixed(1) + ' °', gx, base + 23, 14, C.dim, { font: 'num', literal: true });

@@ -1760,7 +1760,7 @@ mgu.run({
         setInterval(safe('reminder', () => { if (shown) remindOnOpen(); }), 30000);
 
         /* ---------- drawing ---------- */
-        let lastFrame = 0, drawnVersion = -1;
+        let lastFrame = 0;
         async function render() {
             const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
@@ -1779,7 +1779,6 @@ mgu.run({
                 if (!V.dialog.open && V.dialog.a <= 0) V.dialog = null;
             }
             VIEW.draw(cv, S, V, A, (now - t0) / 1000);
-            drawnVersion = version;
             UI.frameDrawn(cv, sig, now);
             await ui.image('MAIN_GFX', cv);
             drawnAt = Date.now();

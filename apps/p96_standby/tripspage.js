@@ -3,12 +3,10 @@
 'use strict';
 /** The Trips page: the drives, the months and since the last refuelling (trips.js). make(tools) -> { page, art }. */
 const UI = (function () { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } })();
-const M = require('./model');
 const C = UI.C, lit = { literal: true }, bold = { font: 'bold', literal: true };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const f1 = (v) => v.toFixed(1);
-let first = 0;       // the first row shown, 0 the newest
 
 /** Bars with their value on top and a name under each; vals as shown. */
 function bars(cv, x, y, w, h, vals, names) {
@@ -93,4 +91,4 @@ function art(cv, x, y, w, h, t) {
     cv.text('this month', bx + 32, base + 26, 15, C.dim, { align: 'center', literal: true });
 }
 
-module.exports = { draw, art, reset: () => { first = 0; } };
+module.exports = { draw, art };

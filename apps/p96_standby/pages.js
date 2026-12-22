@@ -25,7 +25,6 @@ function kit(name) {
     catch (e) { return require('../../kit/runtime/' + name); }
 }
 const UI = ui();
-const G = kit('gauges');
 const A = require('./art');
 const M = require('./model');
 const TP = require('./tripspage');

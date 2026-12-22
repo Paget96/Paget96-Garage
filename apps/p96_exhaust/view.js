@@ -20,7 +20,6 @@ function need(local, repo) {
 const UI = need('./garage_ui', '../../lib/ui');
 const M = require('./model');
 const R = require('./rules');
-const F = require('./flap');
 const T = require('./texts');
 const ART = require('./art');
 const E = need('./garage_engine', '../../lib/engine');
@@ -28,9 +27,7 @@ const UNITS = need('./garage_units', '../../lib/units');
 // the same size as every other app (owner 2026-12-01 22:46: one look; it was 1.5 times bigger)
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
-const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
 const ACT_COL = { OPEN: 'ok', CLOSED: 'warm', OEM: 'dim' };
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
@@ -67,19 +64,6 @@ function info(key) {
 
 /* ---------- small parts ---------- */
 const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.hair);
-function fit(cv, s, size, maxW, font) {
-    // never cut (owner 2026-12-01 22:12): the whole text, every time; fitText() makes it fit
-    return String(s);
-}
-function pillRight(cv, right, y, text, color, filled) {
-    const w = Math.ceil(cv.textWidth(text, 15, { font: 'bold' })) + 28;
-    UI.pill(cv, right - w, y, text, color, filled);
-    return w;
-}
-function chev(cv, x, y, s, dir, c) {
-    const k = dir === 'up' ? -1 : 1;
-    cv.stroke([[x - s * 0.5, y - k * s * 0.3], [x, y + k * s * 0.3], [x + s * 0.5, y - k * s * 0.3]], 3, c);
-}
 /** A pill button: filled in `fill` when on (dark text), glass when off. Returns its rect and adds a target. */
 function choice(cv, x, y, w, h, label, on, fill, run, key, size) {
     size = size || 17;
@@ -193,97 +177,7 @@ function now(cv, S, V, A, t) {
     row(cv, y, cards);
 }
 
-/** cv drawn k times smaller around (ox, oy): the few calls the flap picture uses. */
-function scaledAt(cv, ox, oy, k) {
-    const X = (x) => ox + (x - ox) * k, Y = (y) => oy + (y - oy) * k, P = (pts) => pts.map((q) => [X(q[0]), Y(q[1])]);
-    return {
-        roundRect: (x, y, w, h, r, c) => cv.roundRect(X(x), Y(y), w * k, h * k, r * k, c),
-        strokeRoundRect: (x, y, w, h, r, lw, c) => cv.strokeRoundRect(X(x), Y(y), w * k, h * k, r * k, lw * k, c),
-        fill: (pts, c) => cv.fill(P(pts), c),
-        line: (xa, ya, xb, yb, lw, c) => cv.line(X(xa), Y(ya), X(xb), Y(yb), lw * k, c),
-        circle: (x, y, r, c) => cv.circle(X(x), Y(y), r * k, c),
-        arc: (x, y, r0, r1, a0, a1, c, o) => cv.arc(X(x), Y(y), r0 * k, r1 * k, a0, a1, c, o),
-    };
-}
-/**
- * The car's rear, a G20 seen from behind, with its tail pipes and the flaps in them (owner, 2026-11-26 22:21 and 23:45;
- * back on Home 2026-11-27 22:38): drawn 500 px wide around (cx, cy), k times that.
- */
-function carRear(cv0, f, cx, cy, k, t) {
-    const cv = scaledAt(cv0, cx, cy, k), two = f.sides.length > 1;
-    const ang = (s) => { const vv = f.views[s], sh = vv.confirmed !== 'UNKNOWN' ? vv.confirmed : vv.requested; return UI.glide('ex|flap|' + s, sh === 'OPEN' ? 0 : sh === 'CLOSED' ? 90 : 45, null, 10); };
-    cv.roundRect(cx - 250, cy + 48, 500, 16, 8, [0, 0, 0, 110]);
-    [-1, 1].forEach((q) => cv.roundRect(cx + q * 196 - 26, cy + 20, 52, 40, 10, '#0c0d10'));
-    cv.roundRect(cx - 240, cy - 64, 480, 118, 40, '#2a2e35');
-    cv.roundRect(cx - 236, cy - 60, 472, 40, 30, '#343942');
-    cv.strokeRoundRect(cx - 240, cy - 64, 480, 118, 40, 2.5, '#8a929c');
-    cv.fill([[cx - 168, cy - 86], [cx + 168, cy - 86], [cx + 196, cy - 62], [cx - 196, cy - 62]], '#30353d');
-    cv.line(cx - 166, cy - 86, cx + 166, cy - 86, 3, '#9aa2ac');
-    [-1, 1].forEach((q) => {
-        const o = cx + q * 232, i = cx + q * 140;
-        cv.line(o, cy - 50, i, cy - 50, 12, [255, 40, 30, 50]);
-        cv.line(o, cy - 50, i, cy - 50, 5, '#ff3b2f');
-        cv.line(o, cy - 50, o - q * 6, cy - 24, 5, '#ff3b2f');
-        cv.line(i, cy - 50, i - q * 22, cy - 50, 3, '#ffb3a8');
-    });
-    cv.roundRect(cx - 70, cy - 42, 140, 38, 8, '#1f2228');
-    cv.roundRect(cx - 60, cy - 36, 120, 26, 4, '#d7dde4');
-    cv.roundRect(cx - 60, cy - 36, 14, 26, 3, '#2a5bd7');
-    cv.fill([[cx - 214, cy + 12], [cx + 214, cy + 12], [cx + 192, cy + 52], [cx - 192, cy + 52]], '#111318');
-    for (let q = -2; q <= 2; q++) cv.line(cx + q * 26, cy + 16, cx + q * 30, cy + 50, 3, '#1d2026');
-    [-1, 1].forEach((q) => {
-        const tx = cx + q * 150, ty = cy + 32, s = two ? (q < 0 ? 'left' : 'right') : 'both', hasFlap = two || q > 0;
-        cv.circle(tx, ty, 32, '#0a0b0d');
-        cv.arc(tx, ty, 22, 30, 0, 360, '#9aa2ac');
-        cv.arc(tx, ty, 25, 29, 200, 340, '#eef2f6', { round: true });
-        cv.circle(tx, ty, 22, '#050607');
-        if (!hasFlap || !f.views[s]) return;
-        const vv = f.views[s], sh = vv.confirmed !== 'UNKNOWN' ? vv.confirmed : vv.requested, a = ang(s) * Math.PI / 180;
-        const col = sh === 'OPEN' ? C.green : sh === 'CLOSED' ? C.amber : '#9aa1ad', ry = Math.max(2, 20 * Math.sin(a));
-        const disc = [];
-        for (let n = 0; n < 28; n++) { const th = n / 28 * Math.PI * 2; disc.push([tx + Math.cos(th) * 20, ty + Math.sin(th) * ry]); }
-        cv.fill(disc, col);
-        cv.line(tx - 25, ty, tx + 25, ty, 2.5, '#5c636f');
-        // gas leaving an open pipe
-        if (sh === 'OPEN') for (let n = 0; n < 3; n++) {
-            const p = (t * 1.2 + n / 3) % 1, al = Math.round(180 * (1 - p));
-            cv.arc(tx, ty + 6 + p * 30, 18 + p * 14, 21 + p * 14, 120, 240, [70, 210, 130, al], { round: true });
-        }
-    });
-}
 
-/**
- * The car's rear as a line drawing (D30: the car's newest system draws the car in thin light lines), with its tail
- * lights and the tail pipes, each pipe in the flap's colour (green open, amber closed, grey the car's own) with a soft
- * glow, and the gas leaving an open one. About 300 x 110 around (cx, cy), k times that.
- */
-function rearLines(cv, f, cx, cy, k, t) {
-    const two = f.sides.length > 1, line = '#a9bfdf', lw = 2 * k;
-    const body = [];
-    for (let i = 0; i <= 24; i++) { const a = Math.PI + Math.PI * i / 24; body.push([cx + Math.cos(a) * 140 * k, cy - 10 * k + Math.sin(a) * 50 * k]); }
-    cv.stroke(body.concat([[cx + 140 * k, cy + 38 * k], [cx - 140 * k, cy + 38 * k], [cx - 140 * k, cy - 10 * k]]), lw, line);
-    [-1, 1].forEach((q) => cv.strokeRoundRect(cx + q * 88 * k - 25 * k, cy - 36 * k, 50 * k, 16 * k, 8 * k, lw, '#ff6a6a'));
-    [-1, 1].forEach((q) => {
-        const tx = cx + q * 70 * k, ty = cy + 42 * k, s = two ? (q < 0 ? 'left' : 'right') : 'both', hasFlap = two || q > 0;
-        const vv = hasFlap ? f.views[s] : null, sh = vv ? (vv.confirmed !== 'UNKNOWN' ? vv.confirmed : vv.requested) : 'OEM';
-        const col = !vv || (sh !== 'OPEN' && sh !== 'CLOSED') ? C.dim : sh === 'OPEN' ? C.green : C.amber;
-        for (let g = 3; g >= 1; g--) cv.fill(ellipse(tx, ty, (18 + g * 3) * k, (8 + g * 2) * k), UI.withAlpha(col, 0.07));
-        cv.stroke(ellipse(tx, ty, 18 * k, 8 * k).concat([ellipse(tx, ty, 18 * k, 8 * k)[0]]), lw, col);
-        if (vv) {
-            const ang = UI.glide('ex|rear|' + s, sh === 'OPEN' ? 0 : sh === 'CLOSED' ? 90 : 45, null, 10) * Math.PI / 180;
-            cv.fill(ellipse(tx, ty, 13 * k, Math.max(1.5, 5 * k * Math.sin(ang))), UI.withAlpha(col, 0.8));
-            if (sh === 'OPEN') for (let n = 0; n < 3; n++) {
-                const p = (t * 1.2 + n / 3) % 1, al = Math.round(150 * (1 - p));
-                cv.arc(tx, ty + 4 * k + p * 26 * k, (14 + p * 12) * k, (16 + p * 12) * k, 120, 240, [70, 210, 130, al], { round: true });
-            }
-        }
-    });
-}
-function ellipse(cx, cy, rx, ry) {
-    const pts = [];
-    for (let i = 0; i < 28; i++) { const a = Math.PI * 2 * i / 28; pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); }
-    return pts;
-}
 
 /*
  * Exhaust smoke at the tail pipes (owner 2026-12-01 22:32): flap shut, the gas leaves by the one pipe without a flap;
@@ -429,7 +323,6 @@ const KIND_ICON = { rpm: 'gauge', speed: 'gauge', load: 'gauge', gear: 'engine',
  * it does, a switch, and a square button that opens it; the rule holding now lit. "Add a rule" last, as an outlined
  * tile. More rules than fit page with an up and a down button.
  */
-const RPAGE = { dir: {} };
 /** Home's rules: as many whole rows as fit, never a scroll; Add a rule last, or "N more rules" when they do not fit. */
 function homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw) {
     const rows = Math.max(1, Math.floor((H + gy) / (th + gy))), slots = rows * cols;

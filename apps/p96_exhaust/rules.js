@@ -87,7 +87,6 @@ function amountText(kind, v, delta) {
 const hhmm = (m) => ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
 /** A condition's value in words: "3 000 rpm", "50 °C", "22:00 to 06:00", "Sport". */
 function valueText(c) {
-    const k = KINDS[c.kind];
     if (c.kind === 'mode') return MODE_NAME[c.value] || String(c.value);
     if (c.kind === 'time') return hhmm(c.value[0]) + ' to ' + hhmm(c.value[1]);
     if (c.kind === 'gear') return ['', '1st', '2nd', '3rd'][c.value] || c.value + 'th';

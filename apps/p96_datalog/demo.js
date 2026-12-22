@@ -33,8 +33,6 @@ function torqueAt(rpm) {
     }
     return CURVE[CURVE.length - 1][1];
 }
-/** The gear for a speed while accelerating: the lowest that stays under the shift point. */
-function gearFor(ms) { for (let g = 1; g < RATIOS.length; g++) if (rpmFor(ms, g) < SHIFT) return g; return RATIOS.length - 1; }
 
 /** A small repeatable random number generator, so previews look the same every time. */
 function rng(seed) {

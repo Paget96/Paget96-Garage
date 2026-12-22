@@ -259,12 +259,6 @@ function decodeEvents(reply) {
     return out;
 }
 
-/** The kinds in a reply (the union keys), for the log. */
-function kindsOf(reply) {
-    const v = isObj(reply) && Array.isArray(reply.viewContent) ? reply.viewContent[0] : null;
-    const evs = v && Array.isArray(v.eventsInView) ? v.eventsInView : [];
-    return evs.map((e) => { const u = unionOf(e && isObj(e.maneuver) ? e.maneuver : e); return u ? u.kind : '?'; });
-}
 
 /** Guidance.conclusiveDart: its manoeuvre, or null (CarPlay leaves it at an empty pointOfInterest). */
 function decodeDart(v) {
