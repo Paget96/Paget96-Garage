@@ -365,6 +365,35 @@ assert.strictEqual(P.DEFAULTS.launchTime, true);
     assert.strictEqual(p.view(t), null, 'other gear, part pedal, cold: no mark');
     const f = Object.assign(D.frameAt(1200), { power: { pct: 18 }, cold: null });
     H.LAYOUTS.forEach((layout) => { const c = new Canvas(H.IW, H.IH); H.draw(c, Object.assign({}, f, { layout })); });
+    // why (I482): the intake air of this pull 15 °C or more over the earlier best pull's, both read from the engine unit
+    {
+        const q = new PW.PullWatch();
+        let u = 0, got = null;
+        const run = (nm, air) => {
+            got = null;
+            for (let rpm = 2500; rpm <= 6000; rpm += 50) {
+                q.feed(u, { pedal: 100, gear: 3, rpm, torque: nm, warm: true });
+                if (rpm === 2500 && air !== undefined) { assert.ok(q.pulling()); q.air(air); }
+                got = q.view(u) || got; u += 50;
+            }
+            q.feed(u, { pedal: 0, gear: 3, rpm: 2000, torque: 0, warm: true }); u += 60000;
+        };
+        run(500, 30); run(350, 52);
+        assert.deepStrictEqual(got, { pct: 30, why: 'air' }, 'hot intake air named: ' + JSON.stringify(got));
+        run(350, 38);
+        assert.deepStrictEqual(got, { pct: 30 }, '8 °C more is no reason');
+        run(350);
+        assert.deepStrictEqual(got, { pct: 30 }, 'the air not read this pull (the last read is too old): no reason');
+        const n = new PW.PullWatch(); u = 0;
+        const bare = (nm, air) => { for (let rpm = 2500; rpm <= 6000; rpm += 50) { n.feed(u, { pedal: 100, gear: 3, rpm, torque: nm, warm: true }); if (rpm === 2500 && air !== undefined) n.air(air); got = n.view(u) || got; u += 50; } n.feed(u, { pedal: 0, gear: 3, rpm: 2000, torque: 0, warm: true }); u += 60000; };
+        got = null; bare(500); bare(350, 60);
+        assert.deepStrictEqual(got, { pct: 30 }, 'the earlier pull without its air: no reason');
+        n.air(999); n.air('x'); assert.strictEqual(n.airV, 60, 'a value that is no temperature is dropped');
+        const fw = Object.assign(D.frameAt(1200), { power: { pct: 18, why: 'air' }, cold: null });
+        H.LAYOUTS.forEach((layout) => {
+            const c = new Canvas(H.IW, H.IH); H.draw(c, Object.assign({}, fw, { layout }));
+        });
+    }
     assert.strictEqual(P.DEFAULTS.powerMark, true);
     assert.ok(require('../apps/p96_hud/app.json').signals['de.bmw.powertrain.AcceleratorPedal'], 'the pedal is listed');
     console.log('ok   p96_hud less power mark (T588)');

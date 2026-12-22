@@ -161,13 +161,34 @@ mgu.run({
         const shiftPoint = new ShiftPoint();
         // the gears to shift down to while braking, only with hand shifting (downshift.js, T118)
         const downshift = new Downshift();
+        /*
+         * The intake air for the less power mark's reason (I482): one read of the engine unit (OBD 01 0F, a read) as a
+         * full pull starts, at most one every AIR_GAP_MS; never in the demo, never without the car. No answer: no reason.
+         */
+        const AIR_GAP_MS = 5000;
+        let airLink = null, airBusy = false, airAt = -Infinity;
+        const askAir = () => {
+            if (airBusy || usingDemo() || !car.carPresent() || Steady.now() - airAt < AIR_GAP_MS) return;
+            airBusy = true; airAt = Steady.now();
+            (async () => {
+                if (!airLink) { const l = new ReadOnlyDiag(ctx.signals, log); await l.init(); airLink = l; }
+                const r = await airLink.physical(0x12, 0x01, [0x0F], 1500, (u) => (u[0] === 0x41 && u[1] === 0x0F) || (u[0] === 0x7F && u[1] === 0x01));
+                // logged, so one drive shows that the engine unit answers and what it says (not tried on a car yet)
+                if (r && r[0] === 0x41 && r[1] === 0x0F && r.length >= 3) { pullWatch.air(r[2] - 40); log.info('intake air: ' + (r[2] - 40) + ' °C at a full pull'); }
+                else log.info('intake air: the engine unit did not say it' + (r ? ' (' + Array.prototype.map.call(r, (x) => x.toString(16)).join(' ') + ')' : ''));
+            })().catch((e) => { log.warn('intake air: ' + (e && e.message ? e.message : e)); }).then(() => { airBusy = false; });
+        };
         const launchTarget = () => (P.unitsOf(val).speedU === 'mph' ? 60 * 1.609344 : 100);
         car.onSample((d, tMs) => {
             if (usingDemo()) return;
             shiftCue.feed(tMs, d.rpm);
             engineWarn.feed(tMs, { rpm: d.rpm, coolant: d.coolant, oil: d.oil });
             const warmNow = Cold.guard(rev(), { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, settled: warm.settled() }, 'petrol').cold === null;
-            if (val('powerMark') !== false) pullWatch.feed(tMs, { pedal: d.pedal, gear: d.gear, rpm: d.rpm, torque: d.torque, warm: warmNow });
+            if (val('powerMark') !== false) {
+                const was = pullWatch.pulling();
+                pullWatch.feed(tMs, { pedal: d.pedal, gear: d.gear, rpm: d.rpm, torque: d.torque, warm: warmNow });
+                if (!was && pullWatch.pulling()) askAir();
+            }
             shiftPoint.feed(tMs, { pedal: d.pedal, gear: d.gear, rpm: d.rpm, speed: d.speed, torque: d.torque, warm: warmNow });
             downshift.feed(tMs, { gear: d.gear, rpm: d.rpm, speed: d.speed });
             warm.feed(tMs, { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, rpm: d.rpm, torque: d.torque });
@@ -315,7 +336,7 @@ mgu.run({
         /* ---------- the glass: 30 times a second whether the app's screen shows or not ---------- */
         // the last minute of the glass's own states, written to the log when the display is lost, the renderer refuses or a
         // frame stalls (lib/lastminute.js, T587): memory only, no car values; Send a report carries the log's warnings
-        const glass = new Glass(log, LastMinute.create({ log }));
+        const glass = new Glass(log, LastMinute.create({ log, stall: ctx.stall }));
         glass.onStatus = (text) => mMode.table(text, steady());
         // the car's own state (F193): no picture goes up while it starts or ends, and it comes down at switch-off, so the
         // renderer never counts a display drop against the HUD; a car that never says its state is not held back

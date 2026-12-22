@@ -67,7 +67,10 @@ stopped sending for 3 s warns of nothing. Knock, fuel pressure, mixture and boos
 Less power mark (settings, on by default): on a full pull (the pedal at 95 % or more, the engine warm, 2000 rpm or
 more) the HUD says LESS POWER with the percent when the engine gives over 15 % less torque for a second than an earlier
 pull of this drive gave in the same gear at the same revs; shown under the revs during the pull and 3 s after. Only the
-car's own pedal, gear, revs and torque; why it gives less is not said yet. Not tried on a car yet.
+car's own pedal, gear, revs and torque. It adds HOT AIR when the intake air is the reason: the HUD asks the engine unit
+for the intake air temperature once as each full pull starts (a read), and names it when the air is 15 °C or more hotter
+than at the earlier pull it compares with; without both readings no reason is said. Fuel and faults are not told
+apart. Not tried on a car yet.
 
 Place per drive mode (settings, off by default): each drive mode keeps its own size and position on the glass. Set
 them on the Position tab while the car is in that mode (the tab says which); a mode never set takes the place as set.
