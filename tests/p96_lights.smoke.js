@@ -54,7 +54,7 @@ const LAMPS = [0x0f, 0x0e, 0x0c, 0x12, 0x10, 0x04];      // bus 1's light places
 const BUS = [{ read: 'DA5F', write: 'DA5E', locs: LAMPS }, { read: 'E3D1', write: 'E3D1', locs: [0x15, 0x17, 0x13, 0x01] }];
 BUS.forEach((b, i) => b.locs.forEach((x, n) => { cabin[i + '/' + (n + 1)] = null; }));
 const fnSeen = [], cabinSeen = [];
-let rightChannels = 15;
+let rightChannels = 15, wheel = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFD, 0xFD, 0xFD], wheelReads = 0;
 let doorRedLoc = null, carRgb = [30, 20, 10], frontDead = false, lightReads = 0, lightDead = 0;
 function reply(target, sid, d) {
     const did = hx(d[0] || 0) + hx(d[1] || 0), echo = [sid + 0x40].concat(d.slice(0, 2));
@@ -72,6 +72,7 @@ function reply(target, sid, d) {
         if (did === 'D542') return echo.concat(new Array(20).fill(0));
         if (did === 'E3B9') return echo.concat([0, 1, 0, 1], new Array(61).fill(0));
         if (did === 'E468') return echo.concat([1]);         // the body module's drive mode: Sport (T450)
+        if (did === 'E4B4' && wheel) { wheelReads++; return echo.concat(wheel); }
         return [0x7F, 0x22, 0x31];
     }
     if (target === 0x40 && sid === 0x2E) {
@@ -348,6 +349,37 @@ const ok = (s) => console.log('ok   ' + s);
     await tap('lcol|2'); await until('a colour picked ends it', () => vals().every((c) => is(c, B) && c.bright > 0));
     drive('COMFORT'); await until('Comfort again', () => vals().every((c) => is(c, M.comfort) && c.bright > 0));
     ok('Night: off with one press, back with the next, a favourite button too');
+
+    // Night by a held wheel key (nightkey.js): not read while off; turning it on asks for the key; then a 2 s hold and nothing else
+    {
+        const UIN = require(path.join(dir, 'garage_ui.js')), key = (at, on) => { wheel[at] = on ? 1 : 0; }, hold = async (at, ms) => { key(at, true); await sleep(ms); key(at, false); await sleep(1500); };
+        const table = () => { try { return JSON.parse(fs.readFileSync(path.join(NOTES, 'p96-wheelkey-p96_lights.json'), 'utf8')).uses; } catch (e) { return null; } };
+        const shows = (re) => async () => { await frame(); return re.test(drawn.join(' | ')); };
+        const seen = async (what, re) => { const f = shows(re); for (const end = Date.now() + 20000; !(await f()); await sleep(100)) assert.ok(Date.now() < end, what + ': ' + drawn.join(' | ')); };
+        speed(0); await sleep(1500); assert.strictEqual(wheelReads, 0, 'the keys are not read while it is off');
+        await tap('p96settings'); await sleep(600); UIN.settingsShow('Night by a wheel key'); await frame(); await tap('p96seg|set|nightHold|1');
+        await seen('asks for the key', /Hold the key you want/);
+        assert.notStrictEqual(store.nightHold, 'on', 'not on before a key is picked');
+        key(7, true); await seen('seen', /Now let go/); key(7, false); await seen('its name', /Wheel key 8/);
+        await tap('p96dlg|2'); await until('kept and on', () => store.nightHold === 'on' && store.nightWheelKey && store.nightWheelKey.at === 7);
+        await tap('p96dlg|0'); await sleep(600); await tap('p96settings');
+        await until('the other apps are told', () => { const u = table(); return !!u && u[0].key.at === 7; });
+        await sleep(1500); await hold(7, 1900); await until('held 2 s: dark', dark);
+        await hold(7, 300); assert.ok(dark(), 'a short press does nothing');
+        await hold(5, 1900); assert.ok(dark(), 'another key does nothing');
+        await hold(7, 4500); assert.ok(dark(), 'a long hold does nothing');
+        speedNow = 30; await sleep(2500); const n = wheelReads; await hold(7, 1900);
+        assert.ok(dark() && wheelReads - n <= 1, 'driving: not read');
+        speedNow = 0; await sleep(3500);
+        // another app takes the key: Lights leaves it
+        const other = path.join(NOTES, 'p96-wheelkey-p96_x.json');
+        fs.writeFileSync(other, JSON.stringify({ v: 1, app: 'p96_x', title: 'X', uses: [{ key: { at: 7, down: [1], rest: 0 }, from: 1000, to: 3000 }] }));
+        await until('off the table', () => table() === null); await hold(7, 1900); assert.ok(dark(), 'the other app\'s key now');
+        fs.unlinkSync(other); await until('back', () => table() !== null); await sleep(1500);
+        await hold(7, 1900); await until('held again: the colour is back', () => vals().every((c) => is(c, M.comfort) && c.bright > 0));
+        UIN.settingsShow('Lights'); store.nightHold = 'off'; await until('off the table', () => table() === null); await sleep(500); const m = wheelReads; await sleep(1500); assert.strictEqual(wheelReads, m, 'off: not read');
+        ok('Night by a held wheel key: the driver picks it, 2 s switch, nothing else does');
+    }
 
     // Saved looks: the cabin saved, another colour picked, the look put on again
     await tap('p96button|llooks'); await tap('p96button|llookssave');

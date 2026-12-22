@@ -32,6 +32,7 @@ const LIN = require('./lin');
 const SC = require('./scenes');
 const LK = require('./looks');
 const DV = require('./driving');
+const NK = require('./nightkey');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
@@ -40,7 +41,7 @@ const TITLE = 'LIGHTS';
 /** The settings rows now: Redline only with Shift flash on; on a car that warns of an open door by itself Open door red is greyed. */
 function rowsNow(v, s) {
     const rows = v.doorNative ? nativeRows() : APP_ROWS;
-    return s.shiftFlash === 'on' ? rows : rows.filter((r) => r.key !== 'redline');
+    return NK.rows(s.shiftFlash === 'on' ? rows : rows.filter((r) => r.key !== 'redline'), v.nightKey);
 }
 /** On such a car: Open door red with the one choice, the car's own. */
 function nativeRows() {
@@ -67,6 +68,8 @@ const APP_ROWS = [
     // a favourite button (or anything that opens the app) as the night button (I510): off by default
     { key: 'openAction', label: 'When the app opens', hint: 'Put Lights on a favourite button: one press does this', help: 'Night: opening Lights turns the ambient light off, opening it again turns it back on. Nothing in the first 20 seconds after the head unit starts', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['night', 'Night']] },
+    // a held wheel key as the night button (nightkey.js, I510): off, and no key, until the driver picks one
+].concat(NK.ROWS, [
     // the charge light (charge.js, D43): off by default
     { key: 'chargeLight', label: 'Charge light', hint: 'The cabin shows a charging car\'s level', help: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
@@ -78,7 +81,7 @@ const APP_ROWS = [
     PIN.ROW,
     // the one Units choice of every Garage app (lib/units.js, T52): the headlights' temperature in the Strobe notes
     UNITS.ROW,
-];
+]);
 
 /*
  * The cabin's regions (owner, 2026-11-27 00:38: door pockets, doors, roof, rear doors, under ...): every ambient light
@@ -1135,7 +1138,7 @@ const TOPICS = [
         cv.text('Night', bx + bw / 2, by + 26, 17, off ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
         cv.text(off ? 'the ambient light is off' : 'the colour you chose', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
-        text: 'On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on a favourite button. Opening Lights then switches it.',
+        text: 'On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on that button.\n\nWith a wheel key: Settings, Night by a held key, and hold the key you want. Then standing still, hold it for 2 s.',
         note: 'An open door still lights the footwells as the car does. The interior lamps, the ambient light in the roof and the outside lights are not touched.' },
     { title: 'While driving', draw: (cv, x, y, w, h, t) => drivingHowTo(cv, x, y, w, h, t),
         text: 'Settings, While driving: three effects, each off until you turn it on.\n\nTurn signal glow: the door lines on that side glow amber; hazard lights: both sides.\n\nDimmer at night: your colours at half brightness.\n\nShift flash: two lights on the dash flash red once, just before the red line.',
@@ -1217,6 +1220,7 @@ function draw(cv, v, st, t, act) {
     }
     // Saved looks' name keyboard or its Delete question over the Ambient page; null once closed, so it fades out
     UI.dialogHold(cv, 'lklooks', st.page === 'main' && (st.tab || 0) === 0 && v && v.looks && v.looks.open ? looksDialog(v, act) : null, t);
+    UI.dialogHold(cv, 'lkkey', v && v.keys ? v.keys.dialog(UI) : null, t);
     UI.dialogHold(cv, 'lkpin', v && v.lock ? v.lock.dialog(UI) : null, t);
     UI.overlay(cv, t);
 }

@@ -91,6 +91,16 @@ Settings, When the app opens: Night (off by default) with Lights saved on a favo
 opening Lights turns the ambient light off, opening it again turns it on. In the first 20 seconds after the head unit starts
 opening does nothing, since the head unit can put the last app back by itself. Not tried on a car yet.
 
+**Night by a wheel key** (Settings, off by default, with no key until you pick one): turning it on opens a page that asks you to hold
+the key you want; it shows the one the car reported, and OK keeps it. From then on that key held for 2 s and let go turns the ambient
+light off, and back on the next time. A short press or a hold over 3 s does nothing here, and the key keeps its own job in the car, so
+do not pick one that does something when held. The keys are only read (the body unit's own list), only while the car stands with the
+ignition on, and not during a show. A key another Garage app answers to is refused, and left to that app if it takes it later; the
+row then says so. A car that does not list its wheel keys: the favourite button above. With the PIN lock on, picking a key asks for
+the PIN; the held key does not, like the Night button. The light shows stay on the high beam stalk. Not tried on a car yet.
+
+<img src="../../docs/media/p96_lights/key.png" width="800" alt="Choose a key: the wheel key the car reported, with OK to use it">
+
 **The colour the car shows.** With no colour of ours on, Lights reads the front light's own colour (read only, one request) when the
 drive mode or the car's own menu changes, when the lights are given back, when the app opens and every 30 s while Ambient shows, and
 tells every Garage app. A car whose body controller does not answer that read once is not asked again (Look again does).
@@ -179,7 +189,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/night.gif" width="400" alt="Night"></td>
-<td><b>3. Night</b><br><br>On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.<br><br>With a favourite button: Settings, When the app opens: Night, then save Lights on a favourite button. Opening Lights then switches it.<br><br><b>An open door still lights the footwells as the car does. The interior lamps, the ambient light in the roof and the outside lights are not touched.</b></td>
+<td><b>3. Night</b><br><br>On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.<br><br>With a favourite button: Settings, When the app opens: Night, then save Lights on that button.<br><br>With a wheel key: Settings, Night by a held key, and hold the key you want. Then standing still, hold it for 2 s.<br><br><b>An open door still lights the footwells as the car does. The interior lamps, the ambient light in the roof and the outside lights are not touched.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/while-driving.gif" width="400" alt="While driving"></td>

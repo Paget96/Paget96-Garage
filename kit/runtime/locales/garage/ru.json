@@ -1651,7 +1651,6 @@
  "OK": "OK",
  "OK, no warning": "OK, предупреждений нет",
  "OK, {0} l above min": "OK, на {0} л выше мин",
- "On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on a favourite button. Opening Lights then switches it.": "На странице «Подсветка» кнопка «Ночь» выключает подсветку салона одним нажатием. Цвет остаётся выбранным и возвращается следующим нажатием, при выборе любого цвета или после того, как машину закрыли и оставили.\n\nС кнопки избранного: «Настройки», «При открытии приложения»: «Ночь», затем сохраните Lights на кнопку избранного. Открытие Lights будет переключать подсветку.",
  "On, a change of drive mode puts that mode's colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode's colour. A colour you tap on the Ambient page, or The car's own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.\n\nSport Plus and Sport Individual get a row once the car has been in them, with Sport's colour until you pick one.\n\nFade into the new colour (on by default): at a change of mode the cabin goes from the colour it had into the new one over 1.5 s instead of at once.": "Когда включено, смена режима движения ставит цвет этого режима на весь салон: те же записи, что и при цвете, который вы выбираете касанием. По умолчанию выключено, и ничего не отправляется, когда машина заперта и покинута.\n\nСобственный цвет зоны уходит со следующей сменой режима, а «Радуга» и «Затухание» становятся «Ровный» в цвете режима. Цвет, который вы выбрали касанием на странице «Подсветка», или «Цвет машины» действует «на сейчас»: он остаётся до следующей смены режима и ничего здесь не меняет. «Остановить всё» это выключает.\n\nSport Plus и Sport Individual получают свою строку, когда машина побывала в них, с цветом Sport, пока вы не выберете свой.\n\n«Затухание в новый цвет» (по умолчанию включено): при смене режима салон переходит от прежнего цвета к новому за 1,5 с, а не сразу.",
  "ONE": "ОДНА",
  "One line on the HUD for a speed bump, a level crossing or a traffic warning ahead, when your car sends it": "Строка на проекции о лежачем полицейском, переезде или предупреждении впереди, если машина это сообщает",
@@ -5974,5 +5973,14 @@
  "COMFORT": "COMFORT",
  "ECO PRO": "ECO PRO",
  "exit {0}": "съезд {0}",
- "electric": "электро"
+ "electric": "электро",
+ "On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on that button.\n\nWith a wheel key: Settings, Night by a held key, and hold the key you want. Then standing still, hold it for 2 s.": "На странице «Подсветка» кнопка «Ночь» выключает подсветку салона одним нажатием. Цвет остаётся выбранным и возвращается следующим нажатием, при выборе любого цвета или после того, как машину закрыли и оставили.\n\nС кнопки избранного: «Настройки», «При открытии приложения»: «Ночь», затем сохраните Lights на эту кнопку.\n\nС кнопки руля: «Настройки», «Ночь кнопкой», удержите нужную кнопку. Затем стоя удерживайте её 2 с.",
+ "Night by a wheel key": "Ночь кнопкой руля",
+ "Night by a held key": "Ночь кнопкой",
+ "Standing still: hold the key for 2 s and let go": "Стоя: удержите 2 с и отпустите",
+ "The ambient light goes off, and back on with the next hold. A short press or a hold over 3 s does nothing here. Turning it on asks for the key first": "Подсветка гаснет, а следующим удержанием включается снова. Короткое нажатие или дольше 3 с здесь ничего не делает. При включении сначала спросит кнопку",
+ "Another Garage app answers to this key now: choose another one": "Кнопка занята другим приложением Garage: выберите другую",
+ "This car does not list its wheel keys. Put Lights on a favourite button instead: When the app opens": "Кнопки руля не видны. Назначьте Lights на кнопку избранного",
+ "Put Lights on one of the car's favourite buttons instead. With Settings, When the app opens: Night, one press turns the ambient light off or back on.": "Назначьте Lights на одну из кнопок избранного. С настройкой «При открытии приложения»: «Ночь» одно нажатие выключает подсветку или включает её снова.",
+ "Choose, then hold the key you want": "«Выбрать», затем удержите нужную"
 }

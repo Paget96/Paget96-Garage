@@ -44,6 +44,8 @@ const RF = require('./roof');
 const LK = require('./looks');
 const PWR = require('./power');
 const DV = require('./driving');
+const NK = require('./nightkey');
+const { KeyPage } = (function () { try { return require('./garage_keypage'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/keypage'); } })();
 const SCN = require('./scenes');
 const CM = require('./carmap');
 
@@ -171,7 +173,7 @@ mgu.run({
         }
 
         setInterval(safe('search', () => { if (search) search.tick(); }), 1000);
-        setInterval(safe('link', () => { if (!lamps && armed() && (shown || (!left && (V.ours || V.night || V.modes.on || driveWants())))) return link(); }), 10000);      // a link that did not open: tried again, with a colour to put on also off the screen (the head unit just on)
+        setInterval(safe('link', () => { if (!lamps && armed() && (shown || (!left && (V.ours || V.night || V.modes.on || driveWants() || holdWants())))) return link(); }), 10000);      // a link that did not open: tried again, with a colour to put on also off the screen (the head unit just on)
         // another tool colouring the same lights (comfort.js): ours writes nothing meanwhile, and says so on the page
         let comfortNear = false;          // the Comfort tool runs, its own colours off (the page says so when ours fail)
         const lookComfort = () => {
@@ -528,6 +530,34 @@ mgu.run({
             if (lights) lights.dark(V.night && armed()); else if (on && armed()) link();
             if (!on && !V.ours) frontSoon(2500);
         };
+        /*
+         * Night by a held wheel key (nightkey.js): only while standing with the ignition on, only once a key was picked. The
+         * keys are read over the one link of this app, not during a show or a coding read, and not where Night could do
+         * nothing. A key another Garage app answers to is left to it.
+         */
+        const nightKey = () => NK.keyOf(settings.get('nightWheelKey'));
+        const holdWants = () => val('nightHold') === 'on' && !!nightKey();
+        let keyTaken = false, keySaid = null;
+        const tellKey = () => {
+            const wants = armed() && holdWants(), was = keyTaken;
+            keyTaken = wants && NK.taken(nightKey(), NK.WK.uses());
+            if (keyTaken !== was) log.info('night key: ' + (keyTaken ? 'another app answers to it, not used' : 'free, used again'));
+            const use = wants && !keyTaken ? NK.use(nightKey()) : [], said = JSON.stringify(use);
+            if (said !== keySaid && NK.WK.publish(NK.APP, NK.TITLE, use)) keySaid = said;
+        };
+        const nightHold = new NK.WK.Hold({ log: log, key: () => nightKey() || NK.WK.CANCEL,
+            on: () => armed() && holdWants() && !keyTaken && !!diag && !V.run && V.playAt == null && !(CV.read && CV.read.state.running) && (V.night || nightMay()),
+            car: () => ({ speed: still.stopped() ? 0 : null, cond: vstate, awake: !left }),
+            read: () => (diag ? diag.physical(0x40, 0x22, [0xE4, 0xB4], 1600, (u) => (u[0] === 0x62 && u[1] === 0xE4 && u[2] === 0xB4) || (u[0] === 0x7F && u[1] === 0x22)) : Promise.resolve(null)),
+            onHold: () => night(!V.night, 'the wheel key held') });
+        const keyPage = new KeyPage({ hold: nightHold, app: NK.APP, key: nightKey, other: NK.OTHER, live: () => armed() && !!(diag || linking), log: log, now: STILL.steady,
+            save: (k) => {
+                settings.set('nightWheelKey', k, 'user'); settings.set('nightHold', 'on', 'user');
+                log.info('night key: ' + NK.WK.nameOf(k)); tellKey();
+            } });
+        const openKeys = (mode) => { if (armed()) link(); keyPage.open(nightKey() ? mode : 'pick'); };
+        setInterval(safe('wheel key table', tellKey), 1000);
+        setInterval(safe('wheel key', () => nightHold.tick()), NK.WK.TICK_MS);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; };
         // a region's own colour: laid over the lights of that region (lights.js overlay), the rest keep the scene
         // a colour for the region picked (All: the whole cabin's scene)
@@ -825,6 +855,8 @@ mgu.run({
             topic: (i) => { st.topic = i; },
             set: (k, v) => {
                 if (k === PIN.ROW.key) { lock.set(v); return; }
+                // the wheel key for Night: its page, and turned on with no key yet it asks for the key first
+                if (k === 'nightKey' || (k === 'nightHold' && v === 'on' && !nightKey())) { lock.run(() => openKeys(v === 'try' ? 'try' : 'pick')); return; }
                 // the shared rows (units, theme, language) change nothing on the car
                 if (P.OWN_KEYS.indexOf(k) < 0) { act.setNow(k, v); return; }
                 lock.run(() => act.setNow(k, v));
@@ -1118,7 +1150,7 @@ mgu.run({
             if (on) { frontSoon(500); if (armed()) link(); }
             // a favourite button as the night button; not in the first moments, when the head unit puts the last app back by itself
             if (on && val('openAction') === 'night' && now() - t0 > OPEN_WAIT_MS) { st.page = 'main'; st.tab = 0; night(!V.night, 'the app opened'); }
-            if (!on) { stopShow('the app left the screen'); lock.hidden(); }
+            if (!on) { stopShow('the app left the screen'); keyPage.close(); lock.hidden(); }
         });
         // a show started standing still stops when the car moves, and when its speed stops coming (F342)
         setInterval(safe('show guard', () => { if (V.run && armed() && moving() !== false) stopShow(moving() ? 'the car moves' : still.why()); }), 500);
@@ -1145,7 +1177,7 @@ mgu.run({
          * controller opens at once only when there is something to put on: a colour kept or the drive mode colours. Else it
          * opens when the app is opened, a door opens with Open door red, or a charge shows, as before.
          */
-        if (armed() && (V.ours || V.modes.on || driveWants())) link();
+        if (armed() && (V.ours || V.modes.on || driveWants() || holdWants())) link();
 
         // the shows listed follow what the car can play, once that is known and when Demo data is switched
         let onlyWas = false;
@@ -1160,7 +1192,7 @@ mgu.run({
             const p = presets[V.preset] || presets[0];
             const beatF = V.playAt != null || !armed() ? ((t - (V.playAt || t0)) / PF.msOf(p, store)) % PF.BEATS : 0, beat = Math.floor(beatF);
             return {
-                lock: lock, night: !!V.night, nightMay: nightMay(), doorNative: !!settings.get('doorNative'), armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
+                lock: lock, keys: keyPage, nightKey: { key: nightKey(), list: nightHold.supported, taken: keyTaken }, night: !!V.night, nightMay: nightMay(), doorNative: !!settings.get('doorNative'), armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, blind: !!(lights && lights.blind), lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed(), comfortNear: !comfort && armed() && comfortNear },
                 carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeLast: V.modeLast || null, modeLink: lights ? null : linkWhy,
                 fadeSel: V.fadeSel || 0, power: usingDemo() || power.seen || powerRuns(),
@@ -1300,7 +1332,7 @@ mgu.run({
             st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
             syncShows();
             // draw only what changed (D36): the page's state and the view (V: the car's turn, regions, the show playing)
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, lock.sig(), comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], [roof.on, roof.note, roof.waits, roof.learning, roof.known, roof.hand], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note, lamps.kind, lamps.unverified]], ['view', 'live']);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, lock.sig(), keyPage.sig(), nightHold.supported, keyTaken, comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], [roof.on, roof.note, roof.waits, roof.learning, roof.known, roof.hand], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note, lamps.kind, lamps.unverified]], ['view', 'live']);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

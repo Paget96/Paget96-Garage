@@ -93,7 +93,21 @@ shot('coding-full', { page: 'coding', tab: 2 });
 v.coding = { state: null, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }], codes: require('../apps/p96_lights/coding').codesOf({ at: '2026-12-01T16:40:12Z', complete: true, units: { 40: { svk: '0102', records: Object.assign({}, ...Array.from({ length: 200 }, (_, i) => ({ [(0x3000 + i).toString(16).toUpperCase()]: require('crypto').createHash('sha256').update(String(i)).digest('hex').repeat(3) }))) } } }, P.QR_ROOM), page: 0 };
 shot('coding-qr', { page: 'coding', tab: 2 });
 v.coding = null;
-shot('help', { page: 'help', topic: 1 }, 1); shot('help-pin', { page: 'help', topic: 7 }, 4.5); [2, 5, 7.4].forEach((at, i) => shot('help-driving' + (i ? '-' + (i + 1) : ''), { page: 'help', topic: 3 }, at)); shot('settings', { page: 'settings' });
+// Night by a held wheel key: the rows as they come, with a key, on a car without the list, taken by another app; its page
+{
+    const NK = require('../apps/p96_lights/nightkey'), { KeyPage } = require('../lib/keypage'), K = { at: 11, down: [4], rest: 0 };
+    const rows = (n, k, on) => { v.nightKey = k; st.settings.nightHold = on ? 'on' : 'off'; UI.settingsShow(NK.GROUP); shot('settings-key' + n, { page: 'settings' }); };
+    rows('', { key: null, list: null }); rows('-on', { key: K, list: true }, true); rows('-nolist', { key: null, list: false }); rows('-taken', { key: K, list: true, taken: true }, true);
+    let t = 0;
+    const hold = { supported: true, ready: () => true, watch() {} }, kp = v.keys = new KeyPage({ hold, app: NK.APP, key: () => K, save() {}, now: () => t, other: NK.OTHER });
+    const feed = (b, ms) => { for (let q = 0; q < ms; q += 250) { t += 250; kp.w.feed([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, b]); } };
+    v.nightKey = { key: null, list: true }; st.settings.nightHold = 'off'; UI.settingsShow(NK.GROUP);
+    kp.open('pick'); feed(0, 750); shot('key-wait', { page: 'settings' });
+    feed(4, 2000); feed(0, 250); shot('key', { page: 'settings' });
+    hold.supported = false; shot('key-nolist', { page: 'settings' });
+    v.keys = null; v.nightKey = { key: K, list: true }; st.settings.nightHold = 'off'; UI.settingsShow('Lights');
+}
+shot('help', { page: 'help', topic: 1 }, 1); shot('help-night', { page: 'help', topic: 2 }, 3); shot('help-pin', { page: 'help', topic: 7 }, 4.5); [2, 5, 7.4].forEach((at, i) => shot('help-driving' + (i ? '-' + (i + 1) : ''), { page: 'help', topic: 3 }, at)); shot('settings', { page: 'settings' });
 // the effects while driving, a section of their own: as it opens, then with Shift flash on (Redline under it)
 UI.settingsShow('While driving'); shot('settings-driving', { page: 'settings' });
 st.settings.shiftFlash = st.settings.turnGlow = 'on'; UI.settingsShow('While driving'); shot('settings-driving-on', { page: 'settings' }); st.settings.shiftFlash = st.settings.turnGlow = 'off'; UI.settingsShow('Lights');
