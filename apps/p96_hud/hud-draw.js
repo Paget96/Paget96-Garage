@@ -149,6 +149,12 @@ function coldWord(cv, x, y, f, align) {
 }
 /** The revs as a number: big digits with "rpm" under them; f.rpmDigits is the held number (digits.js, T697). */
 function rpmText(cv, x, y, f, align) {
+    // a hybrid on the move with its engine off (engineoff.js)
+    if (f.engineOff) {
+        T(cv, 'OFF', x, y, 30, P.sub, { font: 'bold', align: align || 'left' });
+        T(cv, 'engine', x, y + 20, 18, P.sub, { align: align || 'left' });
+        return;
+    }
     const v = isNum(f.rpm) ? Math.round((isNum(f.rpmDigits) ? f.rpmDigits : f.rpm) / 10) * 10 : null;
     T(cv, v == null ? '--' : v.toLocaleString('en-US').replace(/,/g, ' '), x, y, 30, f.cue && f.cue.limiter && f.blink ? P.high : P.text, { font: 'bold', align: align || 'left' });
     T(cv, 'rpm', x, y + 20, 18, P.sub, { align: align || 'left' });
@@ -356,6 +362,15 @@ function blindBars(cv, b, a) {
 /** Auto Hold keeps the car (T785): the cluster's words in green, above everything, where no layout has anything. */
 function holdWord(cv) { T(cv, 'AUTO H', 400, 46, 24, P.good, { font: 'bold', align: 'center' }); }
 
+/** What is ahead on the road (T783, hazards.js), where AUTO H comes while standing: the words in orange, the distance white. */
+function hazardLine(cv, h) {
+    const d = h.dist ? h.dist + (h.unit ? ' ' + h.unit : '') : '', dw = d ? cv.textWidth(d, 24, lit({ font: 'bold' })) + 14 : 0;
+    const n = fitName(cv, drawable(h.text, 24) ? h.text : 'ROAD WARNING', 24, 20, 440 - dw);
+    const w = cv.textWidth(n.s, n.size, lit({ font: 'bold' })), x = 400 - (w + dw) / 2;
+    T(cv, n.s, x, 46, n.size, P.mid, { font: 'bold' });
+    if (d) T(cv, d, x + w + 14, 46, 24, P.text, { font: 'bold' });
+}
+
 /** The rim fade: every pixel's light times an ellipse that is 1 in the middle and 0 at the picture's edge. */
 let MASK = null, EDGE = null;
 function fade(cv) {
@@ -467,6 +482,7 @@ function draw(canvas, f) {
     if (f.arrows && f.layout !== 'track') turnArrows(scaled(canvas), f.arrows);
     if (f.blind && f.layout !== 'track') blindBars(scaled(canvas), f.blind, f.marksAt);
     if (f.hold && f.layout !== 'track') holdWord(scaled(canvas));
+    else if (f.hazard && f.layout !== 'track') hazardLine(scaled(canvas), f.hazard);
     fade(canvas);
     return canvas;
 }

@@ -63,10 +63,15 @@ process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
     send('de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance', 'lateralCollisionAvoidanceQualifiers', { qualifierLaneChangeWarning: 1, statusLaneChangeWarning: { statusLaneChangeWarningLeft: 1, statusLaneChangeWarningRight: 0 } });
     await sleep(150);
     assert.strictEqual(last.arrows, null); assert.deepStrictEqual(last.blind, { left: 'warn', right: null });
+    // a speed bump ahead, then a traffic warning with the car's own distance; nothing at a standstill (T783)
+    send('de.bmw.dass.DisplayForesight', 'displayForesight', { dispForesightEvent: 26, dispSpeedForesightDistance: 180 }); await sleep(100);
+    assert.deepStrictEqual(last.hazard, { text: 'SPEED BUMP', dist: null, unit: null });
+    send('de.bmw.infotainment.navigation.trafficwidget.TrafficWidget', 'trafficWidgetPanel', { trafficSituationAroundPosition: { trafficEvents: [{ isWarning: true, eventTextCause: 'Rough road', formattedDistance: { distance: '200', unit: 'METER' } }] } }); await sleep(100);
+    assert.deepStrictEqual(last.hazard, { text: 'Rough road', dist: '200', unit: 'm' });
     for (let i = 0; i < 5; i++) { drive(0); await sleep(50); }
     send('de.bmw.chassis.VehicleStabilizationManagement', 'StandStillFunction', { statusAutoH: 2 });
     await sleep(150);
-    assert.strictEqual(last.hold, true); assert.strictEqual(last.blind, null);
+    assert.strictEqual(last.hold, true); assert.strictEqual(last.blind, null); assert.strictEqual(last.hazard, null);
     settings.set('holdMark', false); await sleep(100); assert.strictEqual(last.hold, false);
     sent.forEach((q) => assert.ok([0x22, 0x01, 0x06, 0x09, 0x19, 0x3E].indexOf(q.serviceID) >= 0, 'not a read: ' + q.serviceID));
     const bad = logs.filter((s) => /TypeError|ReferenceError|is not a function/.test(s));

@@ -42,11 +42,13 @@ const { attackOf, gearSlam, accentOf } = require('./panel-draw');
 const { Guard, KILL_NAME } = require('./guard');
 const { ShiftCue } = require('./shiftcue');
 const { Temps } = require('./temps');
+const { EngineOff } = require('./engineoff');
 const LowTyre = require('./lowtyre');
 const { GearHold, letterOf } = require('./gearletter');
 const { DigitHold } = require('./digits');
 const Ind = require('./indicator');
 const HB = require('./holdblind');
+const HZ = require('./hazards');
 const MH = require('./modehud');
 const SNAP = require('./snapshot');
 const EX = require('./example');
@@ -221,6 +223,14 @@ mgu.run({
         ctx.signals.watch('de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance', '1', {
             lateralCollisionAvoidanceQualifiers: (v) => marks.blind(v, steady()),
         }, log).catch((e) => log.warn('blind spot: ' + (e && e.message || e)));
+        // a speed bump, a level crossing, a traffic warning ahead (hazards.js, T783)
+        const hazards = new HZ.Hazards(log);
+        ctx.signals.watch('de.bmw.dass.DisplayForesight', '1', {
+            displayForesight: (v) => hazards.sign(v, steady()),
+        }, log).catch((e) => log.warn('signs ahead: ' + (e && e.message || e)));
+        ctx.signals.watch('de.bmw.infotainment.navigation.trafficwidget.TrafficWidget', 'Main_Instance', {
+            trafficWidgetPanel: (v) => hazards.road(v, steady()),
+        }, log).catch((e) => log.warn('road ahead: ' + (e && e.message || e)));
         const ARROW_KEYS = ['turnArrows', 'arrowColor', 'arrowOther', 'arrowY', 'arrowGap', 'arrowSize', 'arrowBright'];
         let arrowPreview = 0;
         const arrowSettings = () => { const o = {}; ARROW_KEYS.forEach((k) => { o[k] = val(k); }); return o; };
@@ -239,11 +249,12 @@ mgu.run({
             const mk = live ? marks.view(steady(), kmh) : { hold: false, blind: null }, as = arrowSettings();
             f.hold = val('holdMark') !== false && mk.hold;
             f.blind = val('blindMark') === false ? null : mk.blind || (placing ? { left: 'warn', right: 'warn' } : null);
+            f.hazard = live && val('hazardMark') !== false && !f.hold ? hazards.view(steady(), kmh) : null;
             f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap };
             return f;
         }
         // the temperatures when they matter (T196, T367), the gear held through a shift with its letter (T397)
-        const temps = new Temps(), gearHold = new GearHold(), rpmHold = new DigitHold(), readyFlash = new Cold.ReadyFlash();
+        const engineOff = new EngineOff(), temps = new Temps(), gearHold = new GearHold(), rpmHold = new DigitHold(), readyFlash = new Cold.ReadyFlash();
         /** A tyre off its pressure (T197) in the driver's unit, or null. */
         function tyreOf() {
             if (val('hudTyre') === false) return null;
@@ -262,7 +273,7 @@ mgu.run({
             const r = rev();
             const demo = D.frameAt(t - t0, usingDemo() ? E.revScale(E.demoCar(val('demoCar'))) : r);
             // no car and no demo: one still example (the page rests, D36); the demo drives it; "until warm" starts over
-            if (!usingDemo() && !car.carPresent()) { temps.reset(); launch.reset(); pullWatch.reset(); shiftPoint.reset(); downshift.reset(); readyFlash.reset(); return Object.assign(D.frameAt(3600, r), { example: true }); }
+            if (!usingDemo() && !car.carPresent()) { temps.reset(); engineOff.reset(); launch.reset(); pullWatch.reset(); shiftPoint.reset(); downshift.reset(); readyFlash.reset(); return Object.assign(D.frameAt(3600, r), { example: true }); }
             if (usingDemo()) return demo;
             const d = car.data();
             // cold oil: the red zone and the cues start at the warm-up model's safe limit (D34, same as Datalog's Warm-up)
@@ -272,7 +283,10 @@ mgu.run({
             const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
             const kmh = n(val('speedAs') === 'dash' ? dash.of(d.speed, t) : d.speed);
             const letter = letterOf(d.stage, val('gearLetter') === true), gr = gearHold.step(d.stage, d.gear, t);
+            const eoff = engineOff.step(Steady.now(), n(d.rpm), n(d.speed));
+            const heat = temps.readouts(val('hudTemps'), { oil: d.oil, coolant: d.coolant, outside: outer.outside, oilCold: !!g.cold });
             return {
+                engineOff: eoff.off,
                 // in D with the letter on and no gear (standing, or the car between gears past the hold): the letter alone
                 gear: d.stage && d.stage !== 'D' ? d.stage : gr > 0 ? gr : letter ? null : gr === -1 ? 'R' : gr === 0 ? 'N' : null,
                 letter: letter, tyre: tyreOf(), launch: launchOf(t), warn: val('engineWarn') !== false ? engineWarn.view(t) : null,
@@ -282,7 +296,7 @@ mgu.run({
                 // the cue earlier by the driver's own reaction, and the gears to drop to, only with hand shifting (T118)
                 cue: shiftCue.cue(n(d.rpm), shift - 1500, shift, redline, topGear, d.handShift === true),
                 down: downshift.view(Steady.now(), { gear: d.gear, rpm: d.rpm, hand: d.handShift === true, shiftOf: (x) => Math.min(shiftPoint.at(x, g.shift), redline) }),
-                readouts: temps.readouts(val('hudTemps'), { oil: d.oil, coolant: d.coolant, outside: outer.outside, oilCold: !!g.cold })
+                readouts: (eoff.quiet ? EngineOff.trim(heat) : heat)
                     .concat([Cold.coolReadout(warm.coolLeft(), n(d.speed))].filter(Boolean))
                     .concat([{ label: 'Speed', value: kmh == null ? null : String(Math.round(kmh)), unit: 'km/h' }]),
                 lap: { name: 'Lap', time: null, delta: null }, turn: turnNow(),

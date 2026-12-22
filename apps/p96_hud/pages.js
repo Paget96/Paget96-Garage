@@ -85,6 +85,8 @@ const APP_ROWS = [
     // T785: Auto Hold and the blind spot warning
     { key: 'blindMark', label: 'Blind spot', hint: 'A bar beside each turn arrow while a car is next to you, red when you indicate towards it', type: 'bool', default: true },
     { key: 'holdMark', label: 'Auto Hold', hint: 'AUTO H on the HUD while Auto Hold keeps the car standing', type: 'bool', default: true },
+    // T783: signs and warnings the car already knows of
+    { key: 'hazardMark', label: 'Road ahead', hint: 'One line on the HUD for a speed bump, a level crossing or a traffic warning ahead, when your car sends it', type: 'bool', default: true },
     { key: 'speedLimit', label: 'Speed limit', hint: 'From an OpenStreetMap map in the car. No cameras', type: 'bool', default: false },
     { key: 'limitOver', label: 'Limit in red over', hint: 'How far over the limit the sign turns red', type: 'choice', default: 10, options: [[5, '5 km/h'], [10, '10 km/h'], [15, '15 km/h'], [20, '20 km/h']] },
 ];

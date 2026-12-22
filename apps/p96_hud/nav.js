@@ -817,5 +817,5 @@ class Nav {
     }
 }
 
-module.exports = { Nav, Tracker, probe, routeSaid, arrowOf, mono, platesOf, platesIn, decodeWaypoints, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
+module.exports = { Nav, distOf, Tracker, probe, routeSaid, arrowOf, mono, platesOf, platesIn, decodeWaypoints, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
     SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };

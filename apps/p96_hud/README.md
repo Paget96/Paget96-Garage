@@ -73,7 +73,8 @@ them on the Position tab while the car is in that mode (the tab says which); a m
 
 Temperatures (settings): oil and water on the Drive layout always (the default), only while they need attention (cold in
 blue, warming in yellow, hot in red, and the outside air in blue at 3 °C and under), or until warm (once warm a value stays
-away for the rest of the drive unless it gets hot). Low tyre (settings, on by default): a small picture of the car with the
+away for the rest of the drive unless it gets hot). A hybrid driving with its engine off shows OFF in place of the revs,
+and after 20 s oil and water leave too, unless hot. Low tyre (settings, on by default): a small picture of the car with the
 tyre that is off the car's own target pressure, red under 85 %, orange under 93 % or over 115 %, and its pressure, in Drive
 and Minimal; none when all are fine or the car sends no target. Drive letter (settings, off by default): D before the gear
 (D3), the letter alone when no gear is in; a gear lost for under 0.6 s in a shift is held. The car's selector says only
@@ -123,6 +124,10 @@ tried on a car yet.
 Blind spot (settings, on by default): an orange bar beside the arrow while a car is next to you, red and wider when you
 indicate towards it, from the car's own lane change warning. Auto Hold (settings, on by default): AUTO H in green at the
 top while Auto Hold keeps the car standing. Both only on a car that has them and sends them; not tried on a car yet.
+
+Road ahead (settings, on by default): one line at the top while driving for what the car already knows of: a speed bump, a
+level crossing, a zebra crossing, a stop or give way sign, a toll station, and the traffic warnings of the car's own
+navigation nearer than 1 km, in the car's words with its distance. Listened to only; not tried on a car yet.
 
 Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them, the drive mode named in its colour: Sport red, Comfort silver, Eco Pro teal; at 98 % of the red line a dim red wash in the rev counter and SHIFT under BMW's gear, gone only under 93 % so it never flickers; the rev counter's ring flashes once for 230 ms on a change between two numbered gears, never through P, R or N) or six values between BMW's dials (oil, coolant, the gearbox oil where the car sends it and gone a minute after it stops, torque, side and forward g, outside, the first six the car has; then the tyre pressures, and every 4 s the tyre temperatures in their place where the car sends them; a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear, the message window and a G20's gear window low on the panel are cut out of every layer, each layer checked against what the car keeps for itself at load (T228), and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px, and pure black from y 636 down, so the cluster's own boxes and warning strip low on the panel are never drawn under (F243). Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). A cluster that takes our picture away 5 times in 5 s gets none for 5 minutes, then one more try, and after that none until the drive mode changes (F295). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
 
