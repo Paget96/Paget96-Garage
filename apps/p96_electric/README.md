@@ -7,8 +7,8 @@ report in its Settings.
 | Page | What it shows |
 |---|---|
 | Range | The charge (with where a hybrid's engine starts), the electric range learned from your driving per speed and outside temperature (an estimate with its spread until then), what the climate costs, the energy in the battery and its health, the last charge or, while charging, the power going in and the time to the charge target |
-| Drives | Each drive's electric and engine km, the engine's starts (and cold starts, with the oil and coolant at each), the battery's energy, regen and the cost; today and the last 7 days |
-| Efficiency | kWh per 100 km of each of the last 30 days, the cost per 100 km from your prices, the cheapest and dearest drive; a hybrid's fuel in the tank (days since the last refuel, litres a month) |
+| Drives | Each drive's electric and engine km, how long the engine ran, its starts (and cold starts, with the battery's charge, the oil and coolant at each), the battery's energy, regen and the cost; today and the last 7 days |
+| Efficiency | kWh per 100 km of each of the last 30 days, the cost per 100 km from your prices, the cheapest and dearest drive; a hybrid's 100 km on electricity against 100 km on petrol, from its own drives (an estimate); its fuel in the tank (days since the last refuel, litres a month) |
 | Energy | The battery's power now and the last two minutes, this drive's energy and regen (and the km it is worth), where the power goes, use per speed |
 | Battery | Every cell's voltage and the spread, the cells' temperature and the coolant, the health month by month, the power limits now |
 | Charges | Every charge with its kWh, range and cost, this month and all time, the last 14 days, the last charge's power curve |
@@ -48,7 +48,8 @@ On a plug-in hybrid whose battery unit gives no charge for a minute, the Charge 
 sends (Efficiencytainment2), marked "from the car, not confirmed". It is only shown: the range learning, the charge
 log and the other apps never use it, and the battery unit's own reading takes over again as soon as it answers.
 A plug-in hybrid's reason for an engine start and its coasting state are only written to the log as they change,
-read only and nothing shown, until their values are known.
+read only and nothing shown, until their values are known. Each engine start and stop also gets one line there with what
+stood beside it (engine speed, speed, charge, power, temperatures, climate, driving mode), at most 60 a start.
 
 While Electric is on the screen the battery's power moves as fast as the cluster's eDRIVE needle: the needle the car sends
 by itself is fitted to the pack's own voltage and current readings while you drive on electricity, so the number is

@@ -37,7 +37,7 @@ const CATALOG = {
     pfTemp: [{ did: 0x579B, t: 's16', k: 0.1, o: -273.14, min: -40, max: 1200 }],
     egt: [{ did: 0x5896, t: 's16', k: 0.1, o: -273.14, min: -40, max: 1200 }, { did: 0x582F, t: 's16', k: 0.1, o: -273.14, min: -40, max: 1200 }],
     exVanos: [{ did: 0x452C, t: 's16', k: 0.1, min: -90, max: 90 }],
-    engLoad: [{ did: 0x5813, t: 'u8', k: 0.75, min: 0, max: 192 }],
+    engLoad: [{ did: 0x5813, t: 'u8', k: 0.75, min: 0, max: 190.5 }],
     catO2: [{ did: 0x5433, t: 'u16', k: 0.1, min: 1, max: 6000 }],
 };
 /**
@@ -139,6 +139,12 @@ const catalogFor = (fuel, index) => {
     return f === 'dde83' ? CATALOG_DDE83 : f === 'dde7' ? CATALOG_DDE7 : CATALOG_DIESEL;
 };
 const isDieselCatalog = (cat) => cat === CATALOG_DIESEL || cat === CATALOG_DDE83 || cat === CATALOG_DDE7;
+/**
+ * The last numbers of each type: a unit without the value sends these (FFFF), and a real one never sits exactly there.
+ * Some scales put them inside the entry's own limits (FFFF as the asked air mass is 2000.0; F223). One byte has no such
+ * rule, FF is a real 100 % in the diesel's engine load: there the entry's limits decide.
+ */
+const ENDS = { u16: [0xFFFF], s16: [0x7FFF, -0x8000], u32: [0xFFFFFFFF] };
 /** Reads a value from a 22 reply (62 <did> <data>) with its entry, or null. */
 function decode(e, reply) {
     if (!reply || reply[0] !== 0x62 || reply.length < 4 || ((reply[1] << 8) | reply[2]) !== e.did) return null;
@@ -152,6 +158,7 @@ function decode(e, reply) {
         raw = (reply[3] << 8) | reply[4];
         if (e.t === 's16' && raw & 0x8000) raw -= 0x10000;
     }
+    if (e.t !== 'u8' && ENDS[e.t].indexOf(raw) >= 0) return null;
     const v = raw * e.k + (e.o || 0);
     return v < e.min || v > e.max ? null : v;
 }

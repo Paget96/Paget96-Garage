@@ -59,6 +59,8 @@ function info(key) {
         const i = T.INFO[key] || { label: key, title: key, text: '' };
         infos[k] = Object.assign({}, i, { label: forEngine(i.label), title: forEngine(i.title), text: forEngine(i.text), note: forEngine(i.note), draw: ART.artFor(i.art || key) });
         if (key === 'opfLoad' && ENG && ENG.filter === 'dpf') infos[k].note = 'A diesel filter holds far more soot than a petrol one: the engine unit burns it off with extra fuel near the mark, on a longer drive at steady speed (an estimate, BMW gives no figures).';
+        // the HUD app can show this on BMW's cluster (its Settings, Filter cleaning on cluster; I500)
+        if (key === 'regen' && ENG && ENG.filter === 'dpf') infos[k].note = 'During one: keep driving if you can, avoid switching off. The HUD app can show it on BMW\'s cluster: in its Settings, Filter cleaning on cluster.';
     }
     return infos[k];
 }

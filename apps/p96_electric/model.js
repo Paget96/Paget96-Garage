@@ -671,11 +671,19 @@ class Drives {
         const dt = this.lastT ? clamp(t - this.lastT, 0, 2000) : 0;
         this.lastT = t;
         if (this.cur && !moving && t - this.cur.end > NEW_DRIVE_MS) this.finish();
-        if (moving && !this.cur) this.cur = this.st.open = { start: t, end: t, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, kwKm: 0, regen: 0, fuel0: isNum(o.fuelL) ? o.fuelL : null };
+        if (!this.cur) this.wait = null;
+        if (moving && !this.cur) this.cur = this.st.open = { start: t, end: t, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, kwKm: 0, regen: 0, ms: 0, engMs: 0, fuel0: isNum(o.fuelL) ? o.fuelL : null };
         const c = this.cur;
         if (!c) { this.wasOn = engine; return; }
         if (c.start < CLOCK_OK && t >= CLOCK_OK) c.start = t;
         if (moving) c.end = t;
+        // how long the drive took and the engine ran in it (I210): standing counts once the car drives on, so the wait
+        // after the last stop is not part of the drive. A drive saved before this has neither and shows none
+        if (isNum(c.ms)) {
+            const w = this.wait || (this.wait = { ms: 0, eng: 0 });
+            w.ms += dt; if (engine === true) w.eng += dt;
+            if (moving) { c.ms += w.ms; c.engMs = (c.engMs || 0) + w.eng; this.wait = null; }
+        }
         if (isNum(speed) && dt) {
             const km = speed * dt / 3600000;
             c.km += km;
@@ -694,6 +702,7 @@ class Drives {
             // the battery's charge as it started (I172): at the reserve, or with charge left (the car wanted more power,
             // heat or a warm engine); o.left: true, false or null (no recent charge)
             if (o.left === true) c.left = (c.left || 0) + 1; else if (o.left === false) c.atRes = (c.atRes || 0) + 1;
+            if (isNum(o.soc)) c.socs = (c.socs || []).concat([Math.round(o.soc)]).slice(-6);      // the charge at each start (I92)
             if (isNum(o.oil) || isNum(o.coolant)) c.temps = (c.temps || []).concat([[isNum(o.oil) ? Math.round(o.oil) : null, isNum(o.coolant) ? Math.round(o.coolant) : null]]).slice(-6);
         }
         // pushed hard while cold: the engine over COLD_RPM with its oil still under COLD_C
@@ -760,6 +769,37 @@ function efficiency(list, price, fuelPrice, avgL100) {
     let best = null, worst = null;
     out.forEach((e) => { if (!isNum(e.cost100)) return; if (!best || e.cost100 < best.cost100) best = e; if (!worst || e.cost100 > worst.cost100) worst = e; });
     return { list: out, best: best, worst: worst };
+}
+/**
+ * What 100 km cost on electricity and on petrol in this car (I92), from its own drives: { el, kwh100, petrol, l100 },
+ * a side null until enough was driven that way. Electricity: drives of 2 km or more with the engine stopped for at
+ * least 95 % of them, COMPARE_EV_KM together. Petrol: the tank sender's level over the drives the engine took part in,
+ * per km with the engine running, once COMPARE_ENG_KM and COMPARE_L together: the level moves in steps, so a few short
+ * drives say nothing, and one that rose a little counts too (else only the steps down would). A refuel is left out.
+ */
+const COMPARE_EV_KM = 5, COMPARE_ENG_KM = 20, COMPARE_L = 1.5, REFUEL_IN_DRIVE_L = 1;
+function compareCost(list, price, fuelPrice) {
+    let evKm = 0, kwh = 0, engKm = 0, l = 0;
+    (list || []).forEach((d) => {
+        if (!d || !isNum(d.km) || !isNum(d.evKm)) return;
+        if (d.km >= 2 && d.evKm >= d.km * 0.95 && kwhKnown(d) && d.kwh > 0) { evKm += d.km; kwh += d.kwh; }
+        const eng = d.km - d.evKm;
+        if (eng >= 0.5 && isNum(d.fuel0) && isNum(d.fuel1) && d.fuel0 - d.fuel1 > -REFUEL_IN_DRIVE_L) { engKm += eng; l += d.fuel0 - d.fuel1; }
+    });
+    const kwh100 = evKm >= COMPARE_EV_KM ? kwh / evKm * 100 : null, l100 = engKm >= COMPARE_ENG_KM && l >= COMPARE_L ? l / engKm * 100 : null;
+    return { kwh100: kwh100, el: kwh100 !== null && isNum(price) ? kwh100 * LOSS * price : null, l100: l100, petrol: l100 !== null && isNum(fuelPrice) ? l100 * fuelPrice : null };
+}
+/**
+ * One log line at an engine start or stop of a plug-in hybrid (I174, T239), with everything beside it that may be the
+ * reason: the car's own reason values are not known yet, and this is what tells them apart. A value older than 60 s or
+ * never sent is "-". raw: the last raw reason and coasting values as text.
+ */
+function flipLine(on, live, t, mode, raw) {
+    const n = (x, d, u) => (isNum(x) ? x.toFixed(d) + (u || '') : '-'), young = (x, at) => (isNum(at) && at > 0 && t - at < 60000 ? x : null), l = live || {}, b = l.batt || {};
+    return 'engine ' + (on ? 'on' : 'off') + ': ' + n(l.rpm, 0, ' rpm') + ', ' + n(young(l.speed, l.speedT), 0, ' km/h') + ', charge ' + n(young(l.soc, l.socT), 1, ' %')
+        + ', power ' + n(young(l.kw, l.kwT), 1, ' kW') + ', oil ' + n(l.oil, 0) + ', coolant ' + n(l.coolant12, 0) + ', outside ' + n(l.outside, 1) + ', battery ' + n(b.avg, 0) + ' C, climate '
+        + (l.climate === true ? 'on' : l.climate === false ? 'off' : '-') + ', AC ' + (l.ac === true ? 'on' : l.ac === false ? 'off' : '-') + ', mode ' + (mode || '-')
+        + ', reason ' + ((raw || {}).reason || '-') + ', coasting ' + ((raw || {}).coasting || '-');
 }
 function effDays(list, now, carTime) {
     const ct = carTime || ((ms) => new Date(ms)), d = ct(now), today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), DAY = 86400000;
@@ -959,7 +999,7 @@ module.exports = { clampKw,
     SEAT_KW, WHEEL_KW, comfortKw, comfortRead, sohOf, kwhPerPct, holdsKwh, storedKwh, powerKw, PowerSign, SIGN_VOTES, FastKw, FK_LAG_MS, FK_FRESH_MS, FK_MIN_FIT, IDLE_KW, flowOf,
     CHARGE_MIN, ASLEEP_MS, Charges, chargeCost, LOSS, logTotals, DriveEnergy, NEW_DRIVE_MS, cellsOf, spreadLevel,
     readsAllowed, Backoff, notSupported, PIN_MS, readOrder, Car, rawAt, dataOf, low16, usableSoc, decodeFields, decodeArray, outcomeOf, DC_MODES, dcMode, Demo,
-    driveModeOf, Drives, fuelOf, efficiency, effDays, Tank, FUEL_OLD_DAYS, COLD_C, shareOf, kwhKnown, driveCost, chargeEta, regenKm, sohMonth,
+    driveModeOf, Drives, fuelOf, efficiency, compareCost, flipLine, effDays, Tank, FUEL_OLD_DAYS, COLD_C, shareOf, kwhKnown, driveCost, chargeEta, regenKm, sohMonth,
     HV_GROUPS, HV_FRESH_MS, hvShared, hvReadings, carSocPct, CAR_SOC_MS, socShown,
     RangeModel: R.RangeModel, SPEED_BANDS: R.SPEED_BANDS, speedBandOf: R.speedBandOf,
 };

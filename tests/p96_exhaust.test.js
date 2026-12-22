@@ -1015,6 +1015,45 @@ test('the regeneration state is shared for the HUD only while read, on a DPF, ne
     assert.ok(/const dpf = !useDemo\(\) && /.test(src), 'never from the demo');
 });
 
+test('a filler answer is no value in either list, a full engine load still is one (F223)', () => {
+    const bytes = (e, raw) => [0x62, e.did >> 8, e.did & 0xFF].concat(raw);
+    [M.CATALOG, M.CATALOG_DIESEL, M.CATALOG_DDE83, M.CATALOG_DDE7].forEach((cat) => Object.keys(cat).forEach((k) => cat[k].forEach((e) => {
+        const ff = M.decode(e, bytes(e, e.t === 'u8' ? [0xFF] : [0xFF, 0xFF, 0xFF, 0xFF]));
+        if (e.did === 0xF404) assert.strictEqual(ff, 100, 'the standard load: FF is 100 %');
+        else if (e.t !== 's16') assert.strictEqual(ff, null, k + ': all ones');
+        else [[0x7F, 0xFF], [0x80, 0x00]].forEach((raw) => assert.strictEqual(M.decode(e, bytes(e, raw)), null, k + ': the end of its range'));
+    })));
+    assert.strictEqual(M.decode(M.CATALOG.engLoad[0], bytes(M.CATALOG.engLoad[0], [254])), 190.5);
+    assert.strictEqual(Math.round(M.decode(M.CATALOG.exVanos[0], bytes(M.CATALOG.exVanos[0], [0xFF, 0xFF])) * 10), -1, 'minus one step is a real angle');
+});
+
+test('an engine speed that stops coming is read once and logged, nothing more (I490)', async () => {
+    const { RpmWatch, QUIET_MS, MOST } = require(path.join(APP, 'rpmwatch'));
+    let t = 0, reads = 0, answer = { actualValueRPMEngineCrankshaft: 2800 };
+    const lines = [], w = new RpmWatch({ now: () => t, log: { info: (s) => lines.push(s) }, read: () => { reads++; return answer instanceof Error ? Promise.reject(answer) : answer; } });
+    t = 60000; await w.tick(true); assert.strictEqual(reads, 0, 'none came yet: nothing to miss');
+    w.got(700); t += QUIET_MS; await w.tick(true); assert.strictEqual(reads, 0, 'not longer than the limit');
+    t += 1; await w.tick(false); assert.strictEqual(reads, 0, 'the car itself is silent');
+    await w.tick(true); await w.tick(true); t += 3000; await w.tick(true);
+    assert.strictEqual(reads, 1, 'once a stretch');
+    assert.ok(/nothing sent for 5 s, last 700 rpm.*2800/.test(lines[0]), lines[0]);
+    w.got(705); assert.ok(/back after 8\.0 s, now 705 rpm/.test(lines[1]), lines[1]);
+    w.got(0); t += 60000; await w.tick(true); assert.strictEqual(reads, 1, 'a stopped engine may be silent');
+    answer = new Error('timeout'); w.got(700); t += 6000; await w.tick(true);
+    assert.ok(/no answer \(timeout\)/.test(lines[lines.length - 1]));
+    for (let i = 0; i < 60; i++) { w.got(700); t += 6000; await w.tick(true); }
+    assert.strictEqual(reads, MOST, 'capped each start');
+});
+
+test('on a diesel the regeneration card says the HUD can show it on the cluster (I500)', () => {
+    const src = require('fs').readFileSync(path.join(APP, 'view.js'), 'utf8'), ru = require(path.join(__dirname, '..', 'kit', 'runtime', 'locales', 'garage', 'ru.json'));
+    const m = /key === 'regen' && ENG && ENG\.filter === 'dpf'\) infos\[k\]\.note = '((?:[^'\\]|\\.)*)'/.exec(src);
+    const text = m[1].replace(/\\'/g, "'");
+    assert.ok(ru[text], 'in Russian too');
+    const label = 'Filter cleaning on cluster';
+    assert.ok(text.indexOf(label) > 0 && require('fs').readFileSync(path.join(__dirname, '..', 'apps', 'p96_hud', 'pages.js'), 'utf8').indexOf("label: '" + label + "'") > 0, 'the setting is still called that');
+});
+
 (async function () {
     let failed = 0;
     for (let i = 0; i < tests.length; i++) {

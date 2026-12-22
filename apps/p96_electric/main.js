@@ -104,13 +104,21 @@ mgu.run({
         const fast = new M.FastKw();
         let needleSeen = false, carSocSeen = false;
         // a raw value written to the log when it changes, at most 50 lines a start per name (T90)
-        const rawLast = {}, rawCount = {};
+        const rawLast = {}, rawCount = {}, rawNow = {};
         const rawLog = (name, v) => {
             if (kind() === 'bev' || kind() === 'none') return;
             let j; try { j = JSON.stringify(v); } catch (e) { return; }
+            if (j !== undefined) rawNow[name] = j.slice(0, 120);
             if (j === undefined || rawLast[name] === j || (rawCount[name] || 0) >= 50) return;
             rawLast[name] = j; rawCount[name] = (rawCount[name] || 0) + 1;
             log.info(name + ': ' + (j.length > 300 ? j.slice(0, 300) + '...' : j));
+        };
+        // a plug-in hybrid's engine starts and stops, each with what stood beside it, at most 60 lines a start (T239)
+        let flips = 0;
+        const flipLog = (was, r, t) => {
+            if (kind() !== 'phev' || !M.isNum(was) || was > 400 === r > 400 || flips >= 60) return;
+            flips++;
+            log.info(M.flipLine(r > 400, live, t, driveMode.now(), { reason: rawNow['engine start reason'], coasting: rawNow.coasting }));
         };
         let kwSeq = 0, lastCar = 0;
         const entries = (v, key, out) => {
@@ -155,7 +163,7 @@ mgu.run({
                 if (live.speed > 3) live.lastMove = mono();
                 lastSpeedT = t;
                 drives.feed(date(), { speed: live.speed, rpm: kind() === 'bev' ? null : live.rpm, kw: M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null, bev: kind() === 'bev',
-                    oil: live.oil, coolant: live.coolant12, fuelL: live.fuelL, left: chargeLeft(t) });
+                    oil: live.oil, coolant: live.coolant12, fuelL: live.fuelL, soc: t - live.socT < 60000 ? live.soc : null, left: chargeLeft(t) });
             } }],
             ['de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: (v) => {
                 const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
@@ -168,6 +176,7 @@ mgu.run({
                 if (r === null || r < 0 || r > 12000) return;
                 const was = live.rpm;
                 live.rpm = r; live.rpmT = now();
+                flipLog(was, r, live.rpmT);
                 if (r > 400) seg.engine = true; else if (r < 300) seg.engineAll = false;
                 // an engine start while driving at a low charge: where this car stops driving on electricity
                 if (M.isNum(was) && was < 300 && r > 600 && M.isNum(live.speed) && live.speed > 3 && M.isNum(live.soc) && now() - live.socT < 60000) {

@@ -152,7 +152,7 @@ const INFO = {
     lastCharge: { label: 'Charging', title: 'Charges, also while the screen slept', draw: A.plugArt,
         text: 'A charge is the charge rising while the car stands, from the first level to the last before it drives off. A charge done while the head unit slept shows at the next start.\n\nWhile charging: the power going in now and the time to your target at that power. Above 80 % a charger slows down, so the time there is an estimate.' },
     drive: { label: 'This drive', title: 'Electric and engine km', draw: A.shareArt,
-        text: 'Every drive split into km with the engine stopped and km with it running, the engine\'s starts while moving (cold: oil or coolant under 60 °C; stopped before warm: the engine ran and stopped again with its oil under 90 °C, which leaves water and fuel in the oil; with charge left or at the reserve: the battery\'s charge as the engine started), the battery\'s energy and what braking gave back. The cost: the electricity at your price (with about 10 % charging losses) and, for a hybrid, the fuel from the trip computer\'s average (an estimate).' },
+        text: 'Every drive split into km with the engine stopped and km with it running, the engine\'s starts while moving (cold: oil or coolant under 60 °C; stopped before warm: the engine ran and stopped again with its oil under 90 °C, which leaves water and fuel in the oil; with charge left or at the reserve: the battery\'s charge as the engine started), the battery\'s energy and what braking gave back. The engine\'s minutes are of the drive\'s own, from the first to the last metre; Charge at starts is the battery\'s charge each time it started. The cost: the electricity at your price (with about 10 % charging losses) and, for a hybrid, the fuel from the trip computer\'s average (an estimate).' },
     share: { label: 'Electric share', title: 'How much of the driving is electric', draw: A.shareArt,
         text: 'Today and the last 7 days: the share of the km driven with the engine stopped, the engine starts and the energy used.' },
     power: { label: 'Power now', title: 'What the battery gives or takes', draw: A.flowArt,
@@ -183,7 +183,7 @@ const INFO = {
     none: { label: 'This car', title: 'No high-voltage battery', draw: A.packArt,
         text: 'Electric shows the battery of a plug-in hybrid, an electric car or a 48 V mild hybrid. This car answered with none of them. The 12 V battery is in Health.' },
     eff: { label: 'Efficiency', title: 'What 100 km cost', draw: A.shareArt,
-        text: 'Each day\'s electricity per 100 km over the last 30 days, and the cost of 100 km from your electricity and fuel prices (Settings). A hybrid\'s fuel comes from the tank sender\'s level over the drive, or the trip computer\'s average when the level did not move (an estimate). The cheapest and dearest drives of 2 km or more.' },
+        text: 'Each day\'s electricity per 100 km over the last 30 days, and the cost of 100 km from your electricity and fuel prices (Settings). A hybrid\'s fuel comes from the tank sender\'s level over the drive, or the trip computer\'s average when the level did not move (an estimate). The cheapest and dearest drives of 2 km or more.\n\nA hybrid also compares 100 km on electricity with 100 km on petrol, both from its own saved drives: electricity from drives done almost all with the engine stopped, petrol from the tank\'s level over the km the engine ran. Each shows once enough was driven that way, an estimate.' },
     fuel: { label: 'Fuel in the tank', title: 'Fuel that sits', draw: A.shareArt,
         text: 'A plug-in hybrid driven mostly on electricity keeps the same fuel for months. Fuel ages, and an engine that rarely runs warm collects water in its oil. Electric counts the days since the level last rose (a refuel) and the litres used each month; after 3 months it suggests a longer drive with the engine warm and using up the tank before you refill.' },
     readings: { label: 'Readings', title: 'The raw replies', draw: A.cellsArt,
@@ -333,9 +333,12 @@ function pageDrives(cv, S) {
         const cost = M.driveCost(d, S.settings.price, bev ? null : S.settings.fuelPrice, bev ? null : S.v.fuelAvg);
         const rows = [['Distance', dist(d.km, 1)]];
         if (!bev) {
-            rows.push(['Electric', dist(d.evKm, 1) + ', ' + f(M.shareOf(d)) + ' %']);
-            rows.push(['Engine', dist(d.km - d.evKm, 1) + ', ' + d.starts + (d.starts === 1 ? ' start' : ' starts') + (d.cold ? ', ' + d.cold + ' cold' : '') + (d.unwarm ? ', ' + d.unwarm + ' stopped before warm' : '')
+            rows.push(['On electricity', dist(d.evKm, 1) + ', ' + f(M.shareOf(d)) + ' %']);
+            // how long the engine ran, of the drive's own minutes (I210); a drive saved before this was counted has none
+            const ran = isNum(d.ms) && d.ms >= 60000 && d.engMs > 0 ? ', ' + Math.max(1, Math.round(d.engMs / 60000)) + ' of ' + Math.round(d.ms / 60000) + ' min' : '';
+            rows.push(['Engine', dist(d.km - d.evKm, 1) + ran + ', ' + d.starts + (d.starts === 1 ? ' start' : ' starts') + (d.cold ? ', ' + d.cold + ' cold' : '') + (d.unwarm ? ', ' + d.unwarm + ' stopped before warm' : '')
                 + (d.left ? ', ' + d.left + ' with charge left' : '') + (d.atRes ? ', ' + d.atRes + ' at the reserve' : '')]);
+            if (d.socs && d.socs.length) rows.push(['Charge at starts', d.socs.join(', ') + ' %']);
             if (d.temps && d.temps.length) rows.push(['At each start', d.temps.map((q) => 'oil ' + f(U.temp(q[0])) + ', coolant ' + f(U.temp(q[1]))).join('; ') + ' ' + U.tempU]);
         }
         // the drive's use from the power read summed over its distance, so it shows when the trip computer says nothing
@@ -381,7 +384,13 @@ function pageEfficiency(cv, S) {
     else {
         UI.card(cv, x0, y0, lw, H, 'Last 30 days, ' + useU(), { info: INFO.eff });
         const labels = days.map((x, i) => (i === 29 ? 'today' : i % 7 === 1 ? '-' + (29 - i) + ' d' : ''));
-        bars(cv, x0 + 16, y0 + 56, lw - 36, H - 70, days, { min: 0, color: C.orange, labels: labels, maxBar: 12 });
+        // a hybrid's 100 km on electricity against petrol, each from its own drives (I92); left out until one is known
+        const cmp = bev ? {} : M.compareCost(list, st.price, st.fuelPrice), parts = [];
+        if (isNum(cmp.el)) parts.push(['100 km on electricity', money(cmp.el) + ', ' + useText(use(cmp.kwh100)), C.green]);
+        if (isNum(cmp.petrol)) parts.push(['100 km on petrol', money(cmp.petrol) + ', ' + f(cmp.l100, 1) + ' l', C.orange]);
+        const low = parts.length ? 14 + parts.length * 30 : 0;
+        bars(cv, x0 + 16, y0 + 56, lw - 36, H - 70 - low, days, { min: 0, color: C.orange, labels: labels, maxBar: 12 });
+        parts.forEach((q, i) => kv(cv, x0 + 20, y0 + H - 20 - (parts.length - 1 - i) * 30, lw - 40, q[0], q[1], q[2], true));
     }
     const month = list.filter((d) => d.end >= S.now - 30 * 86400000);
     const ef = M.efficiency(month, st.price, bev ? null : st.fuelPrice, bev ? null : S.v.fuelAvg);
@@ -689,6 +698,7 @@ function sample(now, kind, demo, settings) {
 function demoDrives(now, bev) {
     const H = 3600000, mk = (hAgo, km, share, starts, kwh, regen) => ({ start: now - hAgo * H, end: now - hAgo * H + km / 40 * H, km: km, evKm: bev ? km : km * share,
         starts: bev ? 0 : starts, cold: bev ? 0 : Math.min(starts, 1), kwh: kwh, regen: regen, temps: bev || !starts ? undefined : [[34, 41]].concat(starts > 1 ? [[78, 86]] : []),
+        ms: km / 40 * H, engMs: bev ? 0 : km / 40 * H * (1 - share), socs: bev || !starts ? undefined : [38].concat(starts > 1 ? [22] : []),
         fuel0: bev ? undefined : 30, fuel1: bev ? undefined : 30 - km * (1 - share) * 0.065 });
     const older = [];
     for (let i = 29; i >= 8; i--) {

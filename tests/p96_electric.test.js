@@ -317,6 +317,44 @@ test('drives: a petrol car, an EV', () => {
     for (let i = 0; i < 600; i++) { t += 100; e.feed(t, { speed: 60, rpm: null, bev: true }); }
     assert.strictEqual(M.shareOf(e.latest()), 100);
 });
+test('drives: how long the engine ran of the drive\'s own minutes, and the charge at each start (I210, I92)', () => {
+    const d = new M.Drives({});
+    let t = 0;
+    const run = (secs, speed, rpm, soc) => { for (let i = 0; i < secs; i++) { t += 1000; d.feed(t, { speed: speed, rpm: rpm, soc: soc }); } };
+    run(600, 0, 1200, 60);                     // warming up before the first metre: not in the drive
+    run(300, 50, 0, 40.4); run(60, 0, 800, 38); run(240, 50, 1800, 38); run(120, 50, 0, 37); run(60, 60, 1800, 21.6);
+    run(170, 0, 700, 21);                      // idling after the last metre, no new drive yet
+    const c = d.latest();
+    near(c.ms / 60000, 13, 0.1); near(c.engMs / 60000, 6, 0.1);
+    assert.deepStrictEqual(c.socs, [22], 'a start while standing is not one while moving');
+    for (let i = 0; i < 9; i++) { run(5, 50, 0, 30 + i); run(5, 50, 1500, 30 + i); }
+    assert.deepStrictEqual(d.latest().socs, [33, 34, 35, 36, 37, 38], 'the last six');
+    const old = new M.Drives({ open: { start: 1, end: t, km: 3, evKm: 1, starts: 0, kwh: 0, regen: 0 } });
+    old.feed(t + 1000, { speed: 50, rpm: 1500 }); old.feed(t + 2000, { speed: 50, rpm: 1500 });
+    assert.strictEqual(old.latest().ms, undefined, 'a drive begun in an older version claims no minutes');
+});
+test('100 km on electricity against petrol, each from this car\'s own drives, null until enough (I92)', () => {
+    const ev = (km, kwh) => ({ km: km, evKm: km, kwh: kwh, kwKm: km }), eng = (km, evKm, f0, f1) => ({ km: km, evKm: evKm, kwh: 1, kwKm: km, fuel0: f0, fuel1: f1 });
+    assert.deepStrictEqual(M.compareCost([], 10, 200), { kwh100: null, el: null, l100: null, petrol: null });
+    assert.strictEqual(M.compareCost([ev(4, 1)], 10, 200).el, null, 'under 5 km');
+    let c = M.compareCost([ev(10, 2), ev(10, 2), eng(30, 5, 30, 28), eng(20, 5, 28, 27.4)], 10, 200);
+    near(c.kwh100, 20, 1e-6); near(c.el, 220, 1e-6);                 // 20 kWh, 10 % charging losses
+    near(c.l100, 6.5, 1e-6); near(c.petrol, 1300, 1e-6);             // 2.6 l over 40 engine km
+    c = M.compareCost([eng(30, 0, 30, 27.9), eng(10, 0, 27.9, 28), eng(10, 0, 5, 40)], 10, 200);
+    near(c.l100, 5, 1e-6);                                            // the level's small step up counts, the refuel does not
+    assert.strictEqual(M.compareCost([eng(15, 0, 30, 28)], 10, 200).l100, null, 'under 20 km with the engine');
+    assert.strictEqual(M.compareCost([ev(10, 2)], null, null).el, null, 'no price, no cost');
+    assert.strictEqual(M.compareCost([Object.assign(ev(10, 2), { kwKm: 1 })], 10, 200).el, null, 'the power read over too little of it');
+});
+test('an engine start or stop is logged with what stood beside it (I174)', () => {
+    const t = 1000000, live = { rpm: 1100, speed: 62, speedT: t, soc: 34.5, socT: t - 5000, kw: 41.2, kwT: t, oil: 71, coolant12: 80, outside: 4.5, climate: true, ac: false, batt: { avg: 18 } };
+    assert.strictEqual(M.flipLine(true, live, t, 'HYBRID', { reason: '3' }),
+        'engine on: 1100 rpm, 62 km/h, charge 34.5 %, power 41.2 kW, oil 71, coolant 80, outside 4.5, battery 18 C, climate on, AC off, mode HYBRID, reason 3, coasting -');
+    assert.ok(/^engine off: - rpm|^engine off: -, -, charge -, power -, .*mode -, reason -/.test(M.flipLine(false, {}, t, null, null)));
+    assert.ok(/charge -, power -,/.test(M.flipLine(true, Object.assign({}, live, { socT: t - 61000, kwT: 0 }), t, null, null)), 'an old value is none');
+    const src = require('fs').readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert.ok(/if \(kind\(\) !== 'phev' \|\| [^;]*flips >= 60\) return;/.test(src), 'a plug-in hybrid only, capped');
+});
 test('drive cost: electricity with losses, fuel from the trip computer average', () => {
     const c = M.driveCost({ km: 20, evKm: 10, kwh: 2 }, 0.25, 1.6, 5);
     near(c.electric, 0.55, 0.001); near(c.fuelL, 1, 0.001); near(c.total, 0.55 + 1.6, 0.001);

@@ -38,7 +38,8 @@ const VIEW = require('./view');
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
 const CK = require('./cancelkey');       // the flap on the cruise control's Cancel key (I505)
-const RS = require('./regenshare');      // the regeneration state for the HUD and the cluster (T755)
+const RS = require('./regenshare');
+const { RpmWatch } = require('./rpmwatch');      // the regeneration state for the HUD and the cluster (T755)
 const ClusterGear = (function () { try { return require('./kit/cluster-gear'); } catch (e) { return require('../../kit/runtime/cluster-gear'); } })();
 const Sleep = (function () { try { return require('./kit/sleep'); } catch (e) { return require('../../kit/runtime/sleep'); } })();
 const Durable = (function () { try { return require('./kit/durable'); } catch (e) { return require('../../kit/runtime/durable'); } })();   // saves survive a power cut (T580, F402)
@@ -176,13 +177,18 @@ mgu.run({
             warmRec = null;
             if (P.traces) save();
         }
+        // an engine speed that stops coming while the engine runs: only logged, the rules do not see it (rpmwatch.js, I490)
+        let cdsProxy = null;
+        const rpmWatch = new RpmWatch({ log: log, now: () => Steady.now(),
+            read: () => (cdsProxy ? cdsProxy.getValue('statusEngineSpeed2', 3000) : undefined) });
+        setInterval(safe('engine speed watch', () => rpmWatch.tick(fresh('speed', 2500) != null)), 1000);
         const bg = [
             [CDS, {
                 statusEngineSpeed2: (x) => {
                     const r = M.CAR.rpm(x);
                     if (r === null) return;
                     const rpm = r < ENGINE_STOPPED_RPM ? 0 : r, was = v.rpm;
-                    put('rpm', rpm); carSeen = true;
+                    put('rpm', rpm); carSeen = true; rpmWatch.got(rpm);
                     if (!caps().rpm) found('rpm', true);
                     if (rpm > 0 && !(was > 0)) engineStarted();
                     if (rpm === 0 && was > 0) engineStopped();
@@ -259,6 +265,7 @@ mgu.run({
         ];
         // the speed re-read every second: the car sends it only when it changes, so at a steady speed the km went uncounted (F315)
         Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, b[0] === VEH ? { pollMs: 1000 } : undefined)))
+            .then((all) => { cdsProxy = all[0].proxy; return all; })
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? ' (' + s.error + ')' : '')).join(', ')))
             .catch((e) => log.warn('signals: ' + e));
 
@@ -337,6 +344,7 @@ mgu.run({
                         const got = await readValues(keys);
                         Object.keys(got).forEach((k) => { if (shown && got[k] !== null) put(k, got[k]); });
                         afterRead();
+                        if (slow && !ashLeftAsked) await logAshLeft();
                         await sleep(700);
                     } catch (e) {
                         const t = 'engine values: ' + (e && e.message ? e.message : e);
@@ -347,6 +355,19 @@ mgu.run({
             } finally { reading = false; }
         }
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        /**
+         * A petrol filter's identifier 48D0 may be the distance left until it is full of ash (I509), its scale is not
+         * known: read once a start and only logged, beside the ash and the km, so drives far apart show how it counts.
+         */
+        let ashLeftAsked = false;
+        async function logAshLeft() {
+            const ash = fresh('ash', 120000);
+            if (ash == null || engineFacts().fuel === 'diesel' || M.isDieselCatalog(catalog())) return;
+            const r = await link.value(0x48D0);
+            if (!r) return;                                                 // no answer, or the screen left: the next slow round
+            ashLeftAsked = true;
+            log.info('filter life, raw 48D0: ' + Array.from(r).map((b) => (b < 16 ? '0' : '') + b.toString(16)).join(' ') + ', ash ' + ash + ' g, ' + Math.round(P.km) + ' km counted by the app');
+        }
         /** The engine's facts once a start, and on a diesel the AdBlue tank (OBD 01 85), every 30 s with the slow values. */
         async function readEngine() {
             const el = link.engineLink && link.engineLink();
