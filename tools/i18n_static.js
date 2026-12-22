@@ -131,6 +131,47 @@ function scan(root) {
     return Array.from(seen).sort();
 }
 
-module.exports = { literals, drawn, scan };
+/**
+ * The texts the apps' modules hold once loaded: the popups, the help topics, the settings rows and their choices. A text
+ * written over several lines of source is one text only here, so the scan above never sees it whole. The names that
+ * hold a drawn text are listed (DRAWN_KEYS); an app's main.js is left out, it starts the app.
+ */
+const DRAWN_KEYS = /^(text|note|title|label|hint|sub|body|name|group|what|more|why|do)$/;
+function walk(o, depth, seen, out) {
+    if (!o || depth > 8 || seen.has(o)) return;
+    seen.add(o);
+    Object.keys(o).forEach((k) => {
+        let v;
+        try { v = o[k]; } catch (e) { return; }
+        if (typeof v === 'string') { if ((DRAWN_KEYS.test(k) || (Array.isArray(o) && /[a-z] [a-z]/.test(v))) && /[A-Za-z]{3}/.test(v) && /[a-z]/.test(v)) out.add(v.trim()); }
+        else if (v && typeof v === 'object') walk(v, depth + 1, seen, out);
+    });
+}
+function held(root) {
+    const out = new Set(), apps = path.join(root || ROOT, 'apps');
+    fs.readdirSync(apps).forEach((app) => {
+        let names;
+        try { names = fs.readdirSync(path.join(apps, app)); } catch (e) { return; }
+        names.filter((f) => /\.js$/.test(f) && f !== 'main.js' && !SKIP_FILES.test(f)).forEach((f) => {
+            let m;
+            try { m = require(path.join(apps, app, f)); } catch (e) { return; }   // a part that needs the car's own modules
+            walk(m, 0, new Set(), out);
+        });
+        try { walk(JSON.parse(fs.readFileSync(path.join(apps, app, 'app.json'), 'utf8')).settings || {}, 0, new Set(), out); } catch (e) { /* no app */ }
+    });
+    walk(require(path.join(root || ROOT, 'lib', 'ui.js')), 0, new Set(), out);
+    return Array.from(out).sort();
+}
+/** held() in a process of its own: a module may keep a timer or change something shared. */
+function built(root) {
+    const r = require('child_process').spawnSync(process.execPath, [__filename, '--held', root || ROOT], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    if (r.status !== 0) throw new Error('i18n_static --held: ' + (r.stderr || r.error));
+    return r.stdout.split('\n').filter((l) => l[0] === '"').map((l) => JSON.parse(l));
+}
 
-if (require.main === module) scan().forEach((s) => console.log(JSON.stringify(s)));
+module.exports = { literals, drawn, scan, built };
+
+if (require.main === module) {
+    const own = process.argv[2] === '--held';
+    process.stdout.write((own ? held(process.argv[3]) : scan()).map((s) => JSON.stringify(s)).join('\n') + '\n', () => process.exit(0));
+}

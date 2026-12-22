@@ -61,6 +61,8 @@ function gather() {
     });
     // the texts no shot draws (a fault page, a unit name, a rare state), read from the source (F423)
     require('./i18n_static').scan(ROOT).forEach((s) => seen.add(s));
+    // and what the modules put together themselves (a text over several lines of source, a paragraph after another)
+    require('./i18n_static').built(ROOT).forEach((s) => seen.add(s));
     const all = Array.from(seen).sort();
     fs.writeFileSync(path.join(OUT, 'strings.jsonl'), all.map((s) => JSON.stringify(s)).join('\n') + '\n');
     console.log(all.length + ' texts in tools/i18n/strings.jsonl');
@@ -71,7 +73,11 @@ function gather() {
             // a text that comes out of t() with no letter of the language and still an English word of 3 letters or more is
             // not turned (a turned one keeps names like Datalog, AdBlue or Submit, which stay as the car and GitHub show them)
             const own = { ru: /[\u0400-\u04ff]/ }[lang] || /[^\x00-\x7f]/;
-            const miss = all.filter((s) => !own.test(I.t(s)) && /[A-Za-z]{3}/.test(I.t(s).replace(/\b(BMW|MGU|HUD|OBD|DSC|DTC|DME|DDE|BDC|LIN|CAN|GPS|USB|OPF|DPF|RPM|ECU|xDrive|iDrive|Garage|Paget96|PayPal|Telegram|GitHub|Instagram|TikTok|YouTube|English|Sport|Datalog|Health|Lights|Standby|Video|Electric|VANOS|MHD|ppm|psi|Mph|Check Control|Road Conditions)\b/g, '')));
+            const paras = (s) => s.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+            // a popup's text is turned whole, else one paragraph at a time (lib/ui.js wrap): the paragraphs left are listed
+            const open = new Set();
+            all.forEach((s) => { if (own.test(I.t(s))) return; paras(s).forEach((p) => { if (!own.test(I.t(p))) open.add(p); }); });
+            const miss = Array.from(open).sort().filter((s) => /[A-Za-z]{3}/.test(I.t(s).replace(/\b(BMW|MGU|HUD|OBD|DSC|DTC|DME|DDE|BDC|LIN|CAN|GPS|USB|OPF|DPF|RPM|ECU|xDrive|iDrive|Garage|Paget96|PayPal|Telegram|GitHub|Instagram|TikTok|YouTube|English|Sport|Datalog|Health|Lights|Standby|Video|Electric|VANOS|MHD|ppm|psi|Mph|Check Control|Road Conditions)\b/g, '')));
             fs.writeFileSync(path.join(OUT, 'missing-' + lang + '.jsonl'), miss.map((s) => JSON.stringify(s)).join('\n') + (miss.length ? '\n' : ''));
             console.log(miss.length + ' of ' + all.length + ' not turned whole into ' + lang + ': tools/i18n/missing-' + lang + '.jsonl');
             if (miss.length) process.exitCode = 1;

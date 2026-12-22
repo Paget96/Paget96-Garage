@@ -8,7 +8,10 @@
  *   node -r ./tools/carframe.js -r ./tools/fits.js tools/<app>_shots.js <out-dir>
  *
  * Each problem on stderr ("FITS <file> ..."), a summary at the end; the exit code is 4 when there is one.
+ * On its own it draws nothing and would always say 0, so that is an error. Run it in English and in Russian: a longer
+ * language is where texts meet.
  */
+if (require.main === module) { process.stderr.write('fits.js is loaded before a shot tool: node -r ./tools/carframe.js -r ./tools/fits.js tools/<app>_shots.js <out-dir>\n'); process.exit(2); }
 const fs = require('fs');
 const path = require('path');
 const REC = require(path.join(__dirname, '..', 'kit', 'runtime', 'record'));
