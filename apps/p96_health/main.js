@@ -1275,7 +1275,7 @@ mgu.run({
          * or without Health's screen, on the values the car broadcasts; nothing is asked of a unit. What it learned is
          * kept in diagnose.json, what it found in diagnose-caught.json. ----------
          */
-        const diag = new DG.Diag({ fs, dir: ctx.dataDir, log });
+        const diag = new DG.Diag({ fs, dir: ctx.dataDir, log, date: Steady.date });
         const diagValues = (now) => {
             const rpm = fresh(live.rpm, live.rpmAt, now, 3000), torque = bus.get('torque');
             return { t: now, rpm, speed: fresh(live.speed, live.speedAt, now, 3000), gLong: fresh(live.gLong, live.gLongAt, now, 2000), gLat: bus.get('gLat'),
@@ -1406,8 +1406,27 @@ mgu.run({
             snapClear: () => { finder.snaps = { on: [], off: [] }; changed(); },
             rule: (i, what) => { P.rules = WR.edit(P.rules, i, what); ruleEngine.reset(i); save(); changed(); },
             rulesClear: () => { P.ruleEvents = []; P.rulesUnseen = 0; save(); changed(); },
-            diagFreeze: () => { if (useDemo()) return; diag.freeze(Steady.now()); changed(); },
-            diagHealthy: () => { if (useDemo()) return; diag.saveHealthy(Steady.now()); changed(); },
+            // Freeze opens what it kept, so the driver sees it at once; with no drive to keep it says so (T795)
+            diagFreeze: () => {
+                if (useDemo()) return;
+                const it = diag.freeze(Steady.now());
+                if (!it) return okDialog('Diagnose', 'Nothing to keep yet', 'Freeze keeps the last 30 s of driving. Start the engine first; after it stops there are 10 minutes to keep them.');
+                V.diagSel = VIEW.diagKey(it); V.diagSetup = false;
+                diagView.reset(); changed();
+            },
+            // a healthy baseline there already is replaced only after a yes
+            diagHealthy: () => {
+                if (useDemo()) return;
+                const set = () => {
+                    closeDialog();
+                    if (!diag.saveHealthy(Steady.now())) return okDialog('Diagnose', 'Nothing learned yet', 'Health first learns how this car behaves. Drive until a check says USUAL, then save it.');
+                    diagView.reset(); changed();
+                };
+                if (diag.healthyAt == null) return set();
+                openDialog({ label: 'Diagnose', labelColor: 'warm', h: 330, title: 'Replace the healthy baseline?',
+                    text: 'Do it only when the car runs well now: later drives are compared with this one, and the one from ' + M.dayMonthYear(diag.healthyAt) + ' is gone.',
+                    buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Replace', kind: 'primary', run: set }] });
+            },
             diagTest: () => {
                 if (diag.test && !useDemo()) { if (!diag.testStop(Steady.now())) okDialog('Diagnose', 'Too short to keep', 'A test needs at least one second of driving with the engine running. Start it again and drive the sweep a little longer.'); }
                 else V.diagSetup = !V.diagSetup;

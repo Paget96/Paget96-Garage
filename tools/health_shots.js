@@ -43,6 +43,7 @@ const out = gifDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p9
 fs.mkdirSync(out, { recursive: true });
 
 const demo = DEMO.state(clock, CAR);
+let diagOwn = null;      // Diagnose with a Freeze in it, for its one picture
 let pinLock = null;      // the PIN lock's pad, for its one picture
 function state() {
     const S = M.derive(Object.assign({}, demo, { at: clock, demo: true, live: false, engine: CAR || E.demoCar('b48'), eng: DEMO.engineValues(clock, CAR || E.demoCar('b48')), dc: DEMO.driveCheck(clock, CAR || E.demoCar('b48')), misfires: DEMO.misfires(clock, CAR || E.demoCar('b48')), events: DEMO.events(clock, CAR || E.demoCar('b48')) }), Object.assign({}, UI.DISPLAY_DEFAULTS,
@@ -50,6 +51,7 @@ function state() {
     S.checkedText = 'checked 2 min ago';
     S.downBecause = 'the rear left tyre and the stored charge air fault.';
     S.lock = pinLock;
+    if (diagOwn) S.diag = diagOwn;
     S.tyreSets = TYRE_SETS;   // the driver's own sets (main.js puts them in with the demo on too)
     return S;
 }
@@ -125,9 +127,13 @@ if (CAR) {
     // Faults, Car: every unit that answered the scan where it sits in the car
     shot('faults-car', () => { V.page = 1; V.mem = 'car'; });
     shot('fault-details', () => { V.page = 1; V.detail = M.listOf(S0.units, 'fault')[0]; });
+    shot('fault-records', () => { V.page = 1; V.mem = 'info'; V.detail = M.listOf(S0.units, 'info').filter((d) => d.code === '482FE1')[0]; });
     // Diagnose: a kept moment drawn, and the garage test's choices
     const DG = require('../apps/p96_health/diagnose'), diagAt = () => DG.demoDiag(clock).view(clock);
     shot('diagnose-timeline', () => { V.page = M.DIAG_PAGE; const l = diagAt().caught, c = l.filter((q) => q.check === 'boost' && q.data.boost.length > 140)[0] || l[1]; V.diagSel = c.id + '|' + c.t; });
+    // a Freeze of the driver's own, as the app opens it; its own drive, so the other pictures stay as they are
+    shot('diagnose-freeze', () => { V.page = M.DIAG_PAGE; const d = new DG.Diag({ demo: true }), v = new DG.Drive(clock - 172000); for (let t = clock - 172000; t < clock; t += 100) d.sample(v.step(t)); d.freeze(clock); diagOwn = d.view(clock); V.diagSel = VIEW.diagKey(diagOwn.caught[0]); });
+    diagOwn = null;
     shot('diagnose-test', () => { V.page = M.DIAG_PAGE; V.diagSetup = true; });
     // the clear dialog: its two buttons, "All but the engine" and one tick per unit stay pressable
     shot('clear', () => { V.page = 1; dlg(clearDlg()); }, onlyDialogButtons(2 + 1 + clearUnits.length));

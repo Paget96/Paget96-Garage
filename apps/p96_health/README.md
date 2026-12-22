@@ -22,6 +22,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Faults: permanent emission faults | ![](../../docs/media/p96_health/faults-permanent.png) |
 | Faults: one unit | ![](../../docs/media/p96_health/faults-unit.png) |
 | Faults: details and freeze frame | ![](../../docs/media/p96_health/fault-details.png) |
+| Faults: the values the unit kept each time the fault came, as a small chart | ![](../../docs/media/p96_health/fault-records.png) |
 | Faults: history (every scan kept) | ![](../../docs/media/p96_health/faults-history.png) |
 | Faults: readiness (engine light and emission monitors) | ![](../../docs/media/p96_health/faults-readiness.png) |
 | Faults: the car, each unit that answered where it sits | ![](../../docs/media/p96_health/faults-car.png) |
@@ -44,6 +45,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Head unit: how busy its processor is, the free memory, which apps use it (ours in orange) and what that means | ![](../../docs/media/p96_health/head-unit.png) |
 | Recorder: what changed in the minutes before a clock at --:-- or a map gone from the cluster, and what stands out | ![](../../docs/media/p96_health/recorder.png) |
 | Diagnose: a moment a value left its usual line, drawn from 25 s before to 5 s after it | ![](../../docs/media/p96_health/diagnose-timeline.png) |
+| Diagnose: Freeze, the 30 s up to your tap, one lane per value | ![](../../docs/media/p96_health/diagnose-freeze.png) |
 | Diagnose: the garage test, what you change, what answers it and what must stay the same | ![](../../docs/media/p96_health/diagnose-test.png) |
 | A reminder when something is due | ![](../../docs/media/p96_health/reminder.png) |
 | Info popup (every card has an (i)) | ![](../../docs/media/p96_health/popup.png) |
@@ -99,8 +101,10 @@ torque at each 1000 rpm, the engine oil for the coolant temperature, and the sid
 speed. It samples 10 times a second while the engine runs, with or without the screen; the first drives only learn.
 A value well off its line for longer than 0.4 s is kept with the 25 s before and the 5 s after it (the newest 20),
 with the first check that went off and what moved before it; the same check in the same condition a third time is
-marked REPEATS. Freeze keeps the last 30 s on a tap, Save as healthy marks a baseline and a check that slowly moves
-away from it is named. Tap a kept moment to see its 30 s drawn, one lane per value: the one that went off, the one it
+marked REPEATS. Freeze keeps the last 30 s up to your tap and draws them at once, also up to 10 minutes after the
+engine stopped (then the last 30 s it ran); the last 8 stay when the list is full. Save as healthy marks a baseline: a
+line on the page says since when and how many checks have slowly moved away from it, and it asks before it replaces an
+older one. Tap a kept moment to see its 30 s drawn, one lane per value: the one that went off, the one it
 should follow, then what moved with it. Start test asks what you change, what should answer it and what must stay the
 same (at first the boost by the engine speed with the engine oil held within 5 °C), compares the last two tests of the
 same kind, and says when the held value did not hold. The three most important findings go into Send a report. Only the car's broadcasts (engine torque, boost, forward and sideways g, steering

@@ -390,11 +390,17 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
             if (r[1]) cv.text(r[1], fx + ww, cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
         });
         if (tr) {
-            const nw = Math.ceil(Math.max(cv.textWidth(String(tr.hi), 14), cv.textWidth(String(tr.lo), 14))) + 12, top = TOP + 284, h = 52;
+            // two records or more: a dot for each with its number under it, the highest and lowest value on the right
+            const nw = Math.ceil(Math.max(cv.textWidth(String(tr.hi), 14), cv.textWidth(String(tr.lo), 14))) + 22, top = TOP + 284, h = 44;
+            const span = tr.hi - tr.lo, px = (i) => fx + 8 + (ww - nw - 16) * i / (tr.values.length - 1), py = (v) => top + 6 + (h - 12) * (span ? (tr.hi - v) / span : 0.5);
             UI.fitText(cv, tr.label, fx, TOP + 272, 14, C.dim, { literal: true }, ww);
             cv.text(String(tr.hi), fx + ww, top + 12, 14, C.dim, { align: 'right', literal: true });
-            cv.text(String(tr.lo), fx + ww, top + h, 14, C.dim, { align: 'right', literal: true });
-            UI.spark(cv, fx, top, ww - nw, h, tr.values, 'info', { minSpan: 1 });
+            if (span) cv.text(String(tr.lo), fx + ww, top + h, 14, C.dim, { align: 'right', literal: true });
+            cv.polyline(tr.values.map((v, i) => [px(i), py(v)]), 3, C.blue);
+            tr.values.forEach((v, i) => {
+                cv.circle(px(i), py(v), 5, C.blue);
+                cv.text(String(tr.records[i]), px(i), top + h + 16, 13, C.dim, { align: 'center', literal: true });
+            });
         }
     } else if (snap && snap.rows && snap.rows.length) {
         snap.rows.slice(0, 8).forEach((r, i) => {
@@ -556,15 +562,19 @@ function clearDialog(units, ticked, h, mem) {
         safe.forEach((ln, i) => cv.text(ln, x, y + hh - 4 - (safe.length - 1 - i) * 19, 15, C.amber, { literal: true }));
         // right: what happens, and the engine warning while the engine unit is ticked
         const rx = x + lw + 36, rw = w - lw - 36;
+        let said = 0;
         UI.wrap(cv, info ? 'Health saves the full report first (Share keeps it). Only the info memory of the ticked units is cleared: notes the units keep for their makers, not faults. Many come back after a few drives; that is normal. A unit that has no way to clear it says so.'
             : 'Health saves the full report first (Share keeps it). Only the fault memory of the ticked units is cleared; a fault that is still there comes back at once.', 16, rw)
-            .forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, C.soft, { literal: true }));
-        const by = y + 92, bh = hh - 92;
+            .forEach((ln, i, all) => { cv.text(ln, rx, y + 14 + i * 24, 16, C.soft, { literal: true }); said = all.length; });
+        // the engine note: right under those lines and as tall as its words where the dialog is low (iDrive 8 in Russian:
+        // its last line lay under the buttons)
+        const note = warning ? UI.wrap(cv, warning, 15, rw - 36) : [], tall = 62 + note.length * 21 > hh - 92;
+        const by = y + (tall ? Math.min(92, 6 + said * 24) : 92), bh = y + hh - by, step = tall ? Math.min(21, Math.max(17, (bh - 54) / note.length)) : 21;
         if (warning) {
             cv.roundRect(rx, by, rw, bh, 16, [255, 186, 70, 22]);
             cv.strokeRoundRect(rx, by, rw, bh, 16, 1.5, [255, 186, 70, 120]);
-            cv.text('ENGINE UNIT TICKED: READINESS GOES BACK TO NOT READY', rx + 18, by + 28, 14, C.amber, { font: 'bold', spacing: 1, literal: true });
-            UI.wrap(cv, warning, 15, rw - 36).forEach((ln, i) => cv.text(ln, rx + 18, by + 54 + i * 21, 15, C.text, { literal: true }));
+            cv.text('ENGINE UNIT TICKED: READINESS GOES BACK TO NOT READY', rx + 18, by + (tall ? 24 : 28), 14, C.amber, { font: 'bold', spacing: 1, literal: true });
+            note.forEach((ln, i) => cv.text(ln, rx + 18, by + (tall ? 46 : 54) + i * step, 15, C.text, { literal: true }));
         } else if (!info && units.some((u) => M.isEngine(u.addr))) {
             UI.wrap(cv, 'The engine unit is not ticked: its faults, freeze frames and the emission readiness stay as they are.', 15, rw)
                 .forEach((ln, i) => cv.text(ln, rx, by + 24 + i * 21, 15, C.dim, { literal: true }));
@@ -1168,7 +1178,7 @@ function engine(cv, S, V, A, t) {
     const railOnly = M.has(cp, 'rail') && right.length === 0;
     // the rail in the driver's Units (bar or psi, lib/units.js); every limit stays in bar
     const u = unitsOf(S.values), rp = (b) => Math.round(u.press(b));
-    if (M.has(cp, 'rail') && !railOnly) right.push({ label: 'Fuel rail pressure', value: u.press(ev.rail), decimals: 0, unit: u.pressU, sub: 'normal ' + rp(E.railRange(p, ev.rail)[0]) + ' to ' + rp(E.railRange(p, ev.rail)[1]) + ' ' + u.pressU, color: 'ok', info: 'rail' });
+    if (M.has(cp, 'rail') && !railOnly) right.push({ label: 'Fuel rail pressure', short: 'Fuel rail', value: u.press(ev.rail), decimals: 0, unit: u.pressU, sub: 'normal ' + rp(E.railRange(p, ev.rail)[0]) + ' to ' + rp(E.railRange(p, ev.rail)[1]) + ' ' + u.pressU, color: 'ok', info: 'rail' });
     const hasRight = right.length || railOnly;
     if (!views.length && !hasRight) {
         // the engine unit has not answered yet: say so, never a blank page (owner 2026-11-27 12:01: it did nothing on tap)
@@ -1264,7 +1274,9 @@ function engine(cv, S, V, A, t) {
     const cw = (rw - gap * (cols - 1)) / cols, ch = (UI.hh() - gap * (rows - 1)) / rows;
     right.forEach((c, i) => {
         const x = rx + (i % cols) * (cw + gap), y = TOP + Math.floor(i / cols) * (ch + gap);
-        UI.stat(cv, x, y, cw, ch, { label: c.label, value: c.value, decimals: c.decimals, unit: c.unit, sub: c.sub, color: c.color, info: info(c.info) });
+        // the short name where the long one takes two lines and the card has no room for them (iDrive 8, Russian)
+        const name = c.short && ch < 120 && UI.fitLines(cv, UI.litText(c.label), 18, { font: 'label', literal: true }, cw - 84).lines.length > 1 ? c.short : c.label;
+        UI.stat(cv, x, y, cw, ch, { label: name, value: c.value, decimals: c.decimals, unit: c.unit, sub: c.sub, color: c.color, info: info(c.info) });
     });
 }
 
@@ -1294,11 +1306,13 @@ function driveCheck(cv, S, V, A, t) {
         UI.fitText(cv, g[1], gx + 16, gy + 23, 16, worst === 'nodata' ? C.dim : C.text, gf, gw - 14 - (dot ? 52 : 28));
         if (dot) cv.circle(gx + gw - 34, gy + 17, 6, dcCol(worst));
         let y = gy + 58;
+        // a long group is drawn closer together where the page is low, never past its end
+        const need = rows.reduce((a, c) => a + UI.wrap(cv, c.label, 14, gw - 36).length * 19 + 9, 0), k = Math.max(0.82, Math.min(1, (top + UI.hh() - 8 - y) / Math.max(1, need)));
         rows.forEach((c) => {
             const ls = UI.wrap(cv, c.label, 14, gw - 36);
             cv.circle(gx + 8, y - 5, 5, dcCol(c.state));
-            ls.forEach((ln, j) => cv.text(ln, gx + 22, y + j * 19, 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
-            y += ls.length * 19 + 9;
+            ls.forEach((ln, j) => cv.text(ln, gx + 22, y + j * Math.max(17, 19 * k), 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
+            y += (ls.length * 19 + 9) * k;
         });
     });
     // what was found, and the drives before
@@ -1360,7 +1374,9 @@ function eventsPage(cv, S, V, A, t) {
     // the list, newest first: a mark in the colour of how bad it was, what, when, and the revs, load and gear of that moment
     UI.card(cv, X0, TOP, lw, H, 'What happened, newest first', { info: info('events') });
     // under the list, what the misfires of the last 90 days have in common (misfires.js), when there were any
-    const mp = (S.misfires || []).length ? MF.pattern(S.misfires, S.at) : null, foot = mp ? 58 : 0;
+    const mp = (S.misfires || []).length ? MF.pattern(S.misfires, S.at) : null;
+    // every line of it (cut after two, the Russian advice ended in the middle)
+    const mine = mp ? UI.wrap(cv, 'Misfires, 90 days: ' + mp.total + (mp.cyl ? '. ' + mp.words : '. ' + mp.words.charAt(0).toLowerCase() + mp.words.slice(1)), 14, lw - 48) : [], foot = mp ? 20 + Math.max(2, mine.length) * 19 : 0;
     const per = Math.max(1, Math.floor((H - 64 - foot) / 64)), more = list.length > per, rows = more ? per - 1 : per;
     const off = Math.max(0, Math.min(V.evOff || 0, Math.max(0, list.length - rows))), sel = Math.max(off, Math.min(list.length - 1, V.evSel || 0));
     if (!list.length) UI.wrap(cv, 'Nothing yet. While Health is open and the car drives, every misfire, knock and lean or rich moment is kept here with the values of that moment.', 17, lw - 48).forEach((ln, i) => cv.text(ln, X0 + 24, TOP + 92 + i * 25, 17, C.dim, { literal: true }));
@@ -1386,8 +1402,7 @@ function eventsPage(cv, S, V, A, t) {
     }
     if (mp) {
         cv.fillRect(X0 + 20, TOP + H - foot, lw - 40, 1, UI.ink(30));
-        UI.wrap(cv, 'Misfires, 90 days: ' + mp.total + (mp.cyl ? '. ' + mp.words : '. ' + mp.words.charAt(0).toLowerCase() + mp.words.slice(1)), 14, lw - 48).slice(0, 2)
-            .forEach((ln, i) => cv.text(ln, X0 + 24, TOP + H - foot + 22 + i * 19, 14, mp.cyl ? C.amber : C.dim, { literal: true }));
+        mine.forEach((ln, i) => cv.text(ln, X0 + 24, TOP + H - foot + 22 + i * 19, 14, mp.cyl ? C.amber : C.dim, { literal: true }));
     }
     const e = list[sel], rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, TOP, rw, H, e ? eventTitle(e) : 'The moment', { info: info('events') });
@@ -1792,8 +1807,10 @@ function diagTimeline(cv, c, w, hh, U, A) {
     UI.card(cv, X0, TOP, w, hh, 'Timeline', { info: info('diagTimeline') });
     UI.fitText(cv, c.name + ', ' + diagBucket(c.bucket, U), X0 + 20, TOP + 62, 16, C.text, { font: 'bold', literal: true }, w - 40);
     const ls = DG.lanes(c, 6), top = TOP + 80, bottom = TOP + hh - 82, nameW = 190, gx = X0 + 20 + nameW, gw = w - 40 - nameW;
+    // a Freeze ends at the tap, a moment Health found has the 5 s after it too
+    const from = c.from != null ? c.from : -25000, to = c.to != null ? c.to : 5000;
     if (!ls.length) { cv.text('No values were kept for this moment.', X0 + 20, top + 30, 16, C.dim, { literal: true }); }
-    const lh = (bottom - top) / Math.max(4, ls.length), X = (ms) => gx + gw * Math.max(0, Math.min(1, (ms + 25000) / 30000));
+    const lh = (bottom - top) / Math.max(4, ls.length), X = (ms) => gx + gw * Math.max(0, Math.min(1, (ms - from) / (to - from)));
     ls.forEach((l, i) => {
         const y = top + i * lh, h = lh - 12, Y = (v) => y + h - h * (v - l.lo) / (l.hi - l.lo), off = l.at != null;
         cv.fillRect(gx, Math.round(y + h + 5), gw, 1, C.hair);
@@ -1806,15 +1823,15 @@ function diagTimeline(cv, c, w, hh, U, A) {
         l.pts.forEach((p, k) => { if (k && p[0] - l.pts[k - 1][0] > 2000) flush(); run.push([X(p[0]), Y(p[1])]); });
         flush();
         // where it began to move
-        if (off && l.at >= -25000 && l.at <= 5000) { const v = DG.laneAt(l, l.at); if (v != null) cv.circle(X(l.at), Y(v), 5, color); }
+        if (off && l.at >= from && l.at <= to) { const v = DG.laneAt(l, l.at); if (v != null) cv.circle(X(l.at), Y(v), 5, color); }
     });
     cv.fillRect(Math.round(X(0)) - 1, top - 4, 2, bottom - top + 2, C.red);
     const ay = bottom + 14;
-    cv.text('-25 s', gx, ay, 13, C.dim, { literal: true });
-    cv.text('-10 s', X(-10000), ay, 13, C.dim, { align: 'center', literal: true });
-    cv.text('the moment', X(0), ay, 13, C.red, { align: 'center', literal: true });
+    cv.text(from / 1000 + ' s', gx, ay, 13, C.dim, { literal: true });
+    cv.text((to ? -10 : -15) + ' s', X(to ? -10000 : -15000), ay, 13, C.dim, { align: 'center', literal: true });
+    cv.text('the moment', X(0), ay, 13, C.red, { align: to ? 'center' : 'right', literal: true });
     diagBtn(cv, X0 + 20, TOP + hh - 54, 'Back to the checks', A.diagSel ? () => A.diagSel(null) : null, 'diag|back');
-    cv.text('+5 s', gx + gw, ay, 13, C.dim, { align: 'right', literal: true });
+    if (to) cv.text('+' + to / 1000 + ' s', gx + gw, ay, 13, C.dim, { align: 'right', literal: true });
 }
 /** The garage test before it starts (I489): what is changed, what answers it, what must hold still. */
 function diagSetup(cv, S, w, hh, live, A) {
@@ -1852,12 +1869,23 @@ function diagPage(cv, S, V, A) {
     else if (!diagChecks(cv, g, w1, hh, U, live, A)) return;
     diagFound(cv, g, x2, w2, hh, U, V, A);
 }
+/** The healthy baseline in one line, and its colour: whether there is one, from when, what moved away from it since (T795). */
+function healthLine(g) {
+    const h = g.health;
+    if (!h) return ['No healthy baseline yet: save one while the car runs well.', 'dim'];
+    const day = M.dayMonthYear(h.at);
+    if (h.moved.length) {
+        const m = h.moved[0], more = h.moved.length - 1;
+        return ['Since healthy on ' + day + ': ' + DG.CK[m.check].name + ' moved ' + Math.abs(m.spreads).toFixed(1) + ' spreads' + (more ? ', ' + more + ' more moved' : ''), 'warm'];
+    }
+    return h.same ? ['As when healthy on ' + day, 'ok'] : ['Healthy baseline of ' + day + ', nothing to compare yet', 'dim'];
+}
 /** The left card as it opens: the checks right now, and what the driver can do. False when there is nothing yet. */
 function diagChecks(cv, g, w1, hh, U, live, A) {
     UI.card(cv, X0, TOP, w1, hh, 'Diagnose', { info: info('diag') });
     if (!g) { cv.text('Starts with the engine.', X0 + 20, TOP + 80, 16, C.dim, { literal: true }); return false; }
     // the checks right now: what is compared with what, in which condition, and how far from usual
-    const rowH = Math.max(44, Math.floor((hh - 124) / g.checks.length));
+    const rowH = Math.max(44, Math.floor((hh - 150) / g.checks.length));
     g.checks.forEach((c, i) => {
         const y = TOP + 56 + i * rowH;
         cv.text(c.name, X0 + 20, y + 16, 16, c.level === 'off' ? C.dim : C.text, { font: 'bold', literal: true });
@@ -1870,6 +1898,8 @@ function diagChecks(cv, g, w1, hh, U, live, A) {
     });
     // what the driver can do: keep a moment, call now healthy, a garage test
     const by = TOP + hh - 54;
+    const hl = healthLine(g);
+    UI.fitText(cv, hl[0], X0 + 20, by - 14, 13, col(hl[1]), { literal: true }, w1 - 40);
     let bx = X0 + 20;
     bx += diagBtn(cv, bx, by, 'Freeze', live && A.diagFreeze ? A.diagFreeze : null, 'diag|freeze') + 12;
     bx += diagBtn(cv, bx, by, 'Save as healthy', live && A.diagHealthy ? A.diagHealthy : null, 'diag|healthy') + 12;
@@ -1989,4 +2019,4 @@ function draw(cv, S, V, A, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, APP_ROWS, appRowsFor, overviewCards, addPartBody, modsBody, baselineBody, tyreSetsBody, clearDialog, clearedText, info, helpTopics, MEMS };
+module.exports = { draw, TABS, diagKey, healthLine, APP_ROWS, appRowsFor, overviewCards, addPartBody, modsBody, baselineBody, tyreSetsBody, clearDialog, clearedText, info, helpTopics, MEMS };

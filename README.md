@@ -411,6 +411,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Faults: permanent emission faults | ![](docs/media/p96_health/faults-permanent.png) |
 | Faults: one unit | ![](docs/media/p96_health/faults-unit.png) |
 | Faults: details and freeze frame | ![](docs/media/p96_health/fault-details.png) |
+| Faults: the values the unit kept each time the fault came, as a small chart | ![](docs/media/p96_health/fault-records.png) |
 | Faults: history (every scan kept) | ![](docs/media/p96_health/faults-history.png) |
 | Faults: readiness (engine light and emission monitors) | ![](docs/media/p96_health/faults-readiness.png) |
 | Faults: the car, each unit that answered where it sits | ![](docs/media/p96_health/faults-car.png) |
@@ -429,6 +430,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Share: the report as a QR code | ![](docs/media/p96_health/share.png) |
 | Head unit: how busy its processor is, the free memory, which apps use it (ours in orange) and what that means | ![](docs/media/p96_health/head-unit.png) |
 | Diagnose: a moment a value left its usual line, drawn from 25 s before to 5 s after it | ![](docs/media/p96_health/diagnose-timeline.png) |
+| Diagnose: Freeze, the 30 s up to your tap, one lane per value | ![](docs/media/p96_health/diagnose-freeze.png) |
 | Diagnose: the garage test, what you change, what answers it and what must stay the same | ![](docs/media/p96_health/diagnose-test.png) |
 | A reminder when something is due | ![](docs/media/p96_health/reminder.png) |
 | Info popup (every card has an (i)) | ![](docs/media/p96_health/popup.png) |

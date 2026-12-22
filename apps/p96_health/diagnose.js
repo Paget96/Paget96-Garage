@@ -9,9 +9,10 @@
  *
  *   const D = new Diag({ fs, dir, log, demo })
  *   D.sample(values)        10 a second: { t, rpm, speed, gLong, gLat, torque, boost, kW, oil, coolant, outside, soc12, steer, gear }
- *   D.freeze(t)             the last 30 s kept as an item of its own (a moment the driver noticed)
+ *   D.freeze(t)             the last 30 s kept as an item of its own (a moment the driver noticed), or null: no drive yet
  *   D.testStart(o)/D.testStop()   a garage test: the response against the input, one value held steady; o = { x, y, hold, band }
- *   D.saveHealthy(t)        "this is the car when healthy"; drift() says how far each check moved from it since
+ *   D.saveHealthy(t)        "this is the car when healthy", false while nothing is learned; drift() says how far each
+ *                           check moved from it since, health() the same for the page
  *   D.findings()            [{ text, level }] in plain words, most important first
  *   D.view(now)             what the Diagnose page draws
  *   demoDiag(now)           the same, learned on a made-up drive (Demo data on), built once
@@ -30,6 +31,10 @@ const Keep = require('./keep');
 
 const Z_ODD = 4, Z_OK = 2.5, HOLD_MS = 400, LEARN_N = 60, FORGET = 600, REPEAT_N = 2;
 const CAPTURE_BACK = 25000, CAPTURE_AFTER = 5000, CAUGHT_MAX = 20, TESTS_MAX = 10, SAVE_MS = 5 * 60000;
+/* Freeze: how far back it keeps, how old the last value may be (the engine that just stopped is what a driver wants to
+ * keep), and how many of the driver's own stay when Health's own finds fill the list. */
+const FREEZE_BACK = 30000, FREEZE_OLD = 10 * 60000, FREEZE_KEEP = 8;
+const DRIFT_SPREADS = 2;              // a check this many of its spreads from the healthy line has moved away
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 
 /* ---------- the analyser ---------- */
@@ -296,6 +301,7 @@ const TYPICAL_X = { pull: 250, ratio: 80, boost: 250, warm: 85, steer: 1 };
 class Diag {
     constructor(o) {
         o = o || {};
+        this.date = o.date || ((t) => t);      // a sample's time as the date to show (kit/steady.js date)
         this.fs = o.fs; this.dir = o.dir; this.demo = !!o.demo; this.log = o.log || { info() {}, warn() {} };
         this.A = new Analyser({ channels: CHANNELS, checks: CHECKS, window: 60000 });
         this.pending = []; this.caught = [];
@@ -346,21 +352,41 @@ class Diag {
         CHANNELS.forEach((c) => { data[c.id] = this.A.series(c.id, t0, t1).filter((p, i) => i % 2 === 0).map((p) => [p[0] - ev.t0, Math.round(p[1] * 1000) / 1000]); });
         const movers = this.A.firstMovers(ev.t0 + 1000, CAPTURE_BACK).filter((m) => m.at !== null).map((m) => ({ kind: m.kind, id: m.id, at: m.at - ev.t0 }));
         const ck = CK[ev.check];
-        const item = { id: ev.id, check: ev.check, name: ck ? ck.name : 'Freeze', t: ev.t0, peakZ: ev.peakZ, bucket: ev.bucket, repeat: ev.repeat, times: ev.times, data, movers };
-        this.caught.push(item);
-        while (this.caught.length > CAUGHT_MAX) this.caught.shift();
+        const item = { id: ev.id, check: ev.check, name: ck.name, t: this.date(ev.t0), peakZ: ev.peakZ, bucket: ev.bucket, repeat: ev.repeat, times: ev.times, data, movers };
+        this._keep(item);
         const first = movers.find((m) => m.kind === 'check');
         this.log.info('diagnose: ' + item.name + ' (' + item.bucket + ', ' + ev.peakZ.toFixed(1) + ' spreads)' + (first ? ', first off: ' + first.id : '') + (ev.repeat ? ', repeats' : ''));
         this._saveCaught();
         return item;
     }
 
-    /** Freeze: the last 30 s as an item of its own (a moment the driver noticed, not one Health found). */
+    /** One more kept. The list full: the oldest Health found goes, the driver's own only past FREEZE_KEEP of them. */
+    _keep(item) {
+        const l = this.caught;
+        l.push(item);
+        while (l.length > CAUGHT_MAX) {
+            const own = l.filter((c) => c.check === 'freeze').length > FREEZE_KEEP;
+            l.splice(Math.max(0, l.findIndex((c) => (c.check === 'freeze') === own)), 1);
+        }
+    }
+
+    /**
+     * Freeze: the last 30 s as an item of its own (a moment the driver noticed, not one Health found), ending at the tap;
+     * with the engine stopped since, at the last value it sent. Null when there is nothing to keep.
+     */
     freeze(t) {
-        const ev = { id: 'F' + t, check: 'freeze', t0: t - 1000, peakZ: 0, bucket: 'you pressed Freeze', repeat: false, times: 1 };
-        const it = this._capture(ev, t);
-        it.name = 'Freeze';
-        return it;
+        const end = this.lastT, stopped = t - end > 3000, data = {};
+        if (!end || t - end > FREEZE_OLD) return null;
+        CHANNELS.forEach((c) => { data[c.id] = this.A.series(c.id, end - FREEZE_BACK, end).filter((p, i) => i % 2 === 0).map((p) => [p[0] - end, Math.round(p[1] * 1000) / 1000]); });
+        if (!CHANNELS.some((c) => data[c.id].length > 1)) return null;
+        const movers = this.A.firstMovers(end, FREEZE_BACK).filter((m) => m.at !== null).map((m) => ({ kind: m.kind, id: m.id, at: m.at - end }));
+        const item = { id: 'F' + end, check: 'freeze', name: 'Freeze', t: this.date(end), from: -FREEZE_BACK, to: 0, peakZ: 0,
+            bucket: stopped ? 'before the engine stopped' : 'the last 30 s', repeat: false, times: 1, data, movers };
+        this.caught = this.caught.filter((c) => c.id !== item.id || c.t !== item.t);     // a second tap on the same 30 s
+        this._keep(item);
+        this.log.info('diagnose: Freeze (' + item.bucket + ')' + (movers.length ? ', first: ' + movers[0].id : ''));
+        this._saveCaught();
+        return item;
     }
 
     /* ---------- garage tests ---------- */
@@ -397,7 +423,19 @@ class Diag {
     }
 
     /* ---------- healthy baseline and drift ---------- */
-    saveHealthy(now) { this.healthy = this.A.healthy(); this.healthyAt = now; this.save(now); }
+    /** False, and the one from before kept, while no condition is learned yet. */
+    saveHealthy(now) {
+        const h = this.A.healthy();
+        if (!Object.keys(h).some((id) => Object.keys(h[id]).length)) return false;
+        this.healthy = h; this.healthyAt = this.date(now); this.save(now);
+        return true;
+    }
+    /** Against the healthy baseline: { at, same, moved: [{ check, spreads }], the furthest first }, or null without one. */
+    health() {
+        if (!this.healthy) return null;
+        const d = this.drift(), moved = d.filter((x) => Math.abs(x.spreads) >= DRIFT_SPREADS);
+        return { at: this.healthyAt, same: d.length - moved.length, moved: moved.sort((a, b) => Math.abs(b.spreads) - Math.abs(a.spreads)) };
+    }
     drift() { return this.healthy ? this.A.drift(this.healthy, TYPICAL_X) : []; }
 
     /** What Health says, most important first. */
@@ -413,7 +451,7 @@ class Diag {
                 text: (ck ? ck.name : c.check) + ', ' + c.bucket + ': ' + (n >= 3 ? 'happened ' + n + ' times' : n === 2 ? 'happened twice' : 'happened once')
                     + (m && CK[m.id] ? '. First off its usual line: ' + CK[m.id].name.toLowerCase() : '') + '.' });
         });
-        this.drift().filter((d) => Math.abs(d.spreads) >= 2).forEach((d) => {
+        this.drift().filter((d) => Math.abs(d.spreads) >= DRIFT_SPREADS).forEach((d) => {
             out.push({ level: 'warm', check: d.check, text: CK[d.check].name + ' moved ' + Math.abs(d.spreads).toFixed(1) + ' spreads from the healthy baseline (slow drift).' });
         });
         const lt = this.lastTwo();
@@ -439,7 +477,7 @@ class Diag {
         });
         const lt = this.lastTwo();
         return { at: now, checks, caught: this.caught.slice().reverse(), findings: this.findings(), drift: this.drift(),
-            healthyAt: this.healthyAt, test: this.test ? { x: this.test.x, y: this.test.y, points: this.test.points.length, hold: this.test.hold } : null,
+            healthyAt: this.healthyAt, health: this.health(), test: this.test ? { x: this.test.x, y: this.test.y, points: this.test.points.length, hold: this.test.hold } : null,
             tests: this.tests.length, lastTwo: lt ? { a: lt.a.name, b: lt.b.name, verdict: lt.cmp.verdict } : null,
             learning: checks.every((c) => c.level !== 'ok' && c.level !== 'odd'), demo: this.demo };
     }
@@ -538,4 +576,4 @@ function demoDiag(now) {
 
 module.exports = { Diag, Analyser, Ring, Line, compareTests, binTest, CHANNELS, CHECKS, CH, CK, TEST, Drive, demoDiag, moverName, lanes, laneAt,
     TEST_X, TEST_Y, TEST_HOLD, testOf, pickTest,
-    Z_ODD, Z_OK, HOLD_MS, LEARN_N, CAUGHT_MAX };
+    Z_ODD, Z_OK, HOLD_MS, LEARN_N, CAUGHT_MAX, FREEZE_KEEP };

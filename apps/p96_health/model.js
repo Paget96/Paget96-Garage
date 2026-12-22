@@ -238,20 +238,23 @@ function contextRows(c, frames) {
 }
 
 /**
- * Records that keep the same identifier, one after another (I466, T474): two or more with values, every one with
- * values on one identifier and of one length, drawn as a line in the details. We have no names for the bytes, so
+ * Records that keep the same identifier (I466, T474, T797): two or more with values on one identifier and of one
+ * length, drawn as a line in the details. We have no names for the bytes, so
  * the line is the first two bytes as one number (the first byte alone for a one byte record), said so in its label.
  * Returns { did, label, values, records: [record numbers], lo, hi } or null.
  */
 function contextTrend(c) {
-    const recs = ((c && c.records) || []).filter((r) => r.refused == null && !r.silent && r.did != null && r.data && r.data.length);
+    const all = ((c && c.records) || []).filter((r) => r.refused == null && !r.silent && r.did != null && r.data && r.data.length);
+    // records on other identifiers may stand between them: the identifier with the most records, the first on a tie
+    let recs = [];
+    all.forEach((r) => { const same = all.filter((q) => q.did === r.did && q.data.length === r.data.length); if (same.length > recs.length) recs = same; });
     if (recs.length < 2) return null;
     const did = recs[0].did, len = recs[0].data.length;
-    if (recs.some((r) => r.did !== did || r.data.length !== len)) return null;
     const values = recs.map((r) => (len >= 2 ? r.data[0] * 256 + r.data[1] : r.data[0]));
     const id4 = ('000' + did.toString(16).toUpperCase()).slice(-4);
     return { did: did, values: values, records: recs.map((r) => r.record), lo: Math.min.apply(null, values), hi: Math.max.apply(null, values),
-        label: 'id ' + id4 + ' over records ' + recs[0].record + ' to ' + recs[recs.length - 1].record + ', ' + (len >= 2 ? 'first two bytes as one number' : 'its byte') };
+        label: 'id ' + id4 + (recs.length === all.length ? ' over records ' + recs[0].record + ' to ' + recs[recs.length - 1].record : ' in ' + recs.length + ' of the records')
+            + ', ' + (len >= 2 ? 'first two bytes as one number' : 'its byte') };
 }
 
 /**
@@ -1454,15 +1457,17 @@ function noValueWords(why, temp, unit) {
 
 /**
  * fn(now) at most every ms (T702): the same answer in between, so a page drawn at every frame takes its numbers that
- * often only (the Diagnose page every DIAG_VIEW_MS). A clock set back asks again.
+ * often only (the Diagnose page every DIAG_VIEW_MS). A clock set back asks again, and so does reset().
  */
 const DIAG_VIEW_MS = 900;
 function every(ms, fn) {
     let at = null, v;
-    return (now) => {
+    const get = (now) => {
         if (at === null || now - at >= ms || now < at) { v = fn(now); at = now; }
         return v;
     };
+    get.reset = () => { at = null; };
+    return get;
 }
 
 module.exports = {

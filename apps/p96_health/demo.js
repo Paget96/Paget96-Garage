@@ -65,6 +65,8 @@ const SEEN = { '120408': { count: 3, lastDays: 2, km: 48120 }, '801C20': { count
 const SNAPSHOT = {
     '120408': { rows: [['Engine speed', '4 850 rpm'], ['Load', '92 %'], ['Boost wanted', '1.42 bar'], ['Boost measured', '1.18 bar'],
         ['Charge air', '41 °C'], ['Coolant', '96 °C'], ['Km', '48 120'], ['Battery', '14.1 V']] },
+    // a note the unit kept three records of, two on one identifier: those two drawn as a small chart (T797)
+    '482FE1': M.contextRows({ records: [{ record: 1, did: 0x452E, data: [0x03, 0x2A] }, { record: 2, did: 0x58EF, data: [0x01, 0x40, 0x07] }, { record: 3, did: 0x452E, data: [0x04, 0x91] }] }),
     '801C20': { rows: [['Window', 'moving up'], ['Motor current', '0.0 A'], ['Door', 'closed'], ['Km', '47 880'], ['Battery', '12.4 V']] },
 };
 

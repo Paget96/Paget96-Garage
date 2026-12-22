@@ -154,6 +154,64 @@ t('page: the demo draws the checks, what was found, what moved first and the fin
     assert.strictEqual(VIEW.TABS[M.DIAG_PAGE], 'Diagnose');
 });
 
+/* ---------- Freeze and the healthy baseline (T795) ---------- */
+
+const drive = (ms, o) => {
+    const t0 = 1.7e12, d = new DG.Drive(t0), E = new DG.Diag(Object.assign({ demo: true }, o));
+    let tm = t0;
+    for (; tm < t0 + ms; tm += 100) E.sample(d.step(tm));
+    return { E, d, end: tm - 100 };
+};
+t('Freeze: the full 30 s up to the tap, also after the engine stopped, nothing without a drive', () => {
+    assert.strictEqual(new DG.Diag({ demo: true }).freeze(1.7e12), null, 'no drive yet');
+    const r = drive(120000, { date: (x) => x + 5000 }), a = r.E.freeze(r.end), ms = a.data.speed.map((p) => p[0]);
+    assert.ok(ms[0] <= -29700 && ms[ms.length - 1] >= -200 && ms.every((x) => x <= 0), ms[0] + ' to ' + ms[ms.length - 1]);
+    assert.ok(a.from === -30000 && a.to === 0 && a.bucket === 'the last 30 s' && a.t === r.end + 5000, 'the date to show, not the clock that only goes on');
+    assert.ok(a.movers.every((m) => m.at <= 0));
+    // the engine stopped four minutes ago: the drive's last 30 s, once however often it is tapped
+    const b = r.E.freeze(r.end + 240000);
+    assert.ok(b.bucket === 'before the engine stopped' && b.data.speed.length === a.data.speed.length);
+    r.E.freeze(r.end + 250000);
+    assert.strictEqual(r.E.caught.filter((c) => c.check === 'freeze').length, 1);
+    assert.strictEqual(r.E.freeze(r.end + 11 * 60000), null, 'too old to be the moment');
+});
+t('Freeze: a full list drops what Health found first, the last 8 of the driver\'s own stay', () => {
+    const E = new DG.Diag({ demo: true }), put = (check, i) => E._keep({ id: check + i, check: check, t: i });
+    for (let i = 0; i < 10; i++) put('freeze', i);
+    for (let i = 0; i < 40; i++) put('pull', i);
+    const own = E.caught.filter((c) => c.check === 'freeze');
+    assert.strictEqual(E.caught.length, DG.CAUGHT_MAX);
+    assert.deepStrictEqual(own.map((c) => c.t), [2, 3, 4, 5, 6, 7, 8, 9]);
+    assert.strictEqual(own.length, DG.FREEZE_KEEP);
+    assert.strictEqual(E.caught[E.caught.length - 1].t, 39, 'the newest is there');
+});
+t('the healthy baseline: not saved with nothing learned, then says what moved since and draws it', () => {
+    const E = new DG.Diag({ demo: true });
+    assert.strictEqual(E.saveHealthy(1), false);
+    assert.ok(E.health() === null && !E.healthyAt);
+    const r = drive(300000);
+    assert.strictEqual(r.E.saveHealthy(r.end), true);
+    const h = r.E.health();
+    assert.ok(h.at === r.end && h.moved.length === 0 && h.same > 0, JSON.stringify(h));
+    r.E.drift = () => [{ check: 'oil', spreads: 2.4 }, { check: 'boost', spreads: -3.1 }, { check: 'pull', spreads: 0.2 }];
+    const m = r.E.health();
+    assert.deepStrictEqual([m.same, m.moved.map((x) => x.check)], [1, ['boost', 'oil']]);
+    const VIEW = require(path.join(APP, 'view')), day = M.dayMonthYear(r.end);
+    assert.deepStrictEqual(VIEW.healthLine({ health: m }), ['Since healthy on ' + day + ': ' + DG.CK.boost.name + ' moved 3.1 spreads, 1 more moved', 'warm']);
+    assert.deepStrictEqual(VIEW.healthLine({ health: h }), ['As when healthy on ' + day, 'ok']);
+    assert.ok(/nothing to compare yet/.test(VIEW.healthLine({ health: { at: r.end, same: 0, moved: [] } })[0]));
+    assert.ok(/^No healthy baseline yet/.test(VIEW.healthLine({ health: null })[0]));
+});
+t('a Freeze\'s Timeline runs from -30 s to the tap', () => {
+    const VIEW = require(path.join(APP, 'view')), r = drive(120000), it = r.E.freeze(r.end), texts = [];
+    const cv = new Proxy({ textScale: 1, w: 1600, h: 520 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
+        : k === 'textWidth' ? (x, size) => String(x).length * (size || 16) * 0.5 : () => 0) });
+    VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: r.E.view(r.end), values: {}, cards: [], score: {} },
+        { page: M.DIAG_PAGE, mode: 'main', values: {}, diagSel: VIEW.diagKey(it) }, new Proxy({}, { get: () => () => {} }), 0);
+    ['-30 s', '-15 s', 'the moment', 'Freeze, the last 30 s'].forEach((w) => assert.ok(texts.indexOf(w) >= 0, w + ' in ' + texts.join(' | ')));
+    assert.ok(texts.indexOf('+5 s') < 0);
+});
+
 /* ---------- the Timeline, the test's choices, the report (I489) ---------- */
 
 t('lanes: what went off first, then the value it follows, then what moved, each with room and its own start', () => {

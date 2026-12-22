@@ -74,6 +74,8 @@ test('T702: the Diagnose page takes its numbers at most every 0.9 s, again after
     assert.strictEqual(v(1899).n, 1);
     assert.strictEqual(v(1900).n, 2);
     assert.strictEqual(v(500).n, 3);
+    v.reset();                        // after a tap that changed them (T795)
+    assert.strictEqual(v(501).n, 4);
     assert.ok(/const diagView = M\.every\(M\.DIAG_VIEW_MS, /.test(SRC));
 });
 

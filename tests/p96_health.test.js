@@ -769,6 +769,9 @@ test('fault details: every snapshot record (at most 8, 3 s each), refusals and s
     assert.strictEqual(M.contextTrend({ records: [{ record: 1, did: 0x400A, data: [0, 5] }, { record: 2, did: 0x400B, data: [0, 6] }] }), null);
     assert.strictEqual(M.contextTrend({ records: [{ record: 1, did: 0x400A, data: [0, 5] }, { record: 2, did: 0x400A, data: [0, 6, 1] }] }), null);
     assert.strictEqual(M.contextTrend({ records: [{ record: 1, did: 0x400A, data: [0, 5] }, { record: 2, silent: true }] }), null);
+    // another identifier between them does not hide the two that belong together (T797)
+    const mid = M.contextTrend({ records: [{ record: 1, did: 0x400A, data: [0, 5] }, { record: 2, did: 0x400B, data: [9] }, { record: 3, did: 0x400A, data: [1, 0] }] });
+    assert.deepStrictEqual([mid.did, mid.values, mid.records, mid.label], [0x400A, [5, 256], [1, 3], 'id 400A in 2 of the records, first two bytes as one number']);
     assert.strictEqual(M.contextRows(c).trend.label, 'id 400A over records 1 to 2, first two bytes as one number');
     // records on more than one identifier keep four lines, the rest counted
     const mixed = recs.map((r, i) => Object.assign({}, r, { did: 0x4000 + i }));
