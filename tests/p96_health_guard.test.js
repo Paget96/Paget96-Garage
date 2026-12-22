@@ -85,8 +85,8 @@ test('F223: the rail whose own identifier answered in the last 35 s is not taken
     assert.strictEqual(M.pinned(1000, 35999), true);
     assert.strictEqual(M.pinned(1000, 36000), false);
     assert.strictEqual(M.pinned(5000, 1000), false);        // a clock set back: not pinned
-    assert.ok(/if \(v != null && k === 'rail'\) railDidAt = Date\.now\(\);/.test(SRC));
-    assert.ok(/k === 'rail' && el && M\.pinned\(railDidAt, Date\.now\(\)\)\) no = false;/.test(SRC));
+    assert.ok(/if \(v != null && k === 'rail'\) railDidAt = Steady\.now\(\);/.test(SRC));
+    assert.ok(/k === 'rail' && el && M\.pinned\(railDidAt, Steady\.now\(\)\)\) no = false;/.test(SRC));
 });
 
 console.log('p96_health_guard: ' + n + ' passed');

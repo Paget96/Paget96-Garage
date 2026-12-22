@@ -104,16 +104,17 @@ function decode(variant, got) {
  * What the reading says, the problems first: [{ state: bad|watch|ok|tip, text }]. Oil over 120 C is hot for an 8HP,
  * over 130 C too hot; the unit's own oil level window is when the level may be checked.
  */
-function says(z) {
+function says(z, temp) {
+    const t = temp || ((c) => c + ' °C');
     const out = [];
     if (!z) return out;
-    if (z.oil != null && z.oil > 130) out.push({ state: 'bad', text: 'The gearbox oil is over 130 C: slow down and let it cool. Oil this hot ages fast.' });
-    else if (z.oil != null && z.oil > 120) out.push({ state: 'watch', text: 'The gearbox oil is over 120 C: hot. Towing, a track or a long climb does this; it should come down when you ease off.' });
+    if (z.oil != null && z.oil > 130) out.push({ state: 'bad', text: 'The gearbox oil is over ' + t(130) + ': slow down and let it cool. Oil this hot ages fast.' });
+    else if (z.oil != null && z.oil > 120) out.push({ state: 'watch', text: 'The gearbox oil is over ' + t(120) + ': hot. Towing, a track or a long climb does this; it should come down when you ease off.' });
     else if (z.oil != null && z.oil < 20) out.push({ state: 'tip', text: 'The gearbox oil is still cold: shifts are firmer until it is warm.' });
     else if (z.oil != null) out.push({ state: 'ok', text: 'The gearbox oil temperature is normal.' });
     const hot = z.bands ? z.bands.slice(15).reduce((a, b) => a + b.share, 0) : 0;
-    if (hot >= 5) out.push({ state: 'watch', text: Math.round(hot) + ' % of its time the oil was over 125 C: an oil change sooner than the book says is worth it.' });
-    if (z.oilWindow) out.push({ state: 'tip', text: 'The unit checks the oil level only with the oil between ' + z.oilWindow[0] + ' and ' + z.oilWindow[1] + ' C' + (z.rpmWindow ? ' and the engine between ' + z.rpmWindow[0] + ' and ' + z.rpmWindow[1] + ' rpm' : '') + '.' });
+    if (hot >= 5) out.push({ state: 'watch', text: Math.round(hot) + ' % of its time the oil was over ' + t(125) + ': an oil change sooner than the book says is worth it.' });
+    if (z.oilWindow) out.push({ state: 'tip', text: 'The unit checks the oil level only with the oil between ' + t(z.oilWindow[0]) + ' and ' + t(z.oilWindow[1]) + (z.rpmWindow ? ' and the engine between ' + z.rpmWindow[0] + ' and ' + z.rpmWindow[1] + ' rpm' : '') + '.' });
     if (z.fill && z.fill.evals && z.fill.evals.every((n) => n === 0)) out.push({ state: 'tip', text: 'The clutch fill adaptations have not run since they were last reset: they learn over the next drives.' });
     return out;
 }

@@ -17,7 +17,7 @@
  *   c.sample({ t, volts, current, alt, temp, rpm, speed, mode })   mode: 'comfort' | 'sport' | 'eco' | null
  *   c.now                     the last sample with its verdict
  *   c.table()                 averages per standing / driving and per mode
- *   c.tips()                  what the values say, in words
+ *   c.tips(temp)              what the values say, in words; temp writes a temperature in the driver's Units
  */
 
 const DIDS = {
@@ -104,15 +104,16 @@ class Charging {
     }
 
     /** The tips: [{ state: 'ok' | 'watch' | 'bad' | 'tip', text }], the findings first. */
-    tips() {
+    tips(temp) {
+        const deg = temp || ((c) => Math.round(c) + ' °C');
         const out = [], t = this.table(), n = this.now, d = this.drive;
         const avg = (w) => { let s = 0, k = 0; MODES.forEach((m) => { const x = t[w][m]; if (x) { s += x.v * x.n; k += x.n; } }); return k ? s / k : null; };
         const idle = avg('idle'), drive = avg('drive');
         if (d.n >= 30 && d.high / d.n > 0.1) out.push({ state: 'bad', text: 'This drive the voltage went above ' + HIGH + ' V often: have the alternator\'s regulator checked.' });
         if (d.n >= 30 && d.low / d.n > 0.5) out.push({ state: 'bad', text: 'This drive the battery was not charged most of the time: the alternator, its belt or the battery sensor.' });
         if (idle != null && drive != null && drive >= CHARGING - 0.3 && idle < HOLD) out.push({ state: 'watch', text: 'Standing with the engine running it charges little (' + idle.toFixed(1) + ' V): long idling with lights, fan and heating on drains the battery.' });
-        if (n && n.temp != null && n.temp >= 55) out.push({ state: 'watch', text: 'The battery is hot (' + Math.round(n.temp) + ' C): heat ages it faster; the car charges it more gently.' });
-        if (n && n.temp != null && n.temp <= 0) out.push({ state: 'tip', text: 'A cold battery (' + Math.round(n.temp) + ' C) takes charge slowly: short winter drives leave it emptier.' });
+        if (n && n.temp != null && n.temp >= 55) out.push({ state: 'watch', text: 'The battery is hot (' + deg(n.temp) + '): heat ages it faster; the car charges it more gently.' });
+        if (n && n.temp != null && n.temp <= 0) out.push({ state: 'tip', text: 'A cold battery (' + deg(n.temp) + ') takes charge slowly: short winter drives leave it emptier.' });
         if (n && !n.running && n.batt != null && n.batt < -15) out.push({ state: 'tip', text: 'Engine off with the car awake it draws ' + Math.round(-n.batt) + ' A: the screen, fans and lights. Long sessions like this need a drive after.' });
         if (drive != null && drive >= HOLD && drive <= HIGH && !out.some((x) => x.state === 'bad')) out.push({ state: 'ok', text: 'While driving the voltage averages ' + drive.toFixed(1) + ' V: the battery is charged as it should be.' });
         out.push({ state: 'tip', text: 'The car keeps the battery below full on purpose and charges it most while slowing down (braking energy): a voltage that moves between about 12.8 and 14.8 V is normal.' });

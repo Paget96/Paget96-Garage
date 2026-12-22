@@ -225,7 +225,11 @@ class DriveCheck {
         if (this._held('hot', s.coolant > 113, 2)) this._event('overheat', 'overheat', 0, 'the engine runs too hot (' + this._t(s.coolant) + '): coolant level, the fan or the water pump', s.t, s.coolant - 110, cond, 'dtemp');
         if (s.speed == null) return;
         this.seen.thermostat = (this.seen.thermostat || 0) + 1;
-        const st = this.state.drive || (this.state.drive = { moving: 0, at: null });
+        const st = this.state.drive || (this.state.drive = { at: null, t: s.t });
+        // samples come only while the engine runs: a hybrid that drove on electricity meanwhile starts its count again,
+        // its engine had no time to warm up
+        if (s.t - st.t > 60000) st.at = null;
+        st.t = s.t;
         if (s.speed > 30) { if (st.at == null) st.at = s.t; } else if (st.at != null && s.speed < 5) st.at = null;
         if (st.at != null && s.t - st.at > 20 * 60000 && (s.outside == null || s.outside > -10) && s.coolant < 75)
             this._event('thermostat', 'thermostat', 0, 'the engine does not reach its temperature after 20 minutes of driving (' + this._t(s.coolant) + '): the thermostat may stay open', s.t, 90 - s.coolant, null, 'dtemp');

@@ -344,8 +344,9 @@ const fkey = (addr, d) => addr + ':' + d.code + ':' + (d.mem || 'fault');
  * Adds one scan to the history log. log: { faults: { key: { addr, code, mem, events: [{ t, km, kind }] } }, last: Set-like
  * array of keys present at the last scan, units: addresses that answered then, clearedAt }. scan: { at, km, units }.
  * Events: 'first' (never seen before), 'again' (back after it had gone, or it failed again this drive while stored),
- * 'gone' (no longer there, nobody cleared it), 'cleared' (gone after a clear by this app). Only units that answered
- * both times count, so a silent unit does not make its faults look gone. Returns the events added.
+ * 'gone' (no longer there, nobody cleared it), 'cleared' (gone after a clear by this app). Only what was answered counts:
+ * a unit that stayed silent, or permanent faults that could not be read (scan.perm false), keep their faults as they
+ * were until they answer again. Returns the events added.
  */
 function addScan(log, scan) {
     log.faults = log.faults || {};
@@ -375,15 +376,17 @@ function addScan(log, scan) {
             ev(key, f, 'again');                     // still stored, and it failed again during this drive
             added[added.length - 1].stored = true;
         }
-        f.status = d.status;
+        f.status = d.status; f.at = scan.at;
     }));
     const nowUnits = new Set((scan.units || []).map((u) => u.addr));
+    const silent = [];
     before.forEach((key) => {
         const f = log.faults[key];
-        if (!f || now.has(key) || !nowUnits.has(f.addr)) return;
-        ev(key, f, log.clearedAt && log.clearedAt > (log.lastAt || 0) ? 'cleared' : 'gone');
+        if (!f || now.has(key)) return;
+        if (!nowUnits.has(f.addr) || (f.mem === 'perm' && scan.perm === false)) { silent.push(key); return; }
+        ev(key, f, log.clearedAt && log.clearedAt > (f.at || log.lastAt || 0) ? 'cleared' : 'gone');
     });
-    log.last = Array.from(now);
+    log.last = Array.from(now).concat(silent);
     log.units = Array.from(nowUnits);
     log.lastAt = scan.at;
     return added;
@@ -407,6 +410,14 @@ function scanSummary(added, hadScan) {
     if (n.gone) parts.push(n.gone + ' gone by itself');
     if (n.cleared) parts.push(n.cleared + ' cleared');
     return parts.length ? 'Since the last scan: ' + parts.join(', ') + '. History shows each one.' : '';
+}
+/**
+ * The files of data/reports/ to delete so that `keep` stay: the oldest by the date in their names. (By name alone
+ * every health-... came before every scan-..., so after ten clears the report just saved was the one deleted.)
+ */
+function oldReports(files, keep) {
+    const when = (f) => f.replace(/^[a-z]+-/, '');
+    return files.slice().sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)).slice(0, Math.max(0, files.length - keep));
 }
 /** Marks that this app cleared the fault memory now: the next scan calls what went missing 'cleared'. */
 function markCleared(log, t) { log.clearedAt = t; }
@@ -1127,7 +1138,7 @@ function score(inp) {
     }
     const ty = inp.tyres;
     if (!ty || ty.color === 'dim') add('tyres', 'Tyres', 'dim', 0);
-    else add('tyres', 'Tyres', ty.color, ty.low || ty.leak ? 6 : 0);    // one tyre to look at, whether low now or losing air
+    else add('tyres', 'Tyres', ty.color, ty.low || ty.leak || ty.under ? 6 : 0);    // one tyre to look at, whether low now or losing air
     if (inp.cc == null) add('cc', 'Check Control', 'dim', 0);
     else add('cc', 'Check Control', inp.cc ? 'warm' : 'ok', Math.min(15, inp.cc * 5));
     const value = Math.max(0, Math.min(100, 100 - checks.reduce((a, c) => a + c.cost, 0)));
@@ -1304,7 +1315,9 @@ function weekly(pts, now, n) {
 }
 /** "today", "yesterday", "3 days ago", "2 weeks ago" */
 function ago(t, now) {
-    const d = Math.floor((now - t) / DAY);
+    // by the car's calendar: last evening is yesterday this morning, not "today" until a full day has gone by
+    const day = (x) => { const c = CT.carTime(x); return Math.round(Date.UTC(c.getFullYear(), c.getMonth(), c.getDate()) / DAY); };
+    const d = day(now) - day(t);
     if (d <= 0) return 'today';
     if (d === 1) return 'yesterday';
     if (d < 14) return d + ' days ago';
@@ -1376,7 +1389,7 @@ function derive(S, values, textOf) {
     // the engine's own items only where the car has that engine: no plugs on a diesel, no oil or air filter on an EV
     const eng = S.engine;
     if (eng && eng.fuel) S.ours = S.ours.filter((o) => !(o.key === 'plugs' && !eng.petrol) && !((o.key === 'oil' || o.key === 'air') && eng.engine === false));
-    S.tyres = has(caps, 'tpms') ? tyreCheck(S.pressures, S.cold, vals.tyreWarn || 0.1, vals.units, S.targets) : null;
+    S.tyres = has(caps, 'tpms') || has(caps, 'rdc') ? tyreCheck(S.pressures, S.cold, vals.tyreWarn || 0.1, vals.units, S.targets) : null;
     const fl = S.units && has(caps, 'faults') ? listOf(S.units, 'fault').concat(has(caps, 'perm') ? listOf(S.units, 'perm') : []) : null;
     const oil = !has(caps, 'oilLevel') || !S.fluids || S.fluids.oilCl == null ? null : S.fluids.oilCl < 20 ? 'low' : 'ok';
     const bat = has(caps, 'volts') && S.battery ? S.battery.rest : null;
@@ -1447,7 +1460,7 @@ module.exports = {
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE, HEADUNIT_PAGE, SELFCHECK_PAGE, ZF_PAGE, COMFORT_PAGE, HUNTER_PAGE, RULES_PAGE, DIAG_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
     kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSizeText, tyreSetText,
-    fkey, addScan, scanSummary, markCleared, historyRows, EVENT_WORDS,
+    fkey, addScan, oldReports, scanSummary, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,

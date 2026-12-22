@@ -835,7 +835,7 @@ function gearboxPage(cv, S) {
         UI.fitText(cv, 'Its oil over its life, by temperature: -40 C on the left, over 160 C on the right', bx, yy + 58, 13, C.dim, { literal: true }, bw);
         yy += 86;
     }
-    ZF.says(z).forEach((tp) => {
+    ZF.says(z, (c) => Math.round(U.temp(c)) + ' ' + U.tempU).forEach((tp) => {
         const lines = UI.wrap(cv, tp.text, 14, w3 - 70);
         if (yy + (lines.length - 1) * 18 > y4 + h4 - 10) return;
         cv.circle(x3 + 28, yy - 5, 5, tp.state === 'bad' ? C.red : tp.state === 'watch' ? C.amber : tp.state === 'ok' ? C.green : C.blue);

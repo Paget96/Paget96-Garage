@@ -87,7 +87,7 @@ test('T614: a manual G8x gear from the cluster display data, used only when the 
     const gearOf = (x) => (typeof x === 'number' ? (x >= 3 && x <= 12 ? x - 2 : x === 1 ? -1 : x === 2 ? 0 : undefined) : GEARS[x]);
     const make = () => {
         const live = {}, fed = [], busc = { feed: (k, v) => fed.push(v) };
-        const h = new Function('live', 'busc', 'ClusterGear', 'gearOf', 'return [' + [vi, pt, dd].join(',') + '];')(live, busc, ClusterGear, gearOf);
+        const h = new Function('live', 'busc', 'ClusterGear', 'gearOf', 'Steady', 'return [' + [vi, pt, dd].join(',') + '];')(live, busc, ClusterGear, gearOf, require('../kit/runtime/steady'));
         return { live, fed, vi: h[0], pt: h[1], dd: h[2] };
     };
     // a manual G8x: Powertrain shows nothing, the display data has the gear
@@ -1227,3 +1227,26 @@ test('Self check page (T497): a Check button before the first run, then twelve r
     console.log(n + ' tests, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 })();
+test('history: a unit that did not answer, or permanent faults not read, are not gone', () => {
+    const log = {}, u = (addr, codes, mem) => ({ addr: addr, dtcs: codes.map((c) => ({ code: c, status: 0x08, mem: mem || 'fault' })) });
+    const sc = (at, units, perm) => M.addScan(log, { at: at, km: null, units: units, perm: perm });
+    sc(1, [u(0x12, ['P0300'], 'perm'), u(0x40, ['801C20'])]);
+    assert.deepStrictEqual(sc(2, [u(0x12, [])], false), [], 'nothing answered about either');
+    assert.deepStrictEqual(sc(3, [u(0x12, ['P0300'], 'perm'), u(0x40, ['801C20'])]), [], 'still there: neither new nor back');
+    sc(4, [u(0x12, [])], false);
+    assert.deepStrictEqual(sc(5, [u(0x12, []), u(0x40, [])], true).map((x) => x.kind), ['gone', 'gone']);
+});
+test('old reports go by their date, whatever kind they are', () => {
+    const f = ['scan-2026-12-01', 'health-2026-12-20', 'scan-2026-12-03', 'health-2026-12-02'];
+    assert.deepStrictEqual(M.oldReports(f, 2), ['scan-2026-12-01', 'health-2026-12-02']);
+    assert.deepStrictEqual(M.oldReports(f, 9), []);
+});
+test('a tyre under its target costs points; tyres read from the brake unit get a verdict', () => {
+    const base = { faults: [], tyres: { color: 'warm' } };
+    assert.strictEqual(M.score(base).value - M.score({ faults: [], tyres: { color: 'warm', under: true } }).value, 6);
+});
+test('ago goes by the calendar day', () => {
+    const noon = Date.UTC(2026, 5, 10, 12);
+    assert.strictEqual(M.ago(noon, noon + 3600000), 'today');
+    assert.strictEqual(M.ago(noon, noon + 20 * 3600000), 'yesterday');
+});

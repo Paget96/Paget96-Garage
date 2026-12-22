@@ -68,8 +68,8 @@ t('what it says: hot oil first, a hot life, the level window', () => {
     assert.strictEqual(ZF.says({ oil: 125 })[0].state, 'watch');
     assert.strictEqual(ZF.says({ oil: 80 })[0].state, 'ok');
     const b = ZF.BANDS.map((band, i) => ({ band: band, hours: 1, share: i === 16 ? 6 : 0 }));
-    assert.ok(ZF.says({ oil: 80, bands: b }).some((x) => /over 125 C/.test(x.text)));
-    assert.ok(ZF.says({ oilWindow: [30, 50], rpmWindow: [600, 900] }).some((x) => /between 30 and 50 C and the engine between 600 and 900 rpm/.test(x.text)));
+    assert.ok(ZF.says({ oil: 80, bands: b }).some((x) => /over 125 °C/.test(x.text)));
+    assert.ok(ZF.says({ oilWindow: [30, 50], rpmWindow: [600, 900] }).some((x) => /between 30 °C and 50 °C and the engine between 600 and 900 rpm/.test(x.text)));
     assert.deepStrictEqual(ZF.says(null), []);
 });
 

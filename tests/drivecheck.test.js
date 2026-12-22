@@ -181,3 +181,11 @@ test('conditions: idle, bands', () => {
     console.log(tests.length + ' tests, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 })();
+test('a hybrid that drove on electricity is not told its thermostat is stuck', () => {
+    const d = new DriveCheck({ cylinders: 4 });
+    for (let t = 0; t < 60000; t += 5000) d.feed({ t: t, rpm: 1800, coolant: 40, speed: 60, outside: 15 });
+    for (let t = 25 * 60000; t < 27 * 60000; t += 5000) d.feed({ t: t, rpm: 1800, coolant: 45, speed: 60, outside: 15 });
+    assert.ok(!d.findings().some((f) => f.check === 'thermostat'));
+    for (let t = 27 * 60000; t < 50 * 60000; t += 5000) d.feed({ t: t, rpm: 1800, coolant: 60, speed: 60, outside: 15 });
+    assert.ok(d.findings().some((f) => f.check === 'thermostat'), 'a really cold engine is still said');
+});
