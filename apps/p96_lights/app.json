@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.195",
+  "version": "0.6.196",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -52,8 +52,10 @@
       "statusAmbientLightInteriorColour": "rs"
     },
     "de.bmw.body.Light": {
-      "_optional": "the main beam, for Flashes from the stalk on a car whose flasher status stays off; listened to only",
-      "LampExterior2": "s"
+      "_optional": "the main beam, for Flashes from the stalk on a car whose flasher status stays off; the turn signal, so the colours go on again once the car's own turn light is over; listened to only",
+      "LampExterior2": "s",
+      "StatusFunctionsIndicators": "s",
+      "StatusFunctionsIndicators2": "s"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {
       "_optional": "an open door: its lights blink red, the footwells the car's own",

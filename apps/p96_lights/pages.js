@@ -116,7 +116,11 @@ function chipOwn(key, rc, lights) {
 const COLOURS = [['Red', [255, 30, 20]], ['Orange', [255, 110, 0]], ['Amber', [255, 170, 30]], ['White', [255, 245, 230]],
     ['Ice', [120, 200, 255]], ['Blue', [30, 80, 255]], ['Purple', [150, 40, 255]], ['Green', [40, 220, 90]]];
 // cross: a change of mode fades into the new colour over 1.5 s (on by default)
-const MODE_COLOURS = { on: false, cross: true, comfort: COLOURS[5][1], sport: COLOURS[0][1], eco: COLOURS[7][1] }, MODE_ROWS = [['comfort', 'Comfort'], ['sport', 'Sport'], ['eco', 'Eco Pro']];
+const MODE_COLOURS = { on: false, cross: true, comfort: COLOURS[5][1], sport: COLOURS[0][1], eco: COLOURS[7][1] }, MODE_ROWS = [['comfort', 'Comfort'], ['sport', 'Sport'], ['plus', 'Sport Plus'], ['individual', 'Sport Individual'], ['eco', 'Eco Pro']];
+/** The colour of a mode: its own; Sport Plus and Sport Individual have Sport's until they get one. */
+const modeRgb = (m, k) => m[k] || (k === 'plus' || k === 'individual' ? m.sport : null);
+/** The modes the card has: the two more sport ones once the car has been in them, or with a colour of their own. */
+const modeRows = (m) => MODE_ROWS.filter((r) => (r[0] !== 'plus' && r[0] !== 'individual') || !!m[r[0]] || !!(m.seen && m.seen[r[0]]));
 const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave'], ['fade', 'Fade']];
 const SPEEDS = [[1, 'Slow'], [2, 'Normal'], [3, 'Fast']];
 
@@ -132,7 +136,7 @@ const INFO = {
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
-        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.\n\nFade into the new colour (on by default): at a change of mode the cabin goes from the colour it had into the new one over 1.5 s instead of at once.' },
+        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.\n\nSport Plus and Sport Individual get a row once the car has been in them, with Sport\'s colour until you pick one.\n\nFade into the new colour (on by default): at a change of mode the cabin goes from the colour it had into the new one over 1.5 s instead of at once.' },
     looks: { label: 'Saved looks', title: 'The whole cabin, kept for later', draw: null,
         text: 'A look keeps every region\'s colour, the effect, how bright and the drive mode colours, as the cabin shows them when you save it. Up to 8. A tap puts a look on: the same writes as picking those colours yourself, and nothing once the car is locked and left or while BMW colours only is on.\n\n' +
             'Save the cabin puts what the cabin shows now into the place picked (Save over it) or into the first empty place. Rename and Delete act on the place picked. Looks are kept on this head unit only.' },
@@ -468,7 +472,7 @@ function looksDialog(v, act) {
 
 /** A colour for each drive mode, in the Colour card's place: the switch, a row of colours a mode, the mode driven now marked. */
 function pageModes(cv, v, x, w, act) {
-    const m = v.modes || MODE_COLOURS, y0 = T + 64, ph = Math.min(112, (UI.hh() - 64 - 60 - 80) / 3);
+    const m = v.modes || MODE_COLOURS, y0 = T + 64, rows = modeRows(m), ph = Math.min(112, (UI.hh() - 64 - 60 - 80) / rows.length);
     UI.card(cv, x, T, w, UI.hh(), 'Colour by drive mode', { info: INFO.modes });
     cv.text('Change the colour with the drive mode', x + 20, y0 + 22, 18, C.text, lit);
     UI.toggle(cv, x + w - 20, y0 + 16, !!m.on, act.modes, 'lmodeson');
@@ -481,15 +485,20 @@ function pageModes(cv, v, x, w, act) {
         // (two lines at most, the first a little higher, clear of the Comfort row: one long line ran into it, 2026-12-12)
         UI.fitText(cv, 'Last change, ' + name + ': ' + ml.what + (err ? '. The lights: ' + plainErr(err) : ''), x + 20, y0 + 46, 15, err ? C.amber : C.dim, Object.assign({ up: 9 }, lit), w - 40);
     }
-    MODE_ROWS.forEach((r, i) => {
-        const y = y0 + 60 + i * ph, cw = (w - 40) / COLOURS.length, rr = Math.min(22, ph / 2 - 20, cw / 2 - 6), now = v.mode === r[0];
-        cv.text(r[1], x + 20, y + 16, 18, now ? C.accent : C.text, { font: 'bold', literal: true });
-        if (now) cv.text('now', x + w - 20, y + 16, 16, C.accent, { align: 'right', literal: true });
+    // three modes: the name over its colours; more: the name beside them, so the circles keep a size a finger can find
+    const beside = rows.length > 3, nw = beside ? 200 : 0;
+    rows.forEach((r, i) => {
+        const own = !!m[r[0]], rgb = modeRgb(m, r[0]), now = v.mode === r[0], y = y0 + 60 + i * ph, cw = (w - 40 - nw) / COLOURS.length;
+        const rr = Math.min(22, beside ? ph / 2 - 11 : ph / 2 - 20, cw / 2 - 6), cy = beside ? y + ph / 2 : y + 30 + rr, under = now ? 'now' : own ? null : 'Same as Sport';
+        cv.text(r[1], x + 20, beside ? (under ? cy - 5 : cy + 6) : y + 16, 18, now ? C.accent : C.text, { font: 'bold', literal: true });
+        if (beside && under) cv.text(under, x + 20, cy + 16, 15, now ? C.accent : C.dim, lit);
+        if (!beside && now) cv.text('now', x + w - 20, y + 16, 16, C.accent, { align: 'right', literal: true });
         COLOURS.forEach((c, j) => {
-            const cx = x + 20 + cw * (j + 0.5), cy = y + 30 + rr, on = same(m[r[0]], c[1]);
+            const cx = x + 20 + nw + cw * (j + 0.5), on = same(rgb, c[1]);
             cv.circle(cx, cy, rr, c[1].concat([m.on ? 255 : 120]));
-            if (on) cv.arc(cx, cy, rr + 3.5, rr + 6, 0, 360, C.text);
-            if (cv.target) cv.target(cx - cw / 2, cy - rr - 9, cw, 2 * rr + 18, () => act.modeColour(r[0], c[1]), 'lmode|' + r[0] + '|' + j, 12);
+            if (on) cv.arc(cx, cy, rr + 3.5, rr + 6, 0, 360, own ? C.text : C.dim);
+            const th = beside ? ph : 2 * rr + 18;
+            if (cv.target) cv.target(cx - cw / 2, cy - th / 2, cw, th, () => act.modeColour(r[0], c[1]), 'lmode|' + r[0] + '|' + j, 12);
         });
     });
     const dw = UI.button(cv, x + 20, T + UI.hh() - 64, 'Done', () => act.modesOpen(false), { key: 'lmodesdone' });
@@ -1121,5 +1130,5 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, pickStrip, withStrips, stripKeys, cabinFrame, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
+module.exports = { GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, modeRgb, modeRows, pickStrip, withStrips, stripKeys, cabinFrame, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
     cabinRange: () => { const e = [30, 45, 60, 75].filter((x) => car3d().hasSet && car3d().hasSet('cab' + x)); return e.length ? [e[0], e[e.length - 1]] : [45, 45]; }, QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

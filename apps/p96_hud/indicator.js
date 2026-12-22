@@ -7,8 +7,7 @@
  * StatusFunctionsIndicators2 too on some cars. What a car sends differs (seen by other projects on a G05, G20, G23 and on
  * iDrive 8): one says it once and repeats it about 80 ms later, another says it again at every flash, and iDrive 8 uses
  * shorter names. So:
- *   - the side: controlIndicateDirection first (1, 3 left; 2, 4 right; 8 both), then activeFunctionIndicateDirection,
- *     then any name in the value (LEFT, LINKS, RIGHT, RECHTS, RECH, a hazard). A name that ends in AUS is off
+ *   - the side: lib/turnside.js, shared with Lights
  *   - the arrows flash on their own from the first message, so one message is enough (T771: they went out after 1.5 s)
  *   - messages that come again at a flash's pace (BEAT_MIN to BEAT_MAX apart, the 80 ms repeat left out) are the lamp
  *     coming on: the flashes follow them, the earliest first (a busy head unit is late, never early), and once two in a
@@ -21,67 +20,17 @@
  *   const ind = new Indicator(log, { file })   file: where the pace is kept, optional
  *   ind.feed('side' | 'pulse', value, now)     now: ms on a clock that only goes forward
  *   ind.view(now)   -> null (off) | { side: 'left' | 'right' | 'both', lit }
- *   sideOf(value)   -> 'left' | 'right' | 'both' | 'none' | null (not understood)
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const fs = require('fs');
+const { sideOf, isTap } = (function () { try { return require('./garage_turnside'); } catch (e) { return require('../../lib/turnside'); } })();
 
 const CYCLE_MS = 640, DUTY = 0.5, MAX_LINES = 200, MAX_CHARS = 300;
 // a turn signal flashes 60 to 120 times a minute (UN R48), a failed bulb about twice as fast
 const PACE_MIN = 500, PACE_MAX = 1100, BEAT_MIN = 250, BEAT_MAX = 1300;
 const STALE_BEATS = 3, TAP_MS = 8000, LONG_MS = 10 * 60 * 1000;
 const PACE_GAPS = 4, PACE_SPREAD = 0.12, PACE_AGREE = 0.05;
-
-const CONTROL = { 0: 'none', 1: 'left', 2: 'right', 3: 'left', 4: 'right', 8: 'both' };
-const ACTIVE = {};
-[1, 6, 12, 13, 16, 24, 25].forEach((n) => { ACTIVE[n] = 'both'; });
-[7, 9, 18, 20, 22].forEach((n) => { ACTIVE[n] = 'left'; });
-[8, 10, 19, 21, 23].forEach((n) => { ACTIVE[n] = 'right'; });
-
-/** Every [key, value] of a value, nested up to a few levels. */
-function leaves(v, key, out, depth) {
-    if (v === null || v === undefined || depth > 4) return out;
-    if (typeof v !== 'object') { out.push([key, v]); return out; }
-    Object.keys(v).forEach((k) => leaves(v[k], k, out, depth + 1));
-    return out;
-}
-
-/** The side a name says, or null. */
-function sideOfName(x) {
-    const s = x.toUpperCase();
-    // off, the lock's confirming flash and the alarm are no turn signal
-    if (/(^|_)(OFF|AUS|NONE|INACTIVE|NICHT_AKTIV|IDLE)$/.test(s) || /QUITT|DWA|UEBERFALL/.test(s)) return 'none';
-    if (/HAZARD|WARNBLINK|BOTH|BEIDE|BEIDSEIT|EMERGENCY/.test(s)) return 'both';
-    // LINKS as a word of its own: BLINKEN holds the letters too
-    if (/LEFT|(^|[^A-Z])LINKS?([^A-Z]|$)/.test(s)) return 'left';
-    if (/RIGHT|(^|[^A-Z])RECH/.test(s)) return 'right';
-    return null;
-}
-
-function sideOf(v) {
-    const found = [[], [], []];
-    leaves(v, '', [], 0).forEach((kv) => {
-        const k = String(kv[0]), x = kv[1];
-        const rank = /^control/i.test(k) ? 0 : /^activeFunction/i.test(k) ? 1 : 2;
-        let s = null;
-        if (typeof x === 'string') s = sideOfName(x);
-        else if (typeof x === 'number' && rank < 2) s = (rank === 0 ? CONTROL : ACTIVE)[x] || null;
-        if (s) found[rank].push(s);
-    });
-    let none = false;
-    for (let i = 0; i < found.length; i++) {
-        const f = found[i], left = f.indexOf('left') >= 0, right = f.indexOf('right') >= 0;
-        if (f.indexOf('both') >= 0 || (left && right)) return 'both';
-        if (left) return 'left';
-        if (right) return 'right';
-        if (f.length) none = true;
-    }
-    return none ? 'none' : null;
-}
-
-/** A tap of the stalk (three flashes): the names say TIPP, the numbers 3 and 4 may be either, so only the names count. */
-function isTap(v) { return leaves(v, '', [], 0).some((kv) => typeof kv[1] === 'string' && /TIPP/i.test(kv[1])); }
 
 const median = (list) => { const a = list.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
 

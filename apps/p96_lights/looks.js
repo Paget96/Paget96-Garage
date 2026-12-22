@@ -3,8 +3,8 @@
 'use strict';
 /**
  * looks.js - saved looks: up to 8 places, each the whole cabin as it was saved: the scene (effect, colours, how bright,
- * speed, or the car's own colour), every region's own colour, and the drive mode colours (on or off and the three
- * colours). Kept in the app's settings ('looks'). Putting a look on is the same writes as picking those colours by
+ * speed, or the car's own colour), every region's own colour, and the drive mode colours (on or off and the
+ * colour of each). Kept in the app's settings ('looks'). Putting a look on is the same writes as picking those colours by
  * hand: nothing new goes to the car.
  *
  *   clean(raw) -> [look | null x MAX]      of(name, scene, regions, modes) -> look      same(look, scene, regions, modes)
@@ -13,7 +13,7 @@
  */
 const MAX = 8, NAME_MAX = 16;
 const KINDS = ['solid', 'breathing', 'rainbow', 'wave', 'fade'];
-const MODES = ['comfort', 'sport', 'eco'];
+const MODES = ['comfort', 'sport', 'plus', 'individual', 'eco'];
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 
 const rgbOf = (c) => (Array.isArray(c) && c.length === 3 && c.every(isNum) ? c.map((x) => Math.max(0, Math.min(255, Math.round(x)))) : null);

@@ -1103,6 +1103,15 @@ function tyreCheck(now, cold, warn, units, target) {
     return out;
 }
 
+// a tyre pressure sensor with this much of its battery left (%) or less is near its end
+const SENSOR_LOW = 20;
+/** The wheel whose sensor has the least battery left, when that is SENSOR_LOW or less; else null. life: { FL: % ... } */
+function weakSensor(life) {
+    let w = null;
+    WHEELS.forEach((k) => { const x = life && life[k]; if (typeof x === 'number' && x <= SENSOR_LOW && (!w || x < life[w])) w = k; });
+    return w;
+}
+
 /* ---------- the score ---------- */
 
 /**
@@ -1464,6 +1473,6 @@ module.exports = {
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,
-    slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
+    slopePerWeek, WHEELS, WHEEL_NAMES, weakSensor, SENSOR_LOW, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
     parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearAll, clearWarning, CLEAR_ENGINE_WARNING,
 };

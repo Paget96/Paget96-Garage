@@ -850,7 +850,7 @@ function gearboxPage(cv, S) {
 function service(cv, S, V, A, t) {
     // the columns this car has: the car's list (CBS), our intervals, the parts (always)
     const carCol = M.has(S.caps, 'cbs'), oursCol = (S.ours || []).length > 0, gap = 14;
-    const w1 = carCol ? (oursCol ? 620 : 900) : 0, w2 = oursCol ? (carCol ? 450 : 760) : 0;
+    const w1 = carCol ? (oursCol ? 580 : 900) : 0, w2 = oursCol ? (carCol ? 430 : 760) : 0;
     const w3 = X1 - X0 - w1 - w2 - gap * ((carCol ? 1 : 0) + (oursCol ? 1 : 0));
     if (carCol) serviceCar(cv, S, A, X0, w1);
     if (oursCol) serviceOurs(cv, S, A, X0 + (carCol ? w1 + gap : 0), w2);
@@ -900,13 +900,13 @@ function serviceParts(cv, S, A, px, w3) {
     parts.forEach((p, i) => {
         const cy = TOP + 82 + i * 52;
         if (i) cv.fillRect(px + 24, cy - 26, w3 - 48, 1, UI.withAlpha(C.text, 0.1));
-        UI.pick(cv, px + 24, cy, p[1], p[0], () => A.togglePart(p[0]), 'part|' + p[0]);
+        UI.pick(cv, px + 24, cy, p[1], p[0], () => A.togglePart(p[0]), 'part|' + p[0], w3 - 40);
     });
     if (!parts.length) UI.explain(cv, px + 24, TOP + 80, w3 - 48, 'Nothing planned yet');
     const ay = TOP + 82 + Math.max(1, parts.length) * 52 + 4;
-    UI.textAction(cv, px + 24, ay, '+', 'Add a part', A.addPart, 'addpart');
+    UI.textAction(cv, px + 24, ay, '+', 'Add a part', A.addPart, 'addpart', w3 - 40);
     // your modifications, fitted or removed with the date and the km (I201, T269)
-    UI.textAction(cv, px + 24, ay + 48, '+', 'Modifications', A.askMods, 'mods');
+    UI.textAction(cv, px + 24, ay + 48, '+', 'Modifications', A.askMods, 'mods', w3 - 40);
 }
 
 /** The body of the Add a part dialog: three columns of parts to pick. */
@@ -987,6 +987,9 @@ function tyres(cv, S, V, A, t) {
         }
         // under the car's target: by how much, only where it matters (I206)
         if (under(w)) cv.text(u.press(-dev[w]).toFixed(u.pressD) + ' ' + u.pressU + ' under target', ax, ty0 + 50, 16, C.amber, { align: al, literal: true });
+        // what is left of the sensor's own battery, where the brake unit says it
+        const life = (S.tyreLife || {})[w];
+        if (life != null) cv.text('Sensor battery ' + life + ' %', ax, ty0 + (under(w) ? 72 : 50), 14, life <= M.SENSOR_LOW ? C.amber : C.dim, { align: al });
     });
     carTemps(cv, S, cx, cy, ck, u);
     // the trend of the wheel that matters (the leaking or low one, else rear left), with the others' mean
@@ -1007,7 +1010,9 @@ function tyres(cv, S, V, A, t) {
     ], { label: M.WHEEL_NAMES[w] + ', last 4 weeks', info: info('trend'), yTicks: 3, yUnit: u.pressU, xLabels: ['-4 w', '-3 w', '-2 w', '-1 w', 'now'], fill: false, legend: 'right' });
     UI.card(cv, rx, TOP + 282, rw, 110, 'What it means', { info: info('tyres') });
     cv.text(ty.text || 'Waiting for the tyre pressure sensors', rx + 20, TOP + 348, 19, col(ty.color === 'ok' ? 'ok' : ty.color || 'dim'), { font: 'bold', literal: true });
-    cv.text(ty.hint || '', rx + 20, TOP + 376, 16, C.dim, { literal: true });
+    // a tyre that needs air comes first; else a sensor whose battery is nearly empty (it is changed with the tyre)
+    const weak = ty.leak || ty.under || ty.low ? null : M.weakSensor(S.tyreLife);
+    UI.fitText(cv, weak ? M.WHEEL_NAMES[weak] + ': the sensor\'s battery is nearly empty. Change it with the next tyres.' : ty.hint || '', rx + 20, TOP + 376, 16, weak ? C.amber : C.dim, { literal: true }, rw - 40);
 }
 
 /**

@@ -275,6 +275,11 @@ const ok = (s) => console.log('ok   ' + s);
     // a mode of a moment does not colour anything (owner 2026-12-10: every app red for about 7 s with no change)
     const steady = (ms) => (async () => { for (const end = Date.now() + ms; Date.now() < end;) { await sleep(50); await renderFn(); assert.ok(vals().every((c) => is(c, M.eco)), 'a flick to Sport changed the cabin'); const o = says(); assert.ok(!o || o.rgb.join() !== M.sport.join(), 'a flick to Sport was told to the other apps'); } })();
     drive('SPORT_DYNAMIC'); const watch = steady(5000); await sleep(1500); drive('ECO_PRO_EFFICIENT'); await watch;
+    // Sport Plus: Sport's colour until it has one of its own, and its row is there once the car has been in it
+    assert.ok(!lastCv.targets.some((q) => /lmode\|plus/.test(q.key)), 'no Sport Plus row on a car that never said it');
+    drive('SPORT_PLUS'); await until('Sport Plus as Sport', () => vals().every((c) => is(c, M.sport)));
+    await tap('lmode|plus|4'); await until('Sport Plus in its own colour', () => vals().every((c) => is(c, [120, 200, 255])));
+    drive('ECO_PRO_EFFICIENT'); await until('Eco Pro again', () => vals().every((c) => is(c, M.eco)));
     await tap('p96button|lmodesdone');
     ok('a change of drive mode colours the whole cabin, a region with its own colour too');
     // each signal's raw value is logged once when it changes, not at every re-read (F417, T601)

@@ -46,36 +46,46 @@ function gear(x) {
 
 /*
  * Tyres by a read when the car sends no TPMS values (I313, T380): the tyre pressure function in the brake unit (0x29),
- * 22 DC98 to DC9B, one per wheel, 24 bytes after 62 DC xx: actual pressure in mbar at bytes 5 and 6 (big endian),
- * temperature in °F at byte 7, the pressure the car asks for in mbar at 8 and 9. A pressure of 0 or over 6300 mbar is
- * no value (the whole wheel then), a target likewise only the target, a temperature of 255 only the temperature. The
- * layout is the one NamelsMissing/mgu-chatgpt-bridge reads (apps/vehicle_data/vehicle_uds.js), checked there against
- * public answers only, not yet in a car of ours.
+ * 22 DC98 to DC9B, one sensor each, 24 bytes after 62 DC xx: the sensor's number (4 bytes), where it is (4), actual
+ * pressure in mbar (5, 6, big endian), temperature (7), the pressure the car asks for in mbar (8, 9), what is left of
+ * the sensor's battery (15, 16). Checked against 370 public replies of 2019 to 2026 cars (OBDb, G20 and i cars):
+ *  - The temperature is °C plus 50, not °F: over 30 sensors the pressure rises with it as a gas does per °C (about
+ *    0.35 % a step), nearly twice what steps of 1 °F would give. Read as °F, a warm tyre at 43 °C showed 34 °C.
+ *  - The four identifiers are not the four wheels in order (on some cars DC98 answers for a rear one). Byte 4 says
+ *    which: its low half is 0 front left, 1 front right, 2 rear left, 3 rear right; the front two share one target
+ *    pressure and the rear two the other in every reply. Two sensors in one place, or a place out of 0 to 3: no value.
+ *  - The battery is a percentage in steps of 10 (50 to 100 seen), on older units 0 to 10 in tenths.
+ * A pressure of 0 or over 6300 mbar is no value (the whole wheel then), a target likewise only the target, a
+ * temperature of 255 or under -40 °C only the temperature.
  */
 const RDC = 0x29;
-const RDC_DIDS = { FL: 0xDC98, FR: 0xDC99, RL: 0xDC9A, RR: 0xDC9B };
-const RDC_LEN = 24;
+const RDC_DIDS = [0xDC98, 0xDC99, 0xDC9A, 0xDC9B];
+const RDC_LEN = 24, RDC_PLACES = ['FL', 'FR', 'RL', 'RR'];
+/** What is left of a sensor's battery in % (10 to 100), or null: raw 1 to 10 in tenths, 11 to 100 as it is. */
+function rdcLife(raw) {
+    if (!isNum(raw) || raw < 1 || raw > 100) return null;
+    return raw <= 10 ? raw * 10 : raw;
+}
 function rdcWheel(r, did) {
     if (!r || typeof r.length !== 'number' || r.length !== 3 + RDC_LEN || r[0] !== 0x62) return null;
     if (did !== undefined && (r[1] !== (did >> 8) || r[2] !== (did & 0xFF))) return null;
-    const d = (i) => r[3 + i];
-    const mbar = (i) => { const x = (d(i) << 8) | d(i + 1); return x > 0 && x <= 6300 ? x / 1000 : null; };
+    const d = (i) => r[3 + i], u16 = (i) => (d(i) << 8) | d(i + 1);
+    const mbar = (i) => { const x = u16(i); return x > 0 && x <= 6300 ? x / 1000 : null; };
     const bar = mbar(5);
     if (bar === null) return null;
-    const f = d(7);
-    const temp = isNum(f) && f >= 0 && f < 255 ? Math.round((f - 32) * 5 / 9 * 10) / 10 : null;
-    return { bar: bar, target: mbar(8), temp: temp };
+    const c = d(7) - 50;
+    return { wheel: RDC_PLACES[d(4) & 0x0F] || null, bar: bar, target: mbar(8), temp: c >= -40 && c < 205 ? c : null, life: rdcLife(u16(15)) };
 }
-/** The four wheels from the replies by identifier: { pressures, temps, targets }, or null unless all four have a pressure. */
+/** The four wheels from the replies by identifier: { pressures, temps, targets, life }, or null unless all four are known. */
 function rdcTyres(got) {
-    const out = { pressures: {}, temps: {}, targets: {} };
-    const ok = Object.keys(RDC_DIDS).every((w) => {
-        const x = rdcWheel(got && got[RDC_DIDS[w]], RDC_DIDS[w]);
-        if (!x) return false;
-        out.pressures[w] = x.bar; out.temps[w] = x.temp; out.targets[w] = x.target;
+    const out = { pressures: {}, temps: {}, targets: {}, life: {} };
+    const ok = RDC_DIDS.every((did) => {
+        const x = rdcWheel(got && got[did], did);
+        if (!x || !x.wheel || x.wheel in out.pressures) return false;
+        out.pressures[x.wheel] = x.bar; out.temps[x.wheel] = x.temp; out.targets[x.wheel] = x.target; out.life[x.wheel] = x.life;
         return true;
     });
     return ok ? out : null;
 }
 
-module.exports = { rpm, speed, soc, outside, gearboxRaw, gear, rdcWheel, rdcTyres, GEARS, ENGINE_STOPPED_RPM, RDC, RDC_DIDS, RDC_LEN };
+module.exports = { rpm, speed, soc, outside, gearboxRaw, gear, rdcWheel, rdcTyres, rdcLife, GEARS, ENGINE_STOPPED_RPM, RDC, RDC_DIDS, RDC_LEN };

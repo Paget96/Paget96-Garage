@@ -37,7 +37,7 @@ function shot(name, set, t) {
 v.ambient.lights = require('../apps/p96_lights/lin').sample().concat(Object.keys(require('../apps/p96_lights/lin').PLACES).map((k) => ({ name: require('../apps/p96_lights/lin').PLACES[k][0] })).filter((l) => /Sunroof|seat back|Console|B-pillar|blade/.test(l.name)));
 v.carAmbient = 4; v.ambient.n = v.ambient.lights.length;
 shot('ambient', { tab: 0 });
-v.modes = Object.assign({}, P.MODE_COLOURS, { on: true }); v.mode = 'sport'; v.modesOpen = true; shot('ambient-modes', { tab: 0 }); v.modesOpen = false; v.modes = null;
+v.modes = Object.assign({}, P.MODE_COLOURS, { on: true }); v.mode = 'sport'; v.modesOpen = true; shot('ambient-modes', { tab: 0 }); v.modes.seen = { plus: true, individual: true }; v.modes.plus = P.MODE_COLOURS.eco; v.mode = 'plus'; shot('ambient-modes-sport', { tab: 0 }); v.modesOpen = false; v.modes = null;
 // BMW colours only (slots.js): the car's own menu on its colour 4, colour 7 kept to go back to
 v.bmw = { on: true, open: true, slot: 4, before: 7 }; shot('ambient-bmw', { tab: 0 }); v.bmw = null;
 // Roof (roof.js): the car's own menu learned, on its colour 8, the nearest to the cabin's blue

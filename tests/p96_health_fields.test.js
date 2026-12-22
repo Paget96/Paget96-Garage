@@ -84,33 +84,49 @@ t('gear: numbers and names to 1..10, -1 reverse, 0 neutral or park, the rest unk
     assert.strictEqual(FD.gear('N_OR_P'), 0);
     [0, 13, 255, 'G11', 'toString', 'constructor', null, undefined, NaN].forEach((x) => assert.strictEqual(FD.gear(x), undefined, String(x)));
 });
-// a 62 DC xx reply with 24 bytes: pressure mbar at 5, °F at 7, target mbar at 8 (T380, I313)
-const rdc = (did, mbar, f, tgt) => {
+// a 62 DC xx reply with 24 bytes: the wheel at 4, pressure mbar at 5, °C + 50 at 7, target mbar at 8, battery at 15
+const rdc = (did, mbar, raw, tgt, wheel, life) => {
     const d = new Array(24).fill(0);
-    d[4] = 0x11; d[5] = mbar >> 8; d[6] = mbar & 0xFF; d[7] = f; d[8] = tgt >> 8; d[9] = tgt & 0xFF;
+    d[4] = wheel === undefined ? 0xD0 : wheel; d[5] = mbar >> 8; d[6] = mbar & 0xFF; d[7] = raw; d[8] = tgt >> 8; d[9] = tgt & 0xFF; d[16] = life === undefined ? 60 : life;
     return [0x62, did >> 8, did & 0xFF].concat(d);
 };
-t('tyres by a read: 2300 mbar is 2.3 bar, 68 °F is 20 °C, 2500 mbar target is 2.5 bar (T380)', () => {
-    assert.deepStrictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 68, 2500), 0xDC98), { bar: 2.3, target: 2.5, temp: 20 });
-    assert.deepStrictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 255, 0), 0xDC98), { bar: 2.3, target: null, temp: null }, 'only that value');
+t('tyres by a read: 2300 mbar is 2.3 bar, 70 is 20 °C (not 70 °F), 2500 mbar target is 2.5 bar (T380)', () => {
+    assert.deepStrictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 70, 2500), 0xDC98), { wheel: 'FL', bar: 2.3, target: 2.5, temp: 20, life: 60 });
+    assert.deepStrictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 255, 0), 0xDC98), { wheel: 'FL', bar: 2.3, target: null, temp: null, life: 60 }, 'only that value');
+    assert.strictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 40, 2500), 0xDC98).temp, -10, 'a cold tyre');
+    assert.strictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 0, 2500), 0xDC98).temp, null, '-50 °C is no reading');
     [0, 6301, 65535].forEach((p) => assert.strictEqual(FD.rdcWheel(rdc(0xDC98, p, 68, 2500), 0xDC98), null, 'pressure ' + p));
-    assert.strictEqual(FD.rdcWheel(rdc(0xDC99, 2300, 68, 2500), 0xDC98), null, 'another wheel\'s reply');
+    assert.strictEqual(FD.rdcWheel(rdc(0xDC99, 2300, 68, 2500), 0xDC98), null, 'another sensor\'s reply');
     assert.strictEqual(FD.rdcWheel(rdc(0xDC98, 2300, 68, 2500).slice(0, 26), 0xDC98), null, 'short');
     assert.strictEqual(FD.rdcWheel([0x7F, 0x22, 0x31], 0xDC98), null, 'refused');
     assert.strictEqual(FD.rdcWheel(undefined, 0xDC98), null);
 });
-t('tyres by a read: the four wheels by their own identifier, none unless all four have a pressure', () => {
-    const got = {};
-    got[0xDC98] = rdc(0xDC98, 2300, 68, 2500); got[0xDC99] = rdc(0xDC99, 2350, 68, 2500);
-    got[0xDC9A] = rdc(0xDC9A, 2700, 77, 2900); got[0xDC9B] = rdc(0xDC9B, 2750, 77, 2900);
+t('tyres by a read: the sensor\'s battery as a percentage, in tenths on older units, else nothing', () => {
+    [[60, 60], [100, 100], [9, 90], [10, 100], [1, 10], [0, null], [101, null], [64537, null], [undefined, null]].forEach((q) => assert.strictEqual(FD.rdcLife(q[0]), q[1], String(q[0])));
+});
+t('tyres by a read: each sensor goes to the wheel it names, in any order; none unless all four are there', () => {
+    // a 2020 car's order: DC98 front right, DC99 rear left, DC9A front left, DC9B rear right
+    const got = {}, all = (ps) => FD.RDC_DIDS.forEach((d, i) => { got[d] = rdc(d, [2350, 2700, 2300, 2750][i], [70, 75, 70, 75][i], [2500, 2900, 2500, 2900][i], ps[i]); });
+    all([0xD1, 0xD2, 0xD0, 0xD3]);
     const t4 = FD.rdcTyres(got);
     assert.deepStrictEqual(t4.pressures, { FL: 2.3, FR: 2.35, RL: 2.7, RR: 2.75 });
     assert.deepStrictEqual(t4.targets, { FL: 2.5, FR: 2.5, RL: 2.9, RR: 2.9 });
     assert.strictEqual(t4.temps.RR, 25);
-    delete got[0xDC9B];
+    assert.deepStrictEqual(t4.life, { FL: 60, FR: 60, RL: 60, RR: 60 });
+    all([1, 2, 0, 3]); assert.deepStrictEqual(FD.rdcTyres(got).pressures, t4.pressures, 'written as 0 to 3');
+    all([0x21, 0x42, 0x10, 0x33]); assert.deepStrictEqual(FD.rdcTyres(got).pressures, t4.pressures, 'as a 2026 car writes them');
+    all([0xD1, 0xD2, 0xD1, 0xD3]); assert.strictEqual(FD.rdcTyres(got), null, 'two sensors in one place');
+    all([0xD1, 0xD2, 0xFF, 0xD3]); assert.strictEqual(FD.rdcTyres(got), null, 'a sensor that does not know its place');
+    all([0xD1, 0xD2, 0xD0, 0xD3]); delete got[0xDC9B];
     assert.strictEqual(FD.rdcTyres(got), null);
     assert.strictEqual(FD.rdcTyres(undefined), null);
     assert.strictEqual(FD.RDC, 0x29);
+});
+t('the sensor nearest its end is named at 20 % or less', () => {
+    const M = require(path.join(APP, 'model.js'));
+    assert.strictEqual(M.weakSensor({ FL: 60, FR: 20, RL: 10, RR: 50 }), 'RL');
+    assert.strictEqual(M.weakSensor({ FL: 60, FR: 30, RL: null, RR: 50 }), null);
+    assert.strictEqual(M.weakSensor(null), null);
 });
 t('the tyre read is a 22 read only, while shown, after 150 s without the car\'s own pressures', () => {
     const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');

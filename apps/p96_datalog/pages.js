@@ -1456,7 +1456,7 @@ function pageXdrive(cv, m, t) {
         // with a known gear and the engine's torque: the share at the rear as an estimate (T745), never on a hybrid
         else {
             const car = m.car ? m.car() : null;
-            const est = XVM.splitEstimate(fnm, v.torque, v.gearGuessed ? null : v.gear, !!(car && car.hybrid));
+            const est = XVM.splitEstimate(fnm, v.torque, v.gearGuessed ? null : v.gear, !!(car && car.hybrid), v.speed);
             if (est !== null) cv.text('about ' + est + ' % rear, est.', cx, ry + 30 * k, 18, C.dim, { font: 'bold', align: 'center', literal: true });
         }
     }

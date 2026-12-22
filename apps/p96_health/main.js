@@ -519,21 +519,27 @@ mgu.run({
         };
         /*
          * Tyres by a read (I313, T380): only while the screen is shown, only when the car sent no tyre pressures for
-         * 150 s, at most every 2 min, 22 DC98 to DC9B from the brake unit (fields.js). Not asked again on this car once
-         * the unit itself said it has no such value (F111); a missed read is no proof.
+         * 150 s, at most every 2 min, 22 DC98 to DC9B from the brake unit (fields.js). The same reply holds what is left
+         * of each sensor's battery, which no car sends by itself: with the pressures there it is read every 30 min for
+         * that alone. A cold sensor says less than it has, so the most it said since the start is shown. Not asked again
+         * on this car once the unit itself said it has no such value (F111); a missed read is no proof.
          */
-        const RDC_STALE_MS = 150000, RDC_EVERY_MS = 120000;
-        let rdcAt = 0;
+        const RDC_STALE_MS = 150000, RDC_EVERY_MS = 120000, RDC_LIFE_MS = 30 * 60000, RDC_LIFE_AGAIN_MS = 10 * 60000;
+        let rdcAt = 0, lifeTry = 0;
         async function readRdc() {
             const now = Steady.now();
-            if (caps().rdc === false || (live.pCastAt && now - live.pCastAt < RDC_STALE_MS) || now - rdcAt < RDC_EVERY_MS) return;
-            rdcAt = now;
-            const dids = Object.keys(FD.RDC_DIDS).map((w) => FD.RDC_DIDS[w]);
+            if (caps().rdc === false || now - rdcAt < RDC_EVERY_MS) return;
+            if (live.pCastAt && now - live.pCastAt < RDC_STALE_MS && lifeTry && now - lifeTry < (live.tyreLife ? RDC_LIFE_MS : RDC_LIFE_AGAIN_MS)) return;
+            rdcAt = lifeTry = now;
+            const dids = FD.RDC_DIDS;
             const got = await reader.read(FD.RDC, dids);
             if (!link.shown) return;
             const t = FD.rdcTyres(got);
             if (t) {
                 if (!caps().rdc) found('rdc', true);
+                const was = live.tyreLife || {}, life = {};
+                M.WHEELS.forEach((w) => { life[w] = t.life[w] == null ? (was[w] == null ? null : was[w]) : Math.max(t.life[w], was[w] || 0); });
+                live.tyreLife = life;
                 if (live.pCastAt && Steady.now() - live.pCastAt < RDC_STALE_MS) return;   // the car spoke meanwhile
                 const at = Steady.now();
                 live.pressures = t.pressures; live.pAt = at; live.pRead = true;
@@ -1269,7 +1275,7 @@ mgu.run({
                     used: { oil: live.oilKm, plugs: live.plugKm, air: M.engineKmSince(done.air, P.km, P.engKm), gearbox: kmSince('gearbox'),
                         coolant: done.coolant && done.coolant.t ? (at - done.coolant.t) / (365.25 * DAY) : null },
                     parts: P.parts, partsOff: P.partsOff, variant: variantNow(), storage: storageNow(), ip: ipNow(now), ipSeen: ipSeen,
-                    pressures: live.pressures, pRead: !!live.pRead, tyreTemps: Steady.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, cold: P.cold, coldNow: parkedNow(),
+                    pressures: live.pressures, pRead: !!live.pRead, tyreTemps: Steady.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, tyreLife: live.tyreLife || null, cold: P.cold, coldNow: parkedNow(),
                     targets: live.targets && Steady.now() - live.tgAt < 5 * 60000 ? live.targets : null,
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow, gearboxTemp: gearboxNow(now),
                         noValue: live.noValue && (live.noValue.oil || live.noValue.coolant) ? { oil: live.noValue.oil, coolant: live.noValue.coolant } : null },

@@ -41,7 +41,8 @@ light is a write of its own to the car and more of them make the blink slower. A
 (second strip, off by default).
 
 **A colour for each drive mode** (Ambient, By drive mode, off by default): pick a colour for Comfort, Sport and Eco Pro, and a
-change of mode puts it on the whole cabin. It is the same write as a colour you tap, to the ambient lights only, also while
+change of mode puts it on the whole cabin. Sport Plus (a hybrid's Boost too) and Sport Individual get a row of their own once the
+car has been in them; until you pick a colour there they have Sport's. It is the same write as a colour you tap, to the ambient lights only, also while
 driving; a region's own colour goes with the change, and Rainbow and Fade become Solid in the mode's colour, and nothing is sent once the car is locked and left. A colour
 tapped by hand, or The car's own colour, stays until the next change of mode; the colours set here do not change. Stop all turns it
 off. Fade into the new colour (on by default): at a change of mode the cabin goes from its colour into the new one over 1.5 s, written

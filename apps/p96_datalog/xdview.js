@@ -108,14 +108,18 @@ function frontTorque(uds) {
  */
 const RATIOS_8HP = [5.0, 3.2, 2.143, 1.72, 1.313, 1.0, 0.823, 0.64];
 const SPLIT_MIN_NM = 40;           // under this much engine torque the share says nothing
-/** -> the rear axle's share in % (0 to 100), or null: front Nm, engine Nm, gear 1 to 8 (a known gear, not a guess). */
-function splitEstimate(frontNm, engineNm, gear, hybrid) {
+// pulling away the torque converter slips and gives the gearbox up to twice the engine's torque, which the engine figure
+// does not show: the front then seemed to get everything. Below this speed there is no estimate.
+const SPLIT_MIN_KMH = 10;
+/** -> the rear axle's share in % (0 to 100), or null: front Nm, engine Nm, gear 1 to 8 (a known gear, not a guess), km/h. */
+function splitEstimate(frontNm, engineNm, gear, hybrid, kmh) {
+    if (typeof kmh !== 'number' || !(kmh >= SPLIT_MIN_KMH)) return null;
     if (hybrid || typeof frontNm !== 'number' || typeof engineNm !== 'number' || !isFinite(frontNm) || !isFinite(engineNm)) return null;
     if (engineNm < SPLIT_MIN_NM || !(gear >= 1 && gear <= 8 && gear === Math.floor(gear))) return null;
     const share = Math.max(0, frontNm) / (engineNm * RATIOS_8HP[gear - 1]);
     // more to the front than the gearbox gives: the figures do not belong together (a shift, an old read)
-    if (share > 1.05) return null;
-    return Math.round(100 * (1 - Math.min(1, share)));
+    if (share > 1) return null;
+    return Math.round(100 * (1 - share));
 }
 /** 62 DB E1 vv -> 'normal' (01) or 'off' (00); null for anything else. */
 function lmvState(uds) {
@@ -315,6 +319,6 @@ function rearShare(raw, qual) {
     return null;
 }
 
-module.exports = { XDriveView, axles, splitEstimate, RATIOS_8HP, SPLIT_MIN_NM, sgbdIndex, lmvState, rearShare, mSystem, MODE_NAMES, MODE_POLL_MS, MODE_FRESH_MS, frontTorque, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS, SELDOM_MS,
+module.exports = { XDriveView, axles, splitEstimate, RATIOS_8HP, SPLIT_MIN_NM, SPLIT_MIN_KMH, sgbdIndex, lmvState, rearShare, mSystem, MODE_NAMES, MODE_POLL_MS, MODE_FRESH_MS, frontTorque, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS, SELDOM_MS,
     FRONT_MISSES, FRONT_HOLD_MS, CLUTCH_OPEN_NM, brakeWheels, brakePress, selfBraking, spinning, BRAKE_VARIANTS, DID_WHEELS, DID_PRESS,
     WHEEL_MISSES, WHEEL_HOLD_MS };

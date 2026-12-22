@@ -5,7 +5,7 @@
 // changed last, and a car without M Drive is left as it was.
 //   node tests/drivemode.test.js
 const assert = require('assert');
-const { DriveMode, engineOf } = require('../lib/drivemode');
+const { DriveMode, engineOf, modeClass, modeFine } = require('../lib/drivemode');
 const R = require('../apps/p96_exhaust/rules');
 const M = require('../apps/p96_electric/model');
 const mset = (x) => ({ controlDisplayEngineMode: x });
@@ -18,6 +18,12 @@ assert.strictEqual(engineOf(mset({ name: 'SPORT', value: 2 })), 1);
 assert.deepStrictEqual([1, 2, 3].map((x) => R.modeWords(engineOf(mset(x)))), ['Comfort', 'Sport', 'Sport plus']);
 assert.deepStrictEqual([1, 2, 3].map((x) => M.driveModeOf(engineOf(mset(x))).sport), [false, true, true]);
 ok('M Drive\'s engine setting on the wire, and as Exhaust and Electric read it');
+
+assert.deepStrictEqual([1, 'SPORT', 'SPORT_DYNAMIC', 15].map(modeFine), ['sport', 'sport', 'sport', 'sport']);
+assert.deepStrictEqual([2, '2', 23, 28, 'SPORT_PLUS', 'SPORT_EXPERT', 'BOOST'].map(modeFine), Array(7).fill('plus'));
+assert.deepStrictEqual([3, 16, 'SPORT_INDIVIDUAL'].map(modeFine), ['individual', 'individual', 'individual']);
+[null, undefined, '', 0, 255, 4, 7, 10, 18, 'COMFORT', 'COMFORT_PLUS', 'ECO_PRO_INDIVIDUAL', 'NEW_MODE'].forEach((x) => assert.strictEqual(modeFine(x), modeClass(x), String(x)));
+ok('Sport Plus and Sport Individual apart from Sport; every other mode as before');
 
 {
     const d = new DriveMode();

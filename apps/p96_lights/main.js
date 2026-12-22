@@ -34,6 +34,7 @@ const { turns, allInTurn } = require('./turns');
 try { allInTurn(require('./kit/diag').Diag); } catch (e) { /* no kit here (previews): nothing is sent */ }
 const AMB = (function () { try { return require('./garage_ambient'); } catch (e) { return require('../../lib/ambient'); } })();
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
+const TS = (function () { try { return require('./garage_turnside'); } catch (e) { return require('../../lib/turnside'); } })();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const GD = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();
 const { Silent } = require('./silent');
@@ -86,6 +87,12 @@ mgu.run({
         const roof = new RF.Roof({ slots, log, saved: settings.get('roof'), hueOf: AMB.hueOf, white: AMB.WHITE,
             keep: (o) => { try { settings.set('roof', o, 'app'); } catch (e) { /* not saved */ } } });
         const renewSoon = () => { if (lights && V.ours && !V.roofLearn) lights.renew(); };
+        // the car's own light for the turn signal draws on the same LEDs and leaves them in its colour: ours go on again once
+        // the signal is over, not at the next renewal
+        const turnOver = new TS.TurnOver(safe('turn signal renew', renewSoon));
+        ctx.signals.watch('de.bmw.body.Light', '1', {
+            StatusFunctionsIndicators: (v) => turnOver.feed(v), StatusFunctionsIndicators2: (v) => turnOver.feed(v),
+        }, log).catch(() => {});
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
             // the car sends an object ({ statusHueInteriorLight, ... }); its raw JSON once showed on the page (owner photo,
             // 2026-12-01 15:42). Shown: the hue as the car sends it, 4095 and up meaning none; never raw JSON
@@ -375,7 +382,7 @@ mgu.run({
          * is the same: nothing once the car is locked and left.
          */
         V.modes = Object.assign({}, P.MODE_COLOURS, settings.get('modeColours') || {});
-        const driveMode = new DM.DriveMode(), modeNow = () => DM.modeClass(driveMode.now());
+        const driveMode = new DM.DriveMode(), modeNow = () => DM.modeFine(driveMode.now());
         const keepModes = () => { try { settings.set('modeColours', V.modes, 'app'); } catch (e) { /* not saved */ } };
         let modeOn = null, modePend = null;
         /*
@@ -402,12 +409,14 @@ mgu.run({
             const was = modeOn;
             if (m && m !== was) roof.again();
             if (m) modeOn = m;
+            // Sport Plus and Sport Individual get a row of their own on the card once the car has been in them
+            if ((m === 'plus' || m === 'individual') && !(V.modes.seen && V.modes.seen[m])) { V.modes.seen = Object.assign({}, V.modes.seen, { [m]: true }); keepModes(); }
             if (m && (m !== was || force)) {
                 if (bmw) said(m, 'nothing sent: BMW colours only is on');
                 else if (!V.modes.on) said(m, 'nothing sent: Change the colour with the drive mode is off');
             }
             if (bmw || !V.modes.on || !m || (m === was && !force)) return;
-            const rgb = V.modes[m], up = V.scene.upper, regions = Object.keys(V.regionColours);
+            const rgb = P.modeRgb(V.modes, m), up = V.scene.upper, regions = Object.keys(V.regionColours);
             V.ours = true;
             V.regionColours = {};
             // (Fade through its colours would hide the mode's colour, as Rainbow would: both become Solid in it)
@@ -436,7 +445,7 @@ mgu.run({
             V.looksNote = null;
             log.info('lights: saved look ' + (i + 1) + ' put on');
             // (the crossing is a choice of its own, not part of a look)
-            V.modes = Object.assign({}, P.MODE_COLOURS, JSON.parse(JSON.stringify(lk.modes)), { cross: V.modes.cross !== false }); keepModes();
+            V.modes = Object.assign({}, P.MODE_COLOURS, JSON.parse(JSON.stringify(lk.modes)), { cross: V.modes.cross !== false, seen: V.modes.seen }); keepModes();
             const regions = Object.keys(lk.regions);
             // the car's own colour, no region of its own: as The car's own colour does (the drive mode colours as the look has them)
             if (lk.scene.own && !regions.length) { stopAll('saved look', true); return; }
@@ -452,7 +461,7 @@ mgu.run({
             dmRawSeen('FES', v);
             const raw = CM.fesRaw(v);
             if (raw === null) return;
-            if (String(raw) !== String(driveMode.raw)) log.info('lights: drive mode from the car: ' + raw + ' = ' + DM.modeClass(raw));
+            if (String(raw) !== String(driveMode.raw)) log.info('lights: drive mode from the car: ' + raw + ' = ' + DM.modeFine(raw));
             driveMode.fromCar(raw, DM.modeClass(raw) !== null); modeColour();
         } }, log, { pollMs: 1000 }).catch(() => {});
         ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', { controlDisplayMSystems: (v) => { dmRawSeen('M Drive', v); if (driveMode.fromM(v)) modeColour(); } }, log, { pollMs: 1000 }).catch(() => {});
