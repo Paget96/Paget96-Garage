@@ -11,8 +11,10 @@ function car(o) {
             sent.push([sid].concat(data).map((b) => b.toString(16).padStart(2, '0')).join(' '));
             if (sid === 0x10) return [0x50, data[0]];
             if (sid === 0x22 && data[0] === 0xE3 && data[1] === 0xB9) {
+                if (o.timeout) return null;
+                if (o.bcp) return [0x62, 0xE3, 0xB9].concat(new Array(44).fill(0));
                 if (o.notG05) return [0x7F, 0x22, 0x31];
-                const r = [0x62, 0xE3, 0xB9, 0x00]; for (let el = 1; el <= 16; el++) r.push(o.deaf ? 0 : outs[el] || 0); return r;
+                const r = [0x62, 0xE3, 0xB9, 0x00]; for (let el = 1; el <= 64; el++) r.push(o.deaf ? 0 : outs[el] || 0); return r;
             }
             if (sid === 0x2F) { if (data[2] === 0x03) outs[data[3]] = data[4]; else outs[data[3]] = 0; return [0x6F].concat(data.slice(0, 4)); }
             return null;
@@ -30,6 +32,12 @@ const test = (n, f) => tests.push([n, f]);
 test('found only on a BDC_G05', async () => {
     assert.strictEqual(await car({}).s.findFog(), true);
     assert.strictEqual(await car({ notG05: true }).s.findFog(), false);
+    assert.strictEqual(await car({ bcp: true }).s.findFog(), false);
+    const { s } = car({ timeout: true });
+    const log = [];
+    s.log.info = (m) => log.push(m);
+    assert.strictEqual(await s.findFog(), false);
+    assert(log.some((m) => /unconfirmed/.test(m)));
 });
 test('three flashes left, then three right, the outputs given back and the session left', async () => {
     const c = car({});

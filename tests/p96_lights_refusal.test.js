@@ -17,7 +17,7 @@ function lamps(answer) {
     let t = 0;
     const diag = { physical: async (target, sid, data) => answer(sid, data) };
     const l = new Lamps({ diag, log, allowed: () => null, now: () => t, sleep: async (ms) => { t += ms; } });
-    l.kind = 'fn';
+    l.kind = 'fn'; l.fnAt = 0x40;
     return l;
 }
 
