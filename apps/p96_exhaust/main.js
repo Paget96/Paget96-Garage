@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const mgu = require('./kit/mgu');
+const Steady = require('./kit/steady');
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const E = require('./garage_engine');
@@ -64,7 +65,7 @@ mgu.run({
         const appGuard = new G.Guard(log, { tag: 'exhaust' });
         const safe = (name, fn) => appGuard.wrap(name, fn);
         UI.attach(ctx);         // the layout setting, and touch in the Standard layout
-        const t0 = Date.now();
+        const t0 = Steady.now();
         // the car on Home turns with a finger, sideways only, 35 degrees either way (owner 2026-12-01 22:35, 23:13: 70 in all)
         const C3 = (() => { try { return require('./garage_car3d'); } catch (e) { try { return require('../../lib/car3d'); } catch (e2) { return null; } } })();
         // a finger turns it from about 18 degrees one way to 23 the other (owner 2026-12-11, his screenshots: "to da bude maksimum")
@@ -72,7 +73,7 @@ mgu.run({
         let carDrag = false;
         // every handler the kit calls is guarded too (T690, F205): a throw in one is logged, never the app's end
         if (ctx.onTouch) ctx.onTouch(safe('touch', (phase, x, y) => {
-            const t = Date.now(), b = VIEW.carBox.box;
+            const t = Steady.now(), b = VIEW.carBox.box;
             if (phase === 1) {
                 if (!b || V.page !== M.HOME || V.mode !== 'main' || V.dialog || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h) return false;
                 TURN.down(x, y, t); carDrag = true; changed(); return true;
@@ -94,6 +95,7 @@ mgu.run({
             if (saveTimer) return;
             saveTimer = setTimeout(safe('save', () => {
                 saveTimer = null;
+                P.savedAt = Date.now();
                 try { Durable.writeWhole(FILE, JSON.stringify(P), { fs }); } catch (e) { log.warn('save: ' + e); }   // flushed before the rename (T580)
             }), 2000);
         };
@@ -103,14 +105,13 @@ mgu.run({
         /*
          * F111: a value was noted as "not on this car" from one refusal, which may be another app's (every app sees every
          * unit's replies), and was never asked again. Now it takes the unit's refusals in a row (lib/reads.js, and
-         * REFUSED_AFTER below for the OBD reads); what the old rule noted is forgotten once, so it is asked again.
+         * REFUSED_AFTER below for the OBD reads); what was noted is forgotten at every start, so each value is asked again (the flap has its own rule below).
          */
-        if (P.capsV !== 2) {
+        {
             Object.keys(P.caps || {}).forEach((car) => { const c = P.caps[car] || {}; Object.keys(c).forEach((k) => { if (c[k] === false && k !== 'flap' && k !== 'flap2') delete c[k]; }); });
-            P.capsV = 2;
         }
         // T753: a "no flap" saved from a "not now" or busy answer before T726 is forgotten once, so the car is asked again
-        if (P.capsV < 3) { if (M.forgetFlapNo(P)) log.info('flap: an unproven "no flap" forgotten, asked again'); P.capsV = 3; }
+        if (!(P.capsV >= 3)) { if (M.forgetFlapNo(P)) log.info('flap: an unproven "no flap" forgotten, asked again'); P.capsV = 3; }
         const REFUSED_AFTER = 3, refusedRow = {};
         /** One more refusal of key in a row (true once it is REFUSED_AFTER), or an answer (clears the count). */
         const refusedNow = (key, refused) => { if (!refused) { delete refusedRow[key]; return false; } return (refusedRow[key] = (refusedRow[key] || 0) + 1) >= REFUSED_AFTER; };
@@ -124,8 +125,11 @@ mgu.run({
         const seenModes = new Set(), driveMode = new DriveMode();
         let ownGear = false;          // the gearbox itself sends the engaged gear
         let clusterShows = false, displayShows = false;   // a gear in Powertrain's cluster value, in the cluster's display data
-        const put = (k, x) => { if (x === null || x === undefined || (typeof x === 'number' && !isFinite(x))) return; v[k] = x; at[k] = Date.now(); };
-        const fresh = (k, ms) => (at[k] && Date.now() - at[k] < (ms || STALE) ? v[k] : null);
+        const put = (k, x) => { if (x === null || x === undefined || (typeof x === 'number' && !isFinite(x))) return; v[k] = x; at[k] = Steady.now(); };
+        const fresh = (k, ms) => (at[k] && Steady.now() - at[k] < (ms || STALE) ? v[k] : null);
+
+        /** A value the car sends only when it changes (gear, drive mode, a warm coolant): it holds while the car is heard (its speed, read again every second); else for ms. */
+        const held = (k, ms) => (at[k] && at.speed && Steady.now() - at.speed < 10000 ? v[k] : fresh(k, ms));
 
         const link = new ExLink(ctx.signals, log);
         let linkReady = null;
@@ -152,16 +156,16 @@ mgu.run({
         let drive = null, lastSpeedT = 0, warmRec = null;
         const join = new E.DriveJoin();
         function engineStarted() {
-            const now = Date.now(), cl = fresh('coolant', 60000);
+            const now = Steady.now(), cl = held('coolant', 60000);
             if (join.started(now) && drive) drive.runFrom = now;
-            else drive = { start: now, coolant: cl, runMs: 0, runFrom: now };
+            else drive = { start: Steady.date(now), coolant: cl, runMs: 0, runFrom: now };
             if (cl != null && cl < M.COLD_COOLANT) {
-                warmRec = { start: now, curve: [], outside: fresh('outside', 600000) };
+                warmRec = { start: now, curve: [], outside: held('outside', 600000) };
                 log.info('cold start, coolant ' + cl + ' °C');
             }
         }
         function engineStopped() {
-            const now = Date.now();
+            const now = Steady.now();
             join.stopped(now);
             if (drive && drive.runFrom != null) {
                 drive.runMs += now - drive.runFrom; drive.runFrom = null;
@@ -189,7 +193,7 @@ mgu.run({
             }],
             [VEH, {
                 statusCarSpeed2: (x) => {
-                    const kmh = M.CAR.speed(x), now = Date.now();
+                    const kmh = M.CAR.speed(x), now = Steady.now();
                     if (kmh === null) return;
                     if (lastSpeedT && now - lastSpeedT < 5000 && kmh > 0.5) P.km += kmh * (now - lastSpeedT) / HOUR;
                     lastSpeedT = now; put('speed', kmh); join.speed(now, kmh);
@@ -313,7 +317,7 @@ mgu.run({
         let slowAt = 0;
         // the regeneration's temperatures follow the car's own filter, with the screen never opened too
         const realFigures = () => M.regenFigures(M.engineFor(engineFacts(), caps(), P.setup));
-        const regen = new M.Regen(P.regens, realFigures, P.sinceKm);
+        const regen = new M.Regen(P.regens, realFigures, P.sinceKm, (t) => Steady.date(t));
         const regenShare = new RS.RegenShare();
         async function readLoop() {
             if (reading) return;
@@ -324,9 +328,9 @@ mgu.run({
                     // one round that throws does not end the reads while the page shows: the next one goes out (F249)
                     try {
                         if (useDemo() || !link.available) { await sleep(1000); continue; }
-                        const slow = Date.now() - slowAt > 30000;
+                        const slow = Steady.now() - slowAt > 30000;
                         const keys = FAST.concat(slow || enginePage() ? ENGINE_FAST : [], slow ? SLOW.concat(engineSlow()) : []);
-                        if (slow) slowAt = Date.now();
+                        if (slow) slowAt = Steady.now();
                         if (slow) await readEngine();      // first: the fuel says which list to ask
                         const got = await readValues(keys);
                         Object.keys(got).forEach((k) => { if (shown && got[k] !== null) put(k, got[k]); });
@@ -384,12 +388,12 @@ mgu.run({
                 const end = Number(settings.get('regenEnd') || M.REGEN_TARGET) || M.REGEN_TARGET, r = regen.now(now, end) || {};
                 const sinceKm = fresh('sinceKm', 120000), byCar = M.untilByAverage(sinceKm, fresh('gapKm', 120000));
                 const untilKm = byCar != null ? byCar : M.untilBySoot(fresh('soot'), sinceKm, fresh('lastSootTo', 120000), fresh('lastSootFrom', 120000));
-                regenShare.put(st, { start: r.start, mins: r.mins, soot: fresh('soot'), progress: r.progress, minsLeft: r.minsLeft, untilKm: untilKm });
+                regenShare.put(st, { start: r.start == null ? r.start : Steady.date(r.start), mins: r.mins, soot: fresh('soot'), progress: r.progress, minsLeft: r.minsLeft, untilKm: untilKm });
             } catch (e) { /* nothing shared this round */ }
         }
         let lastSootAt = 0, lastLoadAt = 0, lastLoadKm = -1e9, lastAshKm = -1e9;
         function afterRead() {
-            const now = Date.now(), was = regen.cur, hidden = !shown;
+            const now = Steady.now(), date = Steady.date(now), was = regen.cur, hidden = !shown;
             // a car that refuses the filter's temperature: the exhaust's after the catalyst, which is what enters the filter
             const pf = fresh('pfTemp') != null ? fresh('pfTemp') : caps().pfTemp === false ? fresh('egt') : null;
             if (drive) P.traces = M.filterTrace(P.traces, drive.start, { pfTemp: pf, soot: fresh('soot') }, hidden, realFigures().hot);
@@ -403,9 +407,9 @@ mgu.run({
             if (regen.since != null && regen.since > (P.sinceLongest || 0) + 1) { P.sinceLongest = Math.round(regen.since); save(); }
             shareRegen(now, pf);
             const soot = fresh('soot');
-            if (soot != null && now - lastSootAt > 10 * MIN) { lastSootAt = now; P.soots = (P.soots || []).concat([[now, Math.round(soot * 10) / 10]]).filter((p) => now - p[0] < 57 * M.DAY).slice(-1400); save(); }
+            if (soot != null && now - lastSootAt > 10 * MIN) { lastSootAt = now; P.soots = (P.soots || []).concat([[date, Math.round(soot * 10) / 10]]).filter((p) => date - p[0] < 57 * M.DAY).slice(-1400); save(); }
             const load = fresh('load');
-            if (load != null && now - lastLoadAt > 10 * MIN) { lastLoadAt = now; P.loads.push([now, Math.round(load * 10) / 10]); P.loads = P.loads.filter((p) => now - p[0] < 57 * M.DAY).slice(-1400); save(); }
+            if (load != null && now - lastLoadAt > 10 * MIN) { lastLoadAt = now; P.loads.push([date, Math.round(load * 10) / 10]); P.loads = P.loads.filter((p) => date - p[0] < 57 * M.DAY).slice(-1400); save(); }
             if (load != null && P.km - lastLoadKm > 10) { lastLoadKm = P.km; P.loadsKm.push([Math.round(P.km), Math.round(load * 10) / 10]); P.loadsKm = P.loadsKm.slice(-300); }
             const ash = fresh('ash', 60000);
             if (ash != null && P.km - lastAshKm > 200) {
@@ -418,12 +422,12 @@ mgu.run({
             if (fresh('soot') != null) P.setupFound = Object.assign(P.setupFound || {}, { opf: true });
             // the cold start's warm-up curve, every 5 s for 5 minutes, with the screen closed too
             if (warmRec) {
-                const s = Math.round((now - warmRec.start) / 1000), egt = fresh('egt'), cl = fresh('coolant', 60000);
+                const s = Math.round((now - warmRec.start) / 1000), egt = fresh('egt'), cl = held('coolant', 60000);
                 const lastS = warmRec.curve.length ? warmRec.curve[warmRec.curve.length - 1][0] : -5;
                 if (egt != null && s - lastS >= 4) warmRec.curve.push([s, Math.round(egt), cl == null ? null : Math.round(cl)]);
                 if (s > 300) {
                     if (warmRec.curve.length > 10) {
-                        P.warm = warmRec.curve; P.warmWhen = 'Last cold start, ' + M.clock(warmRec.start); P.warmOutside = warmRec.outside;
+                        P.warm = warmRec.curve; P.warmWhen = 'Last cold start, ' + M.clock(Steady.date(warmRec.start)); P.warmOutside = warmRec.outside;
                         const lo = M.lightOff(warmRec.curve.map((p) => [p[0], p[1]]));
                         if (lo != null) { P.lightOffs.push(lo); P.lightOffs = P.lightOffs.slice(-10); }
                         save();
@@ -499,8 +503,8 @@ mgu.run({
         /** The rule values now: stale ones are none (an rpm older than 5 s holds no rule). */
         const ruleVals = () => {
             const d = UI.T.carNow();   // the car's time of day (the head unit keeps UTC)
-            return { rpm: fresh('rpm'), speed: fresh('speed'), load: fresh('engLoad'), gear: fresh('gear', 10000), mode: fresh('mode', 3600000),
-                coolant: fresh('coolant', 60000), minutes: d.getHours() * 60 + d.getMinutes(), egt: fresh('egt') };
+            return { rpm: fresh('rpm'), speed: fresh('speed'), load: fresh('engLoad'), gear: held('gear', 10000), mode: held('mode', 3600000),
+                coolant: held('coolant', 60000), minutes: d.getHours() * 60 + d.getMinutes(), egt: fresh('egt') };
         };
         function detailOf(r, vals) {
             if (!r) return 'no rule holds';
@@ -512,6 +516,20 @@ mgu.run({
             const k = R.KINDS[c.kind];
             return k.label.toLowerCase().replace(' temp', '') + ' ' + R.amountText(c.kind, x);
         }
+        /*
+         * The week's time per state counts only while the car is on: an "off" entry in the flap's log ends the last state,
+         * and what the flap does goes on from the next start. An app that ended with the car on is closed at its last save.
+         */
+        const weekOff = (t) => {
+            const p = P.flapLog[0];
+            if (!p || p.off) return;
+            P.flapLog.unshift({ t: Math.max(p.t, t || Date.now()), action: 'OEM', off: true }); save();
+        };
+        const weekOn = (side, dd, r) => {
+            if (!P.flapLog[0] || !P.flapLog[0].off || dd.action !== 'OEM') return;       // (an OPEN or CLOSE is logged as it goes)
+            P.flapLog.unshift({ t: Date.now(), action: 'OEM', rule: null, reason: dd.reason, side: side, quiet: true }); save();
+        };
+        if (P.flapLog.length) weekOff(P.savedAt || P.flapLog[0].t);
         /** A few times a second: what the rules and the buttons want, and the flap sent there when it changed. */
         function flapTick() {
             const d = useDemo(), ctl = d ? demoControl : control, rs = d ? demoRules : rules;
@@ -525,10 +543,11 @@ mgu.run({
                 decided[side] = dd;
                 const f = ctl.flaps[side];
                 if (d || !caps().flap) return;
+                if (!awake()) { weekOff(); return; }              // switched off: goes when it is on
+                weekOn(side, dd, r);
                 if (dd.action === f.sent && !f.busy) return;
                 if (f.busy && f.requested === dd.action) return;
                 if (armed() && !link.available) return;           // the car asleep: goes when it comes up
-                if (!awake()) return;                             // switched off: goes when it is on
                 const prev = P.flapLog[0];
                 ctl.set(side, dd.action);
                 if (!prev || prev.action !== dd.action || prev.reason !== dd.reason) {
@@ -551,15 +570,15 @@ mgu.run({
         let bgBusy = false, watchAt = 0;
         async function bgTick() {
             // the engine off for 2 minutes during one: kept now, the head unit may be off before the next drive
-            if (regen.idle(Date.now())) keepRegens();
+            if (regen.idle(Steady.now())) keepRegens();
             if (shown || reading || bgBusy) return;
             const auto = !useDemo() && caps().flap && fresh('rpm') > 0 && control.sides().some((s) => modeOf(s) === 'AUTO');
             const watch = useDemo() ? [] : M.watchKeys({ caps: caps(), fuel: engineFacts().fuel, running: fresh('rpm') > 0 });
-            const due = watch.length > 0 && Math.abs(Date.now() - watchAt) >= M.WATCH_MS - 500;      // (the tick is a second)
+            const due = watch.length > 0 && Math.abs(Steady.now() - watchAt) >= M.WATCH_MS - 500;      // (the tick is a second)
             const keys = Array.from(new Set((auto ? rules.diagKeys() : []).concat(due ? watch : [])));
             link.setBackground(keys.length > 0 || watch.length > 0);
             if (!keys.length) return;
-            if (due) watchAt = Date.now();
+            if (due) watchAt = Steady.now();
             bgBusy = true;
             try {
                 await getLink();
@@ -601,8 +620,8 @@ mgu.run({
                 // a diesel's own pressure across the filter (44ED) where the standard OBD 01 7A gives none (model.js CATALOG_DIESEL)
                 const c = caps(), dpObd = fresh('dp1', 120000), dpDde = fresh('dpDde', 120000), dpOwn = dpObd == null && c.dp1 !== true && c.dpDde === true;
                 S = { demo: false, at: now, live: carSeen || link.available, caps: dpOwn ? Object.assign({}, c, { dp1: true }) : c, v: {
-                    rpm: fresh('rpm'), speed: fresh('speed'), gear: fresh('gear', 10000), mode: fresh('mode', 3600000), coolant: fresh('coolant', 60000),
-                    outside: fresh('outside', 600000), soot: fresh('soot', 10000), ash: fresh('ash', 120000), load: fresh('load', 10000), pfTemp: fresh('pfTemp', 10000),
+                    rpm: v.rpm === 0 ? held('rpm') : fresh('rpm'), speed: fresh('speed'), gear: held('gear', 10000), mode: held('mode', 3600000), coolant: held('coolant', 60000),
+                    outside: held('outside', 600000), soot: fresh('soot', 10000), ash: fresh('ash', 120000), load: fresh('load', 10000), pfTemp: fresh('pfTemp', 10000),
                     egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: dpOwn ? dpDde : dpObd, dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000),
                     regenState: fresh('regenState', 10000), sinceKm: fresh('sinceKm', 120000), gapKm: fresh('gapKm', 120000),
                     lastSootFrom: fresh('lastSootFrom', 120000), lastSootTo: fresh('lastSootTo', 120000), filterLeftKm: fresh('filterLeftKm', 120000), adblueL: fresh('adblueL', 120000),
@@ -612,7 +631,7 @@ mgu.run({
                     inj: M.INJ.map((k) => fresh(k, 120000)), sinceLongest: P.sinceLongest || null },
                     hist: hist, regens: P.regens, loads: P.loads, soots: P.soots || [], loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),
                     warm: P.warm, warmWhen: P.warmWhen, warmOutside: P.warmOutside, lightOffs: P.lightOffs, starts: P.starts,
-                    flapLog: P.flapLog, flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
+                    flapLog: P.flapLog.filter((c) => !c.off && !c.quiet).slice(0, 5), flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
             }
             if (!S.engine) S.engine = M.engineFor(engineFacts(), S.caps, S.setup);
             S.fig = E.filterFigures(S.engine);
@@ -627,7 +646,7 @@ mgu.run({
             S.flap = { sides: ctl.sides(), views: views, decided: Object.assign({}, decided), mode: sideMode[ctl.sides()[0]], sideMode: sideMode, armed: !d && armed() };
             // a diesel's regeneration: progress and time left down to the soot it ends near (Settings, I131)
             const regenEnd = S.engine && S.engine.filter === 'dpf' ? Number(settings.get('regenEnd') || M.REGEN_TARGET) || M.REGEN_TARGET : null;
-            if (!d) S.regen = regen.now(now, regenEnd);
+            if (!d) S.regen = regen.now(Steady.now(), regenEnd);
             else if (V.regenDemo) S.regen = DEMO.regenNow(regenEnd);
             // the diesel filter's messages (T453): once a drive, once a regeneration, for 20 s (model.js dieselNotice)
             if (!d) {
@@ -747,14 +766,14 @@ mgu.run({
         /* ---------- drawing ---------- */
         let lastFrame = 0;
         async function render() {
-            const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
+            const now = Steady.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
             lastFrame = now;
             S = build();
             V.values = values();
             // draw only what changed (D36): the page's state (V without its values); moving values and animations keep drawing
             // the moving numbers in the signature, rounded: a new value draws on the next frame, not after the 200 ms rest
-            const vv = V.values || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
+            const vv = S.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
             const live = Object.keys(vv).sort().map((k) => r1(vv[k]));
             const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView], ['values']);
             if (!UI.frameDue(sig, now)) return;
@@ -793,9 +812,9 @@ mgu.run({
             if (on) {
                 safe('engine values', readLoop)(); probe();
                 // back after a minute or more: Home, the flap's buttons in reach (owner 2026-11-27 22:20, proposed (claude))
-                if (hiddenAt && Date.now() - hiddenAt > 60000 && V.mode === 'main' && !V.dialog) V.page = M.HOME;
+                if (hiddenAt && Steady.now() - hiddenAt > 60000 && V.mode === 'main' && !V.dialog) V.page = M.HOME;
                 openAction();
-            } else { V.dialog = null; save(); hiddenAt = Date.now(); }
+            } else { V.dialog = null; save(); hiddenAt = Steady.now(); }
             changed();
         }
         /** The app opened: what the settings say a press on its favourite button does to the flap. */

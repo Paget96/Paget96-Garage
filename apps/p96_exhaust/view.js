@@ -24,6 +24,7 @@ const T = require('./texts');
 const ART = require('./art');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 // the same size as every other app (owner 2026-12-01 22:46: one look; it was 1.5 times bigger)
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
@@ -172,7 +173,7 @@ function now(cv, S, V, A, t) {
         sub: v.noxOut == null ? 'sensor warming up' : (has(S, 'noxIn') && v.noxIn != null ? 'before it ' + Math.round(Math.max(0, v.noxIn)) : '') + (has(S, 'scrClean') && v.scrClean != null ? (has(S, 'noxIn') && v.noxIn != null ? ', ' : '') + 'cleans ' + Math.round(v.scrClean) + ' % on average' : ''),
         color: 'ok', info: info('nox') }));
     // the flap has its own card on Home
-    if (has(S, 'rpm')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Engine', value: heldDigits('now|rpm', v.rpm, Date.now()), decimals: 0, unit: 'rpm', smooth: false,
+    if (has(S, 'rpm')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Engine', value: heldDigits('now|rpm', v.rpm, Steady.now()), decimals: 0, unit: 'rpm', smooth: false,
         sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : (v.gear ? 'gear ' + v.gear : ''), color: '#ecf0f5', history: h.rpm, minSpan: 200, seq: h.seq, every: 1000, info: info('engine') }));
     row(cv, y, cards);
 }
@@ -245,11 +246,11 @@ function home(cv, S, V, A, t) {
     const big = H >= 300, ws = big ? 42 : 34, wy = TOP + (big ? 26 : 16);
     // the chosen mode (AUTO, OPEN, CLOSE) as one large faint word behind the page (owner 2026-12-11 02:57: "definitivno must"), drawn first so
     // every line of the page lies over it
-    UI.watermark(cv, f.mode === 'OPEN' ? 'Open' : f.mode === 'CLOSED' ? 'Close' : 'Auto', X0 + 40, wy + ws + (big ? 30 : 10), big ? 140 : 90);
+    UI.watermark(cv, f.mode === 'OPEN' ? 'Open' : f.mode === 'CLOSED' ? 'Close' : f.mode === 'OEM' ? 'Car' : 'Auto', X0 + 40, wy + ws + (big ? 30 : 10), big ? 140 : 90);
     cv.text(two ? 'Flaps' : 'Flap', X0, wy + 4, 18, C.dim, { font: 'label', literal: true });
     cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
-    const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : 'set by hand';
+    const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : f.mode === 'OEM' ? 'Auto starts your rules' : 'set by hand';
     // what the car itself says about it: a controlled flap's position, or that the car is off and the wish waits
     const says = flapSays(vw, fs);
     UI.fitText(cv, why + says + (vw && vw.simulated ? ', demo' : ''), X0, wy + ws + 34, 16, C.dim, { literal: true }, 480);
@@ -280,7 +281,7 @@ function home(cv, S, V, A, t) {
         exhaustSmoke(cv, car, fs2, v.rpm, t);
     }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
-    const fy = wy + ws + (big ? 96 : 66), lit = f.mode === 'OEM' ? 'AUTO' : f.mode;
+    const fy = wy + ws + (big ? 96 : 66), lit = f.mode;      // left to the car (a new install): none lit, as no rule runs until Auto is picked
     UI.optionField(cv, X0, fy, [['AUTO', 'Auto'], ['OPEN', 'Open'], ['CLOSED', 'Close']], lit, (m) => A.flapMode(m),
         { key: 'mode', keyOf: (m) => 'mode|' + m, upper: true, size: big ? 21 : 18, h: big ? 64 : 50, minW: big ? 170 : 130, pad: 18, gap: 24 });
     // three values flat on the page, thin lines between
@@ -288,7 +289,7 @@ function home(cv, S, V, A, t) {
     if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: v.egt == null ? '' : v.egt > 500 ? 'hot, driving' : v.egt >= 250 ? 'warm' : 'warming up', info: info('egt'), go: () => A.tab(0) });
     if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad'), go: () => A.tab(3) });
     else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad'), go: () => A.tab(3) });
-    if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: heldDigits('home|rpm', v.rpm, Date.now()), decimals: 0, unit: 'rpm', smooth: false, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine'), go: () => A.tab(0) });
+    if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: heldDigits('home|rpm', v.rpm, Steady.now()), decimals: 0, unit: 'rpm', smooth: false, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine'), go: () => A.tab(0) });
     // the values, then the rules under them (owner 2026-12-01 22:53: the rules on Home, not a page of the menu)
     const vy = fy + (big ? 56 : 36), hasRules = has(S, 'flap'), vh = hasRules ? Math.min(TOP + H - vy, 118) : TOP + H - vy;
     if (vh > 40) UI.values(cv, X0, vy, X1 - X0, vh, tiles);

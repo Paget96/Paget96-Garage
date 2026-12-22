@@ -875,6 +875,22 @@ test('every timer and every handler main.js gives the kit is wrapped in the app 
     assert.deepStrictEqual(loose, [], 'not guarded:\n' + loose.join('\n'));
     assert.ok(/ctx\.onTouch\(safe\(/.test(src) && /ui\.onVisible\(safe\(/.test(src) && /settings\.onChange\(safe\(/.test(src), 'the handlers are guarded');
 });
+test('the flap\'s week counts no time while the car is off', () => {
+    const now = 1e12, H = 3600000;
+    const w = M.flapWeek([{ t: now - 1 * H, action: 'OEM', quiet: true }, { t: now - 11 * H, action: 'OEM', off: true }, { t: now - 12 * H, action: 'OPEN', rule: 'Sport mode' }], now);
+    assert.deepStrictEqual(w.ms, { OPEN: H, CLOSED: 0, OEM: H });
+    const src = require('fs').readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert.ok(/if \(!awake\(\)\) \{ weekOff\(\); return; \}/.test(src), 'the car off ends the last state');
+    assert.ok(/filter\(\(c\) => !c\.off && !c\.quiet\)/.test(src), 'those entries are not shown as changes');
+});
+test('a regeneration is kept with the clock\'s date, whatever clock the filter is watched by', () => {
+    const r = new M.Regen([], { hot: 550, cool: 480 }, null, (t) => t - 5000000), MIN = M.MIN;
+    for (let i = 0; i <= 10; i++) r.feed(1e9 + i * MIN / 2, { pfTemp: 600, soot: 10 - i * 0.2, load: 50 - i * 3 });
+    assert.ok(r.cur, 'one runs');
+    r.idle(1e9 + 20 * MIN);
+    assert.strictEqual(r.history[0].start, 1e9 - 5000000);
+    assert.strictEqual(r.history[0].end, 1e9 + 5 * MIN - 5000000);
+});
 test('the rpm digits hold 200 ms between changes, a missing value shows at once (T698, I226)', () => {
     const VIEW = require(path.join(APP, 'view'));
     assert.strictEqual(VIEW.DIGIT_HOLD_MS, 200);
@@ -890,8 +906,8 @@ test('the rpm digits hold 200 ms between changes, a missing value shows at once 
     assert.strictEqual(VIEW.heldDigits(k, 1000, 100), 1000);
     // the readouts use it and do not glide, so the digits do not move every frame
     const src = require('fs').readFileSync(path.join(APP, 'view.js'), 'utf8');
-    assert.ok(/value: heldDigits\('now\|rpm', v\.rpm, Date\.now\(\)\), decimals: 0, unit: 'rpm', smooth: false/.test(src), 'the Exhaust now rpm card');
-    assert.ok(/value: heldDigits\('home\|rpm', v\.rpm, Date\.now\(\)\), decimals: 0, unit: 'rpm', smooth: false/.test(src), 'the Home rpm tile');
+    assert.ok(/value: heldDigits\('now\|rpm', v\.rpm, Steady\.now\(\)\), decimals: 0, unit: 'rpm', smooth: false/.test(src), 'the Exhaust now rpm card');
+    assert.ok(/value: heldDigits\('home\|rpm', v\.rpm, Steady\.now\(\)\), decimals: 0, unit: 'rpm', smooth: false/.test(src), 'the Home rpm tile');
 });
 
 test('the save goes through the kit\'s writeWhole, flushed to the disk before the rename (T580, F402)', () => {
@@ -960,7 +976,7 @@ test('an unproven "no flap" saved before T726 is forgotten once, a found flap st
     assert.strictEqual(M.forgetFlapNo(kept), false);
     assert.deepStrictEqual(kept, { caps: { car: { flap: true, flap2: true } }, setupFound: { flaps: 2 } });
     const src = require('fs').readFileSync(path.join(APP, 'main.js'), 'utf8');
-    assert.ok(/if \(P\.capsV < 3\) \{ if \(M\.forgetFlapNo\(P\)\)[^\n]*P\.capsV = 3; \}/.test(src), 'forgotten once on load');
+    assert.ok(/if \(!\(P\.capsV >= 3\)\) \{ if \(M\.forgetFlapNo\(P\)\)[^\n]*P\.capsV = 3; \}/.test(src), 'forgotten once on load');
     assert.ok(/if \(units\.length > 0 \|\| !link\.unsure\) P\.setupFound = /.test(src), 'an unsure probe saves no found 0 flaps');
 });
 test('the regeneration state is shared for the HUD only while read, on a DPF, never old (T755)', () => {

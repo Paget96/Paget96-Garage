@@ -201,7 +201,8 @@ class Regen {
      * (regenFigures), or a function giving them (the engine
      * is known only after the car answered); a DPF's regeneration ends lower than an OPF's (F68).
      */
-    constructor(history, figures, since) {
+    constructor(history, figures, since, date) {
+        this.date = date || ((t) => t);                 // a time of feed() as the date to keep (main.js: the steady clock)
         this.since = since == null ? null : since;      // the diesel's km counter at its last reading, kept by the app
         this.history = history || [];
         this.figures = figures || null;
@@ -242,8 +243,8 @@ class Regen {
                     this.cur = { start: hi[0], sootBefore: hi[1], loadBefore: hi[2] != null ? hi[2] : v.load, peak: peak, km: v.km, low: v.soot, lowAt: t,
                         now: v.soot, load: v.load, temp: v.pfTemp };
                     const was = this.history[0];
-                    if (this.passive && was && !was.cut && !was.unseen && hi[0] - was.end < REGEN_JOIN) {
-                        Object.assign(this.cur, { start: was.start, loadBefore: was.loadBefore, sootBefore: was.sootBefore, km: was.km, peak: Math.max(peak, was.peak), joins: was });
+                    if (this.passive && was && !was.cut && !was.unseen && this.date(hi[0]) - was.end < REGEN_JOIN) {
+                        Object.assign(this.cur, { start: was.start + t - this.date(t), loadBefore: was.loadBefore, sootBefore: was.sootBefore, km: was.km, peak: Math.max(peak, was.peak), joins: was });
                     }
                 }
             }
@@ -279,8 +280,8 @@ class Regen {
         this.recent = [];               // the filter is still hot and the soot just fell: not the start of another one
         if (this.cur) { this._end(t, false); this.history[0].cut = false; return; }
         const last = this.history[0];
-        if (last && !last.unseen && t - last.end < REGEN_LATE) { last.cut = false; this.changed = true; return; }
-        this.history.unshift({ start: t, end: t, unseen: true, km: v.km != null ? Math.max(0, Math.round(v.km - v.sinceKm)) : null, cut: false });
+        if (last && !last.unseen && this.date(t) - last.end < REGEN_LATE) { last.cut = false; this.changed = true; return; }
+        this.history.unshift({ start: this.date(t), end: this.date(t), unseen: true, km: v.km != null ? Math.max(0, Math.round(v.km - v.sinceKm)) : null, cut: false });
         this.history = this.history.slice(0, 20);
         this.changed = true;
     }
@@ -297,7 +298,7 @@ class Regen {
         const much = c.loadBefore != null && after != null && after > c.loadBefore * 0.5, self = this.passive && !c.told;
         const cut = gap || (c.told && this.since != null) || (much && !self);
         if (c.joins && this.history[0] === c.joins) this.history.shift();      // it went on: one entry, not two
-        this.history.unshift({ start: c.start, end: t, mins: mins, loadBefore: c.loadBefore, loadAfter: after, sootBefore: c.sootBefore,
+        this.history.unshift({ start: this.date(c.start), end: this.date(t), mins: mins, loadBefore: c.loadBefore, loadAfter: after, sootBefore: c.sootBefore,
             sootAfter: c.low, peak: Math.round(c.peak), km: c.km, cut: !!cut });
         if (much && !cut) this.history[0].partial = true;
         this.history = this.history.slice(0, 20);

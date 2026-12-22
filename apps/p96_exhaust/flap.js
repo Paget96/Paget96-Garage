@@ -29,6 +29,7 @@
  */
 
 const HOLD_MS = 15000;
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const GUARD_HYST = 500;
 const SETTLE_MS = 800;          // the flap moves before its position is read
 const WORD = { OPEN: 'OPEN', CLOSED: 'CLOSED', OEM: 'CAR', UNKNOWN: '--' };
@@ -155,7 +156,7 @@ class FlapControl {
                     f.pos = await this.link.readPosition(f.unit).catch(() => null);
                 }
             }
-            f.sent = action; f.at = Date.now();
+            f.sent = action; f.at = Steady.now();
             this.log.info('flap ' + f.name + ' ' + action + (armed ? '' : ' (simulated)') + ': accepted ' + f.accepted + ', confirmed ' + f.confirmed + (f.pos ? ', position ' + f.pos.join(' / ') + ' %' : ''));
         } catch (e) {
             f.accepted = false; f.error = e && e.blocked ? String(e.message) : 'no answer';
@@ -168,7 +169,7 @@ class FlapControl {
     /** The hold: the same command again every 15 s while it is still what is wanted. */
     _schedule(f) {
         this._stopHold(f);
-        f.nextAt = Date.now() + this.holdMs;
+        f.nextAt = Steady.now() + this.holdMs;
         f.timer = setTimeout(this.wrap('flap hold', () => {
             f.timer = null;
             if (f.sent === 'OEM' || f.busy || !this.armed() || !this.hold()) return;
