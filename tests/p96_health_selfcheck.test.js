@@ -69,7 +69,8 @@ test('the log line names every row and its state', () => {
 test('the page comes last, after Head unit, on every car', () => {
     const p = M.pagesFor({}, {});
     assert.strictEqual(p[p.length - 1], M.SELFCHECK_PAGE);
-    assert.strictEqual(p[p.length - 2], M.HEADUNIT_PAGE);
+    assert.strictEqual(p[p.length - 2], M.RECORDER_PAGE);
+    assert.strictEqual(p[p.length - 3], M.HEADUNIT_PAGE);
     assert.strictEqual(require(path.join(APP, 'view')).TABS[M.SELFCHECK_PAGE], 'Self check');
 });
 

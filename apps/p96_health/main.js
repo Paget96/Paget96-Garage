@@ -71,6 +71,7 @@ const ZF = require('./zf8hp');            // the ZF 8HP gearbox (T202), read onl
 const CF = require('./comfort');
 const HT = require('./hunter');           // Compare, the developer page (T201, T308), read only
 const WR = require('./watch');            // Rules, the Watchdog folded into Health (T5)
+const RC = require('./recorder');         // what the head unit saw before something odd, on a tap (T789)
 const DG = require('./diagnose');         // Diagnose, the Diagnose app folded into Health (T5), on the broadcasts only
 const MDIFF = require('./mdiff');          // the rear M differential's lock (T448), read only
 const CHG = require('./charging');         // how the 12 V battery is charged (owner 2026-12-10)
@@ -1224,6 +1225,28 @@ mgu.run({
                 states: P.rules.map((r, i) => ruleEngine.state(i, r, vals, now, WR.COOLDOWN_MS)) };
         };
         /*
+         * Recorder (T789): the changes of the last 10 minutes, kept on a tap or when the cluster's clock goes to --:--.
+         * On the broadcasts Health lists anyway and a few small kernel files; nothing is asked of a unit, and nothing is
+         * read while the ignition is off, so a parked car can sleep.
+         */
+        const recorder = new RC.Recorder(P.recorder), seenNow = { clock: null, cc: null };
+        ctx.signals.watch('de.bmw.infotainment.KombiIF', '1', {
+            statusShowTimeDate: (v) => { const c = RC.clockShown(v); if (c !== null) seenNow.clock = c; },
+            statusMenuCCMessage: (v) => { const l = M.ccListed(v); if (l) seenNow.cc = l; },
+        }, log).catch(() => {});
+        const keepRecorder = () => { P.recorder = recorder.save(); save(); changed(); };
+        let recTick = 0, recSys = { bright: null, links: null, freeMb: null };
+        setInterval(safe('recorder', () => {
+            const now = Steady.now(), rpm = fresh(live.rpm, live.rpmAt, now, 10000);
+            const use = carState === null ? (rpm > 0 ? true : null) : carState >= 7;
+            if (use && recTick++ % 3 === 0) { recSys = RC.system(fs); recSys.freeMb = HU.HeadUnit.free(); }
+            const kept = recorder.tick({ now: now, wall: Date.now(), use: use, clock: seenNow.clock, offset: seenNow.clock ? UI.T.clusterOffset() : null, cc: seenNow.cc,
+                engine: rpm === null ? null : rpm > 0, volts: fresh(live.volts, live.voltsAt, now, 10000), soc: live.soc,
+                freeMb: recSys.freeMb, bright: recSys.bright, links: recSys.links });
+            if (kept) keepRecorder();
+            else if (shown && V.page === M.RECORDER_PAGE && recorder.openAt !== null) changed();
+        }), 2000);
+        /*
          * ---------- Diagnose (T5, the Diagnose app folded into Health): 10 samples a second while the engine runs, with
          * or without Health's screen, on the values the car broadcasts; nothing is asked of a unit. What it learned is
          * kept in diagnose.json, what it found in diagnose-caught.json. ----------
@@ -1253,6 +1276,7 @@ mgu.run({
                 S = Object.assign({}, demo, { demo: true, live: false, eng: DEMO.engineValues(now, demoCar()), dc: DEMO.driveCheck(now, demoCar(), UN.of(settings.get('units'))), misfires: DEMO.misfires(now, demoCar()), events: DEMO.events(now, demoCar()) });
                 S.used = demo.used;
                 S.comfort = CF.demo();
+                S.recorder = RC.demo(at);
                 S.hunter = HT.demo(now); S.dev = devOn(); S.watch = WR.demo(now);
                 S.diag = V.page === M.DIAG_PAGE ? DG.demoDiag(now).view(now) : null;   // learned once, on the page only
             } else {
@@ -1268,7 +1292,7 @@ mgu.run({
                         // the last voltage read with the engine off, when there is no resting one yet
                         offNow: live.volts != null && live.voltsOff && now - live.voltsAt < 10 * 60000 ? live.volts : null },
                     charging: chargingState(now), headunit: headunit.now, headunitNone: huNone,
-                    hunter: hunterView(now), dev: devOn(), watch: rulesView(now), diag: V.page === M.DIAG_PAGE ? diagView(now) : null,
+                    hunter: hunterView(now), dev: devOn(), watch: rulesView(now), diag: V.page === M.DIAG_PAGE ? diagView(now) : null, recorder: { list: recorder.list },
                     comfort: Object.assign(CF.summary(comfort.got, live.units, comfort.wheel), { at: comfort.at, busy: comfort.busy, on: comfort.on }),
                     mdiff: live.mdiff && now - live.mdiffAt < 10000 ? live.mdiff : null, zf: live.zf && now - live.zfAt < 10000 ? live.zf : null, freeMb: freeNow(now),
                     cbs: live.cbs || [],
@@ -1320,7 +1344,7 @@ mgu.run({
         // Settings, Send a report (lib/report.js): the VIN only when Health read it from the car and the user ticks it
         // and the page's own report (faults, battery, service, tyres) in the issue, the same lines Share shows (I46)
         V.report = Report.forApp(ctx, { vin: () => (/^[A-HJ-NPR-Z0-9]{17}$/.test(P.carKey || '') ? P.carKey : null),
-            details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1)) });
+            details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1).concat(RC.lines(recorder.list))) });
         let S = null;
         const openDialog = (d) => { V.dialog = { d: d, open: true }; changed(); };
         const closeDialog = () => { if (V.dialog) V.dialog.open = false; changed(); };
@@ -1362,6 +1386,8 @@ mgu.run({
             cyl: (k) => { V.cyl = k; changed(); },
             selfCheck: safe('self check', selfCheck),
             misfires: (off) => { V.mfOff = off; changed(); },
+            recMark: (k) => { if (useDemo()) return; recorder.mark(k, Steady.now(), Date.now()); V.recSel = 0; keepRecorder(); },
+            recSel: (i) => { V.recSel = i; changed(); },
             evSel: (i) => { V.evSel = i; changed(); },
             events: (off) => { V.evOff = off; V.evSel = off; changed(); },
             mem: (m) => { V.mem = m; V.first = 0; V.detail = null; changed(); },

@@ -25,6 +25,7 @@ const HU = require('./headunit');
 const ZF = require('./zf8hp');
 const CF = require('./comfort');
 const WR = require('./watch');
+const RC = require('./recorder');   // what the head unit saw before something odd (T789)
 const DG = require('./diagnose');
 const NetIp = require('./netip');
 const E = need('./garage_engine', '../../lib/engine');
@@ -36,7 +37,7 @@ const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging', 'Head unit', 'Self check', 'Gearbox', 'This car', 'Compare', 'Rules', 'Diagnose'];
+const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging', 'Head unit', 'Self check', 'Gearbox', 'This car', 'Compare', 'Rules', 'Diagnose', 'Recorder'];
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
@@ -1809,9 +1810,61 @@ function diagPage(cv, S, V, A) {
     });
 }
 
+/* ---------- Recorder (T789): what the head unit saw before something odd, recorder.js ---------- */
+
+function recorderPage(cv, S, V, A) {
+    const r = S.recorder || RC.demo(S.at), hh = UI.hh(), gap = 14, live = !S.demo;
+    const w1 = Math.floor((X1 - X0 - gap) * 0.42), x2 = X0 + w1 + gap, w2 = X1 - x2;
+    UI.card(cv, X0, TOP, w1, hh, 'What just went wrong?', { info: info('recorder') });
+    // what to tap, two in a row
+    const bw = Math.floor((w1 - 40 - 12) / 2), bh = 50;
+    RC.KINDS.forEach((k, i) => {
+        const x = X0 + 20 + (i % 2) * (bw + 12), y = TOP + 58 + Math.floor(i / 2) * (bh + 10);
+        ctlFace(cv, x, y, bw, bh, 'ctl');
+        UI.fitText(cv, k[1], x + bw / 2, y + 31, 17, live ? C.accent : C.dim, { font: 'bold', align: 'center', literal: true }, bw - 20);
+        if (cv.target && live && A.recMark) cv.target(x, y, bw, bh, () => A.recMark(k[0]), 'rec|' + k[0], 16);
+    });
+    // what was kept, the newest first
+    let y = TOP + 58 + 3 * (bh + 10) + 20;
+    cv.text('Kept', X0 + 20, y, 15, C.dim, { font: 'label', literal: true });
+    y += 12;
+    const list = r.list || [], sel = Math.max(0, Math.min(list.length - 1, V.recSel || 0)), rowH = 46, per = Math.max(1, Math.floor((TOP + hh - 10 - y) / rowH));
+    if (!list.length) UI.wrap(cv, 'Nothing yet. Health keeps the last 10 minutes in memory while the ignition is on. Tap above when something odd happens.', 16, w1 - 40).forEach((ln, i) => cv.text(ln, X0 + 20, y + 22 + i * 23, 16, C.dim, { literal: true }));
+    const first = Math.max(0, Math.min(sel - per + 1, list.length - per));
+    list.slice(first, first + per).forEach((c, k) => {
+        const i = first + k, yy = y + k * rowH;
+        if (i === sel) cv.roundRect(X0 + 12, yy, w1 - 24, rowH - 4, 10, UI.ink(16));
+        cv.circle(X0 + 30, yy + 21, 5, i === sel ? C.accent : C.dim);
+        const when = M.ago(c.at, S.at) + ', ' + UI.T.hhmm(c.at);
+        cv.text(when, X0 + w1 - 26, yy + 27, 15, C.dim, { align: 'right', literal: true });
+        UI.fitText(cv, RC.kindName(c.kind), X0 + 46, yy + 27, 17, C.text, { font: 'bold', literal: true }, w1 - 46 - 26 - 16 - cv.textWidth(UI.litText(when), 15, { literal: true }));
+        if (cv.target && A.recSel) cv.target(X0 + 12, yy, w1 - 24, rowH - 4, () => A.recSel(i), 'recs|' + i, 10);
+    });
+    // the chosen one: what stands out, then the changes one after the other around the moment
+    const c = list[sel];
+    UI.card(cv, x2, TOP, w2, hh, c ? RC.kindName(c.kind) + ', ' + M.dateText(c.at) + ', ' + UI.T.hhmm(c.at) : 'Before and after', { info: info('recorder') });
+    if (!c) return;
+    y = TOP + 76;
+    RC.says(c).slice(0, 2).forEach((s) => {
+        UI.wrap(cv, s.text, 16, w2 - 40).slice(0, 2).forEach((ln) => { cv.text(ln, x2 + 20, y, 16, s.lv === 'dim' ? C.text : col(s.lv), { literal: true }); y += 23; });
+    });
+    if (c.open) { cv.text('Still following it, 2 minutes in all.', x2 + 20, y, 15, C.accent, { literal: true }); y += 23; }
+    y += 4;
+    cv.fillRect(x2 + 20, y - 10, w2 - 40, 1, C.hair);
+    const rh = 32, rows = RC.rowsFor(c, Math.max(3, Math.floor((TOP + hh - 8 - y) / rh)));
+    rows.forEach((e, i) => {
+        const yy = y + i * rh, color = e.lv === 'dim' ? C.soft : col(e.lv);
+        if (e.moment) cv.roundRect(x2 + 12, yy, w2 - 24, rh - 2, 8, UI.ink(18));
+        cv.text(e.moment ? '0:00' : RC.clock(e.dt), x2 + 84, yy + 21, 15, e.moment ? C.text : C.dim, { align: 'right', font: 'num', literal: true });
+        if (i < rows.length - 1) cv.line(x2 + 104, yy + 22, x2 + 104, yy + rh + 10, 2, UI.ink(40));
+        cv.circle(x2 + 104, yy + 16, e.moment ? 7 : 5, color);
+        UI.fitText(cv, e.moment ? c.auto ? 'Kept by itself' : 'You tapped' : e.w, x2 + 124, yy + 21, 16, e.moment ? C.text : e.lv === 'dim' ? C.soft : C.text, { font: e.moment ? 'bold' : undefined, literal: true }, w2 - 144);
+    });
+}
+
 /* ---------- one frame ---------- */
 
-const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, eventsPage, chargingPage, headUnit, selfCheckPage, gearboxPage, comfortPage, comparePage, rulesPage, diagPage];
+const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, eventsPage, chargingPage, headUnit, selfCheckPage, gearboxPage, comfortPage, comparePage, rulesPage, diagPage, recorderPage];
 
 /** Records one frame of Health on cv. t: seconds (for the animations). */
 function draw(cv, S, V, A, t) {
