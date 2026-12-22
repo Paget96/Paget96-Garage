@@ -89,10 +89,42 @@ test('F406: the head unit off does not hold while the car says its ignition is o
     const g = new Sleep.Guard(null, () => t);
     let woke = 0;
     g.onWake(() => woke++);
-    g.feed({ statusConditionVehicle: 'FAHREN' }); g.feedPower(0); t = 1e6;
-    assert.strictEqual(g.held(), false, 'driving');
+    g.feed({ statusConditionVehicle: 'FAHREN' }); g.feedPower('COMMUNICATION_MODE_USER_OFF'); t = 1e6;
+    assert.strictEqual(g.held(), false, 'driving with the screen off');
     g.feed({ statusConditionVehicle: 5 }); assert.strictEqual(g.held(), true, 'ignition off, head unit off');
     g.feed({ statusConditionVehicle: 7 }); assert.strictEqual(g.held(), false, 'ignition on again'); assert.strictEqual(woke, 1);
+});
+const DEEP = ['SLEEP_MODE_ALL_OFF', 'POWERDOWN_MODE_USER_OFF', 'SLEEPDELAY_MODE_USER_OFF', 'SHUTDOWN_MODE_USER_OFF'];
+DEEP.forEach((mode) => test('F506: ' + mode + ' holds after the grace over an old ignition on', () => {
+    let t = 0, woke = 0;
+    const g = new Sleep.Guard(null, () => t), say = (n) => g.feed({ statusConditionVehicle: n }, Sleep.FIELDS[0]);
+    g.onWake(() => woke++);
+    say(10); t = 1e6; g.feedPower(mode);
+    t += 59000; assert.strictEqual(g.held(), false, 'the grace stays, to hand things back');
+    t += 1000; assert.strictEqual(g.held(), true, 'the car never said another state: held');
+    say(10); say(15); assert.strictEqual(g.held(), true, 'the old value read once more, or none, is no driver');
+    say(5); say(7); assert.strictEqual(g.held(), false, 'the ignition switched on after it is'); assert.strictEqual(woke, 1);
+    g.feedPower(mode); t += 1e6; assert.strictEqual(g.held(), false, 'the same mode said again does not undo that');
+    g.feedPower(99); g.feedPower(mode); t += 60000; assert.strictEqual(g.held(), true, 'asleep anew: held anew');
+    g.feedPower('WELCOME_SCREEN'); assert.strictEqual(g.held(), false); assert.strictEqual(woke, 2);
+}));
+test('F506: one sleep mode after another keeps the grace running, a screen switched off before it does not count', () => {
+    let t = 0;
+    const g = new Sleep.Guard(null, () => t);
+    g.feed({ statusConditionVehicle: 10 }); g.feedPower(50); t = 1e6;
+    g.feedPower('SLEEPDELAY_MODE_USER_OFF'); assert.strictEqual(g.held(), false, 'a whole grace from the sleep mode on');
+    t += 40000; g.feedPower('SLEEP_MODE_ALL_OFF'); t += 20000; assert.strictEqual(g.held(), true);
+});
+test('F506: ignition on ends when every field that said it has no value any more', () => {
+    let t = 0;
+    const g = new Sleep.Guard(null, () => t), A = Sleep.FIELDS[0], B = Sleep.FIELDS[1], say = (n, f) => g.feed({ statusConditionVehicle: n }, f);
+    say(10, A); say(10, B); g.feedPower('COMMUNICATION_MODE_USER_OFF'); t = 1e6;
+    say(15, A); t += 1e6; assert.strictEqual(g.held(), false, 'the other field still says on');
+    say('SIGNAL_UNBEFUELLT', B); assert.strictEqual(g.held(), false, 'a short gap is no parked car');
+    t += Sleep.LAPSE_MS; say(15, A); say(15, B); assert.strictEqual(g.held(), false);
+    t += 1; assert.strictEqual(g.held(), true, 'no value said again does not make it longer');
+    say(10, B); assert.strictEqual(g.held(), false, 'a value again: in use');
+    g.feed({}, B); g.feed(null, B); t += 1e6; assert.strictEqual(g.held(), false, 'an empty message is not "no value"');
 });
 test('F406: parked and left keeps holding when the head unit comes on, and the log names the parking', () => {
     let t = 0;
