@@ -9,13 +9,16 @@
  * characters all the same.
  *
  *   plan(kept, units, now)       the addresses still to ask
- *   parse(got, prev, now)       { v, sw, at } from { F150: reply, F189: reply }; what did not come stays as it was
+ *   parse(got, prev, now)       { v, sw, at, was } from { F150: reply, F189: reply }; what did not come stays as it was;
+ *                               was: the last KEEP versions before this one, newest first, with the day each was last seen
+ *   changed(prev, u)            another software version or variant than the one kept (I474)
+ *   news(addrs, name, u)        the one line for What changed after a workshop visit or an update, or ''
  *   lines(kept)                  for Send a report: "Units: 12 0F3A10, 18 0A1B2C", at most 88 characters a line
  *   missing(caps)                "Engine unit has no: ..." from what it refused, or ''
  * Node 8.
  */
 const VARIANT_DID = 0xF150, SOFTWARE_DID = 0xF189;
-const AGAIN_MS = 30 * 86400000, LINE = 88;
+const AGAIN_MS = 7 * 86400000, LINE = 88, KEEP = 3;
 const hex2 = (n) => ('0' + n.toString(16).toUpperCase()).slice(-2);
 
 function data(r, did) { return r && r[0] === 0x62 && ((r[1] << 8) | r[2]) === did && r.length > 3 ? r.slice(3) : null; }
@@ -43,7 +46,16 @@ function plan(kept, units, now) {
 function parse(got, prev, now) {
     const g = got || {}, p = prev || {}, v = variant(g[VARIANT_DID]), sw = software(g[SOFTWARE_DID]);
     if (!g[VARIANT_DID] && !g[SOFTWARE_DID]) return null;          // silent: asked again at the next start
-    return { v: v || p.v || null, sw: sw || p.sw || null, at: now };
+    const u = { v: v || p.v || null, sw: sw || p.sw || null, at: now };
+    const was = changed(p, u) ? [{ v: p.v, sw: p.sw, at: p.at }].concat(p.was || []).slice(0, KEEP) : p.was;
+    if (was && was.length) u.was = was;
+    return u;
+}
+/** A first value is not a change: the unit only had not given it before. */
+function changed(prev, u) { return !!(prev && u && ((prev.sw && u.sw !== prev.sw) || (prev.v && u.v !== prev.v))); }
+function news(addrs, name, u) {
+    if (!addrs.length) return '';
+    return addrs.length > 1 ? 'New software in ' + addrs.length + ' units' : name(addrs[0]) + ': new software' + (u.sw ? ' ' + u.sw : '');
 }
 
 function lines(kept) {
@@ -51,6 +63,11 @@ function lines(kept) {
     let l = '';
     parts.forEach((p) => { const next = l ? l + ', ' + p : 'Units: ' + p; if (next.length > LINE) { out.push(l); l = p; } else l = next; });
     if (l) out.push(l);
+    // what another version replaced, newest first: "Software 12: 021_040 to 021_050, seen 2026-12-22"
+    Object.keys(kept || {}).map(Number).filter((a) => (kept[a].was || []).length).sort((a, b) => kept[b].was[0].at - kept[a].was[0].at).slice(0, 8).forEach((a) => {
+        const u = kept[a], w = u.was[0], sw = w.sw !== u.sw;
+        out.push(((sw ? 'Software ' : 'Variant ') + hex2(a) + ': ' + (sw ? w.sw + ' to ' + u.sw : w.v + ' to ' + u.v) + ', old one last seen ' + new Date(w.at).toISOString().slice(0, 10)).slice(0, LINE));
+    });
     return out;
 }
 /** One line per unit for the log, with the software version. */
@@ -61,4 +78,4 @@ function missing(caps) {
     return s.length > LINE ? s.slice(0, LINE - 3) + '...' : s;
 }
 
-module.exports = { VARIANT_DID, SOFTWARE_DID, DIDS: [VARIANT_DID, SOFTWARE_DID], AGAIN_MS, plan, parse, lines, logLine, missing, variant, software };
+module.exports = { VARIANT_DID, SOFTWARE_DID, DIDS: [VARIANT_DID, SOFTWARE_DID], AGAIN_MS, KEEP, plan, parse, changed, news, lines, logLine, missing, variant, software };

@@ -38,6 +38,21 @@ t('asked once per unit, again after 30 days or when the clock went back; a silen
     assert.deepStrictEqual(I.plan({ 0x12: u }, units, now + I.AGAIN_MS), [0x12, 0x18, 0x29]);
     assert.deepStrictEqual(I.plan({ 0x12: u }, units, now - 1000), [0x12, 0x18, 0x29]);
 });
+t('new software (I474): the old version is kept with its day, a first or a missing answer is no change', () => {
+    const sw = (s) => ({ [0xF150]: rep(0xF150, [1, 2, 3]), [0xF189]: rep(0xF189, txt(s)) });
+    const a = I.parse(sw('021_040'), null, 1e12), b = I.parse(sw('021_050'), a, 1e12 + I.AGAIN_MS);
+    assert.ok(!I.changed(null, a) && !('was' in a) && I.changed(a, b));
+    assert.deepStrictEqual(b.was, [{ v: '010203', sw: '021_040', at: 1e12 }]);
+    const same = I.parse(sw('021_050'), b, 2e12), refused = I.parse({ [0xF189]: [0x7F, 0x22, 0x31] }, b, 2e12);
+    assert.ok(!I.changed(b, same) && !I.changed(b, refused) && same.was.length === 1 && refused.was.length === 1);
+    assert.ok(!I.changed({ v: null, sw: null, at: 1 }, a), 'a first value');
+    let u = a; for (let i = 0; i < 9; i++) u = I.parse(sw('v' + i), u, 1e12 + i);
+    assert.strictEqual(u.was.length, I.KEEP); assert.strictEqual(u.was[0].sw, 'v7');
+    assert.strictEqual(I.news([0x12], () => 'Engine (DME)', b), 'Engine (DME): new software 021_050');
+    assert.strictEqual(I.news([0x12, 0x18], String, b), 'New software in 2 units');
+    assert.strictEqual(I.news([], String), '');
+    assert.strictEqual(I.lines({ 0x12: b })[1], 'Software 12: 021_040 to 021_050, old one last seen 2001-09-09');
+});
 t('the report lines: short, every unit once, none without a variant', () => {
     const kept = {};
     for (let a = 0x10; a < 0x30; a++) kept[a] = { v: ('00000' + a.toString(16).toUpperCase()).slice(-6), sw: null, at: 1 };

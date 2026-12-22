@@ -121,7 +121,8 @@ For people who reach the head unit over SSH, the Share page shows its own IPv4 a
 talks to on those networks (the kernel's own neighbour table, read as a file, no request sent, no hardware address
 shown) and the address range and mask a laptop needs; on screen only, never in the report or its QR code.
 After the fault scan Health asks each unit that answered for its own variant and software version (22 F150, 22 F189),
-once per car and again after 30 days, so a report from a car we do not know says which units it has. Read only, on the
+once per car and again after a week, so a report from a car we do not know says which units it has. When a unit answers
+with another version, What changed (History) names it, and the old one is kept with its day. Read only, on the
 head unit only: they are in its log, and in Send a report only when you send one. Not yet tried on a car.
 When the car sends no tyre pressures for two and a half minutes while Health's screen is shown, Health reads them
 from the brake unit's tyre pressure function instead (a read only, at most every 2 minutes, each wheel's pressure,

@@ -934,20 +934,23 @@ mgu.run({
         }
         /**
          * What each unit calls itself (I46, idents.js): read only, after the scan, one unit after the other while Health is
-         * shown, once per car and again after 30 days. For Send a report; nothing on a page waits for it.
+         * shown, once per car and again after a week. For Send a report, and a new version goes to What changed (I474).
          */
         let idBusy = false;
         async function readIdents() {
             if (useDemo() || !shown || idBusy || !live.units) return;
             idBusy = true;
             try {
-                const c = caps(), kept = c.idents = c.idents || {};
+                const c = caps(), kept = c.idents = c.idents || {}, fresh = [];
                 for (const a of IDS.plan(kept, live.units, Date.now())) {
                     const got = await reader.read(a, IDS.DIDS);
                     if (!shown || c !== caps()) break;        // left, or the VIN came and this is another car's list
                     const u = IDS.parse(got, kept[a], Date.now());
-                    if (u) { kept[a] = u; log.info(IDS.logLine(a, u)); save(); }
+                    if (!u) continue;
+                    if (IDS.changed(kept[a], u)) { fresh.push(a); log.info('was ' + IDS.logLine(a, kept[a])); }
+                    kept[a] = u; log.info(IDS.logLine(a, u)); save();
                 }
+                if (fresh.length && c === caps()) change('info', IDS.news(fresh, M.unitName, kept[fresh[0]]));
             } catch (e) { log.warn('unit identities: ' + e); } finally { idBusy = false; }
         }
         function watchZf() {
