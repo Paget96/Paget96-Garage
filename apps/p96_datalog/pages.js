@@ -100,7 +100,7 @@ function tabsFor(m) {
         // Efficiency (I87): an engine whose unit gives its fuel rate; the demo's figures are made up
         Efficiency: () => { const p = m.car ? m.car() : null; return !(p && p.engine === false) && (m.isDemo() ? !!m.economyView : m.has('fuelRate')); },
         // Engine (T321): once the engine unit gave a value, or in the demo
-        Engine: () => m.isDemo() || !!(m.engineView && (m.engineView().rows || []).some((r) => r.raw)),
+        Engine: () => m.isDemo() || m.setting('carFacts') === true || !!(m.engineView && (m.engineView().rows || []).some((r) => r.raw)),
         // xDrive (owner 2026-12-10): only a car whose transfer case answered (xdview.js); never a rear wheel drive car
         xDrive: () => m.isDemo() || !!(m.xdv && m.xdv.view().has === true),
         // Incline (T447): only a car whose airbag unit is the one the read is known on (incline.js)
@@ -2439,6 +2439,7 @@ function engineWhy(r) {
 }
 function pageEngine(cv, m) {
     if (m.ui.engCap) { pageCapture(cv, m); return; }
+    if (m.ui.engFacts) { pageFacts(cv, m); return; }
     const U = units(m), ui = m.ui, ev = (m.engineView && m.engineView()) || { state: 'WAITING', rows: [] };
     const state = LINK_TINT[ev.state] ? ev.state : 'WAITING';
     const rows = ev.rows && ev.rows.length ? ev.rows : Object.keys(DME.DIDS).map((k) => ({ id: k, name: DME.DIDS[k].name, raw: null, value: null, why: state === 'DEMO' ? 'demo' : state === 'NO LINK' ? 'no link' : 'reading' }));
@@ -2462,6 +2463,27 @@ function pageEngine(cv, m) {
     if (off + per < rows.length) UI.button(cv, R - 130, by, 'More', () => { ui.engOff = off + per; }, { key: 'dlengmore' });
     // Capture (T353): every value the car sends, 30 s on a standing car
     UI.button(cv, L + 150, by, 'Capture 30 s', m.capture && !m.isDemo() ? () => { ui.engCap = true; ui.capOff = 0; m.capture.start(); } : null, { key: 'dlengcap' });
+    // Car facts (carfacts.js), only while its switch is on
+    if (m.setting('carFacts') === true) UI.button(cv, L + 360, by, 'Car facts', () => { ui.engFacts = true; }, { key: 'dlengfacts' });
+}
+/** Car facts: how far the file has come, and the wheel key recorder. */
+function pageFacts(cv, m) {
+    const ui = m.ui, v = m.facts ? m.facts.view() : null;
+    UI.card(cv, L, T, CW, UI.hh(), 'Car facts', { info: INFO.facts, infoIcon: true });
+    const rows = v ? [['Signal names read', v.count ? String(v.count) : v.wrong ? 'Not readable' : 'Reading...', v.count > 0],
+        ['Control unit answers', v.answered + ' / ' + v.asked, v.left === 0], ['Not on this car', String(v.refused), null], ['Signals the car sent', String(v.signals), v.signals > 0],
+        ['File size', Math.max(1, Math.round(v.size / 1024)) + ' KB', null], ['Wheel keys', v.keys === null ? 'Off' : v.keys + ' s', v.keys !== null]] : [];
+    if (!v) ltext(cv, m.isDemo() ? 'Not in the demo: nothing is read then.' : 'Off: turn Car facts on in Settings.', L + 26, T + 84, 18, C.dim, null, CW - 60);
+    const rowH = Math.min(58, Math.floor((UI.bottom() - 108 - T - 84) / Math.max(1, rows.length)));
+    rows.forEach((r, k) => {
+        const y = T + 84 + k * rowH;
+        ltext(cv, r[0], L + 26, y, 20, C.text, null, CW * 0.5);
+        rtext(cv, r[1], R - 40, y, 22, r[2] === false ? C.dim : C.text, 'bold');
+    });
+    if (v) ltext(cv, v.keys !== null ? 'Hold the wheel keys one after another, two seconds each.' : 'Keep Datalog on the screen while you drive.', L + 26, UI.bottom() - 84, 18, C.dim, null, CW - 60);
+    const by = UI.bottom() - 58;
+    UI.button(cv, L + 20, by, 'Back', () => { ui.engFacts = false; }, { key: 'dlfactsback' });
+    if (v) UI.button(cv, L + 150, by, v.keys !== null ? 'Stop' : 'Wheel keys', () => m.facts.keys(), { key: 'dlfactskeys' });
 }
 /** The value of a capture row as text: numbers trimmed to what they need, enum names as they came. */
 const capNum = (v) => (isNum(v) ? (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(+v.toPrecision(6))) : v == null ? '--' : String(v).length > 12 ? String(v).slice(0, 11) + '...' : String(v));

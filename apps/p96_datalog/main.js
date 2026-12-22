@@ -69,8 +69,9 @@ mgu.run({
             facts: () => (detector ? detector.facts : engineStore.get() || {}) });
         // Settings, Send a report (lib/report.js), with the engine as found on this car
         // and a short self-test (selftest.js, T246): the engine unit's requests and answers, how long ago each signal came
-        m.report = Report.forApp(ctx, { engineFacts: () => (detector ? detector.facts : engineStore.get()),
-            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, now: Steady.now() }) });
+        // the log to the phone takes the Car facts file with it (a missing file is skipped)
+        m.report = Report.forApp(ctx, { files: () => [require('path').join(ctx.dataDir, 'carfacts.txt')], engineFacts: () => (detector ? detector.facts : engineStore.get()),
+            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, facts: m.facts ? m.facts.facts : null, now: Steady.now() }) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -339,6 +340,59 @@ mgu.run({
         setInterval(safe('save', () => { SV.saver.tick(Steady.now()); }), 1000);
         // at the end (a stop from the kit or SIGTERM both end in process 'exit'): what waits is written then
         process.on('exit', safe('save at end', () => { SV.saver.flush(); }));
+        /* ---------- Car facts (carfacts.js): Off by default; raw values for the open questions about a car, in one file ---------- */
+        const CF = require('./carfacts'), CR = require('./catalogread'), cfFile = path.join(ctx.dataDir, 'carfacts.txt');
+        const age = (t) => (typeof t === 'number' ? Steady.now() - t : Infinity);
+        let facts = null, factsTap = null, factsRead = 0, factsSaved = 0, factsExtra = null, factsSubs = [];
+        // signals added only to a build made for one car (tools/drive_answers.js --write), never in a released one
+        try { factsExtra = require('./carfacts_extra.json'); } catch (e) { factsExtra = []; }
+        const factsCar = () => {
+            // a standing car sends no new speed and a stopped engine no new engine speed: silent for 10 s is 0
+            const at = (car && car.at) || {}, val = (x, t) => (age(t) < 10000 && typeof x === 'number' ? x : 0);
+            const now = Steady.now(), dmeNow = fresh(L.dmeT);
+            const v = { speed: val(L.speed, at.speed), rpm: val(L.rpm, at.rpm), gear: L.gear, pedal: L.pedal, gLong: L.gLong, gLat: L.gLat, oil: L.oil, coolant: L.coolant, gearbox: L.gearbox,
+                fuelL: L.fuelL, fuelRate: dmeNow ? L.fuelRate : undefined, torque: L.torque, boost: L.busBoostT && now - L.busBoostT < 1500 ? L.busBoost : undefined };
+            v.hold = m.busy() && !(m.real.state === 'ready' && v.speed < 3 && !(L.pedal >= 60));
+            return v;
+        };
+        const factsWrite = (text) => {
+            // standing with the foot off the pedal it is written at once (a parked car may lose its power any moment), else with the other files
+            if (factsCar().speed < 3 && !(L.pedal >= 10)) { SV.saver.q.delete(cfFile); durable.writeWhole(cfFile, text, { fs }); } else SV.saver.write(cfFile, text, { learned: true });
+        };
+        const factsStart = () => {
+            const now = Steady.now();
+            facts = new CF.CarFacts({ write: factsWrite, version: ctx.spec && ctx.spec.version });
+            try { facts.load(fs.readFileSync(cfFile, 'utf8')); } catch (e) { /* the first time */ }
+            facts.start(now); factsRead = now + 3000; factsSaved = now;
+            factsTap = support && typeof support.capture === 'function' ? support.capture((key, raw) => { if (facts && !m.isDemo()) facts.value(key, raw, Steady.now()); }) : null;
+            const by = {};
+            factsExtra.forEach((x) => { const k = x[0] + ' ' + x[1]; (by[k] = by[k] || { iface: x[0], inst: x[1], h: {} }).h[x[2]] = () => {}; });
+            Object.keys(by).forEach((k) => ctx.signals.watch(by[k].iface, by[k].inst, by[k].h, log).then((s) => { if (facts) factsSubs.push(s); else s.shutdown(); })
+                .catch((e) => log.warn('car facts ' + by[k].iface + ': ' + (e && e.message))));
+        };
+        const factsStop = () => {
+            facts.save(); facts = null;
+            if (factsTap) factsTap();
+            factsTap = null;
+            factsSubs.forEach((s) => s.shutdown()); factsSubs = [];
+        };
+        setInterval(safe('car facts', () => {
+            const on = m.setting('carFacts') === true && !m.isDemo(), now = Steady.now();
+            if (!on) { if (facts) factsStop(); return; }
+            if (!facts) factsStart();
+            const v = factsCar();
+            if (factsRead && now >= factsRead && v.speed < 3) {
+                factsRead = 0;
+                fs.readFile(CR.CATALOG_FILE, 'utf8', safe('car facts list', (e, text) => { if (!facts) return; facts.catalog(e ? { ok: false, wrong: e.code || 'not readable' } : CR.extract(text)); facts.save(); UI.frameWake(); }));
+            }
+            if (now - factsSaved >= 30000) { factsSaved = now; facts.save(); }
+            return facts.step(shown && link ? (unit, did) => link.read(unit, did, 1500) : null, v, now);
+        }), 350);
+        m.facts = {
+            get facts() { return facts; },
+            view: () => (facts ? facts.view(Steady.now()) : null),
+            keys: () => { if (!facts) return; if (facts.keyRun) facts.keysOff('stopped'); else if (factsCar().speed < 3) facts.keys(Steady.now()); UI.frameWake(); },
+        };
         ui.onVisible(safe('screen', (name, v) => {
             if (name !== SCREEN) return;
             shown = !!v;

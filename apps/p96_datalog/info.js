@@ -35,6 +35,15 @@ const INFO = {
             'lists what Datalog already receives. A value that came 0 times was there at the start and did not change.',
         note: 'Kept on screen only: nothing of it is saved or sent. Not in the demo.',
     },
+    facts: {
+        label: 'Car facts', title: 'Raw values for open questions about this car', draw: A.logArt,
+        text: 'Some values a car sends are not understood yet. With Car facts on (Settings), Datalog keeps them raw in one file on the ' +
+            'head unit: the names of the signals this head unit knows, what the car sends, and a few answers of its control units ' +
+            'with the ignition on, at idle, driving and braking, each with the values Datalog already knows beside it.\n\n' +
+            'Control units are asked only while Datalog is on the screen, one read at a time.\n\n' +
+            'Wheel keys: with the car standing, hold the keys of the steering wheel one after another, two seconds each.',
+        note: 'Read only, off by default. No place, no name; a VIN is masked. The file stays in the car until you take it out.',
+    },
     clips: {
         label: 'Clips', title: 'The last minute, saved when it mattered', draw: A.logArt,
         text: 'With Clip recording on (Settings), Datalog keeps the last minute of driving in memory: speed, revs, the g ' +

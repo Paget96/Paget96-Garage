@@ -164,6 +164,16 @@ function subviews() {
     m.ui.logRun = r[Math.min(1, r.length - 1)].at;
     m.ui.logSplits = true; shot('log-run-splits'); m.ui.logSplits = 'meter'; shot('log-run-meter'); m.ui.logSplits = 'qr'; shot('log-run-qr');
     m.ui.logSplits = false; m.ui.logRun = null;
+    // Car facts, a view behind a button of the Engine page (its switch on only for these)
+    values.carFacts = true; m.ui.page = 'Engine'; shot('engine-facts-button');
+    m.ui.engFacts = true; shot('car-facts-off');
+    {
+        const v = { count: 591, wrong: null, answered: 31, refused: 6, asked: 39, left: 2, signals: 64, size: 384000, keys: null };
+        m.facts = { view: () => v, keys: () => {} }; shot('car-facts');
+        v.keys = 74; shot('car-facts-keys');
+    }
+    UI.openInfo(INFO.facts); shot('popup-facts', 900); UI.closeInfo(); run(400);
+    m.facts = null; m.ui.engFacts = false; values.carFacts = false;
 }
 if (SUBS) { m.ui.page = 'Efficiency'; shot('efficiency'); m.ui.page = 'Temps'; shot('temps'); subviews(); process.exit(0); }
 const pages = P.TABS.map((x) => x.toLowerCase());

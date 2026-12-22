@@ -154,6 +154,10 @@
     "unit": "0x12",
     "dids": ["480C", "5813", "F40B", "F433", "F470", "F487"]
   },
+  "carFacts": {
+    "about": "Kept raw in carfacts.txt while Car facts is on (off by default), their scale not known; shown nowhere (carfacts.js).",
+    "reads": ["0x12 402B", "0x12 40A9", "0x12 40AD", "0x12 4521", "0x12 4604", "0x12 48D0", "0x12 4AB0", "0x12 5656", "0x12 580B", "0x12 583B", "0x12 5852", "0x12 5853", "0x12 5854", "0x12 5949", "0x12 594A", "0x12 59AA", "0x12 F42F", "0x12 F45E", "0x19 DB32", "0x29 DB29", "0x29 DBE4", "0x29 DBE5", "0x29 DBF5", "0x29 DBF6", "0x29 DC98", "0x29 DC99", "0x29 DC9A", "0x29 DC9B", "0x40 2305", "0x40 D297", "0x40 D321", "0x40 D32D", "0x40 D347", "0x40 E450", "0x40 E4B4", "0x40 F442", "0x76 D8EC", "0x76 DC05", "0x76 DC06", "0x76 DC31"]
+  },
   "reads": [
     {
       "file": "brakepress.js",

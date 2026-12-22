@@ -773,6 +773,9 @@ const APP_ROWS = [
     // the driver's own warnings (T590, warnings.js): Off until a limit is set
     ...WR.settingRows(),
     { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
+    // raw values for the open questions about a car, in one file on the head unit (carfacts.js): Off by default, reads only
+    { key: 'carFacts', label: 'Car facts', type: 'bool', default: false,
+        hint: 'Raw values the car sends and answers, kept in a file on the head unit. Reads only, no place, no VIN' },
     // what a clip keeps (T244, I179): speed, revs, pedal and gear always; a change starts with the next clip
     ...CLIP_PICK.map((c) => ({ key: clipKey(c[0]), group: 'Clip channels', label: c[1], type: 'bool', default: CLIP_ON.indexOf(c[0]) >= 0,
         hint: 'Speed, revs, pedal and gear are always kept; at most ' + CLIP_MAX + ' in a clip, the first ticked in this list. A clip being saved keeps its set' })),
