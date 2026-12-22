@@ -465,7 +465,7 @@ test('wastegate: when it opens and closes, in words', () => {
     near(s.peak, 1.45, 1e-9, 'peak');
     assert(s.over === null && s.under === null, 'on target');
     const fmt = (b) => b.toFixed(2) + ' bar';
-    assert.deepStrictEqual(M.wastegateWords(s, fmt), { text: 'Closed while boost builds, opens at 1.40 bar to hold the target, fully open at idle', level: 'ok' });
+    assert.deepStrictEqual(M.wastegateWords(s, fmt), { text: 'Closed while boost builds, opens at 1.40 bar to hold the target, fully open at idle', one: 'Opens at 1.40 bar to hold the target', level: 'ok' });
     // stuck shut: never opens and the boost shoots past the target
     const shut = M.wastegateStory([[-0.5, 0], [0.5, 0], [1.2, 0], [1.8, 0], [1.75, 0]], 1.45);
     assert.strictEqual(shut.opensAt, null, 'never opened');

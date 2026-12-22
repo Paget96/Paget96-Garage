@@ -91,7 +91,15 @@ function airPath(focus) {
         });
         // the mirror: a little housing at the top left, the outside air around it
         cv.strokeRoundRect(x0 - 60, y + 30, 40, 30, 10, 2.5, K.GREY);
-        [[0.1, 'filter'], [0.33, twinTurbo() ? 'two turbos' : 'turbo'], [0.56, 'intercooler'], [0.75, 'throttle'], [0.93, 'engine']].forEach((p) => lbl(cv, p[1], at(p[0]), cy + 72, C.dim, 13));
+        // the names of the parts; a name with no room beside the one before it (a longer language, a narrow picture)
+        // goes one line lower
+        let end = -1e9, low = false;
+        [[0.1, 'filter'], [0.33, twinTurbo() ? 'two turbos' : 'turbo'], [0.56, 'intercooler'], [0.75, 'throttle'], [0.93, 'engine']].forEach((p) => {
+            const half = cv.textWidth(p[1], 13, { literal: true, font: 'label' }) / 2, c = at(p[0]);
+            low = !low && c - half < end + 8;
+            lbl(cv, p[1], c, cy + 72 + (low ? 22 : 0), C.dim, 13);
+            if (!low) end = c + half;
+        });
         lbl(cv, 'air in', x0 - 30, cy + 5, C.blue, 13);
     };
 }

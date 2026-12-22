@@ -791,7 +791,8 @@ function runCard(cv, m, x, y, w, h, run, opts) {
     rows.forEach((r, i) => {
         const ry = top + i * pitch;
         pairText(cv, r[0], r[1], x + 20, ry, w - 40, 18, 20, 'bold');
-        if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, C.hair);
+        // rows closer than this have no room for a line between them: it would cross the words
+        if (i < rows.length - 1 && pitch >= 34) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, C.hair);
     });
     if (running) {
         const live = log.live().result, done = M.splitsFor(len, log.win, { mph: U.mph }).filter((s) => isNum(live[s.key]));
@@ -883,7 +884,6 @@ function pageRuns(cv, m) {
     UI.card(cv, x, T, w, UI.hh(), 'Runs today', { info: INFO.runsToday });
     swap();
     if (!runs.length) ltext(cv, 'No runs in this session yet. Stop, wait for READY, go.', x + 20, T + 110, 20, C.dim);
-    else runTable(cv, m, x, T + 60, w, runs, { max: 5 });
     // what "std. air" means, said where the column is (owner, 2026-11-26 23:52: "sta je corrected, nema objasnjenja")
     const hasCorr = runs.some((r) => isNum(r.cf));
     // what "std. air" means and the rest, wrapped to the card from its bottom up
@@ -891,6 +891,9 @@ function pageRuns(cv, m) {
     const foot = (hasCorr ? 'Std. air: the time this run would take in standard air (25 °C, 99 kPa, SAE J1349): warm air costs power, so runs on hot and cold days compare fairly. ' : '') + air + (m.setting('rollout') === true ? 'Times start after the first 30 cm (rollout).' : 'Times start when the car moves.');
     const fl = UI.wrap(cv, foot, 15, w - 40);
     fl.forEach((ln, i) => ltext(cv, ln, x + 20, UI.bottom() - 20 - (fl.length - 1 - i) * 21, 15, C.dim));
+    // as many of the newest runs as end above those words (iDrive 8 is lower, and Russian takes a line more)
+    const room = UI.hh() - 20 - (fl.length - 1) * 21 - 22 - (60 + 38 + 14);
+    if (runs.length) runTable(cv, m, x, T + 60, w, runs, { max: Math.max(2, Math.min(5, 1 + Math.floor(room / 52))) });
 }
 
 /* ---------- Brakes (T116, brakes.js): 100 or 200 to 0 km/h, 60 or 100 to 0 mph, from any stop ---------- */
@@ -1278,7 +1281,9 @@ function wastegateCard(cv, m, x, y, w, h) {
     const col = st.level === 'warm' ? C.amber : st.level === 'dim' ? C.dim : C.soft;
     let size = 15, step = 21, lines = UI.wrap(cv, st.text, size, w - 40, 'label');
     if (lines.length > 2) { size = 13; step = 17; lines = UI.wrap(cv, st.text, size, w - 40, 'label'); }
-    const y0 = lines.length > 2 ? y + 142 : y + 148;
+    // a lower card (iDrive 8) has no room for a long language's five lines: the part that says most
+    if (y + 142 + (lines.length - 1) * step > y + h - 4) lines = UI.wrap(cv, st.one, size, w - 40, 'label');
+    const y0 = lines.length > 2 || y + 148 + (lines.length - 1) * step > y + h - 4 ? y + 142 : y + 148;
     lines.forEach((ln, i) => ltext(cv, ln, x + 20, y0 + i * step, size, col));
 }
 
@@ -1842,7 +1847,7 @@ function beforeAfterCard(cv, m, x, y, w, h, backW) {
 /* ---------- Warm-up (T43, D34: every number from lib/warmup.js through m.warmup()) ---------- */
 
 const WARM_NAME = { oil: 'Engine oil', coolant: 'Coolant', gearbox: 'Gearbox oil' };
-const HOLDS = { oil: 'the engine oil', gearbox: 'the gearbox oil', coolant: 'the coolant (no oil value)' };
+const HOLDS = { oil: 'the engine oil', gearbox: 'the gearbox oil', coolant: 'the coolant' };   // short: the line stands inside the ring
 /** The minutes words: 0 warm, a number "in about N min", null not warming yet. */
 const etaWords = (e) => (e === 0 ? 'warm' : isNum(e) ? 'warm in about ' + e + ' min' : 'not warming yet');
 let lastWhy = '';         // the reason line as it fades out
@@ -1910,8 +1915,8 @@ function pageWarmup(cv, m, t) {
         UI.bar(cv, x + 22, y + 112, cw - 44, 10, p.f, p.warm ? 'ok' : 'warm', 'dlwu' + k);
         ltext(cv, Math.round(U.temp(W.FROM[k])) + ' ' + U.tempU, x + 22, y + 142, 13, C.dim);
         rtext(cv, 'warm at ' + Math.round(U.temp(W.WARM[k])) + ' ' + U.tempU, x + cw - 22, y + 142, 13, C.dim);
-        const role = st.by === k ? 'holds the rev limit now' : k === 'coolant' ? 'warms first; the revs follow the oils' : p.warm ? 'warm' : 'the revs follow it too';
-        ltext(cv, role, x + 22, y + 170, 15, st.by === k ? C.amber : C.soft, 'label', cw - 44);
+        const role = st.by === k ? 'holds the rev limit now' : k === 'coolant' ? 'warms first; the revs follow the oils' : p.warm ? '' : 'the revs follow it too';
+        if (role) ltext(cv, role, x + 22, y + 170, 15, st.by === k ? C.amber : C.soft, 'label', cw - 44);
         ltext(cv, etaWords(e), x + 22, y + th - 18, 19, e === 0 ? C.green : isNum(e) ? C.amber : C.dim, 'bold', cw - 44);
     });
     /* full revs: when both oils are warm */
@@ -2296,7 +2301,8 @@ function pageClips(cv, m, t) {
     const state = !on ? 'Recording is off (Settings).' : rec.pending ? 'Saving: ' + (CLIP_WHY[rec.pending.reason] || rec.pending.reason).toLowerCase() + '...' : 'Recording the last minute.';
     ltext(cv, state, L + 22, T + 84, 16, on ? (rec.pending ? C.amber : C.green) : C.dim, null, lw - 44);
     if (!clips.length) UI.wrap(cv, on ? 'No clip yet. A hard brake or a large g saves the last minute here.' : 'No clips saved.', 17, lw - 44).forEach((ln, i) => ltext(cv, ln, L + 22, T + 130 + i * 23, 17, C.soft));
-    const per = 4, off = Math.min(ui.clipOff || 0, Math.max(0, clips.length - per));
+    // the buttons under the list take a row's place where the page is low (iDrive 8)
+    const per = clips.length > 4 ? Math.max(1, Math.min(4, Math.floor((UI.hh() - 104 - 62) / 68))) : 4, off = Math.min(ui.clipOff || 0, Math.max(0, clips.length - per));
     if (ui.clipAt == null || !clips.some((c) => c.at === ui.clipAt)) { ui.clipAt = clips.length ? clips[0].at : null; ui.clipPlay = null; }
     clips.slice(off, off + per).forEach((c, k) => {
         const ry = T + 104 + k * 68, sel = c.at === ui.clipAt, p = c.peaks || Clip.peaks(c);
@@ -2313,7 +2319,9 @@ function pageClips(cv, m, t) {
     }
     // right: the replay of the clip picked
     const x = L + lw + 14, w = R - x, c = clips.filter((k) => k.at === ui.clipAt)[0], H = UI.hh();
-    UI.card(cv, x, T, w, 236, c ? 'Replay, ' + clock(c.at) : 'Replay', { info: INFO.replay, infoIcon: true });
+    // a low page (iDrive 8): the units beside the numbers, and the room goes to the chart
+    const low = H < 420, up = low ? 26 : 0;
+    UI.card(cv, x, T, w, 236 - up, c ? 'Replay, ' + clock(c.at) : 'Replay', { info: INFO.replay, infoIcon: true });
     if (!c) { ltext(cv, 'Pick a clip on the left.', x + 22, T + 104, 18, C.dim); return; }
     const len = Clip.length(c), pl = ui.clipPlay, wall = Steady.now();
     let s = pl ? (pl.run ? pl.from + (wall - pl.t) / 1000 : pl.from) : len;
@@ -2325,12 +2333,13 @@ function pageClips(cv, m, t) {
     const cw = (w - 44) / cells.length;
     cells.forEach((cl, i) => {
         const cx = x + 22 + i * cw;
-        ltext(cv, cl[0], cx, T + 82, 15, C.dim, null, cw - 8);
-        ltext(cv, cl[1], cx, T + 120, 30, C.text, 'bold', cw - 8);
-        ltext(cv, cl[2], cx, T + 142, 14, C.soft, null, cw - 8);
+        ltext(cv, cl[0], cx, T + 82 - (low ? 4 : 0), 15, C.dim, null, cw - 8);
+        ltext(cv, cl[1], cx, T + 120 - (low ? 6 : 0), 30, C.text, 'bold', cw - 8);
+        if (low) ltext(cv, cl[2], cx + cv.textWidth(cl[1], 30, { font: 'bold' }) + 8, T + 114, 14, C.soft);
+        else ltext(cv, cl[2], cx, T + 142, 14, C.soft, null, cw - 8);
     });
     // where in the clip: the event is marked, the bar fills to the playhead
-    const ev = (c.at - c.start) / 1000, bx = x + 22, bw = w - 44 - 150, by = T + 176;
+    const ev = (c.at - c.start) / 1000, bx = x + 22, bw = w - 44 - 150, by = T + 176 - up;
     UI.bar(cv, bx, by, bw, 10, len > 0 ? s / len : 0, C.orange, 'dlclipbar');
     if (len > 0) cv.roundRect(bx + bw * Math.max(0, Math.min(1, ev / len)) - 2, by - 6, 4, 22, 2, C.red);
     ltext(cv, fix(s - ev, 1) + ' s from the event', bx, by + 42, 15, C.dim, null, bw);
@@ -2346,10 +2355,10 @@ function pageClips(cv, m, t) {
     const col = (k, f) => tt.map((ts) => { const v = Clip.at(c, k, ts); return isNum(v) ? f(v) : null; });
     const gTot = tt.map((ts) => { const a = Clip.at(c, 'gLong', ts), b = Clip.at(c, 'gLat', ts); return isNum(a) || isNum(b) ? Math.sqrt((a || 0) * (a || 0) + (b || 0) * (b || 0)) : null; });
     const sp = col('speed', (v) => U.speed(v)), top = Math.max.apply(null, sp.filter(isNum).concat([1]));
-    UI.chart(cv, x, T + 250, w, H - 250, [
+    UI.chart(cv, x, T + 250 - up, w, H - 250 + up, [
         { name: 'speed', color: 'ok', values: sp },
         { name: 'g x ' + Math.round(top / 2), color: 'warm', values: gTot.map((g) => (isNum(g) ? g * Math.round(top / 2) : null)) },
-    ], { label: 'The whole clip', yTicks: 4, yUnit: U.speedU, min: 0, xLabels: ['-' + Math.round(len) + ' s', 'end'], info: INFO.replay, fill: false });
+    ], { label: 'The whole clip', yTicks: low ? 2 : 4, legend: low ? 'right' : 'bottom', yUnit: U.speedU, min: 0, xLabels: ['-' + Math.round(len) + ' s', 'end'], info: INFO.replay, fill: false });
     void t;
 }
 

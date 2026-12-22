@@ -262,6 +262,7 @@ function wastegateStory(pairs, target) {
 
 /**
  * The story in one plain sentence, and whether it looks right: { text, level: 'ok' | 'warm' | 'dim' }.
+ * one: its most telling part alone.
  * fmt(bar) writes a pressure with its unit ("1.42 bar").
  *   "Closed while boost builds, opens at 1.42 bar to hold the target, fully open at idle"
  */
@@ -277,8 +278,10 @@ function wastegateWords(s, fmt) {
         parts.push('full throttle once to see when it opens');
         if (parts.length === 1) level = 'dim';
     }
-    const text = parts.join(', ');
-    return { text: text.charAt(0).toUpperCase() + text.slice(1), level: level };
+    const say = (ps) => { const s1 = ps.join(', '); return s1.charAt(0).toUpperCase() + s1.slice(1); };
+    // one: the part that says most, for a card without room for the whole story
+    const main = parts.filter((q) => q.indexOf('opens at ') === 0)[0] || parts[0];
+    return { text: say(parts), one: say([level === 'warm' ? parts[0] : main]), level: level };
 }
 
 /** The position in a word: closed, partly open or open. */
