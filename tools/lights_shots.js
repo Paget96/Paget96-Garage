@@ -93,7 +93,10 @@ shot('coding-full', { page: 'coding', tab: 2 });
 v.coding = { state: null, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }], codes: require('../apps/p96_lights/coding').codesOf({ at: '2026-12-01T16:40:12Z', complete: true, units: { 40: { svk: '0102', records: Object.assign({}, ...Array.from({ length: 200 }, (_, i) => ({ [(0x3000 + i).toString(16).toUpperCase()]: require('crypto').createHash('sha256').update(String(i)).digest('hex').repeat(3) }))) } } }, P.QR_ROOM), page: 0 };
 shot('coding-qr', { page: 'coding', tab: 2 });
 v.coding = null;
-shot('help', { page: 'help', topic: 1 }, 1); shot('help-pin', { page: 'help', topic: 6 }, 4.5); shot('settings', { page: 'settings' });
+shot('help', { page: 'help', topic: 1 }, 1); shot('help-pin', { page: 'help', topic: 7 }, 4.5); [2, 5, 7.4].forEach((at, i) => shot('help-driving' + (i ? '-' + (i + 1) : ''), { page: 'help', topic: 3 }, at)); shot('settings', { page: 'settings' });
+// the effects while driving, a section of their own: as it opens, then with Shift flash on (Redline under it)
+UI.settingsShow('While driving'); shot('settings-driving', { page: 'settings' });
+st.settings.shiftFlash = st.settings.turnGlow = 'on'; UI.settingsShow('While driving'); shot('settings-driving-on', { page: 'settings' }); st.settings.shiftFlash = st.settings.turnGlow = 'off'; UI.settingsShow('Lights');
 // the GIF: Party playing Welcome, then Ambient breathing
 // with an out folder named, the GIF frames go beside its pictures (out/frames), else in the repo's .stage/lights-frames
 const fr = process.argv[2] ? path.join(out, 'frames') : path.join(__dirname, '..', '.stage', 'lights-frames');

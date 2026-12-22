@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.210",
+  "version": "0.6.211",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -15,12 +15,12 @@
   },
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
-      "_optional": "the car's day or night, for the Sunrise / sunset theme; 12 or 24 hours, for the times",
+      "_optional": "the car's day or night, for the Sunrise / sunset theme and Dimmer at night; 12 or 24 hours, for the times",
       "statusDayNightChangeOver": "rs",
       "statusNewCurrentUnitsStatusExt": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS": {
-      "_optional": "the engine speed, for the Power effect; listened to only",
+      "_optional": "the engine speed, for the Power effect and Shift flash; listened to only",
       "statusEngineSpeed2": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
@@ -44,7 +44,7 @@
       ]
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "the drive mode: it can change the ambient light's colour; the engine torque, for the Power effect",
+      "_optional": "the drive mode: it can change the ambient light's colour; the engine torque, for the Power effect and Shift flash",
       "statusFESVehicleDynamicSwitchHMI": "rs",
       "statusActualValueTorque2": "rs"
     },
@@ -58,7 +58,7 @@
       "statusAmbientLightInteriorColour": "rs"
     },
     "de.bmw.body.Light": {
-      "_optional": "the main beam, for Flashes from the stalk on a car whose flasher status stays off; the turn signal, so the colours go on again once the car's own turn light is over; listened to only",
+      "_optional": "the main beam, for Flashes from the stalk on a car whose flasher status stays off; the turn signal, so the colours go on again once the car's own turn light is over, and for Turn signal glow; listened to only",
       "LampExterior2": "s",
       "StatusFunctionsIndicators": "s",
       "StatusFunctionsIndicators2": "s"
@@ -163,6 +163,10 @@
       ]
     },
     {"key": "doorTwo", "label": "Open door red, second strip", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "turnGlow", "label": "Turn signal glow", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "nightDim", "label": "Dimmer at night", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "shiftFlash", "label": "Shift flash", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "redline", "label": "Redline", "type": "choice", "default": "auto", "options": [["auto", "Auto"], [4500, "4 500"], [5000, "5 000"], [5500, "5 500"], [6000, "6 000"], [6500, "6 500"], [7000, "7 000"], [7500, "7 500"], [8000, "8 000"]]},
     {"key": "openAction", "label": "When the app opens", "type": "choice", "default": "none", "options": [["none", "Nothing"], ["night", "Night"]]},
     {"key": "chargeLight", "label": "Charge light", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {"key": "stalkFlash", "label": "Flashes from the stalk", "type": "choice", "default": "off", "options": [["off", "Off"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]]},

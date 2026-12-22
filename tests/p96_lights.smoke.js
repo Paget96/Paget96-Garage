@@ -359,6 +359,37 @@ const ok = (s) => console.log('ok   ' + s);
     await tap('p96button|llooksdone');
     ok('a saved look puts the whole cabin on again');
 
+    // while driving (I104, I270): nothing with the switches off, then the signal's side amber, dimmer at night, one shift flash
+    const lit = (re) => Object.keys(cabin).filter((k) => store.lightsKnown.some((l) => l.bus + '/' + l.nad === k && re.test(l.name))).map((k) => cabin[k]);
+    const DV = require(path.join(dir, 'driving.js')), amber = (c) => is(c, DV.AMBER) && c.bright > 0, comfortOn = () => vals().every((c) => is(c, M.comfort) && c.bright > 0);
+    const indicate = (n) => watchers['de.bmw.body.Light'].StatusFunctionsIndicators({ controlIndicateDirection: n });
+    const dayNight = (n) => watchers['de.bmw.infotainment.vehicle.Vehicle'].statusDayNightChangeOver({ dayNightChangeOver: n });
+    const pull = async () => { for (let n = 4000; n <= 6600; n += 130) { watchers['de.bmw.infotainment.vehicle.CDS'].statusEngineSpeed2({ actualValueRPMEngineCrankshaft: n * 4 }); await sleep(80); } };
+    const since = (n, rgb) => cabinSeen.slice(n).filter((w) => w.on && w.rgb === rgb.map((v) => Math.min(254, v)).join());
+    {
+        assert.strictEqual(lit(/^Passenger (front|rear) door line$/).length, 2, 'the pretend car has the passenger side\'s door lines');
+        store.redline = '6500'; speed(50);
+        let n0 = cabinSeen.length;
+        indicate(2); await sleep(1500); await pull(); indicate(0); await sleep(2500);
+        assert.strictEqual(since(n0, DV.AMBER).length + since(n0, DV.RED).length, 0, 'off by default: nothing');
+        store.turnGlow = 'on'; indicate(2);
+        await until('the passenger\'s door lines amber', () => lit(/^Passenger (front|rear) door line$/).every(amber));
+        assert.ok(!lit(/^Driver|^Dash/).some(amber), 'only that side');
+        indicate(0); await until('the colour again after the signal', comfortOn);
+        const full = vals()[0].bright;
+        dayNight(1); store.nightDim = 'on'; await sleep(500); dayNight(2);
+        await until('half as bright at night', () => vals().every((c) => is(c, M.comfort) && Math.abs(c.bright - full / 2) <= 1));
+        store.shiftFlash = 'on'; await sleep(300); n0 = cabinSeen.length;
+        await pull(); await until('the flash', () => since(n0, DV.RED).length > 0, 5000);
+        assert.ok(since(n0, DV.RED).every((w) => w.bright <= 15), 'soft at night');
+        await until('and the colour again', comfortOn);
+        assert.ok(new Set(since(n0, DV.RED).map((w) => w.bus + '/' + w.nad)).size <= 2, 'two lights only');
+        dayNight(1); await until('day: as bright as before', () => vals().every((c) => is(c, M.comfort) && Math.abs(c.bright - full) <= 1));
+        ['turnGlow', 'nightDim', 'shiftFlash', 'redline'].forEach((k) => { delete store[k]; });
+        speed(0);
+        ok('while driving: the signal\'s side, dimmer at night, one shift flash; nothing with the switches off');
+    }
+
     // Fade: from the colour on to the next one of the list and back, written as it goes
     await tap('p96seg|leffect|4');
     const near = (c, rgb) => !!c && c.rgb.every((v, i) => Math.abs(v - rgb[i]) < 40);

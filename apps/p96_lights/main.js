@@ -43,6 +43,7 @@ const SL = require('./slots');
 const RF = require('./roof');
 const LK = require('./looks');
 const PWR = require('./power');
+const DV = require('./driving');
 const SCN = require('./scenes');
 const CM = require('./carmap');
 
@@ -63,6 +64,8 @@ mgu.run({
         const usingDemo = () => val('demo') === 'on';
         // no arming (owner 2026-12-02 01:52): everything goes to the car at once, only the demo stays on the drawing
         const armed = () => !usingDemo();
+        // the effects while driving that need the lights found with no colour of ours on (Dimmer at night needs one)
+        const driveWants = () => val('turnGlow') === 'on' || val('shiftFlash') === 'on';
 
         /* ---------- the car: speed, locked and left ---------- */
         let left = false, ignition = null, shown = false, vstate = null;      // ignition: null until the car says it
@@ -92,9 +95,10 @@ mgu.run({
         const renewSoon = () => { if (lights && (V.ours || V.night) && !V.roofLearn) lights.renew(); };
         // the car's own light for the turn signal draws on the same LEDs and leaves them in its colour: ours go on again once
         // the signal is over, not at the next renewal
+        const turn = new DV.Turn(), dayNight = new DV.DayNight(), shift = new DV.Shift();      // the cabin while driving, below
         const turnOver = new TS.TurnOver(safe('turn signal renew', renewSoon));
         ctx.signals.watch('de.bmw.body.Light', '1', {
-            StatusFunctionsIndicators: (v) => turnOver.feed(v), StatusFunctionsIndicators2: (v) => turnOver.feed(v),
+            StatusFunctionsIndicators: (v) => { turnOver.feed(v); turn.feed(v, now()); }, StatusFunctionsIndicators2: (v) => { turnOver.feed(v); turn.feed(v, now()); },
         }, log).catch(() => {});
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
             // the car sends an object ({ statusHueInteriorLight, ... }); its raw JSON once showed on the page (owner photo,
@@ -167,7 +171,7 @@ mgu.run({
         }
 
         setInterval(safe('search', () => { if (search) search.tick(); }), 1000);
-        setInterval(safe('link', () => { if (!lamps && armed() && (shown || (!left && (V.ours || V.night || V.modes.on)))) return link(); }), 10000);      // a link that did not open: tried again, with a colour to put on also off the screen (the head unit just on)
+        setInterval(safe('link', () => { if (!lamps && armed() && (shown || (!left && (V.ours || V.night || V.modes.on || driveWants())))) return link(); }), 10000);      // a link that did not open: tried again, with a colour to put on also off the screen (the head unit just on)
         // another tool colouring the same lights (comfort.js): ours writes nothing meanwhile, and says so on the page
         let comfortNear = false;          // the Comfort tool runs, its own colours off (the page says so when ours fail)
         const lookComfort = () => {
@@ -345,6 +349,7 @@ mgu.run({
             if (lights && lights.error) L.push('Last error: ' + lights.error);
             L.push('Drive mode: ' + (driveMode.now() == null ? 'not sent' : String(driveMode.now())) + ', BMW colours ' + (bmw ? 'on' : 'off') + ', the car on colour ' + (slots.slot || '-'));
             L.push(roof.line());
+            if (driveWants() || val('nightDim') === 'on') L.push('Driving: signal ' + (val('turnGlow') === 'on' ? turn.side(now()) || 'none' : 'off') + ', day or night ' + (dayNight.now(now()) || 'not sent') + ', shift flash ' + (val('shiftFlash') === 'on' ? 'at ' + pointNow() + ' rpm' : 'off'));
             if (lamps) L.push('Outside lamps: ' + (lamps.kind || lamps.unverified || '-') + (lamps.fnAt ? ' at ' + hx(lamps.fnAt) : '')
                 + (lamps.note ? ', ' + lamps.note : ''));
             if (lights) lights.trace.forEach((x) => L.push(x));
@@ -501,11 +506,11 @@ mgu.run({
             if (powerOn) return;
             powerOn = true;
             ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusActualValueTorque2: (v) => power.torque(PWR.torqueOf(v), now()) }, log).catch(() => {});
-            ctx.signals.watch('de.bmw.infotainment.vehicle.CDS', '1', { statusEngineSpeed2: (v) => power.rpm(PWR.rpmOf(v), now()) }, log).catch(() => {});
+            ctx.signals.watch('de.bmw.infotainment.vehicle.CDS', '1', { statusEngineSpeed2: (v) => { const n = PWR.rpmOf(v), t = now(); power.rpm(n, t); shiftFeed(n, t); } }, log).catch(() => {});
         };
         const powerRuns = () => V.scene.kind === 'power' && !V.scene.own;
         setInterval(safe('power', () => {
-            if (shown || powerRuns()) powerListen();
+            if (shown || powerRuns() || val('shiftFlash') === 'on') powerListen();
             if (powerRuns()) SCN.setPower(usingDemo() ? PWR.demoLevel(now()) : power.level(now()));
         }), 100);
         ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', { controlDisplayMSystems: (v) => { dmRawSeen('M Drive', v); if (driveMode.fromM(v)) modeColour(); } }, log, { pollMs: 1000 }).catch(() => {});
@@ -563,6 +568,7 @@ mgu.run({
         const stopAll = (why, keep) => {
             stopShow();
             night(false);
+            turn.stop(); driveClear();
             try { if (lights) { lights.lights.forEach((l, i) => lights.overlay('charge|' + i, null)); Object.keys(V.regionColours).forEach((k) => lights.overlay('reg|' + k, null)); lights.carColour(); } } catch (e) { /* stopping */ }
             if (V.modes.on && !keep) { V.modes.on = false; keepModes(); }
             V.regionColours = {}; V.strips = []; V.scene = Object.assign({}, V.scene, { own: true }); V.ours = false; V.sceneSent = false; keepAmbient();
@@ -647,6 +653,59 @@ mgu.run({
                 link().then(() => doorsNow(openDoors.indexOf(opened) >= 0 ? opened : null));
             },
         }, log).catch(() => {});
+
+        /*
+         * The cabin while driving (driving.js, I104, I270), three switches, off by default: the door lines on the side of
+         * the turn signal glow amber, our colours at half brightness once the car says night, a short soft flash at the
+         * shift point. The same writes and gate as every colour. An open door, Night, a show, BMW colours only and the
+         * Comfort tool come first.
+         */
+        const driveMay = () => !!lights && lights.lights.length > 0 && !allowed('ambient') && !bmw && !comfort && !V.roofLearn && !V.night && V.playAt == null && !V.run && !openDoors.length;
+        let glow = null, flashT = null;
+        const glowSet = (side) => {
+            if (side === glow) return;
+            glow = side;
+            if (!lights) return;
+            if (!side) { lights.overlay('turn', null); return; }
+            // (still: a colour that stays is written once, so the other apps' reads are not held up through a signal)
+            lights.overlay('turn', (l) => DV.sideLights(lights.lights, side, UI.rhd()).indexOf(l) >= 0, () => ({ rgb: DV.AMBER, bright: DV.glowBright(dayNight.now(now())) / lights._dim }), true);
+        };
+        const shiftEnd = () => { clearTimeout(flashT); flashT = null; if (lights) lights.overlay('shift', null); };
+        const driveClear = () => { glowSet(null); if (flashT) shiftEnd(); };
+        // the engine, for its red line: asked once (reads only) with the flash on, kept in this app's folder as the HUD does
+        const engineStore = E.fileStore(require('fs'), path.join(ctx.dataDir || '.', 'engine.json'));
+        let detector = null, engineAsks = 0, engineAt = 0;
+        let point = null;
+        const pointNow = () => { const own = Number(val('redline')); return (own > 0 ? own : E.revScale(detector ? detector.profile() : E.profile(engineStore.get() || {})).redline) - 300; };
+        const shiftPoint = (t) => { if (!point || t < point.t || t - point.t > 3000) point = { t: t, rpm: pointNow() }; return point.rpm; };
+        const engineLook = (t) => {
+            if (!diag || val('shiftFlash') !== 'on' || Number(val('redline')) > 0 || engineAsks >= 5 || t - engineAt < 30000) return;
+            if (!armed() || left || ignition !== true || readBusy || (lamps && lamps.running) || (CV.read && CV.read.state.running)) return;
+            if (!detector) detector = new E.Detector(diag, engineStore, log);
+            if (detector.known()) return;
+            engineAsks++; engineAt = t;
+            detector.run().catch((e) => log.warn('engine: ' + e));
+        };
+        function shiftFeed(n, t) {
+            if (val('shiftFlash') !== 'on') return;
+            const at = shift.feed(n, t, { point: shiftPoint(t), nm: t - power.nmT < PWR.OLD_MS ? power.nm : null, moving: moving() === true });
+            if (!at || !driveMay()) return;
+            const mine = DV.shiftLights(lights.lights);
+            if (!mine.length) return;
+            const rgb = DV.flashColour(lights.at(mine[0]));
+            clearTimeout(flashT);
+            lights.overlay('shift', (l) => mine.indexOf(l) >= 0, () => ({ rgb: rgb, bright: DV.flashBright(dayNight.now(now())) / lights._dim }), true);
+            flashT = setTimeout(safe('shift flash end', shiftEnd), DV.FLASH_MS);
+        }
+        ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle', '1', { statusDayNightChangeOver: (v) => dayNight.feed(v, now()) }, log).catch(() => {});
+        setInterval(safe('driving', () => {
+            const t = now();
+            if (lights) lights.dim(val('nightDim') === 'on' && dayNight.now(t) === 'night' ? DV.NIGHT_DIM : 1);
+            const may = driveMay();
+            glowSet(may && val('turnGlow') === 'on' ? turn.side(t) : null);
+            if (!may && flashT) shiftEnd();
+            engineLook(t);
+        }), 100);
 
         /*
          * The charge light (charge.js, D43): while a hybrid or electric car charges (the Electric app's shared values),
@@ -1086,7 +1145,7 @@ mgu.run({
          * controller opens at once only when there is something to put on: a colour kept or the drive mode colours. Else it
          * opens when the app is opened, a door opens with Open door red, or a charge shows, as before.
          */
-        if (armed() && (V.ours || V.modes.on)) link();
+        if (armed() && (V.ours || V.modes.on || driveWants())) link();
 
         // the shows listed follow what the car can play, once that is known and when Demo data is switched
         let onlyWas = false;

@@ -31,12 +31,18 @@ const { drawCarView, MAX_PITCH, MAX_ROLL } = require('./carview');
 const LIN = require('./lin');
 const SC = require('./scenes');
 const LK = require('./looks');
+const DV = require('./driving');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
 const lit = { literal: true };
 const TITLE = 'LIGHTS';
-/** The settings rows on a car that warns of an open door by itself: Open door red greyed to the one choice, the car's own. */
+/** The settings rows now: Redline only with Shift flash on; on a car that warns of an open door by itself Open door red is greyed. */
+function rowsNow(v, s) {
+    const rows = v.doorNative ? nativeRows() : APP_ROWS;
+    return s.shiftFlash === 'on' ? rows : rows.filter((r) => r.key !== 'redline');
+}
+/** On such a car: Open door red with the one choice, the car's own. */
 function nativeRows() {
     return APP_ROWS.filter((r) => r.key !== 'doorTwo').map((r) => (r.key !== 'doorRed' ? r : Object.assign({}, r, { help: null,
         hint: 'This car shows its own open door warning: Lights leaves the door\'s line to it', options: [['car', 'Car\'s own']] })));
@@ -50,6 +56,14 @@ const APP_ROWS = [
         options: [['car', 'Car\'s own'], ['on', 'Ours'], ['off', 'Off']] },
     { key: 'doorTwo', label: 'Open door red, second strip', hint: 'For a door line in two parts: both blink, about half as fast', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
+    // the cabin while driving (driving.js, I104, I270): three switches, each off by default
+    { key: 'turnGlow', group: 'While driving', label: 'Turn signal glow', hint: 'Door lines amber on the side you signal', help: 'The door lines on the side of your turn signal glow amber, steady, until the signal is over; hazard lights: both sides. Leave it off if your car does this itself', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['on', 'On']] },
+    { key: 'nightDim', group: 'While driving', label: 'Dimmer at night', hint: 'Lights\' colours at half brightness', help: 'Once the car switches to night, the colours Lights puts on go to half their brightness, and back by day. The car\'s own colour is not touched', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['on', 'On']] },
+    { key: 'shiftFlash', group: 'While driving', label: 'Shift flash', hint: 'One soft flash when it is time to shift up', help: 'One short red flash of two lights on the dash, 300 rpm before the red line, once a gear. Softer at night, never repeated. Only while driving', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['on', 'On']] },
+    Object.assign({}, E.LIMIT_ROWS.redline, { group: 'While driving', hint: 'Shift flash comes 300 rpm before it; Auto: the engine' }),
     // a favourite button (or anything that opens the app) as the night button (I510): off by default
     { key: 'openAction', label: 'When the app opens', hint: 'Put Lights on a favourite button: one press does this', help: 'Night: opening Lights turns the ambient light off, opening it again turns it back on. Nothing in the first 20 seconds after the head unit starts', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['night', 'Night']] },
@@ -1067,6 +1081,25 @@ function stalkHowTo(cv, x, y, w, h, t) {
     cv.text(say, x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
 }
 
+/** The three effects while driving (driving.js), one after the other: the left signal, night, the shift flash. */
+const DRIVE_LIGHTS = LIN.sample();
+function drivingHowTo(cv, x, y, w, h, t) {
+    const C3 = car3d(), p = t % 9, own = [30, 80, 255], turn = p < 3, night = p >= 3 && p < 6, shift = p >= 7.2 && p < 7.7;
+    // (night comes on softly here; the car gets the two steps)
+    const k = night ? Math.max(0.5, 1 - (p - 3.6) * 1.2) : 1, lit = {}, rc = {};
+    ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars'].forEach((g) => { lit[g] = own.concat([1.2 * Math.min(1, k)]); });
+    const b = helpBox(x, y, w, h), z = 1.15;     // (a little closer: the shadow round the car fades out anyway)
+    const f = { box: { x: b.x - b.w * (z - 1) / 2, y: b.y - b.h * (z - 1) * 0.7, w: b.w * z, h: b.h * z }, view: C3.hasSet && C3.hasSet('cab45') ? { yaw: 0, elev: 45 } : { yaw: 0, pitch: 0 }, opts: { cabin: true, floor: false, fit: true } };
+    const mark = (list, rgb) => list.forEach((l) => { rc[locKey(l)] = { rgb: rgb, bright: 60 }; });
+    if (turn && p > 0.5) mark(DV.sideLights(DRIVE_LIGHTS, 'left', UI.rhd()), DV.AMBER);
+    if (shift) mark(DV.shiftLights(DRIVE_LIGHTS), DV.RED);
+    if (C3.hasSet && C3.hasSet('cabin')) {
+        C3.drawCar(cv, f.box, f.view, Object.assign({ lit: lit }, f.opts));
+        if (C3.cabinPoint) stripMarks(cv, f, DRIVE_LIGHTS, rc);
+    }
+    cv.text(turn ? 'signal to the left' : night ? 'night: half as bright' : 'time to shift up', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+}
+
 const TOPICS = [
     { title: 'Ambient light', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d(), rgb = hsv((t * 40) % 360), lit = {};
@@ -1104,6 +1137,9 @@ const TOPICS = [
     },
         text: 'On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on a favourite button. Opening Lights then switches it.',
         note: 'An open door still lights the footwells as the car does. The interior lamps, the ambient light in the roof and the outside lights are not touched.' },
+    { title: 'While driving', draw: (cv, x, y, w, h, t) => drivingHowTo(cv, x, y, w, h, t),
+        text: 'Settings, While driving: three effects, each off until you turn it on.\n\nTurn signal glow: the door lines on that side glow amber; hazard lights: both sides.\n\nDimmer at night: your colours at half brightness.\n\nShift flash: two lights on the dash flash red once, just before the red line.',
+        note: 'Not with a door open or during a show. Not tried on a car yet.' },
     { title: 'Light shows', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d(), p = PF.READY[0], now = PF.at(p, (t * 4) % PF.BEATS, false), on = {};
         Object.keys(now.lamps).forEach((fn) => { on[fn] = (LAMP_COL[fn] || [255, 255, 240]).concat([now.lamps[fn]]); });
@@ -1132,7 +1168,7 @@ const TOPICS = [
         cv.roundRect(cx - 128 * k, cy + 88 * k, 256 * k, 10 * k, 4 * k, open ? [40, 200, 255, 255] : [90, 100, 116, 255]);
         cv.text(open ? 'the PIN is right' : 'a colour tapped: the PIN first', cx, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
-        text: 'Settings, PIN lock (off by default): choose a 4 digit PIN and type it twice. From then on the first change after opening Lights asks for it: a colour, an effect, a show, a setting. It stays unlocked until you leave the app.\n\nLooking around never asks, and neither do Stop, Stop all, Night and The car\'s own colour. What you set before goes on by itself: the drive mode colours, the open door, the flashes from the stalk.\n\nForgot the PIN on the pad turns the lock off after 30 minutes with the app running.',
+        text: 'Settings, PIN lock (off by default): choose a 4 digit PIN. From then on the first change after opening Lights asks for it, once until you leave the app.\n\nLooking around, Stop, Stop all, Night and The car\'s own colour never ask. What you set before goes on by itself.\n\nForgot the PIN on the pad turns the lock off after 30 minutes with the app running.',
         note: 'After 5 wrong tries the pad waits a minute. The PIN stays on this head unit and is not in a report.' },
     { title: 'It works at once', draw: (cv, x, y, w, h, t) => {
         // a colour is tapped and the cabin has it; the last one gives the lights back to the car
@@ -1173,7 +1209,7 @@ function draw(cv, v, st, t, act) {
         head(cv, st, act);
         pageCoding(cv, v, st, t, act);
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, v.doorNative ? nativeRows() : APP_ROWS, st.settings, act.set, { car: true, title: TITLE, appLabel: 'Lights', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, rowsNow(v, st.settings), st.settings, act.set, { car: true, title: TITLE, appLabel: 'Lights', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);

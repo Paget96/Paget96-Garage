@@ -409,6 +409,8 @@ class Lights extends EventEmitter {
         } else {
             this._overs.delete(key);
             this._overs.set(key, { test, at, t0: this.now(), still: !!still });
+            // a region's own colour stays under a warning or a signal that is on already (the drive mode changed meanwhile)
+            if (/^reg\|/.test(key)) Array.from(this._overs.keys()).filter((k) => !/^reg\|/.test(k)).forEach((k) => { const o = this._overs.get(k); this._overs.delete(k); this._overs.set(k, o); });
             if (still) { this._checks = 1; this._checkAt = 0; this._checkOff = false; }
         }
         this._frame = null;
@@ -491,7 +493,14 @@ class Lights extends EventEmitter {
     // a give-back for each car-owned light that still has a colour of ours
     _ownRelease() { return this._own.size ? this.lights.filter((l) => this._last.has(l) && this.carOwns(l)).map((l) => ({ light: l })) : []; }
 
-    dim(f) { if (f !== this._dim) { this._dim = f; this._frame = null; this._kick(); } }
+    dim(f) {
+        if (f === this._dim) return;
+        this._dim = f;
+        // Garage: a still colour's new brightness once more a little later, as every still colour
+        if (this.scene && !S.moves(this.scene)) { this._checks = 1; this._checkAt = 0; this._checkOff = false; }
+        this._frame = null;
+        this._kick();
+    }
     /** Garage: every colour of ours written once more, as a renewal (the car's menu moved and may have drawn over them). */
     renew() {
         Array.from(this._last.keys()).forEach((l) => this._last.set(l, Object.assign({}, this._last.get(l), { at: -Infinity })));
