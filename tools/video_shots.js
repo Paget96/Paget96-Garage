@@ -97,6 +97,11 @@ shot('popup', { tab: 1 }, 2.4, P.INFO.phone);
 shot('popup-park', {}, 2.4, P.INFO.park);
 shot('help', { page: 'help' }, 2.2);
 shot('settings', { page: 'settings' });
+const keyRows = (n, o) => { UI.settingsShow('Play and pause by a wheel key'); shot('settings-key' + n, { page: 'settings' }, 0, null, null, o); };
+keyRows('', { keyList: true, keyName: 'Wheel key 12-4' }); keyRows('-nolist', { keyList: false }); keyRows('-taken', { keyTaken: 'Exhaust' });
+const nolist = new (require('../lib/keypage').KeyPage)({ hold: { supported: false, ready: () => true, watch() {} }, app: 'p96_video', key: () => null, save() {}, now: () => 0, other: 'Play and pause stay on the screen: tap the picture, then the button.' });
+nolist.open('try'); keyRows('-page', { keyList: false, keyPage: nolist });
+shot('help-key', { page: 'help', topic: P.TOPICS.findIndex((x) => x.title === 'Pause by a wheel key') }, 2.2);
 
 // the GIF: 5 frames a second, the three tabs, a link opened, the (i) of the phone
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vidshots-'));

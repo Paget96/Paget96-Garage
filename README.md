@@ -877,7 +877,7 @@ shows it as not available.
 | Settings | ![](docs/media/p96_video/settings.png) |
 
 **What it reads from the car:** only the speed (for the picture), day or night, the cluster's clock and the ambient
-light's colour. It asks no control unit anything and writes nothing to the car. The links stay in the car.
+light's colour. It writes nothing to the car and asks no control unit anything, unless you turn on play and pause by a held wheel key (then only the wheel's keys, while you stand). The links stay in the car.
 
 Every page, the USB stick and what is not there yet: [apps/p96_video/README.md](apps/p96_video/README.md).
 

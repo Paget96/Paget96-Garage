@@ -4,9 +4,9 @@
 // apps/live_adjustments/xdrive.js, MIT, Copyright (c) 2026 cauliflowermossgrape; see NOTICE.
 'use strict';
 /**
- * xdlink.js - Datalog's only way to the DSC and the body unit for xDrive by Cancel hold (xdrive.js, T60).
+ * xdlink.js - Datalog's only way to the DSC and the body unit for xDrive by a held wheel key (xdrive.js, T60).
  *
- * Reads (the kit's readonly-diag.js, untouched): the Cancel key (22 E4 B4 to the body unit 0x40), the DSC's identity
+ * Reads (the kit's readonly-diag.js, untouched): the wheel's keys (22 E4 B4 to the body unit 0x40), the DSC's identity
  * (22 F1 50 to 0x29) and the xDrive state (22 DB E1 to 0x29: 01 normal, 00 off).
  *
  * The one write, and nothing else, through check() below:

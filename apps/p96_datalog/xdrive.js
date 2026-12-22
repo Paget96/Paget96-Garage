@@ -4,10 +4,12 @@
 // idrive7-apps apps/live_adjustments/xdrive.js, MIT, Copyright (c) 2026 cauliflowermossgrape (the MIT text is in NOTICE).
 'use strict';
 const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
+const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/wheelkey'); } })();   // the wheel's keys
 /**
- * xDrive off and back on by holding the cruise control's Cancel key 4 s (I50, T60). Ships Off.
+ * xDrive off and back on by holding a wheel key 4 s (I50, T60, T806): the cruise control's Cancel, or the one the driver
+ * picked. Ships Off.
  *
- * The switch: Settings > xDrive > "xDrive off by Cancel hold", Off by default. While it is Off nothing here runs: the
+ * The switch: Settings > xDrive > "xDrive off by a held key", Off by default. While it is Off nothing here runs: the
  * key is not read, the DSC is not asked and nothing is sent. The one exception is the way back: if this app's own
  * record says it switched xDrive off, the DSC is read and xDrive is put back to normal (below), switch on or not.
  * Turning the switch On first shows a warning that must be confirmed (pages.js).
@@ -15,7 +17,8 @@ const Steady = (function () { try { return require('./kit/steady'); } catch (e) 
  * The key: the body unit (BDC, 0x40) is read for it, 22 E4 B4 (LENKRAD_MFL_TASTEN), every 250 ms while the switch is
  * On, and only while the car stands with the ignition on (keyWindow: its vehicle state 7, 8 or 10, or a car that never
  * says its state): a read while driving does nothing, and one with the ignition off can keep the car awake (F366).
- * Byte 5 of the data (STAT_FGR_OFF) is Cancel, 01 while pressed. Only a continuous 4 s hold counts, with the car's
+ * Which byte is which key, and what is no press, is lib/wheelkey.js's; the page that tries or picks a key (lib/keypage.js)
+ * watches through here (watch), and then no hold acts and the DSC is not asked. Only a continuous 4 s hold counts, with the car's
  * own speed at exactly 0 and fresh; a release, a missed read, a gap or any speed starts it again; one hold fires once.
  *
  * The DSC (0x29): identified by its SGBD index (22 F1 50), and its xDrive state read with 22 DB E1 (LMV_FUNKTION:
@@ -50,7 +53,6 @@ const Steady = (function () { try { return require('./kit/steady'); } catch (e) 
  */
 const BDC = 0x40;
 const DID = 0xE4B4;                 // LENKRAD_MFL_TASTEN
-const CANCEL_AT = 5;                // STAT_FGR_OFF, in the data after 62 E4 B4
 const DSC = 0x29;
 const DID_SGBD = 0xF150;
 const DID_LMV = 0xDBE1;             // LMV_FUNKTION
@@ -116,6 +118,7 @@ class XDriveHold {
      * opts: { settings, link: () => Promise<XdLink-like { available, read(target, did), write(on) }> (made only when
      * first needed), car: () => { demo, speed, rpm, stage, parkingBrake, cond, t } (the car's own values, t: when they
      * came; cond: its vehicle state 1 to 12, null when it never said), wait? (ms -> Promise, the tests),
+     * key? () => the wheel key (lib/wheelkey.js; Cancel when not given), free? () => false while another app answers to it,
      * record: { get() -> { off, index } | null, set(obj | null) }, now?, onFire?: (result) => void, onChange?, log?,
      * variants? (the tests) }
      */
@@ -126,6 +129,9 @@ class XDriveHold {
         this.record = opts.record || { get: () => null, set: () => {} };
         this.now = opts.now || (() => Steady.now());
         this.onFire = opts.onFire || (() => {});
+        this.key = opts.key || (() => WK.CANCEL);
+        this.free = opts.free || (() => true);
+        this.watcher = null;            // the page that tries or picks a key (lib/keypage.js)
         this.onChange = opts.onChange || (() => {});
         this.log = opts.log || { info() {}, warn() {} };
         this.variants = opts.variants || VARIANTS;
@@ -156,7 +162,11 @@ class XDriveHold {
 
     get on() { return switchOn(this.settings); }
     /** Anything to do at all: the switch is on, or our own "off" waits to be put back. */
-    get active() { return this.on || this.ours; }
+    get active() { return this.on || this.ours || !!this.watcher; }
+    /** For lib/keypage.js: a page watches the keys (null: no more). A key still down when it closes counts for nothing. */
+    watch(w) { this.watcher = w; this.reset(); this.fired = true; }
+    /** For lib/keypage.js: the keys may be read now. */
+    ready() { return this.keyWindow(); }
     get available() { return !!this.variant() && this.variant().off === true; }
 
     /** The DSC variant found ({ name, off, needs }), or null (not found yet, or not researched). */
@@ -238,6 +248,10 @@ class XDriveHold {
         try {
             if (!this.link) this.link = await this.linkFn();
             if (!this.link || this.link.available === false || !this.active) return;
+            if (this.watcher) {
+                if (this.supported !== false && this.keyWindow()) await this.onReply(await this.link.read(BDC, DID));
+                return;
+            }
             // the DSC is not asked with the ignition off: it would not answer, and asking can keep the car awake
             if (this.index === null && this.now() - this.identAt >= IDENT_MS && this.ignitionOn()) await this.identify();
             // a DSC found whose state did not read: read again, as the DSC itself is (F268, T723)
@@ -251,7 +265,7 @@ class XDriveHold {
                 if (!r.ok) this.onFire(Object.assign({ at: this.now(), want: 'normal' }, r));
             }
             if (this.on && this.supported !== false) {
-                if (this.keyWindow()) await this.onReply(await this.link.read(BDC, DID));
+                if (this.free() && this.keyWindow()) await this.onReply(await this.link.read(BDC, DID));
                 else this.reset();                                          // leaving the window drops a hold
             }
         } catch (e) {
@@ -328,12 +342,13 @@ class XDriveHold {
     /** The BDC's reply (null when none came). Exposed for the tests. */
     onReply(uds) {
         const now = this.now();
+        const bytes = WK.bytesOf(uds);
+        if (bytes === 'none') { this.supported = false; this.reset(); this.log.info('xdrive key: the body unit does not list the wheel\'s keys'); return; }
+        if (bytes) this.supported = true;
+        if (this.watcher) { this.reset(); if (bytes && this.keyWindow()) this.watcher.feed(bytes); return; }
         if (!this.on) { this.reset(); return; }
-        if (!uds || !uds.length) { this.reset(); return; }                 // a missed read breaks the hold
-        if (uds[0] === 0x7F) { this.supported = false; this.reset(); this.log.info('xdrive key: the BDC does not report the cruise keys'); return; }
-        if (uds[0] !== 0x62 || uds[1] !== (DID >> 8) || uds[2] !== (DID & 0xFF) || uds.length < 3 + CANCEL_AT + 1) { this.reset(); return; }
-        this.supported = true;
-        const pressed = uds[3 + CANCEL_AT] === 0x01;
+        const pressed = bytes ? WK.pressed(this.key(), bytes) : null;
+        if (pressed === null) { this.reset(); return; }                     // a missed read, or no value, breaks the hold
         if (!pressed) { this.reset(); this.fired = false; return; }
         if (!this.stationary()) { this.reset(); return; }
         if (this.downAt && now - this.lastDown > GAP_MS) this.reset();
@@ -353,7 +368,7 @@ class XDriveHold {
             result = { want, sent: false, ask: true, dsc: this.dscName(), text: 'Switch xDrive off?' };
         } else result = Object.assign({ want }, await this.write(true));
         this.last = Object.assign({ at: this.now() }, result);
-        this.log.info('xdrive key: Cancel held 4 s while stationary, wants ' + want + (result.sent ? ', sent' : result.ask ? ', asking' : ', nothing sent'));
+        this.log.info('xdrive key: held 4 s while stationary, wants ' + want + (result.sent ? ', sent' : result.ask ? ', asking' : ', nothing sent'));
         this.onFire(this.last);
         return this.last;
     }
@@ -363,7 +378,7 @@ class XDriveHold {
         const asked = this.confirm;
         this.confirm = null;
         let result;
-        if (!asked || this.now() - asked.at > CONFIRM_MS) result = { want: 'off', sent: false, text: 'The question timed out. Nothing was sent. Hold Cancel 4 s again.' };
+        if (!asked || this.now() - asked.at > CONFIRM_MS) result = { want: 'off', sent: false, text: 'The question timed out. Nothing was sent. Hold the key 4 s again.' };
         else {
             const why = this.blocker('off');
             result = why ? { want: 'off', sent: false, text: why } : Object.assign({ want: 'off' }, await this.write(false));
@@ -432,7 +447,7 @@ class XDriveHold {
                 return { sent: true, ok: true, text: on ? 'xDrive is back to normal. The DSC reads it back as on.'
                     : 'xDrive is off: the car is rear-wheel drive now. The ' + (blind ? 'transfer case' : 'DSC') + ' reads it back as off. ' + (this.variant() && this.variant().back === false
                         ? 'It comes back when you switch the car off and on. The DSC keeps a fault (480724) while it is off.'
-                        : 'Hold Cancel 4 s again to switch it back on.') };
+                        : 'Hold the key 4 s again to switch it back on.') };
             }
             if (took) {
                 this.stopped = true;
@@ -451,15 +466,15 @@ class XDriveHold {
         const dsc = this.dscName();
         if (!this.on) text = 'Off. The key is not read and nothing is sent.';
         else if (this.stopped) text = 'Stopped after a read back that did not match.';
-        else if (this.supported === false) text = 'This car does not report the Cancel key.';
-        else if (this.downAt) text = 'Cancel held ' + Math.min(4, Math.floor((this.now() - this.downAt) / 1000)) + ' / 4 s';
+        else if (this.supported === false) text = 'This car does not list its wheel keys: xDrive cannot be switched from here.';
+        else if (this.downAt) text = 'Key held ' + Math.min(4, Math.floor((this.now() - this.downAt) / 1000)) + ' / 4 s';
         else if (this.index === null) text = 'Looking for the DSC.';
         else if (!this.available) text = this.variant() ? 'Not supported yet on ' + dsc + ': the way back is not verified.' : 'This car\'s DSC is not supported yet.';
-        else if (this.variant().back === false) text = 'DSC ' + dsc + '. Hold Cancel 4 s while stopped in P, engine off, ignition on. Back at the next ignition. xDrive: ' + (this.state || 'not read yet') + '.';
-        else text = 'DSC ' + dsc + '. Hold Cancel 4 s while stopped in P. xDrive: ' + (this.state || 'not read yet') + '.';
+        else if (this.variant().back === false) text = 'DSC ' + dsc + '. Hold the key 4 s while stopped in P, engine off, ignition on. Back at the next ignition. xDrive: ' + (this.state || 'not read yet') + '.';
+        else text = 'DSC ' + dsc + '. Hold the key 4 s while stopped in P. xDrive: ' + (this.state || 'not read yet') + '.';
         return { on: this.on, state: this.state, off: this.state === 'off', ours: this.ours, available: this.available,
             supported: this.supported, dsc, stopped: this.stopped, note: this.note, text };
     }
 }
 
-module.exports = { XDriveHold, switchOn, sgbdIndex, lmvValue, vtgValue, RETRY_MS, SETTING, BDC, DID, CANCEL_AT, DSC, DID_SGBD, DID_LMV, POLL_MS, HOLD_MS, CONFIRM_MS, VARIANTS };
+module.exports = { XDriveHold, switchOn, sgbdIndex, lmvValue, vtgValue, RETRY_MS, SETTING, BDC, DID, DSC, DID_SGBD, DID_LMV, POLL_MS, HOLD_MS, CONFIRM_MS, VARIANTS };

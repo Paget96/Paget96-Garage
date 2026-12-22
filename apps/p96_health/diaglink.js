@@ -120,6 +120,9 @@ class HealthLink {
 
     /* ---------- reads ---------- */
 
+    /** The body unit's list of the wheel's keys (22 E4 B4, a read), for keeping a moment by a held key and the page that picks
+     * one: only while one of them is on, also behind another screen (main.js). */
+    readKey() { return PRIVATE.get(this).ro.read(0x40, 0xE4B4, 1600); }
     /** One identifier from one unit (ReadOnlyDiag): the reply bytes or null. */
     read(target, did) { this._gate(); return PRIVATE.get(this).ro.read(target, did); }
     /** Up to 8 identifiers from one unit in one request (ReadOnlyDiag readMany, lib/reads.js): the reply bytes or null. */

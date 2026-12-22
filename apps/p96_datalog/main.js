@@ -10,7 +10,7 @@
  * tyres, the position for the lap timer) are only listened to. The engine unit's values (intake and charge air, manifold and outside pressure, the
  * boost target, torque, pedal) are read with UDS 22 through the kit's ReadOnlyDiag, and only while Datalog's screen
  * is shown: nothing goes on the bus while it is hidden, and nothing is ever written. One exception to "only while
- * shown": with Settings > xDrive switched on (Off by default) the body unit is read for the Cancel key every 250 ms
+ * shown": with Settings > xDrive switched on (Off by default) the body unit is read for the wheel's keys every 250 ms
  * and the DSC is identified (xdrive.js). The one write is xDrive off and back on (2E DB E1 00 / 01 to the DSC, through
  * xdlink.js), only on the DSC variant where the way back is known, stationary in P, each read back. DSC on, DTC and DSC
  * off from the Drift page (stability.js, Off by default) are the car's own message for it, not a diagnostic write.
@@ -400,7 +400,7 @@ mgu.run({
         }));
         if (ui.isVisible(SCREEN)) { shown = true; dmeOn(); }
 
-        /* ---------- xDrive by Cancel hold (I50, T60): nothing runs while the switch is Off and nothing of ours waits ---------- */
+        /* ---------- xDrive by a held wheel key (I50, T60, T806): nothing runs while the switch is Off and nothing of ours waits ---------- */
         const XD = require('./xdrive');
         const { XdLink } = require('./xdlink');
         // the DSC's own link for the one write; its reads go on the shared read link (F481); made once, when first needed
@@ -411,7 +411,20 @@ mgu.run({
         };
         const xdFile = path.join(ctx.dataDir, 'xdrive.json');
         const xdState = require('./kit/sleep').of(ctx.signals, log);
-        const xd = new XD.XDriveHold({ settings, log,
+        // the key: Cancel, or the one the driver picked (lib/wheelkey.js, lib/keypage.js), kept in wheelkey.json
+        const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();
+        const { KeyPage } = (function () { try { return require('./garage_keypage'); } catch (e) { return require('../../lib/keypage'); } })();
+        const FLAP = (function () { try { return require('./garage_flapshare'); } catch (e) { return require('../../lib/flapshare'); } })();
+        const xkFile = path.join(ctx.dataDir, 'wheelkey.json'), xdSign = new FLAP.FlapShare({ app: 'p96_datalog' });
+        let xdKey = WK.CANCEL;
+        try { xdKey = WK.keyOf(JSON.parse(fs.readFileSync(xkFile, 'utf8')).key); } catch (e) { /* Cancel */ }
+        m.ui.keyName = WK.nameOf(xdKey);
+        /** After a hold with Datalog closed: what it did, for the HUD app and the tone; on the screen the window says it. */
+        const xdTell = (r) => {
+            if (shown || (settings.get('xdriveSign') || 'on') === 'off') return;
+            xdSign.put({ state: r.ask ? 'ask' : r.ok && r.want === 'normal' ? 'normal' : 'failed', mode: null, why: null });
+        };
+        const xd = new XD.XDriveHold({ settings, log, key: () => xdKey, free: () => !m.ui.keyTaken,
             // its link (reads on the shared one, and the one write xdlink.js allows), made only once something has to run
             link: xdOpen,
             // the car's own values only: none in the demo, so the demo never counts as standing still or in P
@@ -429,25 +442,34 @@ mgu.run({
                 get: () => { try { return JSON.parse(fs.readFileSync(xdFile, 'utf8')); } catch (e) { return null; } },
                 set: (r) => { if (r) durable.writeWhole(xdFile, JSON.stringify(r) + '\n', { fs }); else { try { fs.unlinkSync(xdFile); } catch (e) { /* none */ } } },
             },
-            onFire: (r) => { m.ui.xmsg = r; UI.frameWake(); },
+            onFire: (r) => { m.ui.xmsg = r; xdTell(r); UI.frameWake(); },
             onChange: () => { m.ui.xdOff = xd.view().off; UI.frameWake(); } });
         m.xd = xd;
         m.ui.xdOff = xd.view().off;
         // while the hold is armed, the car's values asked for once a second: a standing car with the engine off sends
         // nothing new, and an old speed or rpm is no value (F275, F260)
         let xdAsked = 0;
-        // the other apps learn that Cancel, held 4 s, is taken while the switch is on (lib/wheelkey.js: one hold, one job)
-        const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();
+        // the other apps learn which key, held 4 s, is taken while the switch is on (lib/wheelkey.js: one hold, one job)
         let keySaid = null;
-        setInterval(safe('wheel key table', () => {
-            const on = XD.switchOn(settings);
-            if (on !== keySaid && WK.publish('p96_datalog', 'Datalog', on ? [{ key: WK.CANCEL, from: XD.HOLD_MS }] : [])) keySaid = on;
-        }), 1000);
+        const tellKey = () => {
+            const on = XD.switchOn(settings), use = on ? [{ key: xdKey, from: XD.HOLD_MS }] : [], said = JSON.stringify(use), how = settings.get('xdriveSign') || 'on';
+            if (said !== keySaid && WK.publish('p96_datalog', 'Datalog', use)) keySaid = said;
+            xdSign.ready(on && how !== 'off' ? { show: true, sound: how === 'sound' } : null);
+            const taken = on ? WK.yields(xdKey, WK.uses(), 'p96_datalog', XD.HOLD_MS, Infinity) : null;
+            if (taken !== (m.ui.keyTaken || null)) { m.ui.keyTaken = taken; if (taken) log.info('xdrive key: ' + taken + ' answers to it'); UI.frameWake(); }
+        };
+        setInterval(safe('wheel key table', tellKey), 1000);
+        const keyPage = m.keyPage = new KeyPage({ hold: xd, app: 'p96_datalog', key: () => xdKey, from: XD.HOLD_MS, to: Infinity, now: () => Steady.now(),
+            live: () => !xd.link || xd.link.available !== false,
+            save: (k) => { xdKey = k; durable.writeWhole(xkFile, JSON.stringify({ v: 1, key: k }) + '\n', { fs }); m.ui.keyName = WK.nameOf(k); log.info('xdrive key: ' + WK.nameOf(k)); tellKey(); UI.frameWake(); },
+            other: 'xDrive is switched only by a wheel key, so it stays as it is in this car. Nothing is sent.' });
         setInterval(safe('xDrive hold', () => {
             if (!xd.active) { xd.reset(); return; }
             const t = Steady.now();
             if (car && car.refresh && !m.isDemo() && t - xdAsked >= 1000) { xdAsked = t; car.refresh(); }
-            return xd.poll();
+            const r = xd.poll();
+            if (keyPage.mode) { if (!shown || m.ui.view !== 'settings') keyPage.close(); UI.frameWake(); }
+            return r;
         }), XD.POLL_MS);
         /* ---------- the xDrive page (xdview.js): reads only; the page only on a car whose transfer case answers ---------- */
         const XV = require('./xdview');
@@ -652,18 +674,18 @@ mgu.run({
         let snd = null, revsOver = false, chimedAt = 0;
         const needSound = () => { if (!snd) { snd = new SND.Sound({ signals: ctx.signals, log, dir: ctx.dataDir }); snd.start(); } return snd; };
         /*
-         * The exhaust flap's tone after its wheel key (lib/flapshare.js): Exhaust sets the flap and says what it did; it has no
-         * way to the speakers of its own, this app has. Only while Exhaust asks for it (its setting Sign after the hold).
+         * The tone after a wheel key (lib/flapshare.js): Exhaust sets the flap and says what it did; it has no way to the
+         * speakers of its own, this app has. The same for Health and for xDrive here. Only while that app asks for it (its
+         * setting Sign after the hold).
          */
-        const FLAP = (function () { try { return require('./garage_flapshare'); } catch (e) { return require('../../lib/flapshare'); } })();
         let flapAsk = null, flapTurn = 0, flapAt = null;
         setInterval(safe('flap tone', () => {
             if (flapTurn++ % 8 === 0) { flapAsk = FLAP.asked(); if (flapAsk && flapAsk.sound) needSound(); }
             if (!flapAsk || !flapAsk.sound) return;
-            const n = FLAP.take({ ms: 2000 });
+            const n = FLAP.take({ ms: 2000, sound: true });
             if (!n || n.t === flapAt) return;
             flapAt = n.t;
-            snd.chime(n.state === 'practice' || n.why === 'other' ? 'failed' : n.state);
+            snd.chime(FLAP.tone(n));
         }), 250);
         setInterval(safe('chime', () => {
             if (settings.get('warmChime') !== 'on' || UI.demoOn(settings.get('demo'))) { revsOver = false; return; }

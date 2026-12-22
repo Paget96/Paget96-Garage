@@ -1545,7 +1545,7 @@ function pageXdrive(cv, m, t) {
     const dv = x0.dsc && XD.VARIANTS[x0.dsc];
     ltext(cv, 'Transfer case: ' + (x0.vtg || '--'), x + 20, y3 + 64, 17, C.text, 'label', w - 40);
     ltext(cv, 'DSC: ' + (x0.dsc ? (dv ? dv.name + ' (' + x0.dsc + ')' : x0.dsc) : '--'), x + 20, y3 + 92, 17, C.text, 'label', w - 40);
-    ltext(cv, 'xDrive off by Cancel hold: ' + (m.setting(XD.SETTING) === true ? 'On' : 'Off') + ' (Settings)', x + 20, y3 + 120, 17, C.dim, 'label', w - 40);
+    ltext(cv, 'xDrive off by a held key: ' + (m.setting(XD.SETTING) === true ? 'On' : 'Off') + ' (Settings)', x + 20, y3 + 120, 17, C.dim, 'label', w - 40);
 }
 
 /* ---------- Bottleneck (T36): what holds the car back under hard load ---------- */
@@ -2362,22 +2362,22 @@ function pageClips(cv, m, t) {
     void t;
 }
 
-/* ---------- xDrive by Cancel hold (I50, xdrive.js) ---------- */
+/* ---------- xDrive by a held wheel key (I50, xdrive.js) ---------- */
 
 /** The DSC as found, for the warnings: "DSC_G30N (0F2850)", or a line saying it is not found yet. */
 function xdriveDsc(m) {
     const d = m.xd && m.xd.dscName();
-    return d ? 'DSC found on this car: ' + d + '.' : 'The DSC is identified once this is on; before xDrive goes off you will see which one was found.';
+    return d ? 'DSC found on this car: ' + d + '.' : 'Before xDrive goes off you will see which DSC was found.';
 }
 /** The warning before the switch goes on. Confirmed, the switch is on; Cancel leaves it Off. */
 function xdriveWarning(m) {
     const close = () => { m.ui.xwarn = false; };
-    return { label: 'Drivetrain', labelColor: 'bad', h: 520, title: 'Turn on xDrive off by Cancel hold?',
-        text: 'Holding the cruise control Cancel key for 4 seconds while the car stands still in P switches xDrive off, ' +
-            'and the same hold switches it back on. With xDrive off the car is rear-wheel drive: it grips less, and DSC ' +
-            'and traction control behave differently. Use it only on a closed road or a track.\n\n' + xdriveDsc(m) + ' ' +
+    return { label: 'Drivetrain', labelColor: 'bad', h: 520, title: 'Turn on xDrive off by a held key?',
+        text: 'Holding the wheel key you chose for 4 seconds, standing still in P, switches xDrive off; the same hold ' +
+            'switches it back on. The car is then rear-wheel drive: it grips less, and DSC and traction control behave ' +
+            'differently. Only on a closed road or a track.\n\n' + xdriveDsc(m) + ' ' +
             'Supported: DSC_G30N (0F2850), and DSC_G20 (0F2510) with the engine off, until the next ignition. ' +
-            'Paget96 Garage has not tested this on your car. Every command is read back from the DSC.',
+            'Paget96 Garage has not tested this on your car.',
         note: 'Stationary only. Never while driving.',
         buttons: [{ label: 'Cancel', run: close },
             { label: 'I understand, turn on', kind: 'bad', run: () => { if (m.settings) m.settings.set(XD.SETTING, true, 'user'); close(); } }] };
@@ -2390,7 +2390,7 @@ function xdriveMessage(m) {
         return { label: 'Drivetrain', labelColor: 'bad', h: 480, title: 'Switch xDrive off?',
             text: 'DSC found on this car: ' + (r.dsc || 'unknown') + '. Switching xDrive off was researched on this DSC by ' +
                 'other drivers; Paget96 Garage has not tested it on this car.\n\nThe car becomes rear-wheel drive until you ' +
-                'hold Cancel 4 s again. Closed road or track only.',
+                'hold the key 4 s again. Closed road or track only.',
             note: 'Stationary in P. Checked again before it is sent.',
             buttons: [{ label: 'Cancel', run: close },
                 { label: 'Switch xDrive off', kind: 'bad', run: () => { m.ui.xmsg = null; if (m.xd) m.xd.confirmOff(); } }] };
@@ -2544,12 +2544,15 @@ function draw(cv, m, t) {
         vals.demoCar = m.setting('demoCar');
         const rows = (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : r.key === 'tankSize' || r.key === 'e85Stations' ? hasPetrol(m) : true)))
             // the xDrive switch's line under it: what the hold does now, while it is on (the status readout)
-            .map((r) => (r.key === XD.SETTING && m.xd && (m.xd.on || m.xd.view().off) ? Object.assign({}, r, { hint: m.xd.view().text }) : r))
+            .map((r) => (r.key === XD.SETTING && m.xd && (m.xd.on || m.xd.view().off) ? Object.assign({}, r, { hint: ui.keyTaken ? 'Another app answers to this key. Choose another one below' : m.xd.view().text }) : r))
+            // the key's own name (lib/keypage.js)
+            .map((r) => (r.key === 'xdriveKey' ? Object.assign({}, r, { options: [['try', ui.keyName || 'Cancel key'], ['pick', 'Choose']] }) : r))
             // the driver's own warnings (T590): only for a value this car shows; temperatures named in °F for Imperial
             .filter((r) => { const w = WR.ROWS.filter((x) => x.key === r.key)[0]; return !w || m.has(w.value === 'tyreLow' ? 'tyres' : w.value); })
             .map((r) => (r.warnTemp && units(m).imp ? Object.assign({}, r, { options: r.options.map((o) => (o[0] ? [o[0], Math.round(units(m).temp(o[0])) + ' ' + units(m).tempU] : o)) }) : r));
         UI.settingsPage(cv, rows, vals, (k, val) => {
-            // xDrive by Cancel hold (I50): turning it on asks first; it stays Off until the warning is confirmed
+            if (k === 'xdriveKey') { if (m.keyPage) m.keyPage.open(val); return; }
+            // xDrive by a held key (I50): turning it on asks first; it stays Off until the warning is confirmed
             if (k === XD.SETTING && val === true && m.setting(k) !== true) { ui.xwarn = true; return; }
             if (k === DS.SETTING && val === true && m.setting(k) !== true) { ui.dwarn = true; return; }
             if (m.settings) m.settings.set(k, val);
@@ -2558,6 +2561,7 @@ function draw(cv, m, t) {
         UI.dialogHold(cv, 'dlxdrive', ui.xwarn ? xdriveWarning(m) : null, t);
         UI.dialogHold(cv, 'dldsc', ui.dwarn ? dscWarning(m) : null, t);
         UI.dialogHold(cv, 'dlxdfire', ui.xmsg ? xdriveMessage(m) : null, t);
+        UI.dialogHold(cv, 'dlkey', m.keyPage ? m.keyPage.dialog(UI) : null, t);
     } else {
         head(cv, m);
         PAGES[ui.page](cv, m, t);

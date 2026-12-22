@@ -112,5 +112,14 @@ t('nothing asked of the car, no new signal, the page always there', () => {
     assert.strictEqual(require(path.join(APP, 'view')).TABS[M.RECORDER_PAGE], 'Recorder');
 });
 
+t('a held wheel key keeps the moment (T806): off at first, a read only, the same mark as Something else', () => {
+    const row = require(path.join(APP, 'view')).APP_ROWS.find((r) => r.key === 'keepKey'), main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert.strictEqual(row.default, 'off');
+    const block = main.slice(main.indexOf('keep the last 10 minutes by a held wheel key'), main.indexOf('WK.TICK_MS'));
+    assert.ok(/recorder\.mark\('other'/.test(block) && RC.KINDS.some((k) => k[0] === 'other' || k.key === 'other' || k === 'other'));
+    assert.deepStrictEqual(block.match(/link\.\w+\(/g), ['link.readKey(']);
+    assert.ok(/!useDemo\(\) && settings\.get\('keepKey'\) === 'on'/.test(block));
+});
+
 console.log((n - failed) + ' of ' + n + ' passed');
 if (failed) process.exit(1);

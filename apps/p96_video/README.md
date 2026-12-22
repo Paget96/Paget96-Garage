@@ -56,7 +56,10 @@ the picture while driving.
 ## What it reads from the car
 
 Only the speed (for the picture), day or night and the cluster's clock, and the ambient light's colour for the shared
-look. It asks no control unit anything and writes nothing to the car. The links are kept in the app's own folder in the
+look. It writes nothing to the car, and asks no control unit anything unless Settings, Play and pause by a held key is on
+(off by default): then, while a video plays or is paused and the car stands with the ignition on, it reads the body
+unit's list of the wheel's keys (`22 E4 B4`), and a key held for 1 to 3 seconds pauses the video or lets it go on. The
+key is the cruise control's Cancel, or another one picked in Settings; not tried on a car yet. The links are kept in the app's own folder in the
 car and are sent nowhere. From a USB stick it only reads the list of video files; where the head unit mounts a stick
 is not known yet, so the app looks in a few usual places and its log says which ones it found. A YouTube search goes
 to YouTube and nowhere else; its words are not kept in the car or written to the log.

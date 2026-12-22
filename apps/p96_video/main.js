@@ -5,7 +5,8 @@
  * Video: the car's wiring. Links are kept in links.json in the app's data folder (model.js), added from a phone over
  * the local network while Add a link is on the screen (phone.js), and drawn by pages.js. The videos on a USB stick are
  * read from the stick (model.js scanUsb, only read, never written) and where each stopped is kept in usb.json. Nothing
- * is asked of any control unit and nothing is written to the car.
+ * is written to the car, and one thing only is asked of a control unit, a read: with Play and pause by a held key on (off
+ * by default), the body unit's list of the wheel's keys, while a video plays or is paused and the car stands.
  *
  * Signals (all read only, each optional):
  *   Vehicle2.statusCarSpeed2              the picture only while the car stands (model.js Park); no speed: sound only
@@ -43,6 +44,8 @@ const Jpeg = (function () { try { return require('./garage_jpeg'); } catch (e) {
 const { Route } = require('./route');
 const Uplink = (function () { try { return require('./garage_uplink'); } catch (e) { return require('../../lib/uplink'); } })();
 const G = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();
+const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();   // a wheel key, held (T806)
+const { KeyPage } = (function () { try { return require('./garage_keypage'); } catch (e) { return require('../../lib/keypage'); } })();
 const { spawn } = require('child_process');
 
 const HOME = '/var/opt/p96-player/current/';   // the Store tool p96-player
@@ -115,6 +118,9 @@ mgu.run({
                 .then((s) => log.info('signal ' + short + (s.error ? ' error: ' + s.error : ' subscribed')))
                 .catch((e) => log.warn('signal ' + short + ': ' + (e && e.message || e)));
         });
+
+        // the speed as the wheel key needs it: exactly 0 and at most 2.5 s old (it is re-read every second)
+        const speedNow = () => (now() - park.at < 2500 ? park.speed : null);
 
         /* ---------- the phone page, only while Add a link is on the screen ---------- */
         let added = null;
@@ -279,7 +285,7 @@ mgu.run({
             settings: () => { V.page = 'settings'; },
             back: () => { V.page = 'main'; },
             topic: (i) => { V.topic = i; },
-            set: (k, x) => settings.set(k, x, 'user'),
+            set: (k, x) => { if (k === 'playWhich') { keyLinkUp(); keyPage.open(x); return; } settings.set(k, x, 'user'); },
             demoOff: () => settings.set('demo', 'off', 'user'),
             filter: (f) => { V.filter = f; V.more = 0; },
             more: (d) => { const k = V.tab === 2 ? 'found' : 'more'; V[k] = Math.max(0, V[k] + d); },
@@ -393,6 +399,37 @@ mgu.run({
             if (shown && ((V.page === 'main' && V.tab === 0) || sel)) lookAtUsb(now());
         }), 1000);
 
+        /* ---------- play and pause by a held wheel key (T806, lib/wheelkey.js), off until turned on ---------- */
+        const KEY_FILE = path.join(ctx.dataDir, 'wheelkey.json');
+        let playKey = WK.CANCEL, keyLink = null, keySaid = null, keyTaken = null, carState = null;
+        try { playKey = WK.keyOf(JSON.parse(fs.readFileSync(KEY_FILE, 'utf8')).key); } catch (e) { /* Cancel */ }
+        const keyOn = () => !usingDemo() && val('playKey') === 'on', canToggle = () => !finding && (pl.state === 'playing' || pl.state === 'paused');
+        /** The read only link, made once something has to be read. */
+        const keyLinkUp = () => {
+            if (keyLink) return;
+            const { ReadOnlyDiag } = require('./kit/readonly-diag');
+            carState = require('./kit/sleep').of(ctx.signals, log);
+            keyLink = new ReadOnlyDiag(ctx.signals, log);
+            keyLink.init().catch((e) => log.warn('wheel key link: ' + (e && e.message || e)));
+        };
+        const tellKey = () => {
+            const on = keyOn(), use = on ? [{ key: playKey, from: WK.HOLD_MS, to: WK.LONG_MS }] : [], said = JSON.stringify(use);
+            if (on) keyLinkUp();
+            if (said !== keySaid && WK.publish('p96_video', 'Video', use)) keySaid = said;
+            const taken = on ? WK.yields(playKey, WK.uses(), 'p96_video') : null;
+            if (taken !== keyTaken) { keyTaken = taken; if (taken) log.info('wheel key: ' + taken + ' answers to it'); }
+        };
+        setInterval(safe('wheel key table', tellKey), 1000);
+        const playHold = new WK.Hold({ log: log, key: () => playKey, now: now, on: () => keyOn() && !keyTaken && canToggle(),
+            car: () => ({ speed: speedNow(), cond: carState ? carState.state : null, awake: true }),
+            read: () => (keyLink ? keyLink.read(0x40, 0xE4B4, 1600) : Promise.resolve(null)),
+            // Play again only with the speakers ours or asked for again, as the button on the screen does it
+            onHold: () => { if (!canToggle()) return; taken = false; touchedAt = now(); pl.toggle(); log.info('wheel key held: ' + pl.state); } });
+        const keyPage = new KeyPage({ hold: playHold, app: 'p96_video', key: () => playKey, now: now,
+            save: (k) => { playKey = k; write(KEY_FILE, { v: 1, key: k }); log.info('wheel key: ' + WK.nameOf(k)); tellKey(); },
+            other: 'Play and pause stay on the screen: tap the picture, then the button.' });
+        setInterval(safe('wheel key', () => { if (keyPage.mode && (!shown || V.page !== 'settings')) keyPage.close(); return playHold.tick(); }), WK.TICK_MS);
+
         const keys = Object.keys(P.DEFAULTS);
         const t0 = now();
         let last = 0, picsAt = -1000;
@@ -408,7 +445,7 @@ mgu.run({
                 // the demo shows the parked page without a speed, never while the car moves
                 park: d && park.state(t) === 'unknown' ? 'parked' : park.state(t), phone: { address: phone.address(), on: phone.running(),
                     why: phone.closed ? 'Too many wrong codes: open this page again for a new one.' : null },
-                added: added, player: player(), report: report, yt: ytShown() };
+                added: added, player: player(), report: report, keyName: WK.nameOf(playKey), keyList: playHold.supported, keyTaken: keyTaken, keyPage: keyPage, yt: ytShown() };
             // parked with the picture on: the controls go a few seconds after the last touch, and stay while it waits or says something
             if (!d && pl.state === 'playing' && pl.file && !S.player.says && t - touchedAt > OVER_MS) S.over = false;
             if (V.ask && t - askAt > 4000) V.ask = null;
@@ -419,7 +456,7 @@ mgu.run({
             }
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
             const ps = S.player, pv = [ps.id, ps.state, S.over === false && P.full(S, V) ? 0 : Math.floor(ps.at || 0), ps.dur, ps.says, ps.file, S.over, ps.wait ? Math.floor(t / 125) : 0], yv = [S.yt.ready, S.yt.busy && Math.floor(t / 125), S.yt.why, S.yt.query, ys.seq, thumbs.seq];
-            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.found, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv, yv,
+            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.found, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.keyName, S.keyList, S.keyTaken, keyPage.sig(), S.phone.address, added && added.at, pv, yv,
                 L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(','), usbSeq]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

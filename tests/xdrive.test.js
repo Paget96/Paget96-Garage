@@ -71,6 +71,7 @@ function rig(o) {
         link: async () => { st.links++; return link; },
         car: () => (st.speed === null ? null : { demo: !!st.demo, speed: st.speed, rpm: st.rpm, stage: st.stage, cond: st.cond, t: st.carT === undefined ? st.now : st.carT, rpmT: st.rpmT }),
         record: { get: () => st.record, set: (r) => { st.record = r; st.saves.push(r); } },
+        key: o.key ? () => o.key : undefined, free: () => !st.taken,
         onFire: (r) => st.fired.push(r), onChange: () => { st.changes++; } });
     return { xd, st, vals, settings, link };
 }
@@ -427,7 +428,33 @@ test('a body unit that refuses the key read: the gesture stops asking and says s
     await run(r, 3000);
     assert.strictEqual(r.st.reads.filter((q) => q[0] === 0x40).length, 1);
     assert.strictEqual(r.xd.view().supported, false);
-    assert.ok(/does not report/.test(r.xd.view().text));
+    assert.ok(/does not list/.test(r.xd.view().text));
+});
+
+test('another key picked (T806): it fires, Cancel no longer does; another app on the key keeps it still', async () => {
+    const r = rig({ on: true, key: { at: 7, down: [1], rest: 0 } }), OTHER = IDLE.slice();
+    OTHER[3 + 7] = 1;
+    await run(r, 500); await hold(r, 6000);
+    assert.strictEqual(r.st.fired.length, 0, 'Cancel does nothing now');
+    r.st.key = OTHER; await run(r, 4500); r.st.key = IDLE; await run(r, 500);
+    assert.strictEqual(r.st.fired.length, 1);
+    r.xd.pending = null; r.st.taken = true;
+    const n = r.st.reads.filter((q) => q[0] === 0x40).length;
+    r.st.key = OTHER; await run(r, 6000);
+    assert.strictEqual(r.st.fired.length, 1); assert.strictEqual(r.st.reads.filter((q) => q[0] === 0x40).length, n, 'not even read');
+});
+
+test('the page that picks a key (T806): reads the keys with the switch Off, never fires, and a key still down after it does not count', async () => {
+    const r = rig({ on: false }), seen = [];
+    r.xd.watch({ feed: (b) => seen.push(b[5]) });
+    r.st.key = PRESSED; await run(r, 6000);
+    assert.ok(seen.length > 5 && seen.every((b) => b === 1));
+    assert.ok(r.st.reads.every((q) => q[0] === 0x40), 'the DSC is not asked');
+    r.st.speed = 5; const n = seen.length; await run(r, 1000); assert.strictEqual(seen.length, n, 'moving: nothing');
+    r.st.speed = 0; r.vals.xdriveHold = true; r.xd.watch(null); await run(r, 6000);
+    assert.strictEqual(r.st.fired.length, 0);
+    r.st.key = IDLE; await run(r, 500); await hold(r, 4500);
+    assert.strictEqual(r.st.fired.length, 1); assert.strictEqual(r.st.writes.length, 0);
 });
 
 test('switched off during a hold: nothing fires', async () => {

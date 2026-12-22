@@ -1557,16 +1557,28 @@ const APP_ROWS = [
     UNITS.PRESS_ROW, UNITS.TORQUE_ROW, UNITS.MIX_ROW,
     { key: 'devPage', label: 'Developer page', hint: 'Compare: what a switch in the car changes, read only', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     { key: 'intervals', label: 'Our intervals', hint: 'Oil, plugs, air filter, gearbox oil, coolant', type: 'choice', default: 'strict', options: [['strict', 'Strict'], ['car', 'As the car']] },
+    // a held wheel key keeps what just happened (T806, lib/wheelkey.js): off until turned on; Cancel, or the one the driver picked
+    { key: 'keepKey', group: 'Recorder by a wheel key', label: 'Keep by a held key', hint: 'Standing still: hold the key for 2 s and let go. Keeps the last 10 minutes on the Recorder page', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
+    { key: 'keepWhich', group: 'Recorder by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
+    { key: 'keepSign', group: 'Recorder by a wheel key', label: 'Sign after the hold', hint: '3 s on the head-up display, or on the cluster with the HUD off. Needs our HUD app; the tone our Datalog', type: 'choice', default: 'on',
+        options: [['off', 'Off'], ['on', 'Shown'], ['sound', 'Shown + tone']] },
     Object.assign({}, PIN.ROW, { help: 'On: Clear faults, Clear info and a service reset ask for your 4 digit PIN, once until you leave the app. Reading never asks' }),
 ];
 
+/** The wheel key's rows as this car has them: the key's own name, and plain words where it cannot be used. */
+function keyRow(r, S) {
+    if (r.key === 'keepWhich') return Object.assign({}, r, { options: [['try', S.keyName || 'Cancel key'], ['pick', 'Choose']] });
+    if (r.key !== 'keepKey') return r;
+    if (S.keyList === false) return Object.assign({}, r, { hint: 'This car does not list its wheel keys. Tap what happened on the Recorder page' });
+    return S.keyTaken ? Object.assign({}, r, { hint: 'Another app answers to this key. Choose another one below' }) : r;
+}
 /** Health's settings rows this car has a use for. */
 function appRowsFor(S) {
     const cp = S.caps;
     // Demo car only while the demo is on (D26): with the demo off the car's own engine is used
     return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'nightly' || r.key === 'batteryWarn' ? M.has(cp, 'volts') : r.key === 'tyreWarn' ? M.has(cp, 'tpms')
         : r.key === 'intervals' ? M.has(cp, 'speed') || M.has(cp, 'oilKm') || M.has(cp, 'plugKm')
-        : r.key === UNITS.TORQUE_KEY ? M.has(cp, 'mdiff') : r.key === UNITS.MIX_KEY ? M.has(cp, 'lambda') : true)));
+        : r.key === UNITS.TORQUE_KEY ? M.has(cp, 'mdiff') : r.key === UNITS.MIX_KEY ? M.has(cp, 'lambda') : true)).map((r) => keyRow(r, S)));
 }
 
 /* ---------- Comfort (T380, T376): read only, on a tap, comfort.js ---------- */
@@ -2015,6 +2027,7 @@ function draw(cv, S, V, A, t) {
         PAGES[V.page || 0](cv, S, V, A, t);
     }
     if (V.dialog) UI.dialog(cv, V.dialog.d, t, { a: V.dialog.a == null ? 1 : V.dialog.a });
+    UI.dialogHold(cv, 'hkey', S.keyPage ? S.keyPage.dialog(UI) : null, t);
     UI.dialogHold(cv, 'hpin', S.lock ? S.lock.dialog(UI) : null, t);      // over the confirmation it was asked from
     UI.overlay(cv, t);
 }

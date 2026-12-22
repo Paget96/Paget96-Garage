@@ -508,6 +508,9 @@ const TOPICS = [
             'YouTube links play the same way; a playlist or a channel starts with its first video. Videos that need a sign in do not play. ' +
             'When YouTube changes something, it can stop working for a while, until Video is updated.' },
     { title: 'Only while parked', draw: parkArt, text: INFO.park.text },
+    { title: 'Pause by a wheel key', draw: parkArt,
+        text: 'Settings, Play and pause by a wheel key (off by default): standing still, hold the key you chose for about 2 seconds and let go, and the video pauses or goes on.\n\n' +
+            'It starts with the cruise control\'s Cancel key; The key, Choose picks another one. While you drive it does nothing, and the keys are read only while a video plays or waits.' },
     { title: 'Internet', draw: phoneArt,
         text: 'Links play over the car\'s internet: its own, your Wi-Fi or a phone\'s hotspot. Without it nothing from a link can play; videos on a USB stick need no internet.\n\n' +
             'The app sends nothing about you anywhere: the links stay in the car.' },
@@ -518,8 +521,18 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 const APP_ROWS = [
     { key: 'resume', label: 'Continue where I stopped', hint: 'A video starts where you stopped it last time', type: 'bool', default: true },
+    // play and pause on a held wheel key (T806, lib/wheelkey.js): off until turned on; Cancel, or the one the driver picked
+    { key: 'playKey', group: 'Play and pause by a wheel key', label: 'Play and pause by a held key', hint: 'Standing still: hold the key for 2 s and let go. Read only while a video plays or waits', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
+    { key: 'playWhich', group: 'Play and pause by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
     UNITS.ROW,
 ];
+/** The wheel key's rows as this car has them: the key's own name, and plain words where it cannot be used. */
+function keyRow(r, S) {
+    if (r.key === 'playWhich') return Object.assign({}, r, { options: [['try', S.keyName || 'Cancel key'], ['pick', 'Choose']] });
+    if (r.key !== 'playKey') return r;
+    if (S.keyList === false) return Object.assign({}, r, { hint: 'This car does not list its wheel keys. Play and pause stay on the screen' });
+    return S.keyTaken ? Object.assign({}, r, { hint: 'Another app answers to this key. Choose another one below' }) : r;
+}
 
 /* ---------- the frame ---------- */
 
@@ -532,8 +545,9 @@ function draw(cv, S, V, t, act) {
     } else if (V.page === 'settings' && S.report && S.report.active()) {
         UI.reportPage(cv, S.report, t, { title: TITLE, onHelp: () => { S.report.close(); act.help(); } });
     } else if (V.page === 'settings') {
-        UI.settingsPage(cv, APP_ROWS, S.settings, act.set, { title: TITLE, appLabel: 'Video', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, APP_ROWS.map((r) => keyRow(r, S)), S.settings, act.set, { title: TITLE, appLabel: 'Video', onBack: act.back, onHelp: act.help,
             onReport: S.report ? () => S.report.open() : null, onLog: S.report ? () => S.report.openLog() : null });
+        UI.dialogHold(cv, 'vkey', S.keyPage ? S.keyPage.dialog(UI) : null, t);
     } else if (V.page === 'video' && full(S, V)) {
         pageFull(cv, S, V, act);
     } else {

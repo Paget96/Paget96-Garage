@@ -174,6 +174,21 @@ function subviews() {
     }
     UI.openInfo(INFO.facts); shot('popup-facts', 900); UI.closeInfo(); run(400);
     m.facts = null; m.ui.engFacts = false; values.carFacts = false;
+    // xDrive by a held wheel key: the settings as they stand, on, on a car without the list, and the windows of it
+    {
+        const had = { xd: m.xd, page: m.keyPage }, KP = require('../lib/keypage').KeyPage;
+        const xd = (text) => ({ on: true, dscName: () => null, view: () => ({ text: text, off: false }), cancelConfirm() {}, confirmOff() {} });
+        const rows = () => { UI.settingsShow('xDrive'); m.ui.view = 'settings'; };
+        rows(); shot('settings-xdrive');
+        m.ui.xwarn = true; shot('xdrive-warning'); m.ui.xwarn = false;
+        m.ui.keyName = 'Wheel key 12-4'; m.xd = xd('DSC DSC_G20. Hold the key 4 s while stopped in P, engine off, ignition on. Back at the next ignition. xDrive: normal.'); rows(); shot('settings-xdrive-on');
+        m.ui.keyTaken = 'Exhaust'; rows(); shot('settings-xdrive-taken'); m.ui.keyTaken = null;
+        m.xd = xd('This car does not list its wheel keys: xDrive cannot be switched from here.'); rows(); shot('settings-xdrive-nolist');
+        m.keyPage = new KP({ hold: { supported: false, ready: () => true, watch() {} }, app: 'p96_datalog', key: () => null, save() {}, now: () => 0, other: 'xDrive is switched only by a wheel key, so it stays as it is in this car. Nothing is sent.' });
+        m.keyPage.open('try'); shot('xdrive-key-nolist'); m.keyPage.close();
+        m.ui.xmsg = { ask: true, dsc: 'DSC_G30N' }; shot('xdrive-ask'); m.ui.xmsg = null;
+        m.xd = had.xd; m.keyPage = had.page; m.ui.keyName = null; m.ui.view = 'main';
+    }
 }
 if (SUBS) { m.ui.page = 'Efficiency'; shot('efficiency'); m.ui.page = 'Temps'; shot('temps'); subviews(); process.exit(0); }
 const pages = P.TABS.map((x) => x.toLowerCase());

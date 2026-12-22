@@ -11,6 +11,7 @@ process.env.GARAGE_MENU = 'off';   // these tests check the page's own tab bar (
  */
 const assert = require('assert');
 const http = require('http');
+const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const M = require(path.join(ROOT, 'apps', 'p96_video', 'model'));
@@ -362,8 +363,17 @@ test('app.json: a draft for iDrive 7, its settings are the pages\' defaults, no 
     assert.strictEqual(SPEC.id, 'p96_video');
     assert.strictEqual(SPEC.draft, true, 'stays a draft until the player is there and the owner says so');
     assert.deepStrictEqual(SPEC.mguHmi, ['ID7']);
-    P.APP_ROWS.forEach((r) => assert.ok(SPEC.settings.some((s) => s.key === r.key && s.default === r.default), r.key));
+    // playWhich opens the window that tries or picks the wheel key, it keeps no value
+    P.APP_ROWS.filter((r) => r.key !== 'playWhich').forEach((r) => assert.ok(SPEC.settings.some((s) => s.key === r.key && s.default === r.default), r.key));
     assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(SPEC)));
+});
+
+test('play and pause by a held key (T806): off at first, only a read on the body unit, and only while a video plays or waits', () => {
+    const row = P.APP_ROWS.find((r) => r.key === 'playKey'), main = fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_video', 'main.js'), 'utf8');
+    assert.strictEqual(row.default, 'off');
+    assert.deepStrictEqual(main.match(/keyLink\.(read|write|send)\([^)]*\)/g), ['keyLink.read(0x40, 0xE4B4, 1600)']);
+    assert.ok(/on: \(\) => keyOn\(\) && !keyTaken && canToggle\(\)/.test(main));
+    assert.ok(/pl\.state === 'playing' \|\| pl\.state === 'paused'/.test(main));
 });
 
 let failed = 0;

@@ -2,7 +2,7 @@
   "id": "p96_video",
   "title": "Video",
   "description": "Your video links kept in the car: video files, live streams (m3u8), whole lists (m3u) and YouTube, added from your phone by a QR code. The picture only while parked, the sound goes on while driving. Protected services such as Netflix do not play",
-  "version": "0.0.72",
+  "version": "0.0.73",
   "draft": true,
   "vendor": "custom",
   "loggingId": "PGM1",
@@ -39,6 +39,17 @@
       "statusDayNightChangeOver": "rs",
       "statusNewCurrentUnitsStatusExt": "rs"
     },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "the ignition on, for play and pause by a held wheel key; the car parked and left: nothing is asked of it, so it can sleep",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "the wheel's keys, read only, for play and pause by a held key; nothing is read while that setting is off",
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
+    },
     "de.bmw.infotainment.KombiIF": {
       "_optional": "the time the cluster shows (Time zone, Auto)",
       "statusShowTimeDate": "rs"
@@ -66,6 +77,7 @@
     {"key": "demo", "label": "Demo data", "type": "choice", "default": "off",
      "options": [["off", "Off"], ["on", "On"]], "aliases": {"auto": "off"}},
     {"key": "timeZone", "label": "Time zone", "type": "choice", "default": "auto", "options": [["auto", "Auto"], ["cet", "Central Europe"], ["wet", "UK, Ireland, Portugal"], ["eet", "Eastern Europe"], ["msk", "Moscow, Turkey"], ["gulf", "Gulf, UTC+4"], ["india", "India, UTC+5:30"], ["china", "China, UTC+8"], ["japan", "Japan, Korea"], ["useast", "US Eastern"], ["uscentral", "US Central"], ["usmountain", "US Mountain"], ["arizona", "Arizona"], ["uspacific", "US Pacific"], ["system", "Head unit"], ["utc-12", "UTC-12"], ["utc-11", "UTC-11"], ["utc-10", "UTC-10"], ["utc-9", "UTC-9"], ["utc-8", "UTC-8"], ["utc-7", "UTC-7"], ["utc-6", "UTC-6"], ["utc-5", "UTC-5"], ["utc-4", "UTC-4"], ["utc-3", "UTC-3"], ["utc-2", "UTC-2"], ["utc-1", "UTC-1"], ["utc", "UTC"], ["utc+1", "UTC+1"], ["utc+2", "UTC+2"], ["utc+3", "UTC+3"], ["utc+4", "UTC+4"], ["utc+5", "UTC+5"], ["utc+6", "UTC+6"], ["utc+7", "UTC+7"], ["utc+8", "UTC+8"], ["utc+9", "UTC+9"], ["utc+10", "UTC+10"], ["utc+11", "UTC+11"], ["utc+12", "UTC+12"], ["utc+13", "UTC+13"], ["utc+14", "UTC+14"]]},
+    {"key": "playKey", "label": "Play and pause by a held key", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {"key": "resume", "label": "Continue where I stopped", "type": "bool", "default": true},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ]

@@ -44,6 +44,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const demo = DEMO.state(clock, CAR);
 let diagOwn = null;      // Diagnose with a Freeze in it, for its one picture
+let KEYS = null;         // the wheel key's rows and its page, for their pictures
 let pinLock = null;      // the PIN lock's pad, for its one picture
 function state() {
     const S = M.derive(Object.assign({}, demo, { at: clock, demo: true, live: false, engine: CAR || E.demoCar('b48'), eng: DEMO.engineValues(clock, CAR || E.demoCar('b48')), dc: DEMO.driveCheck(clock, CAR || E.demoCar('b48')), misfires: DEMO.misfires(clock, CAR || E.demoCar('b48')), events: DEMO.events(clock, CAR || E.demoCar('b48')) }), Object.assign({}, UI.DISPLAY_DEFAULTS,
@@ -52,6 +53,7 @@ function state() {
     S.downBecause = 'the rear left tyre and the stored charge air fault.';
     S.lock = pinLock;
     if (diagOwn) S.diag = diagOwn;
+    Object.assign(S, KEYS);
     S.tyreSets = TYRE_SETS;   // the driver's own sets (main.js puts them in with the demo on too)
     return S;
 }
@@ -181,6 +183,12 @@ if (CAR) {
     }, onlyDialogButtons(1));
     shot('help', () => { V.mode = 'help'; });
     shot('settings', () => { V.mode = 'settings'; });
+    const keyRows = (n, o) => shot('settings-key' + n, () => { UI.settingsShow('Recorder by a wheel key'); V.mode = 'settings'; KEYS = o; });
+    keyRows('', { keyList: true, keyName: 'Wheel key 12-4' }); keyRows('-nolist', { keyList: false }); keyRows('-taken', { keyTaken: 'Exhaust' });
+    const nolist = new (require('../lib/keypage').KeyPage)({ hold: { supported: false, ready: () => true, watch() {} }, app: 'p96_health', key: () => null, save() {}, now: () => 0, other: /^ *other: '(.*)' }\);/m.exec(fs.readFileSync(path.join(APP, 'main.js'), 'utf8'))[1].replace(/\\'/g, '\'') });
+    nolist.open('try'); keyRows('-page', { keyList: false, keyPage: nolist }); KEYS = null;
+    shot('help-recorder', () => { V.mode = 'help'; V.helpSel = T.TOPICS.findIndex((tp) => tp.title === 'Recorder'); });
+    shot('recorder-kept', () => { V.page = M.RECORDER_PAGE; V.dialog = { open: true, a: 1, d: { label: 'Recorder', title: 'Last minutes kept', text: 'What changed in the last 10 minutes, and the 2 minutes from now, is on the Recorder page.', h: 330, labelColor: 'ok', buttons: [{ label: 'OK', kind: 'primary', run: noop }] } }; });
     // every info popup, from the page its card is on
     const PAGE_OF = { score: 0, faults: 0, battery12: 0, oil: 0, service: 0, tyres: 0, cc: 0, byUnit: 1, memories: 1, timeline: 1, readiness: 1, rest: 2, start: 2, charge: 2,
         verdict: 2, nights: 2, cbs: 3, ours: 3, parts: 3, pressure: 4, trend: 4, levels: 5, warmup: 5, hist: 6, changes: 6, qr: 7, huCpu: 12, huMemory: 12, huOurs: 12, huUp: 12, huApps: 12, huSays: 12 };

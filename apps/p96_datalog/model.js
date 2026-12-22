@@ -785,10 +785,14 @@ const APP_ROWS = [
     // DSC on, DTC and DSC off as buttons on the Drift page (T138, stability.js): Off by default, turning it on asks first
     { key: 'dscButtons', group: 'Drift', label: 'DSC and DTC on the Drift page', type: 'bool', default: false,
         hint: 'Buttons for DSC on, DTC and DSC off. Off: nothing is sent' },
-    // xDrive off by holding Cancel 4 s (I50, T60, xdrive.js): Off by default, turning it on asks first (pages.js). Off:
+    // xDrive off by holding a wheel key 4 s (I50, T60, xdrive.js): Off by default, turning it on asks first (pages.js). Off:
     // nothing is read or sent. While on, the hint is the status line (pages.js).
-    { key: 'xdriveHold', group: 'xDrive', label: 'xDrive off by Cancel hold', type: 'bool', default: false,
+    { key: 'xdriveHold', group: 'xDrive', label: 'xDrive off by a held key', type: 'bool', default: false,
         hint: 'Off: nothing is read or sent. On DSC_G30N (0F2850) and DSC_G20 (0F2510), stationary in P' },
+    // the key, tried or picked on lib/keypage.js, and the sign after a hold with Datalog closed (lib/flapshare.js), as in Exhaust
+    { key: 'xdriveKey', group: 'xDrive', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
+    { key: 'xdriveSign', group: 'xDrive', label: 'Sign after the hold', hint: 'With Datalog closed: 3 s on the head-up display, or on the cluster with the HUD off. Needs our HUD app', type: 'choice', default: 'on',
+        options: [['off', 'Off'], ['on', 'Shown'], ['sound', 'Shown + tone']] },
 ];
 const DEFAULTS = {};
 APP_ROWS.forEach((r) => { DEFAULTS[r.key] = r.default; });

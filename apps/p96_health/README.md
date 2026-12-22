@@ -95,6 +95,12 @@ the head unit's own network links, memory, light and clock. A tap on what happen
 it, and the clock at --:-- is kept by itself (the newest 12). The page says what stands out in the 2 minutes before,
 never a cause, and the last three go into Send a report. It listens only: nothing is asked of a unit, and nothing is
 read while the ignition is off.
+With Settings, Recorder by a wheel key, Keep by a held key (off by default) the same is kept from the wheel: standing
+still with the ignition on, hold the key for 1 to 3 seconds and let go, also with Health closed. The key is the cruise
+control's Cancel, or another one picked in Settings (hold it, the app shows which one the car reported, OK keeps it).
+Only then Health reads the body unit's list of the wheel's keys (`22 E4 B4`), never while driving. A sign says it was
+kept, on the head-up display or the cluster (with our HUD app). Not tried on a car yet; a car that does not list its
+keys says so in Settings.
 The Diagnose page learns how this car usually behaves in each condition and shows what left its usual line: the
 forward g for the engine torque in each gear, the engine speed for the road speed in each gear, the boost for the
 torque at each 1000 rpm, the engine oil for the coolant temperature, and the sideways g for the steering at each
@@ -305,7 +311,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/recorder.gif" width="400" alt="Recorder"></td>
-<td><b>3. Recorder</b><br><br>Something odd that is over before you can look, a clock at --:-- or a map gone from the cluster: open Recorder when you are parked and tap what happened. Health shows what changed in the 10 minutes before and the 2 minutes after.<br><br><b>It listens only. Send a report carries the last three.</b></td>
+<td><b>3. Recorder</b><br><br>Something odd that is over before you can look, a clock at --:-- or a map gone from the cluster: open Recorder when you are parked and tap what happened. Health shows what changed in the 10 minutes before and the 2 minutes after.<br><br>Settings, Recorder by a wheel key (off by default): standing still, hold the key you chose for about 2 seconds and let go, and the same is kept. Only then are the wheel's keys read.<br><br><b>It listens only. Send a report carries the last three.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/read-the-score.gif" width="400" alt="Read the score"></td>

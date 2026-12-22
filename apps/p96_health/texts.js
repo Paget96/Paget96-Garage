@@ -322,7 +322,7 @@ const TOPICS = [
         text: 'Events keeps what happened to the engine while you drove, newest first: misfires, knock, a lean or rich mixture, a low fuel rail, a hot engine.\n\nTap one: every value of that moment, what it means, and the 20 s that led to it. Under the list, what the misfires of the last 90 days have in common.',
         note: 'Reads only, while Health is open.' },
     { title: 'Recorder', art: 'headunit',
-        text: 'Something odd that is over before you can look, a clock at --:-- or a map gone from the cluster: open Recorder when you are parked and tap what happened. Health shows what changed in the 10 minutes before and the 2 minutes after.',
+        text: 'Something odd that is over before you can look, a clock at --:-- or a map gone from the cluster: open Recorder when you are parked and tap what happened. Health shows what changed in the 10 minutes before and the 2 minutes after.\n\nSettings, Recorder by a wheel key (off by default): standing still, hold the key you chose for about 2 seconds and let go, and the same is kept. Only then are the wheel\'s keys read.',
         note: 'It listens only. Send a report carries the last three.' },
     { title: 'Read the score', art: 'score',
         text: 'The score sums up six checks, 100 is a car with nothing to look at. Green is fine, amber means look at it soon, red now.\n\nTap any card for what it checks and why. A stored fault lowers the score a little, an active one a lot.\n\nHealth reads the car only while this app is open.',

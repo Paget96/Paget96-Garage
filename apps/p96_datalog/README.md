@@ -153,14 +153,18 @@ car's own accelerator pedal broadcast, scaled as raw x 0.025 %; that scaling is 
 showed 60 to 96 % at a light touch), so the tile is a guide only; Dyno and Bottleneck use the engine unit's pedal
 alone.
 
-**xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not
+**xDrive off by a held key (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not
 asked and nothing is sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is
 rear-wheel drive, DSC and traction control behave differently, and it is for a closed road or a track only. While it
-is on, Datalog reads the cruise control Cancel key from the body unit (UDS 22 E4 B4) four times a second, only while
+is on, Datalog reads the wheel's keys from the body unit (UDS 22 E4 B4) four times a second, only while
 the car stands with the ignition on or ready to drive (reads while driving do nothing, and with the ignition off they
 could keep the car awake), and asks the DSC which variant it is (22 F1 50) and how xDrive stands (22 DB E1). A hold
 counts only when the car's own speed signal says 0 and the key stays pressed for a full 4 s; a release, a missed read
-or any speed starts it again.
+or any speed starts it again. The key is the cruise control's Cancel, or another one picked in Settings, The key: hold
+it, the app shows which one the car reported, OK keeps it. A key another Garage app already answers to is not taken, and
+neither is Resume. With Datalog closed a sign says what the hold did, on the head-up display or the cluster (with our HUD
+app; Sign after the hold), with a tone if you want one. A car that does not list its wheel keys says so, and xDrive
+cannot be switched from here.
 
 The write: DSC LMV_FUNKTION, `2E DB E1 00` (xDrive off for this ignition cycle) and `2E DB E1 01` (back to normal),
 to the DSC (0x29) and nothing else, adapted from idrive7-apps' Engine Config research. It is offered only on
@@ -311,7 +315,7 @@ DSC button always works, and every new start begins with DSC on.
 - The car reports no humidity, so the correction treats the air as dry. A turbo engine makes up some of the thin air
   itself, so the correction overstates its loss up high.
 - Datalog starts with the head unit, so it opens at once. Behind another screen it only listens to what the car sends by
-  itself; with xDrive by Cancel hold switched on it also asks for the car's speed and revs.
+  itself; with xDrive by a held key switched on it also asks for the car's speed and revs.
 - The engine unit values are read only while the screen is shown, so a run timed with Datalog in the background has
   no boost or air trace.
 - A value the engine unit has not sent again for 4 s is shown dim and marked OLD, and after 15 s it is a dash

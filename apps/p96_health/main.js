@@ -71,6 +71,9 @@ const ZF = require('./zf8hp');            // the ZF 8HP gearbox (T202), read onl
 const CF = require('./comfort');
 const HT = require('./hunter');           // Compare, the developer page (T201, T308), read only
 const WR = require('./watch');            // Rules, the Watchdog folded into Health (T5)
+const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();   // a wheel key, held (T806)
+const { KeyPage } = (function () { try { return require('./garage_keypage'); } catch (e) { return require('../../lib/keypage'); } })();
+const FS = (function () { try { return require('./garage_flapshare'); } catch (e) { return require('../../lib/flapshare'); } })();   // the sign after it
 const RC = require('./recorder');         // what the head unit saw before something odd, on a tap (T789)
 const IDS = require('./idents');          // each unit's variant and software version, for a report (I46)
 const DG = require('./diagnose');         // Diagnose, the Diagnose app folded into Health (T5), on the broadcasts only
@@ -1338,6 +1341,7 @@ mgu.run({
             }
             S.mods = M.modsFitted(P.mods);                                // your modifications, the same with the demo on (T269)
             S.engine = engineNow();
+            S.keyName = WK.nameOf(keepKey()); S.keyList = keepHold.supported; S.keyTaken = keyTaken; S.keyPage = keyPage;
             M.derive(S, vals, (c) => T.faultShort(c, S.demo));
             S.reading = reading;
             if (d) S.checkedText = 'checked 2 min ago';
@@ -1362,6 +1366,42 @@ mgu.run({
             if (last && Math.floor(last[0] / DAY) === day) { last[1] = v; return; }
             P.scores.push([Date.now(), v]); P.scores = P.scores.slice(-120); save();
         }
+
+        /* ---------- keep the last 10 minutes by a held wheel key (T806, lib/wheelkey.js) ----------
+         * The Recorder's Something else tap, from the wheel: off until turned on; the keys are read only while it is
+         * on or the page that picks one is open, and only standing with the ignition on. Never with the demo on.
+         */
+        const keepKey = () => WK.keyOf(P.wheelKey), keepOn = () => !useDemo() && settings.get('keepKey') === 'on';
+        const keepSign = new FS.FlapShare({ app: 'p96_health' });
+        let keySaid = null, keyTaken = null;
+        const tellKey = () => {
+            const on = keepOn(), how = settings.get('keepSign') || 'on', use = on ? [{ key: keepKey(), from: WK.HOLD_MS, to: WK.LONG_MS }] : [], said = JSON.stringify(use);
+            if (on) getLink().catch(() => { /* asked again */ });
+            if (said !== keySaid && WK.publish('p96_health', 'Health', use)) keySaid = said;
+            keepSign.ready(on && how !== 'off' ? { show: true, sound: how === 'sound' } : null);
+            const taken = on ? WK.yields(keepKey(), WK.uses(), 'p96_health') : null;
+            if (taken !== keyTaken) { keyTaken = taken; if (taken) log.info('wheel key: ' + taken + ' answers to it'); changed(); }
+        };
+        setInterval(safe('wheel key table', tellKey), 1000);
+        const keepHold = new WK.Hold({ log: log, key: keepKey, now: () => Steady.now(),
+            on: () => keepOn() && !keyTaken && link.available,
+            car: () => ({ speed: fresh(live.speed, live.speedAt, Steady.now(), 2500), cond: carState, awake: carState === null ? fresh(live.rpm, live.rpmAt, Steady.now(), 5000) > 0 : carState >= 7 }),
+            read: () => link.readKey(),
+            onHold: () => {
+                recorder.mark('other', Steady.now(), Date.now());
+                V.recSel = 0; keepRecorder();
+                log.info('wheel key held: the last minutes kept');
+                if ((settings.get('keepSign') || 'on') !== 'off') keepSign.put({ state: 'kept', mode: null, why: null });
+                if (shown) okDialog('Recorder', 'Last minutes kept', 'What changed in the last 10 minutes, and the 2 minutes from now, is on the Recorder page.', 'ok');
+            } });
+        const keyPage = new KeyPage({ hold: keepHold, app: 'p96_health', key: keepKey, live: () => link.available, now: () => Steady.now(),
+            save: (k) => { P.wheelKey = k; save(); log.info('wheel key: ' + WK.nameOf(k)); tellKey(); changed(); },
+            other: 'Put Health on one of the car\'s favourite buttons instead, and tap what happened on the Recorder page.' });
+        setInterval(safe('wheel key', () => {
+            const r = keepHold.tick();
+            if (keyPage.mode) { if (V.mode !== 'settings') keyPage.close(); changed(); }
+            return r;
+        }), WK.TICK_MS);
 
         /* ---------- where the user is, and what the taps do ---------- */
         const V = { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: null, histSel: 0, dialog: null, helpSel: 0, values: {} };
@@ -1464,7 +1504,7 @@ mgu.run({
             help: () => { V.mode = V.mode === 'help' ? 'main' : 'help'; changed(); },
             settings: () => { V.mode = V.mode === 'settings' ? 'main' : 'settings'; changed(); },
             helpTopic: (i) => { V.helpSel = i; changed(); },
-            setting: (k, v) => { if (k === PIN.ROW.key) { lock.set(v); return changed(); } settings.set(k, v, 'user'); changed(); },
+            setting: (k, v) => { if (k === 'keepWhich') { getLink().catch(() => { /* the page says it */ }); keyPage.open(v); return changed(); } if (k === PIN.ROW.key) { lock.set(v); return changed(); } settings.set(k, v, 'user'); changed(); },
             // the DEMO pill in the header: tapped (or pressed with the knob), the demo goes off at once
             demoOff: () => { settings.set('demo', 'off', 'user'); changed(); },
             save: () => {
@@ -1859,7 +1899,7 @@ mgu.run({
             if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
             lastFrame = now;
             // draw only what changed (D36): the page's state (V without its values) and the model's version
-            const sig = UI.frameSig([V, version, lock.sig()], ['values']);
+            const sig = UI.frameSig([V, version, lock.sig(), keyPage.sig()], ['values']);
             if (S && !UI.frameDue(sig, now)) return;
             S = build();
             V.values = S.values; S.lock = lock;
@@ -1910,7 +1950,7 @@ mgu.run({
                     clearInterval(engineTimer);        // shown, hidden and shown again before the link was up: one timer
                     engineTimer = setInterval(safe('engine read', () => { if (shown && !reading) return readEngine(); }), 60000);
                 });
-            } else { V.dialog = null; lock.hidden(); save(); }
+            } else { keyPage.close(); V.dialog = null; lock.hidden(); save(); }
             changed();
         }
         ui.onVisible((name, on) => { if (name === 'MAIN') setShown(on); });

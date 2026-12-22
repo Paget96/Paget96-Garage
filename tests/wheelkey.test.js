@@ -106,5 +106,35 @@ function learner() {
     sh.ready(null); assert.strictEqual(FS.asked(o), null, 'the key off: nobody waits for a sign');
     ok('the sign: what the car says for every outcome, for 3.5 s, and nothing once the key is off');
 }
+{
+    const o = { tmp }, k = { at: 7, down: [1], rest: 0 };
+    WK.publish('p96_exhaust', 'Exhaust', [{ key: WK.CANCEL, from: 1000, to: 3000 }], o);
+    WK.publish('p96_health', 'Health', [{ key: WK.CANCEL, from: 1000, to: 3000 }], o);
+    WK.publish('p96_datalog', 'Datalog', [{ key: WK.CANCEL, from: 4000 }], o);
+    const u = WK.uses(o);
+    assert.strictEqual(WK.yields(WK.CANCEL, u, 'p96_exhaust'), null, 'the first of two on one key acts');
+    assert.strictEqual(WK.yields(WK.CANCEL, u, 'p96_health'), 'Exhaust', 'the later one keeps still and names the first');
+    assert.strictEqual(WK.yields(k, u, 'p96_health'), null);
+    assert.strictEqual(WK.yields(WK.CANCEL, u, 'p96_datalog', 4000, Infinity), null, '4 s beside 1 to 3 s');
+    let t = 0, saved = null, w = null;
+    const p = new KeyPage({ hold: { supported: null, ready: () => true, watch(x) { w = x; } }, app: 'p96_datalog', from: 4000, to: Infinity, key: () => WK.CANCEL, save: (x) => { saved = x; }, now: () => t, table: o });
+    const feed = (b, ms) => { for (let q = 0; q < ms; q += 250) { t += 250; w.feed(b); } };
+    p.open('pick'); feed(REST, 750); feed(at({ 5: 1 }), 2000); feed(REST, 250); p.keep();
+    assert.ok(WK.isCancel(saved), 'a 4 s hold may share Cancel with a 1 to 3 s one');
+    ok('two apps on one key: only one acts, and a 4 s hold does not meet a short one');
+}
+{
+    let t = 1e6;
+    const o = { tmp, now: () => t }, h = new FS.FlapShare(Object.assign({ app: 'p96_health' }, o)), d = new FS.FlapShare(Object.assign({ app: 'p96_datalog' }, o));
+    h.ready({ show: true, sound: false }); d.ready({ show: true, sound: true });
+    h.put({ state: 'kept', mode: null, why: null });
+    assert.strictEqual(FS.words(FS.take(o)).title, 'Last minutes kept');
+    assert.strictEqual(FS.take(Object.assign({ sound: true }, o)), null, 'no tone for an app that did not ask for one');
+    t += 500; d.put({ state: 'failed', mode: null, why: null });
+    const n = FS.take(Object.assign({ sound: true }, o));
+    assert.strictEqual(FS.words(n).title, 'xDrive not switched', 'the newest one'); assert.strictEqual(FS.tone(n), 'failed');
+    h.ready(null); d.ready(null); assert.strictEqual(FS.asked(o), null);
+    ok('the signs of Health and Datalog: the newest shows, the tone only where it was asked for');
+}
 fs.readdirSync(tmp).forEach((n) => fs.unlinkSync(path.join(tmp, n))); fs.rmdirSync(tmp);
-console.log('4 tests ok');
+console.log('6 tests ok');
