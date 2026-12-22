@@ -28,7 +28,7 @@ assert.ok(changed >= 1, 'listeners hear the switch');
 assert.strictEqual(I18N.t('Settings'), 'Настройки');
 assert.strictEqual(I18N.t('Lap 17'), 'Круг 17');
 assert.strictEqual(I18N.t('RUNNING  120 km/h'), 'ЗАЕЗД  120 км/ч');
-assert.strictEqual(I18N.t('Fault memory (2)'), 'Память ошибок (2)');
+assert.strictEqual(I18N.t('Fault memory (2)'), 'Ошибки (2)');
 assert.strictEqual(I18N.t('active now: Open above 3 000 rpm, back below 2 500'), 'сейчас действует: Открыть выше 3 000 об/мин, вернуть ниже 2 500');
 assert.strictEqual(I18N.t('a text no catalog has'), 'a text no catalog has');
 assert.strictEqual(I18N.setLanguage('xx'), 'en', 'an unknown language falls back to English');
@@ -53,4 +53,19 @@ assert.strictEqual(holes.size, 0, 'letters not in the Cyrillic atlas: ' + Array.
 
 const ui = fs.readFileSync(path.join(__dirname, '..', 'lib', 'ui.js'), 'utf8');
 assert.ok(/SHARED_KEYS\s*=\s*\[[^\]]*'language'/.test(ui), 'the language is one of the settings every app shares');
+// a bare range takes numbers only: these came out as Russian around English words (2026-12-22)
+I18N.setLanguage('ru');
+assert.strictEqual(I18N.t('4 to 6 °C'), 'от 4 до 6 °C');
+assert.ok(!/^от /.test(I18N.t('Any words to go here')), 'words around "to" are no range');
+assert.strictEqual(I18N.t('heating to 22 °C, fan 3'), 'обогрев до 22 °C, вентилятор 3');
+// volts is a unit, a small v the mark of a done line; what the driver types is never turned (canvas and recorder, raw)
+assert.strictEqual(I18N.t('V'), 'В');
+assert.strictEqual(I18N.t('v'), 'v');
+{
+    const { Recorder } = require('../kit/runtime/record'), rec = new Recorder(400, 200);
+    const as = (o) => rec.textWidth('News', 20, Object.assign({ font: 'label' }, o)), en = as({ raw: true });
+    assert.notStrictEqual(as({ literal: true }), en, 'a literal text is turned');
+    I18N.setLanguage('en');
+    assert.strictEqual(as({ literal: true }), en, 'raw is the text as typed');
+}
 console.log('i18n switch: ok, ' + Object.keys(RU).length + ' Russian texts');

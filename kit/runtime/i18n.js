@@ -55,17 +55,19 @@ function template(key, value) {
     const parts = key.split(/\{(\d)\}/), order = [];
     let re = '^';
     parts.forEach((p, i) => { if (i % 2) { order.push(+p); re += '(.+?)'; } else re += escape(p); });
-    return { re: new RegExp(re + '$'), order: order, value: value, weight: key.replace(/\{\d\}/g, '').length };
+    return { re: new RegExp(re + '$'), order: order, value: value, weight: key.replace(/\{\d\}/g, '').length, range: key === '{0} to {1}' };
 }
 // A template with little text of its own ("{0} to {1}", "of {0}") takes values, not sentences: matched against an
 // untranslated sentence it turned "add the photos to the issue" into Russian around English (issue #3, 2026-12-15).
-const fits = (tp, m) => tp.weight >= 8 || m.slice(1).every((v) => (v.match(/ /g) || []).length < 4);
+// (a bare range, "{0} to {1}", holds numbers at both ends: "heating to 22 °C, fan 3" and "Tap Check to run it." are none)
+const fits = (tp, m) => tp.weight >= 8 || m.slice(1).every((v) => (v.match(/ /g) || []).length < 4 && (!tp.range || /\d/.test(v)));
 /** The lookups built from dict: one pass per language, not per text. */
 function index() {
     templates = Object.keys(dict).filter((k) => /\{\d\}/.test(k)).map((k) => template(k, dict[k])).sort((a, b) => b.weight - a.weight);
     localizedValues = new Set(Object.values(dict));
     folded = Object.create(null);
-    Object.keys(dict).forEach((key) => { folded[key.toLowerCase()] = dict[key]; });
+    // (one letter is a unit or a mark, never a word: "V" is volts, "v" the mark of a done line)
+    Object.keys(dict).forEach((key) => { if (key.length > 1) folded[key.toLowerCase()] = dict[key]; });
     spaced = Object.create(null);
     Object.keys(dict).forEach((key) => { if (/\s\s/.test(key)) spaced[key.replace(/\s+/g, ' ')] = dict[key]; });
     const phrases = Object.keys(dict).filter((s) => s.length >= 4 && s.indexOf('|') < 0 && !/\{\d\}/.test(s)).sort((a, b) => b.length - a.length);
