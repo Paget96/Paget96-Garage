@@ -4,7 +4,7 @@
 // Health's misfire log (apps/p96_health/misfires.js): what counts as an event, and when a pattern may be named.
 const assert = require('assert');
 const path = require('path');
-const { MisfireLog, pattern, KEEP } = require(path.join(__dirname, '..', 'apps', 'p96_health', 'misfires'));
+const { MisfireLog, Rises, pattern, KEEP } = require(path.join(__dirname, '..', 'apps', 'p96_health', 'misfires'));
 const DAY = 86400000, t0 = Date.UTC(2026, 11, 8, 8);
 const s = (t, misfire, o) => Object.assign({ t: t0 + t * 1000, misfire: misfire, rpm: 4800.4, load: 88, gear: 3, speed: 120, coolant: 92, drive: t0 }, o);
 
@@ -38,6 +38,35 @@ low.feed(s(0, [4]));
 assert.strictEqual(low.list.length, 0);
 for (let i = 0; i < KEEP + 50; i++) low.feed(s(20 * (i + 1), [5 + i]));
 assert.strictEqual(low.list.length, KEEP);
+
+// the count of the drive (misfireWay 'drive'): read every third sample, nothing between two reads is lost
+const d = (t, misfire, o) => s(t, misfire, Object.assign({ misfireWay: 'drive' }, o));
+const sum = (l) => l.list.reduce((a, e) => a + e.n, 0);
+const dl = new MisfireLog();
+dl.feed(d(0, [0, 0, 4, 0]));
+assert.deepStrictEqual(dl.list, [{ t: t0, cyl: 3, n: 4, away: true }], 'what the drive had before Health looked');
+dl.feed(d(3, [])); dl.feed(d(6, [])); dl.feed(d(9, [0, 0, 9, 0]));
+assert.strictEqual(dl.list[0].n, 5); assert.strictEqual(dl.list[0].rpm, 4800); assert.ok(!dl.list[0].away);
+// one lower reading is a slip; two in a row are a count that started again, and what it holds is new
+dl.feed(d(18, [0, 0, 0, 0])); dl.feed(d(27, [0, 0, 9, 0]));
+assert.strictEqual(sum(dl), 9);
+dl.feed(d(36, [0, 0, 1, 0])); dl.feed(d(45, [0, 0, 2, 0])); dl.feed(d(54, [0, 0, 3, 0]));
+assert.strictEqual(sum(dl), 12);
+// one wild reading is nothing, and the count goes on from before it
+dl.feed(d(63, [0, 0, 6000, 0])); dl.feed(d(72, [0, 0, 4, 0]));
+assert.strictEqual(sum(dl), 13);
+// opened again: in the same drive only what was added; in a new one, even with the count as high as before, all of it
+const kept = JSON.stringify(dl.save());
+const same = new MisfireLog(JSON.parse(kept)); same.feed(d(900, [0, 0, 6, 0], { engineOn: t0 - 60000 }));
+assert.strictEqual(sum(same), 15); assert.strictEqual(same.list[0].away, true);
+const next = new MisfireLog(JSON.parse(kept)); assert.strictEqual(next.feed(d(86400, [0, 0, 4, 0], { engineOn: t0 + 86000000 })), true);
+assert.strictEqual(sum(next), 17);
+const twice = new MisfireLog(JSON.parse(JSON.stringify(next.save()))); twice.feed(d(86500, [0, 0, 4, 0], { engineOn: t0 + 86000000 }));
+assert.strictEqual(sum(twice), 17, 'never the same ones twice');
+// from the live counter to the drive's: the two are never compared
+const sw = new MisfireLog({ list: [], last: { 1: 2, 2: 0 } }); sw.feed(d(0, [30, 1])); sw.feed(d(9, [31, 1]));
+assert.strictEqual(sum(sw), 1);
+assert.deepStrictEqual(new Rises().feed({ t: 1, misfire: [null] }), { list: [], changed: false });
 
 // the pattern
 const ev = (days, cyl, n, o) => Object.assign({ t: t0 - days * DAY, cyl: cyl, n: n, drive: days, rpm: 5000, load: 90, coolant: 93 }, o);

@@ -13,7 +13,7 @@
  *   dc.learned()  -> what this car's normal is, per condition, to keep for the next drive (JSON)
  *
  * sample = { t (ms), rpm, load (%), coolant (°C), oil (°C), rough: [per cylinder, rad/s²], ignition: [per cylinder, °],
- *            misfire: [per cylinder, counter], knock (° retard), lambda, lambdaTarget, vanosIn, vanosInTarget, vanosEx,
+ *            misfire: [per cylinder, counter], misfireWay and engineOn (misfires.js), knock (° retard), lambda, lambdaTarget, vanosIn, vanosInTarget, vanosEx,
  *            vanosExTarget, rail (bar), railTarget, boost (bar), boostTarget,
  *            volts (12 V), speed (km/h), outside, intakeAir, chargeAir, gearbox (°C), tyres: [bar per wheel] }
  *            any of it may be missing.
@@ -34,6 +34,7 @@
 const TEMPS = (function () {
     try { return require('./garage_engine').TEMPS; } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/engine').TEMPS; }
 })();
+const { Rises } = require('./misfires');
 const REPEAT = 3;               // moments before something is a finding
 const GAP_MS = 8000;            // two moments closer than this count once
 const WARM = 70;                // °C coolant: below it the engine runs rich and uneven on purpose
@@ -107,7 +108,7 @@ class DriveCheck {
         this.seen = {};           // check -> samples that had its values
         this.events = {};         // finding key -> { key, check, cyl, words, times: [ms], first, last, worst, cond }
         this.state = {};          // check -> { off: consecutive samples off target, last words }
-        this.prev = null;
+        this.rises = new Rises();
         this.n = 0;
     }
 
@@ -133,7 +134,6 @@ class DriveCheck {
         this._cooling(s, cond);
         this._air(s, cond);
         this._mechanics(s, cond);
-        this.prev = s;
     }
 
     /* one cylinder against the others in the same moment, and against its own learned normal there */
@@ -160,17 +160,15 @@ class DriveCheck {
         L.n = Math.min(L.n + 1, 100000);
     }
 
-    /* each counter against the same cylinder's counter in the sample before, by its place in the car's list: a cylinder
-     * missing from one sample is skipped, never closed up, so no counter is set against another cylinder's (F200) */
+    /* each counter against the same cylinder's last counter (misfires.js Rises), by its place in the car's list: a cylinder
+     * missing from one sample is skipped, never closed up, so no counter is set against another cylinder's (F200). What
+     * was counted before the first look has no condition */
     _misfire(s, cond) {
-        const num = (x) => typeof x === 'number' && isFinite(x);
-        const v = Array.isArray(s.misfire) ? s.misfire : [], p = this.prev && Array.isArray(this.prev.misfire) ? this.prev.misfire : [];
-        if (!v.some(num)) return;
+        if (!nums(s.misfire).length) return;
         this.seen.misfire = (this.seen.misfire || 0) + 1;
-        v.forEach((x, i) => {
-            if (!num(x) || !num(p[i])) return;
-            const add = x - p[i];
-            if (add > 0 && add < 1000) this._event('misfire|' + (i + 1), 'misfire', i + 1, 'cylinder ' + (i + 1) + ' misfired ' + where(cond), s.t, add, cond, '');
+        this.rises.feed(s).list.forEach((x) => {
+            const at = x.gap == null ? '' : where(cond);
+            this._event('misfire|' + x.cyl, 'misfire', x.cyl, 'cylinder ' + x.cyl + ' misfired' + (at ? ' ' + at : ''), s.t, x.n, x.gap == null ? null : cond, '');
         });
     }
 

@@ -29,7 +29,7 @@ test('misfire band: a known engine gets its band, marked as an estimate', () => 
     assert.strictEqual(M.misfireNorm(E.demoCar('s63')).family, 'S63');
     assert.strictEqual(M.misfireNorm(E.demoCar('phev')).family, 'B48');
     assert.strictEqual(M.misfireNorm({ engineCode: 'n55' }).family, 'N55');
-    assert.strictEqual(M.misfireNormWords(b58), 'usually 0 to 2 since cleared on a B58');
+    assert.strictEqual(M.misfireNormWords(b58), 'usually 0 to 2 at a time on a B58');
     assert.strictEqual(M.cylStatus('misfire', 2, {}, b58), 'ok');
     assert.strictEqual(M.cylStatus('misfire', 3, {}, b58), 'warm');
     Object.keys(M.MISFIRE_NORMS).forEach((k) => assert.ok(M.MISFIRE_NORMS[k].estimate, k + ' is an estimate'));
@@ -935,6 +935,21 @@ test('misfires from the standard monitors, where the unit refuses the BMW counte
     assert.ok(await mm.read(4, 1, 5), 'the clock set back does not stop it');
     assert.ok(asked.every((a) => a === 0x12), 'a car with one engine unit: never the second');
     assert.deepStrictEqual(await new MON.MisfireMonitors({ ask: car(0x13, 0x22) }).read(4, 2, 1), counts);
+    // the way stops giving counts: after five rounds it is let go and looked for again
+    let gone = 'x', dead = false;
+    const alive = car(0x12, 0x06), mw = new MON.MisfireMonitors({ way: 'obd12', ask: (a, s, d) => (dead ? Promise.resolve(null) : alive(a, s, d)), onWay: (w) => { gone = w; } });
+    assert.deepStrictEqual(await mw.read(4, 1, 1e6), counts);
+    assert.strictEqual(mw.engineOn, null, 'no run time given: not known');
+    dead = true;
+    for (let i = 1; i <= 5; i++) { assert.strictEqual(gone, 'x'); assert.strictEqual(await mw.read(4, 1, 1e6 + i * 9000), null); }
+    assert.strictEqual(gone, null); dead = false;
+    assert.deepStrictEqual(await mw.read(4, 1, 1e6 + 60000), counts); assert.strictEqual(gone, 'obd12');
+    // the engine's start from its run time (01 1F), asked at the first read and after a silence only
+    let runs = 0;
+    const timed = new MON.MisfireMonitors({ way: 'obd12', ask: (a, s, d, ok) => { if (s !== 1) return alive(a, s, d); runs++; assert.ok(ok([0x41, 0x1F, 0, 0])); return Promise.resolve([0x41, 0x1F, 0x01, 0x2C]); } });
+    await timed.read(4, 1, 1e6); assert.strictEqual(timed.engineOn, 1e6 - 300000);
+    await timed.read(4, 1, 1e6 + 9000); assert.strictEqual(runs, 1);
+    await timed.read(4, 1, 1e6 + 90000); assert.strictEqual(runs, 2);
     // none at all: three tries, then quiet
     asked.length = 0;
     const no = new MON.MisfireMonitors({ ask: car(0, 0) });

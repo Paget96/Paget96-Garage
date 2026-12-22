@@ -6,13 +6,23 @@
  * or plug shows as a pattern (always cylinder 3, always at high revs) before it becomes a fault. Pure logic.
  *
  *   const ml = new MisfireLog(saved);   ml.feed(sample)   a Drive check sample (drivecheck.js), also gear and drive (its start)
- *   ml.save()     -> { list, last } to keep (JSON)
+ *   ml.save()     -> { list, last, at, way } to keep (JSON)
  *   ml.list       -> newest first: { t, cyl, n, drive, rpm, load, gear, speed, coolant }, or { t, cyl, n, away: true }
  *   pattern(list, now, cylinders) -> { total, by: { cyl: n }, drives, days, cyl, words }
  *
+ *   const r = new Rises(saved);   r.feed(sample) -> { list: [{ cyl, n, gap }], changed }     what each count gained; the
+ *                                 Drive check and Events use it too, so all three see the same misfires
+ *
  * The engine unit only counts; a count that grew between two samples is an event, in the conditions of the later one.
- * What the count gained while Health was closed is kept as "away": how many, not when or how. An engine unit that starts
- * its count again (at a start, or cleared) is no event.
+ * What the count gained while Health was closed is kept as "away": how many, not when or how. There are two counts, and
+ * sample.misfireWay says which one a sample carries:
+ *   'drive'  the standard monitors' count of this drive (monitors.js): it only goes up and starts from 0 at an engine
+ *            start, so nothing between two reads is lost. All it holds at the first look, or after a new start
+ *            (sample.engineOn, ms, when the unit gave it), is new.
+ *   other    BMW's live counter: it counts over a short window and falls back by itself, so only its rises can be added up,
+ *            and a misfire that came and went between two reads is not seen. Used only where the unit has no drive count.
+ * A sample without counts (the drive count is read every 9 s, the samples come every 3 s) changes nothing: the next count
+ * is compared with the last one there was.
  * Node 8: no optional chaining, no object spread.
  */
 const DAY = 86400000;
@@ -20,36 +30,66 @@ const KEEP = 400;               // events kept
 const JOIN_MS = 12000;          // the same cylinder again this soon: the same event, its count grows
 const FRESH_MS = 30000;         // samples further apart than this: the moment between them is not known
 const MAX_STEP = 1000;          // a jump this large is a wrong reading, not misfires
+const START_MS = 600000;        // an engine start this much later than a count was read is a new drive (the unit's run time may
+                                // stand still in a start-stop, so a shorter difference is not trusted)
 const WINDOW = 90 * DAY;        // what pattern() looks at
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const round = (v) => (num(v) ? Math.round(v) : null);
 
-class MisfireLog {
+const obj = (o) => (o && typeof o === 'object' ? o : {});
+class Rises {
     constructor(saved) {
-        this.list = saved && Array.isArray(saved.list) ? saved.list : [];
-        this.last = saved && saved.last && typeof saved.last === 'object' ? saved.last : {};     // cylinder -> its last count
-        this.t = {};                                                        // cylinder -> when it was read, this start
+        this.last = obj(saved && saved.last);           // cylinder -> its last count
+        this.at = obj(saved && saved.at);               // cylinder -> when that count was first read (ms)
+        this.way = saved && saved.way === 'drive' ? 'drive' : 'window';
+        this.t = {};                                    // cylinder -> when it was read, this start
+        this.odd = {};                                  // cylinder -> a lower or wild count, believed at the next such reading
     }
-    save() { return { list: this.list, last: this.last }; }
-    /** true when something new was logged or a count changed (then it is worth saving). */
     feed(s) {
-        if (!s || !num(s.t) || !Array.isArray(s.misfire)) return false;
-        let changed = false;
+        const out = { list: [], changed: false };
+        if (!s || !num(s.t) || !Array.isArray(s.misfire) || !s.misfire.some(num)) return out;
+        const drive = s.misfireWay === 'drive', way = drive ? 'drive' : 'window', other = way !== this.way && Object.keys(this.last).length > 0;
+        // the other count from now on: the two are never compared, each starts from where it stands
+        if (way !== this.way) { this.way = way; this.last = {}; this.at = {}; this.t = {}; this.odd = {}; out.changed = true; }
         for (let i = 0; i < s.misfire.length; i++) {
             const v = s.misfire[i], cyl = i + 1;
             if (!num(v)) continue;
-            const was = this.last[cyl], seen = this.t[cyl], add = num(was) ? v - was : 0;
+            const gap = this.t[cyl] == null ? null : s.t - this.t[cyl];
             this.t[cyl] = s.t;
-            if (v !== was) { this.last[cyl] = v; changed = true; }
-            if (add <= 0 || add >= MAX_STEP) continue;
-            if (seen == null || s.t - seen > FRESH_MS) { this._push({ t: s.t, cyl: cyl, n: add, away: true }); continue; }
+            const was = this.last[cyl], again = drive && num(was) && num(s.engineOn) && num(this.at[cyl]) && this.at[cyl] < s.engineOn - START_MS;
+            let add = again ? v : num(was) ? v - was : drive && !other ? v : 0;
+            if (drive && (add < 0 || add >= MAX_STEP)) {
+                // it never falls while the engine runs: one such reading is a slip, two in a row are its new start
+                if (!this.odd[cyl]) { this.odd[cyl] = true; continue; }
+                add = add < 0 && v < MAX_STEP ? v : 0;
+            }
+            delete this.odd[cyl];
+            if (v !== was || again) { this.last[cyl] = v; this.at[cyl] = s.t; out.changed = true; }
+            if (add > 0 && add < MAX_STEP) out.list.push({ cyl: cyl, n: add, gap: gap });
+        }
+        return out;
+    }
+}
+
+class MisfireLog {
+    constructor(saved) {
+        this.list = saved && Array.isArray(saved.list) ? saved.list : [];
+        this.rises = new Rises(saved);
+    }
+    save() { return { list: this.list, last: this.rises.last, at: this.rises.at, way: this.rises.way }; }
+    /** true when something new was logged or a count changed (then it is worth saving). */
+    feed(s) {
+        const r = this.rises.feed(s);
+        for (const x of r.list) {
+            const cyl = x.cyl, add = x.n;
+            if (x.gap == null || x.gap > FRESH_MS) { this._push({ t: s.t, cyl: cyl, n: add, away: true }); continue; }
             const e = this.list.filter((x) => x.cyl === cyl && !x.away)[0];
             if (e && e.drive === s.drive && s.t - (e.end || e.t) <= JOIN_MS) { e.n += add; e.end = s.t; continue; }
             this._push({ t: s.t, cyl: cyl, n: add, drive: s.drive, rpm: round(s.rpm), load: round(s.load), gear: num(s.gear) ? s.gear : null,
                 speed: round(s.speed), coolant: round(s.coolant) });
         }
-        return changed;
+        return r.changed;
     }
     _push(e) { this.list.unshift(e); if (this.list.length > KEEP) this.list.length = KEEP; }
 }
@@ -82,4 +122,4 @@ function pattern(list, now) {
     return out;
 }
 
-module.exports = { MisfireLog, pattern, KEEP };
+module.exports = { MisfireLog, Rises, pattern, KEEP };

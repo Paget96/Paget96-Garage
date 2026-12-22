@@ -873,7 +873,8 @@ function partsFor(p) {
 /**
  * The engine unit's per-cylinder values (BMW's DME8FF_R description, as upstream Live Data lists them; the S63 /
  * S68 pairs share the identifiers, kit/twin_dme.js):
- *   misfire  misfire counter, whole engine, on the master (0x12): cylinders 1..6, 7 and 8 on a V8
+ *   misfire  misfire counter over a short window (it falls back by itself), whole engine, on the master (0x12): cylinders
+ *            1..6, 7 and 8 on a V8; only where the unit has no count of the drive (monitors.js)
  *   rough    rough running (crankshaft speed wobble) per cylinder, rad/s², whole engine on the master
  *   ignition ignition angle per cylinder, °: each engine unit its own bank's cylinders 1..4 (or 1..6 with one unit)
  * Diesels have no spark: no ignition angle, no knock (their engine units also use other identifiers, F51).
@@ -950,7 +951,7 @@ function decodeNum(fmt, did, r) {
     return v < fmt.min || v > fmt.max ? null : v;
 }
 /**
- * What is normal for the misfire counters Health reads (since the last clear, per cylinder), per engine family (I55).
+ * What is normal for BMW's live misfire counters (over their short window, per cylinder), per engine family (I55).
  * BMW publishes no such figure, so every band here is our own conservative estimate (estimate: true) and the words
  * on screen say "usually". A family not in this table, or an engine whose family the car did not tell: no band.
  */
@@ -977,14 +978,14 @@ function misfireNorm(p) {
 }
 /** The misfires of one drive, from the standard monitors (monitors.js): a few each drive are normal. Our own estimate. */
 const DRIVE_NORM = { family: null, min: 0, max: 49, estimate: true, drive: true };
-/** The band in words, "usually 0 to 2 since cleared on a B58", or that it is not known for this engine. */
+/** The band in words, "usually 0 to 2 at a time on a B58", or that it is not known for this engine. */
 function misfireNormWords(norm) {
     if (!norm) return 'normal band not known for this engine';
     if (norm.drive) return 'this drive; a few each drive are normal';
-    return (norm.estimate ? 'usually ' : 'normal ') + norm.min + ' to ' + norm.max + ' since cleared on a ' + norm.family;
+    return (norm.estimate ? 'usually ' : 'normal ') + norm.min + ' to ' + norm.max + ' at a time on a ' + norm.family;
 }
 /**
- * A cylinder's state on the Engine page, in the fixed data colours: misfires since the last clear (0 ok, a few amber,
+ * A cylinder's state on the Engine page, in the fixed data colours: misfires (0 ok, a few amber,
  * many red), rough running (the crankshaft's wobble: small ok), an ignition angle well below the others' (amber: the
  * knock control pulls it back on that cylinder). (unsure: the bands are ours, from the scale BMW's tables give.)
  */

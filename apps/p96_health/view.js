@@ -1170,7 +1170,7 @@ function noValueText(why, S) {
 const CYL_VIEWS = [['misfire', 'Misfires'], ['rough', 'Rough running'], ['ignition', 'Ignition']];
 const CYL_FMT = {
     // every value says what it is measured in (owner, 2026-11-27 00:02 and 00:04): the unit is in the title too
-    misfire: { label: 'Misfires per cylinder (count)', lo: 0, hi: 40, unit: 'misfires', unitLong: 'count since cleared', means: 'times it did not fire, since cleared', decimals: 0, info: 'misfire' },
+    misfire: { label: 'Misfires per cylinder (count)', lo: 0, hi: 40, unit: 'misfires', unitLong: 'count', means: 'times it did not fire', decimals: 0, info: 'misfire' },
     rough: { label: 'Rough running per cylinder (rad/s²)', lo: -6, hi: 6, mid: 0, unit: 'rad/s²', unitLong: 'rad/s², 0 is even', means: 'how unevenly it turns the crank, 0 is even', decimals: 1, info: 'rough' },
     ignition: { label: 'Ignition angle per cylinder (° before top dead centre)', lo: -10, hi: 40, mid: 0, unit: '° BTDC', unitLong: '° before top dead centre', means: 'when the spark comes, ° before the top', short: '°', decimals: 1, info: 'ignition' },
 };
@@ -1178,8 +1178,8 @@ const CYL_FMT = {
 function quietWords(name) { const s = String(name); return s.charAt(0).toUpperCase() + s.slice(1) + ' stopped answering'; }
 function engine(cv, S, V, A, t) {
     const cp = S.caps, p = S.engine || E.profile({}), ev = S.eng || {}, cyl = ev.cyl || {};
-    // the standard monitors' counts (monitors.js) where the unit has no counter of BMW's own
-    const byDrive = !!(cp && cp.misfire !== true && cp.misfireWay);
+    // the standard monitors' counts of this drive (monitors.js); BMW's own live counter where the unit has none
+    const byDrive = !!(cp && cp.misfireWay);
     const views = CYL_VIEWS.filter((k) => (M.has(cp, k[0]) || (k[0] === 'misfire' && byDrive)) && (k[0] !== 'ignition' || p.ignition));
     const right = [];
     if (M.has(cp, 'knock') && p.knock) right.push({ label: 'Knock control', value: ev.knock, decimals: 1, unit: '° crank', sub: ev.knock == null ? 'not read yet' : Math.abs(ev.knock) < 0.5 ? 'no timing pulled back' : 'timing pulled back, average', color: ev.knock == null ? 'dim' : Math.abs(ev.knock) < 2 ? 'ok' : 'warm', info: 'knock' });
@@ -1243,7 +1243,7 @@ function engine(cv, S, V, A, t) {
         cv.fillRect(cx0 - 8, Math.round(base), cx1 - cx0 + 16, 1, UI.ink(70));
         // the scale: its top, its zero (or the others' average) and its bottom, each in the value's unit
         const fmt = (q) => (q > 0 && lo < 0 ? '+' : '') + q.toFixed(kind === 'misfire' ? 0 : 1);
-        const unitS = kind === 'misfire' ? (byDrive ? 'this drive' : 'since cleared') : f.unit;
+        const unitS = kind === 'misfire' ? (byDrive ? 'this drive' : 'just now') : f.unit;
         cv.text(fmt(hi), gx, ct + 6, 14, C.dim, { font: 'num', literal: true });
         cv.text(kind === 'ignition' ? 'average' : kind === 'rough' ? '0 even' : '0', gx, base + 5, 14, C.dim, { literal: true });
         if (kind === 'ignition') cv.text(mean.toFixed(1) + ' °', gx, base + 23, 14, C.dim, { font: 'num', literal: true });

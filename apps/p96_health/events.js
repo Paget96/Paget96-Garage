@@ -13,7 +13,7 @@
  *   describe(e, list) -> the words for one event, from its moment and the seconds before it
  *
  * What is an event (estimates, never a diagnosis):
- *   misfire  a cylinder's count grew between two samples close together (warm: a few; bad: 3 or more at once)
+ *   misfire  a cylinder's count grew between two of its reads close together (misfires.js; warm: a few; bad: 3 or more at once)
  *   knock    knock control pulled the timing back KNOCK_WARM ° or more (bad from KNOCK_BAD °)
  *   lean     lambda above its target (or above 1) by LEAN, warm engine, under load; petrol only (a diesel runs lean)
  *   rich     lambda below its target by RICH, only where the car gives the target (full load runs rich on purpose)
@@ -22,11 +22,11 @@
  * The same kind (and cylinder) again within JOIN_MS is the same event: it grows (n, the worst value) instead of a new one.
  * Node 8: no optional chaining, no object spread.
  */
+const { Rises } = require('./misfires');
 const KEEP = 200;               // events kept
 const BEFORE_MS = 20000;        // what led to it: this much before the moment
 const FRESH_MS = 30000;         // two samples further apart than this: no event between them is known
 const JOIN_MS = 15000;          // the same thing again this soon is the same event
-const MAX_STEP = 1000;          // a count jump this large is a wrong reading
 const KNOCK_WARM = 3, KNOCK_BAD = 6;
 const LEAN = 0.06, RICH = 0.08, RAIL_LOW = 0.8, HOT = 115, WARM = 70;
 const AT_KEYS = ['rpm', 'load', 'gear', 'speed', 'coolant', 'oil', 'knock', 'lambda', 'rail', 'boost', 'intakeAir'];
@@ -40,6 +40,7 @@ class EventLog {
     constructor(saved, opts) {
         this.list = saved && Array.isArray(saved.list) ? saved.list : [];
         this.diesel = !!(opts && opts.diesel);
+        this.rises = new Rises();
         this.recent = [];       // the samples of the last BEFORE_MS, oldest first
     }
     save() { return { list: this.list }; }
@@ -50,13 +51,10 @@ class EventLog {
         this.recent.push(s);
         while (this.recent.length > 1 && s.t - this.recent[0].t > BEFORE_MS) this.recent.shift();
         let kept = false;
-        // misfires: a count that grew since the sample before, close in time
-        if (fresh && Array.isArray(s.misfire) && Array.isArray(prev.misfire)) {
-            s.misfire.forEach((v, i) => {
-                const was = prev.misfire[i], add = num(v) && num(was) ? v - was : 0;
-                if (add > 0 && add < MAX_STEP) kept = this._event(s, 'misfire', add >= 3 ? 'bad' : 'warm', i + 1, add) || kept;
-            });
-        }
+        // misfires: a count that grew since it was last read, close in time (not every sample carries the counts)
+        this.rises.feed(s).list.forEach((x) => {
+            if (x.gap != null && x.gap > 0 && x.gap <= FRESH_MS) kept = this._event(s, 'misfire', x.n >= 3 ? 'bad' : 'warm', x.cyl, x.n) || kept;
+        });
         if (num(s.knock) && Math.abs(s.knock) >= KNOCK_WARM) kept = this._event(s, 'knock', Math.abs(s.knock) >= KNOCK_BAD ? 'bad' : 'warm', null, 1, Math.abs(s.knock)) || kept;
         const warm = !num(s.coolant) || s.coolant >= WARM, target = num(s.lambdaTarget) ? s.lambdaTarget : null;
         if (!this.diesel && warm && num(s.lambda) && num(s.load) && s.load >= 30 && s.lambda - (target != null ? target : 1) >= LEAN) kept = this._event(s, 'lean', 'warm', null, 1, s.lambda) || kept;

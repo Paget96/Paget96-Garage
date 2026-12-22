@@ -35,6 +35,13 @@ ev = new EventLog();
 ev.feed(s(0)); ev.feed(s(60, { misfire: [0, 5, 0, 0] })); ev.feed(s(63, { misfire: [0, 5000, 0, 0] }));
 assert.strictEqual(ev.list.length, 0);
 
+// the drive's own count is not in every sample: a rise is still found, over the samples without it
+ev = new EventLog();
+ev.feed(s(0, { misfire: [0, 0, 7, 0], misfireWay: 'drive' })); ev.feed(s(3, { misfire: [] })); ev.feed(s(6, { misfire: [] }));
+assert.strictEqual(ev.list.length, 0, 'what came before the first look has no moment');
+assert.strictEqual(ev.feed(s(9, { misfire: [0, 0, 9, 0], misfireWay: 'drive' })), true);
+assert.strictEqual(ev.list[0].cyl, 3); assert.strictEqual(ev.list[0].n, 2);
+
 // knock: from 3 ° back, bad from 6; lean only warm and under load, never on a diesel; rich only against a target
 ev = new EventLog();
 ev.feed(s(0)); ev.feed(s(3, { knock: 2.9 }));

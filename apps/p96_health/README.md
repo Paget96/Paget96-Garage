@@ -187,9 +187,13 @@ never by themselves:
   again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
   value counts as missing only when the unit answers without it (`lib/live.js`).
 - Misfires are written down only while Health is open and the engine runs (revs, load, gear and coolant are those of
-  the reading a few seconds later at most). What the engine unit counted while Health was closed is counted by number
-  only, and is a minimum where the unit starts its count again at every engine start. The last 400 are kept, for the
-  90 day pattern under the Events list.
+  the reading that found it, up to about 10 s later). The count is the engine unit's own count of the drive (the
+  standard on-board monitors, OBD service 06 or 22 F6xx, every 9 s): it only goes up, so a misfire between two reads is
+  not lost, and what it counted before Health was opened is added by number only. It starts again at an engine start,
+  which Health takes from the engine's run time (01 1F) or from the count standing lower twice in a row; without a run
+  time the number counted while Health was closed is a minimum. An engine unit without that count gives only BMW's live
+  counter, which counts over a short window and falls back by itself: there a misfire that came and went between two
+  reads is missed. Not checked on a car yet. The last 400 are kept, for the 90 day pattern under the Events list.
 - Events (`events.js`) are kept from the same Drive check samples, about every 3 s while the car drives and Health is
   open: a misfire count that grew, knock control 3 ° back or more (bad from 6 °), lambda 0.06 leaner than its target
   under load on a warm petrol engine, 0.08 richer than its target (only where the car gives the target), the fuel rail
@@ -220,8 +224,8 @@ never by themselves:
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's
 cylinders, as many as its engine unit lists (3, 4, 6 or 8); a V8's two banks side by side, bank 2's ignition from its
-second engine unit. An engine unit that refuses BMW's misfire counters is asked for the standard on-board monitors instead
-(the misfires of this drive). Petrol: misfires, rough running, ignition angle, knock control, the camshafts, lambda and the rail
+second engine unit. Misfires are the engine unit's count of this drive (the standard on-board monitors); a unit without
+it gives BMW's live counters instead. Petrol: misfires, rough running, ignition angle, knock control, the camshafts, lambda and the rail
 pressure (once its own identifier answered, a miss in the next 35 s
 stays a miss and is never filled from the standard OBD rail read with its other step). Diesel: rough running and the rail pressure on its own scale (up to about 2 700 bar), glow plugs, fuel
 filter and AdBlue among the service parts, no spark plug interval, the diesel readiness monitors. Plug-in hybrid

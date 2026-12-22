@@ -691,21 +691,32 @@ mgu.run({
                 pressN: (b, d) => u.press(b).toFixed(d) + ' ' + u.pressU };
         };
         /*
-         * An engine unit that refuses BMW's misfire counters (caps misfire false) is asked for the standard monitors
-         * (monitors.js): the misfires of this drive. The way that worked is kept for this car (caps misfireWay).
+         * Every petrol engine unit is asked for the standard monitors first (monitors.js): the misfires of this drive, a
+         * count that only goes up. The way that worked is kept for this car (caps misfireWay) and BMW's own counters,
+         * which fall back by themselves, are then not asked; they stay for a unit without the monitors. monNew: the last
+         * counts not yet in a Drive check sample, whichever page read them.
          */
-        let mon = null, monCar = null;
+        let mon = null, monCar = null, monNew = null;
+        const cylReads = (p, c) => M.cylinderReads(p).filter((r) => (r.kind === 'misfire' && c.misfireWay ? false : c[r.kind] !== false));
+        function monWay(w) {
+            if (w) caps().misfireWay = w; else delete caps().misfireWay;
+            eng.cyl.misfire = {};           // the two counts are never shown as one
+            save();
+            log.info('misfires: ' + (w ? 'from the standard monitors, ' + w : 'the standard monitors stopped answering'));
+        }
         async function readMonitors(p) {
             const c = caps(), el = link.engineLink && link.engineLink();
-            if (c.misfire !== false || p.diesel || p.engine === false || !el || quietNow(0x12)) return null;
+            if (p.diesel || p.engine === false || !el || quietNow(0x12)) return;
             if (!mon || monCar !== P.carKey) {
                 monCar = P.carKey;
-                mon = new MON.MisfireMonitors({ way: c.misfireWay, onWay: (w) => { caps().misfireWay = w; save(); log.info('misfires: from the standard monitors, ' + w); },
-                    ask: (addr, sid, data, ok) => el.physical(addr, sid, data, 1500, ok).catch(() => null) });
+                mon = new MON.MisfireMonitors({ way: c.misfireWay, onWay: monWay,
+                    // the unit takes longer over service 06 than over the others
+                    ask: (addr, sid, data, ok) => el.physical(addr, sid, data, sid === 0x06 ? 4000 : 1500, ok).catch(() => null) });
             }
             const got = await mon.read(p.cylinders, p.units, Date.now());
-            if (got) got.forEach((v, i) => { if (v !== null) eng.cyl.misfire[i + 1] = v; });
-            return got;
+            if (!got) return;
+            monNew = { at: Date.now(), counts: got, engineOn: mon.engineOn };
+            got.forEach((v, i) => { if (v !== null) eng.cyl.misfire[i + 1] = v; });
         }
         const quietNow = (addr) => unitWatch.quiet(addr, Date.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
@@ -719,7 +730,7 @@ mgu.run({
                 if (detector && !detector.known()) await detector.run();
                 const p = engineNow(), c = caps();
                 // the whole page in one round (lib/reads.js): a quiet unit is asked with one probe, not one per value
-                const cyl = M.cylinderReads(p).filter((r) => c[r.kind] !== false);
+                const cyl = cylReads(p, c);
                 const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
                 const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did }))));
                 if (!shown || (V.page !== 8 && !probing)) return;
@@ -771,7 +782,8 @@ mgu.run({
                 if (p.cylinders && !dc.cylinders) dc.cylinders = p.cylinders;
                 const per = { misfire: [], rough: [], ignition: [] };
                 // the whole sample in one round (lib/reads.js): a few shared requests instead of one per value
-                const cyl = M.cylinderReads(p).filter((r) => c[r.kind] !== false);
+                await readMonitors(p);
+                const cyl = cylReads(p, c);
                 const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
                 const dkeys = Object.keys(DRIVE_DIDS).filter((k) => dcap[k] !== false && !(DRIVE_DIDS[k].needs && c[DRIVE_DIDS[k].needs] === false));
                 const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did })),
@@ -781,8 +793,12 @@ mgu.run({
                     const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
                     if (v != null) { per[r.kind][r.cyl - 1] = v; eng.cyl[r.kind][r.cyl] = v; }
                 }
-                const mons = await readMonitors(p);
-                if (mons) per.misfire = mons;
+                if (c.misfireWay) {
+                    const fresh = monNew && x.t - monNew.at < 10000;
+                    per.misfire = fresh ? monNew.counts : [];
+                    x.misfireWay = 'drive'; x.engineOn = fresh ? monNew.engineOn : null;
+                }
+                monNew = null;
                 x.misfire = per.misfire; x.rough = per.rough; x.ignition = per.ignition;
                 for (const k of keys) {
                     const d = M.ENGINE_DIDS[k];
@@ -829,7 +845,7 @@ mgu.run({
             log.info('drive check: ' + dc.n + ' readings, ' + f.length + ' findings');
         }
         /** A new drive: a fresh Drive check from what was learned. */
-        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; plaus.clear(); busc.clear(); }
+        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; monNew = null; plaus.clear(); busc.clear(); }
         setInterval(safe('drive check', sampleDrive), 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */

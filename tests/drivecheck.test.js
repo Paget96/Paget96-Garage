@@ -59,6 +59,12 @@ test('misfires counted per cylinder', () => {
     const dc = drive(200, (i, s, mis) => { if (i % 12 === 0 && i > 0) mis[3]++; s.misfire = mis.slice(); });
     assert.ok(dc.findings().some((f) => f.check === 'misfire' && f.cyl === 4));
 });
+test('the drive count, in every third sample only: its rises are found, and what came before the first look', () => {
+    const dc = drive(200, (i, s, mis) => { if (i % 12 === 0 && i > 0) mis[3]++; s.misfireWay = 'drive'; s.misfire = i % 3 ? [] : mis.slice(); });
+    assert.ok(dc.findings().some((f) => f.check === 'misfire' && f.cyl === 4), JSON.stringify(dc.findings()));
+    const before = drive(20, (i, s) => { s.misfireWay = 'drive'; s.misfire = [0, 40, 0, 0]; });
+    assert.strictEqual(before.checks().filter((c) => c.key === 'misfire')[0].state, 'watch');
+});
 test('a cylinder missing from a sample: misfires still go by cylinder, never by place in the list (F200)', () => {
     // counters steady, each sample misses another cylinder: no misfire may be found
     const gaps = drive(200, (i, s) => { s.misfire = [10, 20, 30, 40]; s.misfire[i % 2] = null; });
