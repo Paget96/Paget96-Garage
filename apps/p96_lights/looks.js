@@ -8,11 +8,12 @@
  * hand: nothing new goes to the car.
  *
  *   clean(raw) -> [look | null x MAX]      of(name, scene, regions, modes) -> look      same(look, scene, regions, modes)
+ *   lookOf(modes, mode, looks) -> the place (0..) of the look that drive mode wears, or -1; nextLook(modes, mode, looks)
  *   colours(look) -> up to 4 rgb, the colours it shows
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const MAX = 8, NAME_MAX = 16;
-const KINDS = ['solid', 'breathing', 'rainbow', 'wave', 'fade'];
+const KINDS = ['solid', 'breathing', 'rainbow', 'wave', 'fade', 'power'];
 const MODES = ['comfort', 'sport', 'plus', 'individual', 'eco'];
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 
@@ -81,6 +82,19 @@ function same(look, scene, regions, modes) {
     const now = of('x', scene, regions, modes);
     return !!(look && now) && key(look) === key(now);
 }
+/*
+ * A look for a drive mode (I393): modes.look = { sport: place }, a place of the saved list. A place emptied since says
+ * nothing, so the mode has its colour again. Sport Plus and Sport Individual have only a look of their own.
+ */
+function lookOf(modes, mode, looks) {
+    const i = modes && modes.look ? modes.look[mode] : null;
+    return isNum(i) && looks && looks[i] ? i : -1;
+}
+/** A tap on a mode's look: the next saved look, and after the last one the mode's colour again (-1). */
+function nextLook(modes, mode, looks) {
+    for (let i = lookOf(modes, mode, looks) + 1; i < (looks || []).length; i++) if (looks[i]) return i;
+    return -1;
+}
 /** The colours a look shows, for its tile: the scene's (unless the car's own or Rainbow), then the regions', at most 4. */
 function colours(look) {
     const out = [], add = (c) => { if (c && out.length < 4 && !out.some((q) => q.join() === c.join())) out.push(c); };
@@ -92,4 +106,4 @@ function colours(look) {
 }
 
 // a look's name is typed on lib/ui.js keyboard (UI.keyboard, UI.keyPress with NAME_MAX)
-module.exports = { MAX, NAME_MAX, FADE_MAX, clean, of, same, colours, nameOf, fadeStart, fadeNext };
+module.exports = { MAX, NAME_MAX, FADE_MAX, clean, of, same, lookOf, nextLook, colours, nameOf, fadeStart, fadeNext };

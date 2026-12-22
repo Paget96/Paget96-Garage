@@ -48,6 +48,36 @@ test('the hold is the driver\'s choice, and a hold let go too soon does not make
     q.feed(true, 0); q.feed(false, 1500);
     q.feed(true, 2000); assert.strictEqual(q.feed(true, 4050), 'stop', 'still 2 s');
 });
+test('a hold that the flashes break for a moment still stops them (F519)', () => {
+    [1000, 2000].forEach((hold) => {
+        const s = new Stalk({ pulls: 3, hold: hold });
+        s.running(true, 0);
+        const said = [];
+        // 1.2 s of the flashes alone, then the hand: on, with 60 ms off in every 400; read every 20 ms
+        for (let t = 0; t < 6000 && !said.length; t += 20) {
+            const on = t < 1200 ? t % 400 < 150 : t % 400 >= 60;
+            if (s.feed(on, t)) said.push(t);
+        }
+        assert.ok(said.length === 1 && said[0] >= 1200 + hold && said[0] <= 1200 + hold + 200, hold + ': ' + said);
+    });
+});
+test('flashes that keep the signal on most of the time do not stop themselves, a steady hold does', () => {
+    const s = new Stalk({ pulls: 3, hold: 1000 });
+    s.running(true, 0);
+    for (let t = 0; t < 8000; t += 20) assert.strictEqual(s.feed(t % 200 < 170, t), null, 'at ' + t);
+    let at = null;
+    for (let t = 8000; t < 11000 && at === null; t += 100) if (s.feed(true, t)) at = t;
+    assert.ok(at >= 8800 && at <= 9200, String(at));
+});
+test('the same state fed again is enough to notice a hold; the pulls that started the run are not one', () => {
+    const s = new Stalk({ pulls: 2, hold: 500 });
+    assert.deepStrictEqual(play(s, [[2000, 2400], [2600, 3000]]), ['start']);
+    s.running(true, 3000);
+    assert.strictEqual(s.feed(false, 3100), null);
+    assert.strictEqual(s.feed(true, 3200), null);
+    assert.strictEqual(s.feed(true, 3600), null);
+    assert.strictEqual(s.feed(true, 3700), 'stop');
+});
 test('a car whose flasher status stays off: its main beam counts, until the flasher comes on once', () => {
     const b = new Beams();
     assert.strictEqual(b.flasher(false), false); assert.strictEqual(b.on, false);

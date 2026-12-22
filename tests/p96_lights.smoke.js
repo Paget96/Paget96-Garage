@@ -368,6 +368,51 @@ const ok = (s) => console.log('ok   ' + s);
     await tap('p96seg|leffect|0');
     ok('Fade goes through its colours on the car');
 
+    // a drive mode wearing a saved look (I393): the look's colours come with the mode, the next mode has its own again
+    await tap('lcol|2'); await until('blue by hand', () => vals().every((c) => is(c, B)));
+    await tap('p96button|llooks'); await tap('p96button|llookssave'); await tap('p96button|llooksdone');
+    drive('COMFORT'); await tap('p96button|lmodes'); await tap('lmodelook|eco');
+    assert.strictEqual(store.modeColours.look.eco, 0, 'the first saved look');
+    drive('SPORT'); await until('Sport in its colour', () => vals().every((c) => is(c, M.sport)), 60000);
+    drive('ECO_PRO_EFFICIENT'); await until('Eco Pro in its look', () => vals().every((c) => is(c, B)), 60000);
+    drive('COMFORT'); await until('Comfort in its own colour', () => vals().every((c) => is(c, M.comfort)), 60000);
+    await tap('lmodelook|eco');
+    assert.strictEqual(store.modeColours.look.eco, null, 'after the last look the colour again');
+    await tap('p96button|lmodesdone');
+    ok('a drive mode wears a saved look, the next one its own colour');
+
+    // Power: offered once the car sent a torque, brighter with the engine's power
+    const engine = (nm, rpm) => { watchers['de.bmw.infotainment.drivingexcitement.FES'].statusActualValueTorque2({ actualValueTorqueCrankshaft: (nm + 1023.5) / 0.5 });
+        watchers['de.bmw.infotainment.vehicle.CDS'].statusEngineSpeed2({ actualValueRPMEngineCrankshaft: rpm / 0.25 }); };
+    await frame();
+    assert.ok(!lastCv.targets.some((q) => q.key === 'p96seg|leffect|5'), 'no Power effect on a car that sent no torque');
+    engine(0, 800); await frame(); await tap('p96seg|leffect|5');
+    await until('dim while rolling', () => vals().every((c) => c && c.bright <= 25), 60000);
+    { const pull = setInterval(() => engine(400, 5000), 500);
+        try { await until('bright and red at full power', () => vals().every((c) => c && c.bright >= 55 && c.rgb[0] >= 250 && c.rgb[2] === 0), 60000); } finally { clearInterval(pull); } }
+    await tap('p96seg|leffect|0');
+    await until('solid again', () => vals().every((c) => is(c, M.comfort)), 60000);
+    ok('the Power effect follows the engine');
+
+    // the PIN lock (lib/pin.js): off by default; on and locked, a colour waits for the PIN, Night does not
+    {
+        const pin = async (d) => { for (const k of d.split('')) await tap('p96pin|' + k); };
+        await tap('p96settings'); await sleep(600); await tap('p96setdown'); await tap('p96setdown'); await tap('p96seg|set|pinLock|1');
+        await pin('1234'); await tap('p96dlg|1'); await pin('1234'); await tap('p96dlg|1');
+        await sleep(400); await tap('p96settings');
+        visible('MAIN', false); await sleep(100); visible('MAIN', true); await sleep(600);
+        await tap('lcol|2'); await sleep(1500);
+        assert.ok(vals().every((c) => is(c, M.comfort)), 'locked: the colour is not sent');
+        await pin('1234'); await tap('p96dlg|2');
+        await until('the colour tapped, after the PIN', () => vals().every((c) => is(c, B)));
+        assert.ok(JSON.stringify(store).indexOf('1234') < 0);
+        // off again, with the PIN, and Comfort's colour back for what follows
+        await tap('p96settings'); await sleep(600); await tap('p96seg|set|pinLock|0');
+        await pin('1234'); await tap('p96dlg|2'); await sleep(400); await tap('p96settings');
+        await tap('lcol|' + P.COLOURS.findIndex((q) => q[1].join() === M.comfort.join())); await until('Comfort\'s colour again', () => vals().every((c) => is(c, M.comfort)));
+        ok('the PIN lock asks before a change and then does it');
+    }
+
     // Lines: one tap colours every region of the group, the others keep the colour of All
     if (P.regionsOf(store.lightsKnown).some((r) => r[0] === 'lines')) {
         const G = P.COLOURS[7][1], inLines = (k) => P.membersOf('lines', store.lightsKnown).indexOf(P.regionOf(store.lightsKnown.filter((l) => l.bus + '/' + l.nad === k)[0])) >= 0;

@@ -63,6 +63,15 @@ v.night = true; shot('ambient-night', { tab: 0 }); v.night = false;
     ]);
     v.looks = { open: true, list: list, sel: 1, on: list.map((l, i) => i === 0) };
     shot('ambient-looks', { tab: 0 }); v.looks = null; }
+// a drive mode wearing a saved look, the Power effect, the PIN pad over the page
+{ const LK = require('../apps/p96_lights/looks'), lt = (rgb) => ({ rgb: rgb, bright: 80 });
+    const list = LK.clean([LK.of('Night blue', { kind: 'solid', upper: lt(P.COLOURS[5][1]) }, {}, {}), LK.of('Track', { kind: 'solid', upper: lt([255, 30, 20]) }, {}, {})]);
+    v.looks = { open: false, list: list, sel: 1, on: [] };
+    v.modes = Object.assign({}, P.MODE_COLOURS, { on: true, look: { sport: 1, eco: 0 } }); v.mode = 'sport'; v.modesOpen = true; shot('ambient-modes-look', { tab: 0 }); v.modesOpen = false; v.modes = null; v.looks = null;
+    const before = v.ambient.scene; v.power = true; v.ambient.scene = Object.assign({}, before, { kind: 'power' }); require('../apps/p96_lights/scenes').setPower(0.75);
+    shot('ambient-power', { tab: 0 }); v.ambient.scene = before; v.power = false;
+    const { Pin } = require('../lib/pin'); v.lock = new Pin({ now: () => 0, load: () => ({ salt: 'a', hash: 'b' }), save() {} }); v.lock.ask('open'); v.lock.key('1'); v.lock.key('2');
+    shot('pin', { tab: 0 }); v.lock = null; }
 v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [255, 30, 20], bright: 90 } }; shot('ambient-turned', { tab: 0 }, 1); v.regionColours = {}; v.view = { yaw: 150, pitch: 35, roll: 0 }; v.beat = 0; v.preset = 6; shot('party', { tab: 1 }, 0.25); v.preset = 0; v.beat = 13; v.view = null;
 // a body controller that flashes the high beam only (a BCP_SP21): Flash alone
 Object.assign(v, { armed: true, presets: PF.inGroup('Flash', { mine: [] }).filter((q) => q.kind === 'flash' && /both|police/.test(q.pattern)), preset: 0, group: 'Flash', beat: 0, view: { yaw: 150, pitch: 35, roll: 0 }, lamps: { running: null, flashOnly: true } });
@@ -84,7 +93,7 @@ shot('coding-full', { page: 'coding', tab: 2 });
 v.coding = { state: null, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }], codes: require('../apps/p96_lights/coding').codesOf({ at: '2026-12-01T16:40:12Z', complete: true, units: { 40: { svk: '0102', records: Object.assign({}, ...Array.from({ length: 200 }, (_, i) => ({ [(0x3000 + i).toString(16).toUpperCase()]: require('crypto').createHash('sha256').update(String(i)).digest('hex').repeat(3) }))) } } }, P.QR_ROOM), page: 0 };
 shot('coding-qr', { page: 'coding', tab: 2 });
 v.coding = null;
-shot('help', { page: 'help', topic: 1 }, 1); shot('settings', { page: 'settings' });
+shot('help', { page: 'help', topic: 1 }, 1); shot('help-pin', { page: 'help', topic: 6 }, 4.5); shot('settings', { page: 'settings' });
 // the GIF: Party playing Welcome, then Ambient breathing
 // with an out folder named, the GIF frames go beside its pictures (out/frames), else in the repo's .stage/lights-frames
 const fr = process.argv[2] ? path.join(out, 'frames') : path.join(__dirname, '..', '.stage', 'lights-frames');

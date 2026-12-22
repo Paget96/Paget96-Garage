@@ -469,9 +469,10 @@ function fuelBand(l100) {
     if (!isNum(l100) || l100 <= 0) return null;
     return l100 < 10 ? 'info' : l100 < 13 ? 'text' : l100 < 16 ? 'warm' : 'bad';
 }
-/** The range card's colour on a car with a tank (T224): yellow under 70 km, red under 50, else green. */
+/** The range card's colour on a car with a tank (T224): yellow under 70 km, red under 50 or on the reserve, else green. */
 const RANGE_WARM_KM = 70, RANGE_LOW_KM = 50;
-function tankRangeColour(km) {
+function tankRangeColour(km, spare) {
+    if (spare === true) return 'bad';
     if (!isNum(km)) return 'dim';
     return km < RANGE_LOW_KM ? 'bad' : km < RANGE_WARM_KM ? 'warm' : 'ok';
 }
@@ -492,8 +493,8 @@ const Demo = {
             speed: 0, seats: { DR: 2, PS: 1 }, wheel: true, climate: true, ac: false, blower: 3, night: null,
             cabin: 19.4, cabinSet: 22,
         };
-        if (car && car.engine === false) { delete v.fuelL; v.range = 362; v.electric = { kind: 'bev', soc: 64, range: 362, charging: false }; }
-        else if (car && car.hybrid) v.electric = { kind: 'phev', soc: 58, range: 22, charging: false };
+        if (car && car.engine === false) { delete v.fuelL; v.range = 362; v.electric = { kind: 'bev', soc: 64, range: 362, charging: true, kw: -10.8, eta: 74, target: 80 }; }
+        else if (car && car.hybrid) v.electric = { kind: 'phev', soc: 58, range: 22, charging: true, kw: -3.6, eta: 82, target: 100 };
         else if (car && car.diesel) { v.range = 780; v.fuelL = 52; }
         return v;
     },
@@ -559,6 +560,12 @@ function fuelLOf(v) {
     const l = v && typeof v === 'object' ? v.fluidLevelFuelTank : undefined;
     return isNum(l) && l > 0 && l < 255 ? l : null;
 }
+/** KombiIF.statusRangeTankStatus statusFluidLevelFuelTankSpare: the tank is on its reserve (1), not (0), or null when the
+ * car says nothing (I354; not seen on a car yet). */
+function spareOf(v) {
+    const s = v && typeof v === 'object' ? v.statusFluidLevelFuelTankSpare : undefined;
+    return s === 1 || s === true ? true : s === 0 || s === false ? false : null;
+}
 /** Vehicle2.statusCarSpeed2 speedVehicleCentreOfGravity: raw x 0.015625 km/h, 65535 and over 400 km/h no value; a
  * negative (a car that signs reverse) counts by its size. */
 function speedOf(v) {
@@ -579,7 +586,7 @@ function wheelLevelOf(v) {
 }
 
 module.exports = {
-    scaled, chargeOf, rpmOf, fuelLOf, speedOf, blowerOf, wheelLevelOf,
+    scaled, chargeOf, rpmOf, fuelLOf, spareOf, speedOf, blowerOf, wheelLevelOf,
     isNum, sane, timeText, dateText, shortTime, digitSlots,
     isNight, nightOf, nightFigure, nightLine, mixColour,
     MENU_FADE_MS, menuAlpha, ICE_AT, iceRisk,

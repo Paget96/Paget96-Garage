@@ -6,7 +6,8 @@
  *
  * A scene: { kind, upper: { rgb, bright }, lower: { rgb, bright }, speed, colours (fade only, optional) }
  *   solid      upper and lower lights each their own colour (the same colour for both: one colour)
- *   breathing  the colour slowly brighter and dimmer
+ *   breathing  the colour slowly brighter and dimmer, in even steps (Paget96 Garage: slower, and no step larger than another)
+ *   power      the colour as bright as the engine works, toward red near full power (Paget96 Garage: setPower below)
  *   rainbow    the whole cabin through every colour
  *   fade       slowly from the upper colour to the lower one and back; with colours ([rgb x 2..5]) through each in turn
  *   wave       a band of colour rolling from one side of the cabin to the other (bus by bus)
@@ -15,10 +16,10 @@
  *   cross      from scene.from ({ rgb, bright }) into the colour over 1.5 s, once, then scene.then
  * speed: 1 slow, 2 normal, 3 fast.
  */
-const KINDS = ['solid', 'breathing', 'rainbow', 'fade', 'wave'];
+const KINDS = ['solid', 'breathing', 'rainbow', 'fade', 'wave', 'power'];
 // (cross, Paget96 Garage: a change of drive mode fades from the colour before, scene.from, into the new one, then scene.then)
 const ONCE = { welcome: 2600, pulse: 2000, cross: 1500 };
-const NAMES = { solid: 'Solid', breathing: 'Breathing', rainbow: 'Rainbow', fade: 'Smooth fade', wave: 'Colour wave', welcome: 'Welcome sweep', pulse: 'Sport pulse', cross: 'Crossing' };
+const NAMES = { solid: 'Solid', breathing: 'Breathing', rainbow: 'Rainbow', fade: 'Smooth fade', wave: 'Colour wave', power: 'Power', welcome: 'Welcome sweep', pulse: 'Sport pulse', cross: 'Crossing' };
 const PERIOD = { 1: 1.6, 2: 1, 3: 0.55 };      // x the base time of each animation
 
 function hsv(h, s, v) {
@@ -56,14 +57,26 @@ let decorLower = false;
 function setDecor(v) { decorLower = v === 'lower'; }
 const partOf = (light) => (light.part === 'upper' && decorLower && /\bdecor\b/i.test(light.name || '') ? 'lower' : light.part);
 
+/* The Power effect's level, 0 (rolling) to 1 (full power), as power.js works it out from the car (Paget96 Garage). */
+let powerNow = 0;
+function setPower(f) { powerNow = typeof f === 'number' && f > 0 ? Math.min(1, f) : 0; }
+const BREATH_MS = 7000, POWER_BASE = 0.25, POWER_RED = 0.6;
+
 /** What a light shows: the scene, the light ({ part, name, y }), t ms since the scene started. */
 function lightAt(scene, light, t) {
     const own = scene[partOf(light) === 'upper' ? 'upper' : 'lower'] || scene.upper;
     const base = scene.upper, k = PERIOD[scene.speed] || 1;
     switch (scene.kind) {
     case 'breathing': {
-        const f = 0.5 - 0.5 * Math.cos(2 * Math.PI * t / (4000 * k));
+        // up and down in a straight line: the lights take about five writes a second, and along a cosine the steps in the
+        // middle were large enough to see
+        const p = (((t / (BREATH_MS * k)) % 1) + 1) % 1, f = p < 0.5 ? 2 * p : 2 - 2 * p;
         return { rgb: own.rgb, bright: Math.round(own.bright * (0.12 + 0.88 * f)) };
+    }
+    case 'power': {
+        // in twentieths, so a steady foot writes nothing
+        const f = Math.round(powerNow * 20) / 20, hot = Math.max(0, (f - POWER_RED) / (1 - POWER_RED));
+        return { rgb: mix(own.rgb, [255, 0, 0], hot), bright: Math.round(own.bright * (POWER_BASE + (1 - POWER_BASE) * f)) };
     }
     case 'rainbow':
         return { rgb: hsv((t / (12000 * k) * 360) % 360, 1, 1), bright: base.bright };
@@ -105,4 +118,4 @@ function lightAt(scene, light, t) {
     }
 }
 
-module.exports = { KINDS, NAMES, lightAt, setDecor, partOf, lasts, moves, hsv, hueOf, snapHue, stepHue, hex, mix };
+module.exports = { KINDS, NAMES, lightAt, setPower, setDecor, partOf, lasts, moves, hsv, hueOf, snapHue, stepHue, hex, mix };

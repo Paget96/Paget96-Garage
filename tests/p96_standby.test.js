@@ -590,7 +590,7 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
 test('pages: Settings and How to use draw', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     ['settings', 'help'].forEach((p) => { const rec = new Recorder(1600, 520); P.draw(rec, v, Object.assign({}, baseSt, { page: p }), 1, ACT); });
-    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'parkNote', 'openWheel', 'valetSpeed', 'valetRpm', 'valetDist', 'units']);
+    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'parkNote', 'chargeShow', 'openWheel', 'valetSpeed', 'valetRpm', 'valetDist', 'units']);
 });
 
 /* ---------- the parking note (parked.js) ---------- */
@@ -825,6 +825,73 @@ test('now playing: the cover is read once per song, decoded, and its colours lea
     const none = new Recorder(1600, 520);
     P.draw(none, { has: () => false, drives: new M.Drives(), seats: {}, playing: NP.demo(baseSt.now) }, Object.assign({}, baseSt, { tab: 5 }), 1, ACT);
     assert.strictEqual(none.images.size, 0, 'no cover: the sleeve');
+});
+
+/* ---------- charging (charge.js, I43), the reserve and the order of what is open (I354) ---------- */
+const CH = require(path.join(APP, 'charge'));
+test('charging: added since it began; a gap joins, a drive or a lost charge begins a new one', () => {
+    const t0 = at(20, 0).getTime(), MIN = 60000, el = (soc, range) => ({ soc: soc, range: range, charging: true });
+    const c = new CH.Charge();
+    c.feed(t0, null, 100); c.feed(t0, { soc: 40, charging: false }, 100);
+    assert.strictEqual(c.cur, null, 'no charge yet');
+    c.feed(t0, el(40, 150), 100); c.feed(t0 + 30 * MIN, null, 100);
+    c.feed(t0 + 8 * MIN, el(45, 170), 100);
+    assert.deepStrictEqual(c.added(), { soc: 5, range: 20, ms: 8 * MIN });
+    // the head unit slept through the night: the same place, so the same charge; the odometer comes a moment late
+    const m = t0 + 9 * 60 * MIN;
+    c.feed(m, el(80, 300), null);
+    assert.strictEqual(c.cur.soc, 45, 'waits for the odometer');
+    c.feed(m + 10000, el(80, 300), 100);
+    assert.strictEqual(c.added().soc, 40);
+    // saved and read back
+    const r = new CH.Charge(JSON.parse(JSON.stringify(c)));
+    r.feed(m + 20000, { soc: 80, range: 300, charging: false }, 100);
+    assert.ok(!r.cur.on && r.added().range === 150);
+    // driven meanwhile: a new charge
+    r.feed(m + 60 * MIN, el(82, 305), 130);
+    assert.strictEqual(r.added().soc, 0);
+    // less than before: a new charge, one step back is not
+    r.feed(m + 61 * MIN, el(81, 305), 130); assert.strictEqual(r.cur.soc0, 82);
+    r.feed(m + 62 * MIN, el(60, 220), 130); assert.strictEqual(r.cur.soc0, 60);
+    // no odometer for a minute after a long gap: a new one rather than a guess
+    r.feed(m + 200 * MIN, el(70, 250), null); r.feed(m + 202 * MIN, el(70, 250), null);
+    assert.strictEqual(r.cur.soc0, 70);
+    // a car that gives no range
+    const n = new CH.Charge(); n.feed(t0, { soc: 10, charging: true }, null); n.feed(t0 + MIN, { soc: 12, charging: true }, null);
+    assert.strictEqual(n.added().range, null);
+    assert.strictEqual(new CH.Charge({ junk: 1 }).cur, null);
+});
+test('charging: the page is the last tab, only with an electric battery, and draws charging, done, and no data', () => {
+    assert.deepStrictEqual(P.tabsOf(false), P.TABS);
+    assert.strictEqual(P.tabsOf(true).indexOf(P.CHARGING_TAB), P.TABS.length);
+    const E = require(path.join(__dirname, '..', 'lib', 'engine'));
+    const words = (v) => { const rec = new Recorder(1600, 520), out = [], text = rec.text.bind(rec);
+        rec.text = (s, a, b, c, d, e) => { out.push(String(s)); return text(s, a, b, c, d, e); };
+        v.has = (k) => v[k] !== undefined && v[k] !== null; v.drives = new M.Drives();
+        P.draw(rec, v, Object.assign({}, baseSt, { tab: 6, tabs: P.tabsOf(true) }), 1, ACT); return out.join(' | '); };
+    ['phev', 'ev'].forEach((id) => {
+        const v = M.Demo.values(baseSt.now, E.demoCar(id));
+        v.charging = CH.demo(baseSt.now, v.electric);
+        const w = words(v);
+        assert.ok(/\+27 %/.test(w) && / kW/.test(w) && /ready at/.test(w) && w.indexOf(v.electric.soc + ' %') >= 0, w);
+        v.electric = Object.assign({}, v.electric, { charging: false }); v.charging.cur.on = false;
+        assert.ok(/Ended/.test(words(v)) && /not charging/.test(words(v)));
+    });
+    assert.ok(/Waiting for the Electric app/.test(words({ charging: new CH.Charge(), seats: {} })));
+});
+test('glance: the reserve is red and said, the bonnet first and red, then the boot, then the doors', () => {
+    assert.strictEqual(M.spareOf({ statusFluidLevelFuelTankSpare: 1 }), true);
+    assert.strictEqual(M.spareOf({ statusFluidLevelFuelTankSpare: 0 }), false);
+    assert.strictEqual(M.spareOf({ statusFluidLevelFuelTankSpare: 3 }), null);
+    assert.strictEqual(M.spareOf({}), null);
+    const cards = (v) => P.glanceCards(Object.assign({ has: (k) => v[k] !== undefined, seats: {} }, v));
+    const range = (v) => cards(v).find((c) => c.g && c.g.label === 'Range').g;
+    assert.strictEqual(range({ range: 90, fuelL: 6, spare: true }).color, 'bad');
+    assert.ok(/on the reserve/.test(range({ range: 90, fuelL: 6, spare: true }).sub));
+    assert.strictEqual(range({ range: 90, fuelL: 6, spare: false }).color, 'ok');
+    const d = cards({ doors: ['driver'], hood: true, trunk: true })[0];
+    assert.strictEqual(d.sub, 'bonnet, boot, driver'); assert.strictEqual(d.color, 'bad');
+    assert.strictEqual(cards({ doors: ['driver'], hood: false, trunk: false })[0].color, 'warm');
 });
 
 let failed = 0;

@@ -17,6 +17,7 @@ reads.
 | Glance | ![](../../docs/media/p96_standby/glance.png) |
 | Last drive | ![](../../docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](../../docs/media/p96_standby/trips.png) |
+| Charging, on a plug-in hybrid | ![](../../docs/media/p96_standby/charging.png) |
 | Card info | ![](../../docs/media/p96_standby/popup.png) |
 | How to use | ![](../../docs/media/p96_standby/help.png) |
 | Settings | ![](../../docs/media/p96_standby/settings.png) |
@@ -29,14 +30,14 @@ reads.
   to bring it back. At night it becomes the quiet night clock: the time alone, larger, on black, down to 15 % bright, with
   the outside temperature, the speed, both or nothing under it. Small seconds or a blinking colon if you want them.
 - **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V
-  battery, range and fuel, doors (the windows, the sunroof and the lock where the car sends them), seat heating (a level per
+  battery, range and fuel, doors (an open bonnet named first, then the boot, then the doors; the windows, the sunroof and the lock where the car sends them), seat heating (a level per
   seat) and the steering wheel (a small wheel, orange while its heating is on, shown only when the car has
   wheel heating), and the climate (on or off, A/C, fan). Where the car sends the cabin temperature, a Cabin card takes
   the climate's place: the temperature inside, blue while the climate cools to the set temperature, orange while it heats,
   grey with the fan only or the climate off. On a plug-in hybrid or an electric car with
   the Electric app installed, also its battery: the charge, the electric range and, while charging, the
   power and the time to the charge target (Standby reads them from Electric and asks the car nothing).
-  With a tank the range and its litres turn yellow under 70 km and red under 50 km; without the litres the range turns
+  With a tank the range and its litres turn yellow under 70 km and red under 50 km, or as soon as the car says the tank is on its reserve; without the litres the range turns
   amber under 60 km, under 50 km on an electric car.
   After a drive, a Parked here card: tap Write and type where you left the car (the level, the spot, the street, up to
   100 characters) on the screen's keyboard. The Clock shows the note above the time until the car drives off.
@@ -49,6 +50,11 @@ reads.
   is on, Standby notes the top speed, the top engine speed, the distance driven and every time a limit was passed (speed,
   engine speed, distance driven), with its peak and how long it lasted. Back at the car, Valet off and the PIN show the
   log and switch it off; Clear the log empties it. Five wrong PINs, then a minute's wait; restarting the app does not reset the count or the wait.
+- **Charging** (a plug-in hybrid or an electric car with the Electric app installed): the battery's charge in large figures, the
+  power going in, the time the charge target is reached, and the charge and range added since the charge began. It takes the
+  clock's place by itself while the car charges (Settings, Charging page by itself, on by default) and afterwards keeps the last
+  charge. The beginning is the first moment the head unit was awake while the car charged. The values are Electric's; Standby asks
+  the car nothing for them. Not tried on a car yet.
 - **Now playing:** the song the car plays from a phone over Bluetooth, CarPlay, Android Auto or USB: the album cover,
   title, artist, album and how far into the song, over a soft light in the cover's colours that drifts while it plays.
   The cover shows when the player hands one over as a plain JPEG of up to 2 MB; otherwise a sleeve in the album's own
@@ -116,6 +122,7 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Hide the menu after:** 5, 10 or 30 seconds, or Never.
 - **Trip book:** on or off. Off, no new trip is written down; those already there stay.
 - **Parking note:** on or off, on by default. Off, Glance has no Parked here card and the Clock no note.
+- **Charging page by itself:** on or off, on by default, shown only on a car with a high-voltage battery.
 - **Valet log: speed, engine speed, distance:** the limits, 45 km/h, 3500 rpm and 500 m driven by default.
 - **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside
   temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.
@@ -151,44 +158,48 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>6. Glance</b><br><br>The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate, or the cabin temperature in the colour of what the climate does where your car sends it. A card shows only when your car reports its value.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/charging.gif" width="400" alt="Charging"></td>
+<td><b>7. Charging</b><br><br>On a plug-in hybrid or an electric car with the Paget96 Garage app Electric installed, Standby has a Charging page: the battery's charge in large figures, the power, when the charge target is reached, and the charge and range added since it began.<br><br>While the car charges the page takes the clock's place by itself, and the clock comes back when it is done. Settings, Charging page by itself turns that off. Not tried on a car yet.</td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/last-drive.gif" width="400" alt="Last drive"></td>
-<td><b>7. Last drive</b><br><br>This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.</td>
+<td><b>8. Last drive</b><br><br>This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/trips.gif" width="400" alt="Trips"></td>
-<td><b>8. Trips</b><br><br>A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.</td>
+<td><b>9. Trips</b><br><br>A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/where-i-parked.gif" width="400" alt="Where I parked"></td>
-<td><b>9. Where I parked</b><br><br>After a drive, Glance shows a Parked here card. Tap Write and type the level or the spot on the screen's keyboard. Back at the car, the Clock shows the note above the time until you drive off.<br><br>Kept on this head unit only, nothing is sent. Settings, Parking note turns the card off.</td>
+<td><b>10. Where I parked</b><br><br>After a drive, Glance shows a Parked here card. Tap Write and type the level or the spot on the screen's keyboard. Back at the car, the Clock shows the note above the time until you drive off.<br><br>Kept on this head unit only, nothing is sent. Settings, Parking note turns the card off.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/valet-log.gif" width="400" alt="Valet log"></td>
-<td><b>10. Valet log</b><br><br>Before you hand the car to a valet or a garage, open the Valet tab, tap Valet on and choose a 4 digit PIN. While it is on, Standby notes the top speed, the top engine speed, the distance driven, and every time a limit was passed: with its peak and how long it lasted.<br><br>Back at the car, tap Valet off and type the PIN: the log shows and the valet log is off. Five wrong PINs, then a minute's wait. The limits (45 km/h, 3500 rpm and 500 m by default) are in Settings and are taken when it goes on. The PIN is kept only as a salted hash, the log stays on this head unit and no position is read.</td>
+<td><b>11. Valet log</b><br><br>Before you hand the car to a valet or a garage, open the Valet tab, tap Valet on and choose a 4 digit PIN. While it is on, Standby notes the top speed, the top engine speed, the distance driven, and every time a limit was passed: with its peak and how long it lasted.<br><br>Back at the car, tap Valet off and type the PIN: the log shows and the valet log is off. Five wrong PINs, then a minute's wait. The limits (45 km/h, 3500 rpm and 500 m by default) are in Settings and are taken when it goes on. The PIN is kept only as a salted hash, the log stays on this head unit and no position is read.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/wheel-heating-button.gif" width="400" alt="Wheel heating button"></td>
-<td><b>11. Wheel heating button</b><br><br>On a car that has steering wheel heating, Settings, When Standby opens can switch it: put Standby on one of the car's favourite buttons, and one press opens Standby and switches the heating on and off (or only on). Made for a heated wheel without its own switch.<br><br>It sends one request through the head unit's own climate service, else the wheel's own, and shows for a few seconds what the car says. Nothing is sent while the setting is Nothing, the default.</td>
+<td><b>12. Wheel heating button</b><br><br>On a car that has steering wheel heating, Settings, When Standby opens can switch it: put Standby on one of the car's favourite buttons, and one press opens Standby and switches the heating on and off (or only on). Made for a heated wheel without its own switch.<br><br>It sends one request through the head unit's own climate service, else the wheel's own, and shows for a few seconds what the car says. Nothing is sent while the setting is Nothing, the default.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/now-playing.gif" width="400" alt="Now playing"></td>
-<td><b>12. Now playing</b><br><br>The Now playing page shows the song the car plays now: from a phone over Bluetooth, CarPlay, Android Auto or USB. The album cover, title, artist, album and how far into the song, over a soft light in the cover's colours.<br><br>It only shows; play, pause and skip stay on the car's buttons. Without a cover a sleeve in the album's own colours takes its place.</td>
+<td><b>13. Now playing</b><br><br>The Now playing page shows the song the car plays now: from a phone over Bluetooth, CarPlay, Android Auto or USB. The album cover, title, artist, album and how far into the song, over a soft light in the cover's colours.<br><br>It only shows; play, pause and skip stay on the car's buttons. Without a cover a sleeve in the album's own colours takes its place.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/read-only.gif" width="400" alt="Read only"></td>
-<td><b>13. Read only</b><br><br>Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.<br><br>The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.</td>
+<td><b>14. Read only</b><br><br>Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.<br><br>The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>14. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>15. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>15. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>16. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>16. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>17. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

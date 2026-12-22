@@ -225,6 +225,50 @@ test('looks card: the name keyboard and the Delete question cover the page', () 
     assert.deepStrictEqual(ask.calls.pop(), ['looksDeleteYes', undefined]);
 });
 
+test('a look for a drive mode: a tap goes through the saved ones and back to the colour; an emptied place is none', () => {
+    const lk = LK.of('A', sc([1, 2, 3]), {}, {}), list = [lk, null, lk, null];
+    assert.strictEqual(LK.lookOf({}, 'sport', list), -1);
+    assert.strictEqual(LK.nextLook({}, 'sport', list), 0);
+    assert.strictEqual(LK.nextLook({ look: { sport: 0 } }, 'sport', list), 2, 'over the empty place');
+    assert.strictEqual(LK.nextLook({ look: { sport: 2 } }, 'sport', list), -1);
+    assert.strictEqual(LK.lookOf({ look: { sport: 1 } }, 'sport', list), -1);
+    assert.strictEqual(LK.nextLook({}, 'sport', [null]), -1);
+    const draw = (looks, modes) => {
+        const calls = [];
+        let rec = null;
+        const act = new Proxy({}, { get: (o, k) => (a, b) => calls.push([k, a, b]) });
+        // (a new page fades in: its targets are there once it has)
+        for (let i = 0, e = Date.now() + 400; i < 3; i++) {
+            if (i === 1) while (Date.now() < e) { /* the clock moves on */ }
+            rec = UI.zoom(new Recorder(UI.RW, UI.RH));
+            P.draw(rec, { armed: true, modesOpen: true, modes: modes, mode: 'sport', ambient: { scene: sc([1, 2, 3]) }, looks: { list: looks } }, { page: 'main', tab: 0, settings: {}, now: Date.now() }, 0, act);
+        }
+        return { calls: calls, keys: rec.targets };
+    };
+    assert.ok(!draw([null], P.MODE_COLOURS).keys.some((q) => /lmodelook/.test(q.key)), 'no button without a saved look');
+    const d = draw(list, Object.assign({}, P.MODE_COLOURS, { on: true, look: { sport: 0 } }));
+    d.keys.filter((q) => q.key === 'lmodelook|sport')[0].run();
+    assert.deepStrictEqual(d.calls.pop(), ['modeLook', 'sport', undefined]);
+});
+test('Breathe goes in even steps; Power is a quarter of the brightness at rest, all of it and red at full', () => {
+    const S = require(path.join(APP, 'scenes')), PW = require(path.join(APP, 'power')), light = { part: 'upper', name: 'x', y: 0 };
+    const at = (t, k) => S.lightAt(sc([0, 0, 255], k), light, t);
+    const steps = [];
+    for (let t = 0; t < 3300; t += 200) steps.push(at(t + 200, 'breathing').bright - at(t, 'breathing').bright);
+    assert.ok(Math.max.apply(null, steps) - Math.min.apply(null, steps) <= 1, steps.join());
+    S.setPower(0); assert.deepStrictEqual(at(0, 'power'), { rgb: [0, 0, 255], bright: 18 });
+    S.setPower(1); assert.deepStrictEqual(at(0, 'power'), { rgb: [255, 0, 0], bright: 70 });
+    S.setPower(NaN); assert.strictEqual(at(0, 'power').bright, 18);
+    const p = new PW.Power();
+    assert.strictEqual(p.level(0), 0);
+    for (let t = 0; t <= 2000; t += 100) { p.torque(400, t); p.rpm(5000, t); p.level(t); }
+    assert.ok(p.level(2100) > 0.95);
+    for (let t = 2200; t < 9000; t += 100) p.level(t);
+    assert.ok(p.level(9000) < 0.02, 'the car went silent: at rest');
+    assert.strictEqual(PW.torqueOf({ actualValueTorqueCrankshaft: 4095 }), null);
+    assert.strictEqual(PW.rpmOf({ actualValueRPMEngineCrankshaft: 65535 }), null);
+});
+
 let failed = 0;
 tests.forEach((t) => {
     try { t[1](); console.log('ok   ' + t[0]); }

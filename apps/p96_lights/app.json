@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.206",
+  "version": "0.6.207",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -18,6 +18,10 @@
       "_optional": "the car's day or night, for the Sunrise / sunset theme; 12 or 24 hours, for the times",
       "statusDayNightChangeOver": "rs",
       "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "the engine speed, for the Power effect; listened to only",
+      "statusEngineSpeed2": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "_optional": "the car's speed: sequences and flashes only while it stands still; the high beam stalk for Flashes from the stalk",
@@ -40,8 +44,9 @@
       ]
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "the drive mode: it can change the ambient light's colour",
-      "statusFESVehicleDynamicSwitchHMI": "rs"
+      "_optional": "the drive mode: it can change the ambient light's colour; the engine torque, for the Power effect",
+      "statusFESVehicleDynamicSwitchHMI": "rs",
+      "statusActualValueTorque2": "rs"
     },
     "de.bmw.infotainment.misc.MDrive": {
       "_optional": "M Drive's engine setting (M cars), for the colour of each drive mode",

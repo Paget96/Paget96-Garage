@@ -323,7 +323,8 @@ class Lights extends EventEmitter {
             try { r = await this.diag.physical(this.bdc, 0x22, did, 15000, echo(0x22, did), { pendingTimeoutMs: 15000 }); } catch (e) { r = null; }
             if (!r || (r[0] === 0x7f && r[2] === 0x78)) return { hung: true };
             const got = parseStatus(f.bus, r, this.kind);
-            if (got) return { lights: got };
+            // FF FF FF is a module without a colour to give, not white (F268): colours sent stop at FE (lin.js)
+            if (got) { const said = got.filter((l) => !l.rgb.every((x) => x === 0xff)); return said.length ? { lights: said } : null; }
             if (r[2] !== 0x21) return null;
             await this.sleep(BUSY_MS * (tries + 1));
         }

@@ -38,6 +38,9 @@ const TITLE = 'STANDBY';
 // Now playing (T442): lib/ui.js ICON_OF draws two notes for it (T635)
 const PLAYING_TAB = 'Now playing';
 const TABS = ['Clock', 'Glance', 'Last drive', 'Trips', 'Valet', PLAYING_TAB];
+// a hybrid or an electric car with the Electric app: one page more, always the last, so the others keep their places
+const CHARGING_TAB = 'Charging', ALL_TABS = TABS.concat([CHARGING_TAB]);
+const tabsOf = (electric) => (electric ? ALL_TABS : TABS);
 const distWord = (m) => (m >= 1000 ? m / 1000 + ' km' : m + ' m');
 
 const APP_ROWS = [
@@ -57,6 +60,8 @@ const APP_ROWS = [
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
     { key: 'parkNote', label: 'Parking note', hint: 'A Parked here card on Glance after each drive', type: 'bool', default: true },
+    // only on a car the Electric app speaks for (I43)
+    { key: 'chargeShow', label: 'Charging page by itself', hint: 'It takes the clock\'s place while the car charges', type: 'bool', default: true, electric: true },
     // steering wheel heating from a favourite button (T329, wheelheat.js): shown only on a car that reports the heating;
     // Off: nothing is sent
     { key: 'openWheel', label: 'When Standby opens', hint: 'Put Standby on a favourite button: one press switches the wheel heating', type: 'choice', default: 'none',
@@ -87,7 +92,7 @@ const INFO = {
             'The charge in % is the car\'s own figure, when it sends one.' },
     range: { label: 'Range', title: 'How far the tank takes you', draw: A.rangeArt,
         text: 'The range the car computes from the fuel in the tank and your recent consumption, the same as on the dash. The fuel in litres is the tank sender\'s reading, averaged over 10 seconds so it does not jump while the fuel sloshes.\n\n' +
-            'With a tank the litres turn yellow under 70 km of range and red under 50.' },
+            'With a tank the litres turn yellow under 70 km of range and red under 50, or as soon as the car says the tank is on its reserve.' },
     doors: { label: 'Doors and windows', title: 'Is everything closed?', draw: A.doorsArt,
         text: 'Each door\'s switch as the car reports it, the windows, the sunroof and the central locking when the car sends them. If a door is open, it is named here.' },
     heat: { label: 'Seats and wheel', title: 'Seat and steering wheel heating', draw: A.heatArt,
@@ -102,6 +107,10 @@ const INFO = {
             'Fuel is the car\'s own trip computer average (trip 1), when the car sends it: blue up to 9.9 l/100 km, white to 12.9, yellow to 15.9 and red from 16.' },
     electric: { label: 'Battery', title: 'The high-voltage battery', draw: A.batteryArt,
         text: 'A plug-in hybrid\'s or an electric car\'s battery: its charge, the electric range and, while it charges, the power going in and the time to the charge target. These come from the Paget96 Garage app Electric, when it is installed; Standby asks the car nothing for them.' },
+    charging: { label: 'Charging', title: 'What this charge has given', draw: A.batteryArt,
+        text: 'The high-voltage battery\'s charge, the power going in, the time to the charge target and what was added since the charge began. The values come from the Paget96 Garage app Electric; Standby asks the car nothing for them.\n\n' +
+            'The beginning is the first moment the head unit was awake while the car charged, so a charge started before that shows less than it gave. While the head unit sleeps the charge goes on, and is counted on when it wakes and the car has not moved.',
+        note: 'The power is what reaches the battery; the charger gives a little more.' },
     today: { label: 'Today', title: 'Every drive of the day', draw: A.dayArt,
         text: 'The distance driven today, drive after drive, from midnight. Drives are kept on the head unit, so a restart does not lose them; a new day starts empty.' },
     trips: { label: 'Trips', title: 'Every drive, written down by itself', draw: TP.art,
@@ -152,7 +161,8 @@ function head(cv, st, act) {
     // the quiet night clock: the page is dark behind the menu, and as the menu goes the whole screen turns black
     const nq = st.tab === 0 ? nightQ(st) : 0;
     if (nq > 0) blackout(cv, nq * BEHIND);
-    UI.tabs(cv, TABS, st.tab, { w: tabsWidth(cv), onSelect: on ? act.tab : null });
+    const tabs = st.tabs || TABS;
+    UI.tabs(cv, tabs, st.tab, { w: tabsWidth(cv, tabs), onSelect: on ? act.tab : null });
     UI.title(cv, TITLE, null, null, { clock: false });
     // the small clock under the name, on the app's own time; in the Standard layout the car's own clock shows instead
     if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, st.now);
@@ -179,8 +189,8 @@ function head(cv, st, act) {
 }
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 /** Few tabs: the bar hugs them (I18), no arrows or dots. */
-function tabsWidth(cv) {
-    const w = TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 56 + 8, 0) - 8;
+function tabsWidth(cv, tabs) {
+    const w = tabs.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 56 + 8, 0) - 8;
     return w + 2 * (6 + 4);
 }
 
@@ -365,8 +375,8 @@ function glanceCards(v, act, clock) {
     const el = v.has('electric') && v.electric && isNum(v.electric.soc) ? v.electric : null, warnKm = E.rangeWarnKm(el ? el.kind : null);
     // with a tank the litres say it in colour too (T224): yellow under 70 km of range, red under 50
     const tank = v.has('fuelL') && !el;
-    if (v.has('range')) out.push({ kind: 'stat', g: { label: 'Range', value: U.dist(v.range), unit: U.distU, sub: v.has('fuelL') ? 'fuel ' + f(v.fuelL) + ' l' : 'the car\'s own estimate',
-        color: tank ? M.tankRangeColour(v.range) : v.range < warnKm ? 'warm' : 'ok', info: INFO.range } });
+    if (v.has('range')) out.push({ kind: 'stat', g: { label: 'Range', value: U.dist(v.range), unit: U.distU, sub: (v.has('fuelL') ? 'fuel ' + f(v.fuelL) + ' l' : 'the car\'s own estimate') + (v.spare === true ? ', on the reserve' : ''),
+        color: tank || v.spare === true ? M.tankRangeColour(v.range, v.spare) : v.range < warnKm ? 'warm' : 'ok', info: INFO.range } });
     // the high-voltage battery (from the Electric app): charge, electric range, charging
     if (el) {
         const sub = el.charging ? 'charging' + (isNum(el.kw) ? ' ' + f(Math.abs(el.kw), 1) + ' kW' : '') + (isNum(el.eta) ? ', ' + hm(el.eta) + ' to ' + (el.target || 80) + ' %' : '')
@@ -374,14 +384,16 @@ function glanceCards(v, act, clock) {
         out.push({ kind: 'stat', g: { label: el.kind === 'phev' ? 'Hybrid battery' : 'Battery', value: el.soc, unit: '%', sub: sub, color: el.charging ? 'ok' : el.soc < 20 ? 'warm' : 'ok', info: INFO.electric } });
     }
     if (v.has('doors')) {
-        const open = (v.doors || []).slice();
-        if (v.has('hood') && v.hood) open.push('bonnet');
+        // what matters most first (I354): an open bonnet can fly up while driving, then the boot, then the doors
+        const hood = v.has('hood') && !!v.hood, open = [];
+        if (hood) open.push('bonnet');
         if (v.has('trunk') && v.trunk) open.push('boot');
+        (v.doors || []).forEach((q) => open.push(q));
         if (v.has('roof') && v.roof) open.push('sunroof');
         if (v.windows && v.windows.open) open.push(v.windows.open === 1 ? 'a window' : v.windows.open + ' windows');
         const big = !open.length ? 'all closed' : open.length === 1 ? open[0] + ' open' : open.length + ' open';
         const sub = open.length > 1 ? open.join(', ') : v.locked === true ? 'locked' : v.locked === false ? 'unlocked' : '';
-        out.push({ kind: 'word', label: v.windows ? 'Doors and windows' : 'Doors', big: big, sub: sub, color: open.length ? 'warm' : v.locked === false ? 'warm' : 'ok', info: INFO.doors,
+        out.push({ kind: 'word', label: v.windows ? 'Doors and windows' : 'Doors', big: big, sub: sub, color: hood ? 'bad' : open.length ? 'warm' : v.locked === false ? 'warm' : 'ok', info: INFO.doors,
             // the car from above, as in the help: open doors, bonnet and boot swung out in amber (owner, 2026-11-27 00:00)
             room: (w, h) => w - 76 - 128 * Math.min(0.62, ((h || 180) - 64) / 310),
             extra: (cv, x, y, w, h) => { const hh = (h || 180) - 64, k = Math.min(0.62, hh / 310); A.carState(cv, x + w - 40 - 64 * k, y + 54 + hh / 2, k,
@@ -458,6 +470,66 @@ function pageGlance(cv, v, st, act) {
         const x = L + (i % cols) * (cw + gap), y = T + Math.floor(i / cols) * (ch + gap);
         if (c.kind === 'stat') UI.stat(cv, x, y, cw, ch, c.g);
         else wordCard(cv, x, y, cw, ch, c.label, c.big, c.sub, c.color, c.info, c.extra, c.room);
+    });
+}
+
+/* ---------- Charging (I43) ---------- */
+
+/** The battery lying on its side, filled to soc, a line at the charge target, what this charge added in a lighter tone. */
+function batteryBar(cv, x, y, w, h, soc, from, target, color) {
+    const p = 8, iw = w - 2 * p, at = (q) => x + p + iw * Math.max(0, Math.min(100, q)) / 100;
+    cv.strokeRoundRect(x, y, w, h, 18, 3, C.dim);
+    cv.roundRect(x + w + 4, y + h * 0.3, 9, h * 0.4, 4, C.dim);
+    const x1 = at(soc);
+    if (x1 - x > p + 4) cv.roundRect(x + p, y + p, x1 - x - p, h - 2 * p, 11, color);
+    if (isNum(from) && from < soc - 0.5) {
+        const x0 = Math.max(at(from), x + p + 2);
+        cv.fillRect(x0, y + p, 2, h - 2 * p, C.text);
+    }
+    if (isNum(target) && target < 100) {
+        const tx = at(target);
+        cv.fillRect(tx - 1, y - 6, 3, h + 12, C.text);
+    }
+}
+function pageCharging(cv, v, st) {
+    const el = v.has('electric') && v.electric && isNum(v.electric.soc) ? v.electric : null, H = UI.hh();
+    const s = v.charging, c = s && s.cur, add = c ? s.added() : null, on = !!(el && el.charging);
+    const time = (ms) => M.shortTime(ms, st.settings.clock), lw = UI.pw(860);
+    UI.card(cv, L, T, lw, H, el && el.kind === 'phev' ? 'Hybrid battery' : 'Battery', { info: INFO.charging });
+    if (!el) {
+        cv.text('Waiting for the Electric app', L + lw / 2, T + H / 2, 28, C.dim, { font: 'bold', align: 'center', literal: true });
+    } else {
+        const target = isNum(el.target) ? el.target : null, col = on ? C.green : el.soc < 20 ? C.amber : C.text;
+        cv.text(f(el.soc) + ' %', L + 30, T + 168, 120, col, { font: 'num', literal: true });
+        // beside the figure: the power and when the target is reached, or that it is not charging
+        const rx = L + lw - 30, o = { font: 'bold', align: 'right', literal: true };
+        if (on) {
+            cv.text(isNum(el.kw) ? f(Math.abs(el.kw), 1) + ' kW' : 'charging', rx, T + 106, 44, C.text, o);
+            if (isNum(el.eta)) {
+                cv.text(hm(el.eta) + ' to ' + (target || 80) + ' %', rx, T + 142, 22, C.text, { align: 'right', literal: true });
+                cv.text('ready at ' + time(st.now + el.eta * 60000), rx, T + 170, 18, C.dim, { align: 'right', literal: true });
+            }
+        } else cv.text('not charging', rx, T + 106, 30, C.dim, o);
+        const by = T + 210, bh = Math.min(92, H - 290);
+        batteryBar(cv, L + 30, by, lw - 74, bh, el.soc, on && c ? c.soc0 : null, on ? target : null, on ? C.green : el.soc < 20 ? C.amber : C.blue);
+        if (isNum(el.range)) cv.text((el.kind === 'phev' ? 'electric range ' : 'range ') + dist(el.range), L + 30, by + bh + 44, 22, C.text, lit);
+    }
+    const x = L + lw + 14, w = R - x;
+    UI.card(cv, x, T, w, H, on || !c ? 'This charge' : 'Last charge', { info: INFO.charging });
+    if (!c) {
+        cv.text('No charge seen yet', x + w / 2, T + H / 2, 24, C.dim, { font: 'bold', align: 'center', literal: true });
+        return;
+    }
+    const rows = [['Added', '+' + f(add.soc) + ' %', C.green]];
+    if (isNum(add.range)) rows.push(['Range added', '+' + dist(add.range), C.green]);
+    rows.push(['From', f(c.soc0) + ' %'], ['Began', time(c.t0)]);
+    if (!on) rows.push(['Ended', time(c.t)]);
+    rows.push(['Time', hm(add.ms / 60000)]);
+    rows.forEach((r, i) => {
+        const y = T + 76 + i * 52;
+        cv.text(r[0], x + 20, y, 18, C.dim, lit);
+        cv.text(r[1], x + w - 20, y, 22, r[2] || C.text, { font: 'bold', align: 'right', literal: true });
+        if (i < rows.length - 1) cv.fillRect(x + 20, y + 22, w - 40, 1, C.hair);
     });
 }
 
@@ -704,6 +776,9 @@ const TOPICS = [
         text: 'Small seconds beside the time, a colon that blinks, or neither. With the colon only its colour changes; the hours and the minutes keep their places.' },
     { title: 'Glance', draw: A.iceArt,
         text: 'The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate, or the cabin temperature in the colour of what the climate does where your car sends it. A card shows only when your car reports its value.' },
+    { title: 'Charging', draw: A.batteryArt,
+        text: 'On a plug-in hybrid or an electric car with the Paget96 Garage app Electric installed, Standby has a Charging page: the battery\'s charge in large figures, the power, when the charge target is reached, and the charge and range added since it began.\n\n' +
+            'While the car charges the page takes the clock\'s place by itself, and the clock comes back when it is done. Settings, Charging page by itself turns that off. Not tried on a car yet.' },
     { title: 'Last drive', draw: A.dayArt,
         text: 'This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.' },
     { title: 'Trips', draw: TP.art,
@@ -729,7 +804,7 @@ const TOPICS = [
 // How to use: Standby's topics, then Send a report (the same in every app)
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
-const PAGES = [pageClock, pageGlance, pageDrive, pageTrips, pageValet, pagePlaying];
+const PAGES = [pageClock, pageGlance, pageDrive, pageTrips, pageValet, pagePlaying, pageCharging];
 
 function draw(cv, v, st, t, act) {
     U = UNITS.of((st.settings || {}).units);
@@ -738,7 +813,7 @@ function draw(cv, v, st, t, act) {
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, (st.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => !r.wheel || st.hasWheel)), st.settings, act.set, { title: TITLE, appLabel: 'Standby', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, (st.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (!r.wheel || st.hasWheel) && (!r.electric || st.hasElectric))), st.settings, act.set, { title: TITLE, appLabel: 'Standby', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
@@ -766,4 +841,4 @@ function wheelNote(cv, msg, a) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS, [E.DEMO_ROW]).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, wheelNote, TABS, PLAYING_TAB, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog };
+module.exports = { draw, wheelNote, TABS, PLAYING_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog };

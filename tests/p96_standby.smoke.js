@@ -115,6 +115,10 @@ const read = (n) => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'da
 (async function () {
     const start = new Date(Date.now()).getTime();
     fs.writeFileSync(path.join(dir, 'data', 'standby.json'), JSON.stringify({ seen: [], drives: { list: [{ start: start - 60000, end: start - 30000, km: 3.2, track: [[start - 60000, 0]] }] } }));
+    // a car without the Electric app until the Charging part: the file of an Electric run beside this one is not this car's
+    const GE = require(path.join(dir, 'garage_engine.js')), share = GE.electricShare;
+    let el = null;
+    GE.electricShare = () => el;
     require(path.join(dir, 'main.js'));
     await global.__p96app.start(ctx);
     visible('MAIN', true);
@@ -152,6 +156,25 @@ const read = (n) => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'da
     process.emit('exit');
     assert.strictEqual(read('trips.json').list.length, 2, 'Trip book off: nothing written');
     assert.ok(read('standby.json'), 'a new drive: standby.json written');
+    // Charging (I43): the Electric app says the car charges: the page is there and takes the clock's place, and goes when it ends
+    // its file is read every 10 s of the unit's own steady clock: twenty times faster here
+    const SC = require(path.join(dir, 'kit', 'steady')), mono0 = SC.mono, m0 = mono0();
+    SC.mono = () => m0 + (mono0() - m0) * 20;
+    const seenWords = async () => { const w = []; ctx.canvas = (a, b) => { const r = plain(a, b), text = r.text.bind(r); r.text = (q, x, y, z, c, o) => { w.push(String(q)); return text(q, x, y, z, c, o); }; return r; };
+        fakeAt += 1000; await frame(); ctx.canvas = plain; return w; };
+    setPace(1); await tap('p96tab0');
+    assert.ok(!(await frame()).targets.some((q) => q.key === 'p96tab6'), 'no Charging page on a car without Electric');
+    el = { soc: 41, range: 30, charging: true, kw: -3.5, eta: 90, target: 80, kind: 'phev' };
+    await steps(8, () => car(0, 0)); el.soc = 44; await steps(8, () => car(0, 0)); setPace(1);
+    let w = await seenWords();
+    assert.ok(w.indexOf('44 %') >= 0 && w.indexOf('+3 %') >= 0 && w.indexOf('3.5 kW') >= 0, 'charging, by itself: ' + w.join(' | '));
+    el = Object.assign({}, el, { charging: false }); await steps(8, () => car(0, 0)); setPace(1);
+    w = await seenWords();
+    assert.ok(w.indexOf('44 %') < 0 || w.indexOf('+3 %') < 0, 'the clock is back: ' + w.join(' | '));
+    process.emit('exit');
+    assert.strictEqual(read('standby.json').charge.soc0, 41, 'the charge is kept');
+    GE.electricShare = share;
+    fakeAt += 1000; await tap('sbwake'); await tap('p96tab3');
     // F405: a save with nothing changed writes nothing (the file taken away stays away)
     const SB = path.join(dir, 'data', 'standby.json');
     fs.unlinkSync(SB);

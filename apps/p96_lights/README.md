@@ -1,7 +1,7 @@
 # Lights
 
 Lights plays with the car's own lights. Ambient: any colour on the ambient light, solid, breathing, a
-rainbow, a colour wave or a fade through 2 to 5 colours of your choice (Slow, Normal or Fast), and how bright, on a see-through cabin you turn with a finger. Shows: light
+rainbow, a colour wave, a fade through 2 to 5 colours of your choice (Slow, Normal or Fast) or the engine's power, and how bright, on a see-through cabin you turn with a finger. Shows: light
 shows over the outside lamps (high beam, cornering, fog, indicators, parking lights, brake, reverse,
 rear fog) and the cabin's colour, on a turning 3D car: ready made ones in Flash, Party, Rear and
 Strobe, and your own, edited beat by beat, each at the speed you set. Only while the car stands
@@ -23,11 +23,14 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 | Ambient | ![](../../docs/media/p96_lights/ambient.png) |
 | Ambient, the car turned, door pockets red | ![](../../docs/media/p96_lights/ambient-turned.png) |
 | Ambient, BMW colours only: the car's own menu on its colour 4 | ![](../../docs/media/p96_lights/ambient-bmw.png) |
+| Ambient, a saved look for the Sport mode | ![](../../docs/media/p96_lights/ambient-modes-look.png) |
+| Ambient, the Power effect | ![](../../docs/media/p96_lights/ambient-power.png) |
 | Shows | ![](../../docs/media/p96_lights/party.png) |
 | Edit a show | ![](../../docs/media/p96_lights/party-edit.png) |
 | Outside | ![](../../docs/media/p96_lights/outside.png) |
 | Read coding: reads only, every read kept in the app as a backup | ![](../../docs/media/p96_lights/coding.png) |
 | The read as QR codes, to photograph and send | ![](../../docs/media/p96_lights/coding-qr.png) |
+| PIN lock: the pad a change opens while it is locked | ![](../../docs/media/p96_lights/pin.png) |
 | How to use | ![](../../docs/media/p96_lights/help.png) |
 | Settings | ![](../../docs/media/p96_lights/settings.png) |
 
@@ -49,6 +52,20 @@ off. Fade into the new colour (on by default): at a change of mode the cabin goe
 as it goes like the other effects, instead of at once. Lights starts with the head unit, so the drive mode colours, a colour kept and Open door red work without opening the app,
 and every other Garage app takes the colour the cabin has. A car that never says whether it is locked and left counts as left after
 15 minutes without driving and without the app on the screen, so its body unit can sleep.
+
+**A saved look for each drive mode** (By drive mode, with at least one look saved): each mode has a Look button. A tap steps through
+the saved looks and back to the plain colour; the mode then puts on the whole look, every region with its own colour, instead of one
+colour. A look that is deleted leaves its mode the plain colour again. Not tried on a car yet.
+
+**Power** (Ambient, an effect, only on a car that sends the engine's torque and speed): the harder the engine works, the redder the
+cabin; off the pedal it goes back to your colour. Both values are broadcast by the car, nothing is asked for. Full red is the most
+power seen since the app started, and at least 80 kW. Not tried on a car yet.
+
+**PIN lock** (Settings, off by default): a 4 digit PIN, typed twice when it is switched on. The first change after opening the app
+then asks for it, and Lights stays open until it leaves the screen. Looking around, Night, Stop, Stop all and The car's own colour never
+ask. Five wrong tries, then a minute's wait, also over a restart. Forgot the PIN switches the lock off after the app ran for 30
+minutes, so nobody is locked out in their own car. The PIN is kept only as a salted hash on the head unit, never in the log or a
+report. It stops a passenger's fingers, not a thief: it is a lock of this app, not of the car.
 
 **Lines and Backlight** (Ambient, the chips after All): Lines colours the door lines, the dash and the decor (and the light
 blades where a car has them) in one tap, Backlight the door pockets and handles; each shows where the car has two or more of its
@@ -113,7 +130,7 @@ or Roof is switched off; a colour the driver picks in BMW's own menu stays until
 
 None of these is tried on a car yet.
 
-**Flashes from the stalk** (Settings, off by default): parked, 2 to 5 quick pulls of the high beam stalk (as set) start the Flash show you played last; holding the stalk while it flashes stops it (Hold the stalk to stop: 0.5, 1 or 2 s). It reads the car's own flasher status every 100 ms only while it is on (on a car whose flasher status stays off, its main beam), and starts nothing while the car moves or is locked and left.
+**Flashes from the stalk** (Settings, off by default): parked, 2 to 5 quick pulls of the high beam stalk (as set) start the Flash show you played last; holding the stalk while it flashes stops it (Hold the stalk to stop: 0.5, 1 or 2 s), also when a flash switches the stalk's signal off for a moment under your hand. It reads the car's own flasher status every 100 ms only while it is on (on a car whose flasher status stays off, its main beam), and starts nothing while the car moves or is locked and left.
 
 **Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient
 light fills front to back up to the charge level for about six seconds, once when charging starts and again at each
@@ -162,20 +179,24 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>6. Outside lights</b><br><br>Outside: the car's own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL's brightness.<br><br>Writing needs the car's coding read first; each change then gets a backup and an undo.<br><br>To find where a setting lives (start-stop in the engine unit, for one): Read coding, change it with a coding app, Read coding again. The places that changed show beside the reads.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_lights/howto/pin-lock.gif" width="400" alt="PIN lock"></td>
+<td><b>7. PIN lock</b><br><br>Settings, PIN lock (off by default): choose a 4 digit PIN and type it twice. From then on the first change after opening Lights asks for it: a colour, an effect, a show, a setting. It stays unlocked until you leave the app.<br><br>Looking around never asks, and neither do Stop, Stop all, Night and The car's own colour. What you set before goes on by itself: the drive mode colours, the open door, the flashes from the stalk.<br><br>Forgot the PIN on the pad turns the lock off after 30 minutes with the app running.<br><br><b>After 5 wrong tries the pad waits a minute. The PIN stays on this head unit and is not in a report.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/it-works-at-once.gif" width="400" alt="It works at once"></td>
-<td><b>7. It works at once</b><br><br>A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car's own colour, or leaving a show). Light shows and flashes only while the car stands still.</td>
+<td><b>8. It works at once</b><br><br>A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car's own colour, or leaving a show). Light shows and flashes only while the car stands still.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>8. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>9. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>9. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>10. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>10. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>11. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

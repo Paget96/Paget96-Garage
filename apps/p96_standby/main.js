@@ -23,7 +23,7 @@
  *   VehicleCondition.VehicleCondition                    locked and left: no request at all, so the car can sleep; the ignition
  *                                                        off after a drive: the parking note's card (parked.js, kept here only)
  * From the Electric app (lib/engine.js electricShare, a file it writes): a hybrid's or an electric car's charge, electric
- * range and charging. A petrol or diesel car has no such file: nothing changes for it.
+ * range and charging, for Glance and the Charging page (charge.js). A petrol or diesel car has no such file: nothing changes for it.
  * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
  * has no 5853, lib/volts.js) through the kit's ReadOnlyDiag (which refuses anything that is not a read), every 10 s and only while the Clock or Glance page is
  * on the screen.
@@ -49,6 +49,7 @@ const PK = require('./parked');
 const WH = require('./wheelheat');
 const { WheelHeat } = WH;
 const VL = require('./valet');
+const CH = require('./charge');
 const NP = require('./nowplaying');
 let G; try { G = require('./garage_guard'); } catch (e) { G = require('../../lib/guard'); }   // built app, repo
 
@@ -86,6 +87,8 @@ mgu.run({
         // the valet log (T188, valet.js): kept here only, the PIN as a salted hash, never written to the log
         const valet = new VL.Valet(saved.valet);
         let demoValet = null;
+        // the charge under way, or the last one (charge.js): a hybrid or an electric car with the Electric app
+        const charge = new CH.Charge(saved.charge);
         // the trip book in its own file: written when a drive ends or the tank changes, not every minute
         const BOOK = path.join(ctx.dataDir, 'trips.json');
         let savedBook = null;
@@ -102,9 +105,9 @@ mgu.run({
         let dirty = false;
         function save() {
             saveBook();
-            if (!dirty && !seen.dirty && !parked.dirty && !valet.dirty) return;
-            dirty = false; seen.dirty = false; parked.dirty = false; valet.dirty = false;
-            const text = JSON.stringify({ seen: seen.list(), drives: drives.toJSON(), parked: parked.toJSON(), valet: valet.toJSON() });
+            if (!dirty && !seen.dirty && !parked.dirty && !valet.dirty && !charge.dirty) return;
+            dirty = false; seen.dirty = false; parked.dirty = false; valet.dirty = false; charge.dirty = false;
+            const text = JSON.stringify({ seen: seen.list(), drives: drives.toJSON(), parked: parked.toJSON(), valet: valet.toJSON(), charge: charge.toJSON() || undefined });
             if (text === written) return;   // nothing changed since the last write: spare the head unit's storage
             try { durable.writeWhole(FILE, text); written = text; }
             catch (e) { log.warn('save: ' + e); }
@@ -113,7 +116,7 @@ mgu.run({
         /* ---------- live values ---------- */
         const live = { outside: null, volts: null, charge: null, range: null, fuelL: null, fuelAvg: null, speed: null, carNight: null,
             odo: null, doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false, cond: null, electric: null,
-            cabin: null, cabinSet: null, rpm: null };
+            cabin: null, cabinSet: null, rpm: null, spare: null };
         let rpmAt = 0;
         const hist = { outside: [], volts: [], seq: 0 };
         let lastCar = 0;
@@ -162,6 +165,8 @@ mgu.run({
                     // the mean of 10 s with a 0.6 l step (model.js FuelMean), so the litres do not jump with the sloshing
                     const l = M.fuelLOf(v);
                     if (l !== null) put('fuelL', fuelMean.push(l, now()));
+                    const sp = M.spareOf(v);
+                    if (sp !== null) live.spare = sp;
                     const odo = Trips.odoOf(v.mileageKilometre);
                     if (odo !== null) live.odo = odo;
                 },
@@ -345,7 +350,8 @@ mgu.run({
             }
             readVolts();
             // the Electric app's charge, range and charging (a plug-in hybrid or an electric car); never there on a petrol car
-            if (!shareAt || m - shareAt >= 10000) { shareAt = m; live.electric = E.electricShare(fs, dt); if (live.electric) { seen.mark('electric'); lastCar = t; } }
+            if (!shareAt || m - shareAt >= 10000) { shareAt = m; live.electric = E.electricShare(fs, dt); if (live.electric) { seen.mark('electric'); lastCar = t; }
+                charge.feed(dt, live.electric, live.odo); if (!usingDemo()) chargeShow(); }
         }), 250);
         setInterval(safe('save', () => { if (drives.cur || drives.list.length) dirty = true; save(); }), 60000);
 
@@ -355,6 +361,20 @@ mgu.run({
             if (!demoPark) demoPark = new PK.Parked({ start: 1, at: date() - 25 * 60000, km: 14.2, text: '' });
             return demoPark;
         }
+        /* ---------- the Charging page: there on a car Electric speaks for, up by itself while it charges (I43) ---------- */
+        const CHG = P.CHARGING_TAB;
+        const tabs = () => P.tabsOf(usingDemo() ? !!M.Demo.values(date(), demoCar()).electric : seen.has('electric'));
+        const isCharging = () => !!(live.electric && live.electric.charging);
+        let wasCharging = false, chargeUp = false;     // chargeUp: the page came up by itself, so it goes by itself
+        function chargeShow() {
+            const on = isCharging(), began = on && !wasCharging, idle = st.page === 'main' && !st.pin && !st.noteEdit;
+            // a file late for a moment is no end of the charge
+            if (!live.electric) return;
+            wasCharging = on;
+            if (began && idle && st.tab === 0 && val('chargeShow') !== false) { st.tab = tabs().indexOf(CHG); chargeUp = true; }
+            else if (!on && chargeUp) { chargeUp = false; if (idle && tabs()[st.tab] === CHG) { st.tab = 0; touch(); } }
+        }
+
         const parkShown = () => (val('parkNote') !== false ? park().shown() : null);
         /** The valet log: the car's, or the demo's (in memory only). */
         function vlt() {
@@ -376,6 +396,7 @@ mgu.run({
                 d.parked = parkShown();
                 d.valet = vlt().report();
                 d.playing = NP.demo(t);
+                if (d.electric) d.charging = CH.demo(dt, d.electric);
                 d.has = (k) => d[k] !== undefined && d[k] !== null;
                 return d;
             }
@@ -383,12 +404,12 @@ mgu.run({
             v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.histSeq = hist.seq; v.drives = drives; v.book = book;
             v.parked = parkShown();
             v.valet = valet.report();
-            v.playing = playing(t);
+            v.playing = playing(t); v.charging = charge;
             v.has = (k) => seen.has(k) && live[k] !== null && live[k] !== undefined;
             return v;
         }
 
-        const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; touch(); };
+        const go = (i) => { const n = tabs().length; st.page = 'main'; st.tab = (i + n) % n; chargeUp = false; touch(); };
         const act = {
             tab: (i) => go(i),
             help: () => { st.page = 'help'; touch(); },
@@ -438,7 +459,7 @@ mgu.run({
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
         ui.onClick('BTN_SETTINGS', () => { st.page = st.page === 'settings' ? 'main' : 'settings'; touch(); });
         ctx.onTab((i) => {
-            const pick = UI.menuPick(P.TABS, i);
+            const pick = UI.menuPick(tabs(), i);
             if (pick === 'more') touch(); else if (pick === 'help' || pick === 'settings') { st.page = pick; touch(); } else if (pick >= 0) go(pick);
         });
         /** Standby opened (a favourite button, or the tile): what "When Standby opens" says to the wheel heating. */
@@ -454,7 +475,7 @@ mgu.run({
             });
             go();
         }
-        ui.onVisible((name, on) => { if (name === 'MAIN') { shown = on; if (on) { touch(); openAction(); } else save(); } });
+        ui.onVisible((name, on) => { if (name === 'MAIN') { shown = on; if (on) { touch(); openAction(); wasCharging = false; if (!usingDemo()) chargeShow(); } else save(); } });
         if (ui.isVisible('MAIN')) { shown = true; touch(); openAction(); }
 
         const keys = Object.keys(P.DEFAULTS);
@@ -466,8 +487,9 @@ mgu.run({
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo();
             const on = d || carPresent();
+            st.tabs = tabs(); if (st.tab >= st.tabs.length) st.tab = 0;    // the demo's electric car went
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = dt;
-            st.hasWheel = !d && wheel.has();
+            st.hasWheel = !d && wheel.has(); st.hasElectric = st.tabs.indexOf(CHG) >= 0;
             if (st.wheelMsg && t - st.wheelMsg.t > 4500) st.wheelMsg = null;
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
             st.nightP = UI.anim('sbnight', M.isNight(String(st.settings.night), d ? null : live.carNight, UI.T.carTime(dt)) ? 1 : 0, 1500);
@@ -483,12 +505,12 @@ mgu.run({
             // the PIN pad: its countdown after 5 wrong PINs; only the number of digits goes into the signature
             if (st.pin) st.pin.wait = vlt().waitS(mono());
             const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20),
-                st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig]);
+                st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig, st.tabs.length]);
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs and routes their taps to ctx.onTab (F10)
-            if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
+            if (cv.chrome) cv.chrome.tabs = UI.menu(st.tabs, st.tab, st.page);
             P.draw(cv, v, st, (t - t0) / 1000, act);
             if (st.wheelMsg && msgA > 0.01) P.wheelNote(cv, st.wheelMsg, msgA);
             UI.frameDrawn(cv, sig, t);

@@ -28,6 +28,8 @@ if (P && P.APP_ROWS) {
     const rows = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'p96_lights', 'app.json'), 'utf8')).settings;
     P.APP_ROWS.forEach((r) => {
         const q = rows.find((x) => x.key === r.key);
+        // the PIN lock is kept by lib/pin.js in its own file: a row in app.json would be a switch that does nothing, or a way past the PIN
+        if (r === require('../lib/pin').ROW) { assert.ok(!q, 'the PIN lock is not a setting of the kit'); return; }
         assert.ok(q, r.key + ' is in app.json');
         assert.strictEqual(q.default, r.default, r.key + ': one default in app.json and on the page');
         if (r.options && q.options) assert.deepStrictEqual(q.options.map((o) => o[0]), r.options.map((o) => o[0]), r.key + ': the same choices');

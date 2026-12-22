@@ -22,6 +22,8 @@ if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
 const M = require('../apps/p96_standby/model');
 const P = require('../apps/p96_standby/pages');
 const VL = require('../apps/p96_standby/valet');
+const CH = require('../apps/p96_standby/charge');
+const EV = require('../lib/engine');
 
 // --car <id>: the Glance of one demo car of lib/engine.js (the compatibility gallery), nothing else
 let argv = process.argv.slice(2), CAR = null;
@@ -34,7 +36,9 @@ const drives = M.Demo.drives(T0);
 const hist = { outside: [], volts: [] };
 for (let k = 59; k >= 0; k--) { const d = M.Demo.values(T0 - k * 10000); hist.outside.push(M.Demo.values(T0).outside + k * 0.03); hist.volts.push(d.volts); }
 function values(t) {
-    const v = M.Demo.values(t, CAR);
+    const v = M.Demo.values(t, st.car || CAR);
+    if (v.electric) v.charging = CH.demo(t, v.electric);
+    st.tabs = P.tabsOf(!!v.electric);
     v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.drives = drives; v.book = M.Demo.book(T0, CAR); v.has = (k) => v[k] !== undefined && v[k] !== null;
     // the Valet tab: the app's own demo log (valet.js demo, an afternoon at a garage)
     v.valet = VL.demo(T0).report();
@@ -50,9 +54,10 @@ st.report = new (require('../lib/report').Flow)(() => ({ spec: require('../apps/
 const act = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, wake() {}, demoOff() {} };
 
 function frame(t, popup) {
-    if (global.CF) global.CF.tabs = () => [P.TABS, st.tab, st.page];
+    if (global.CF) global.CF.tabs = () => [P.tabsOf(!!st.car), st.tab, st.page];
     const rec = UI.shotRec(Recorder);
-    P.draw(rec, values(st.now), st, t, act);
+    const v = values(st.now);
+    P.draw(rec, v, st, t, act);
     if (popup) UI.infoPopup(rec, popup, t);
     const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
@@ -61,7 +66,7 @@ function frame(t, popup) {
 const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* the springs jump to their target after 500 ms */ } };
 function shot(name, set, t, popup) {
     settle();
-    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined }, set);
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null }, set);
     frame(t || 0, popup);     // one frame first: the page sets how far the side menu is in, the next frame draws it so
     const r = frame(t || 0, popup);
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
@@ -82,6 +87,9 @@ const files = [
     shot('trips', { tab: 3 }),
     shot('popup-trips', { tab: 3 }, 4.2, P.INFO.trips),
     shot('valet', { tab: 4 }),
+    shot('charging', { tab: 6, car: EV.demoCar('phev') }),
+    shot('charging-ev', { tab: 6, car: EV.demoCar('ev') }),
+    shot('popup-charging', { tab: 6, car: EV.demoCar('ev') }, 2.4, P.INFO.charging),
     shot('help', { page: 'help' }, 2.2),
     shot('settings', { page: 'settings' }),
     shot('popup', { tab: 1 }, 2.4, P.INFO.outside),
@@ -91,7 +99,7 @@ const files = [
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sbshots-'));
 let k = 0;
 const put = (t, popup) => fs.writeFileSync(path.join(tmp, ('000' + k++).slice(-4) + '.png'), frame(t, popup).png);
-Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0, settings: SET });
+Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0, settings: SET, car: null });
 for (let i = 0; i < 8; i++) put(i / 8);                                         // the clock with its menu
 for (let i = 0; i <= 4; i++) { st.menuA = 1 - i / 4; put(1 + i / 8); }          // the menu fades out
 for (let i = 0; i < 6; i++) { st.now = T0 + i * 2500; put(2 + i / 8); }         // 21:46 becomes 21:47, nothing moves

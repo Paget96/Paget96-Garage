@@ -22,6 +22,7 @@ function ui() {
 }
 const UI = ui();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
+const PIN = (function () { try { return require('./garage_pin'); } catch (e) { return require('../../lib/pin'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const PR = require('./presets');
 const PF = require('./profiles');
@@ -60,6 +61,7 @@ const APP_ROWS = [
         options: [['off', 'Off'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']] },
     { key: 'stalkHold', label: 'Hold the stalk to stop', hint: 'Held this long, the flashes stop', help: 'How long the stalk is held to stop those flashes. A car that keeps its high beam signal on between flashes needs longer', type: 'choice', default: '2',
         options: [['0.5', '0.5 s'], ['1', '1 s'], ['2', '2 s']] },
+    PIN.ROW,
     // the one Units choice of every Garage app (lib/units.js, T52): the headlights' temperature in the Strobe notes
     UNITS.ROW,
 ];
@@ -124,7 +126,7 @@ const MODE_COLOURS = { on: false, cross: true, comfort: COLOURS[5][1], sport: CO
 const modeRgb = (m, k) => m[k] || (k === 'plus' || k === 'individual' ? m.sport : null);
 /** The modes the card has: the two more sport ones once the car has been in them, or with a colour of their own. */
 const modeRows = (m) => MODE_ROWS.filter((r) => (r[0] !== 'plus' && r[0] !== 'individual') || !!m[r[0]] || !!(m.seen && m.seen[r[0]]));
-const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave'], ['fade', 'Fade']];
+const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave'], ['fade', 'Fade'], ['power', 'Power']];
 const SPEEDS = [[1, 'Slow'], [2, 'Normal'], [3, 'Fast']];
 
 /* ---------- the info popups (the (i) on every card, as in the other apps) ---------- */
@@ -134,12 +136,12 @@ const INFO = {
         text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\n' +
             'Lines colours the door lines, the dash and the decor in one tap, Backlight the door pockets and handles; each region can still take its own colour after. A light the car lists without a name we know has a chip of its own, Other with its number.\n\n' +
             'A single strip: tap it on the cabin without turning it. It gets a chip of its own, picked, and takes the next colour alone; a second tap on it gives it back to its region.\n\n' +
-            'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nNight turns the ambient light off with one press; the next one brings the colour back. The interior lamps, the ambient light in the roof and the outside lights are not touched.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
+            'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nPower follows the engine: a quarter of the brightness while rolling, all of it at full power, and toward red over 60 %. It shows once the car has sent its torque; not tried on a car yet.\n\nNight turns the ambient light off with one press; the next one brings the colour back. The interior lamps, the ambient light in the roof and the outside lights are not touched.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
-        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.\n\nSport Plus and Sport Individual get a row once the car has been in them, with Sport\'s colour until you pick one.\n\nFade into the new colour (on by default): at a change of mode the cabin goes from the colour it had into the new one over 1.5 s instead of at once.' },
+        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and Rainbow and Fade become Solid in the mode\'s colour. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.\n\nSport Plus and Sport Individual get a row once the car has been in them, with Sport\'s colour until you pick one.\n\nLook, right of a mode\'s colours once you have saved a look: each tap gives the mode the next saved look, all its regions and its effect, and after the last one its colour again. A colour tapped takes the look off.\n\nFade into the new colour (on by default): at a change of mode the cabin goes from the colour it had into the new one over 1.5 s instead of at once.' },
     looks: { label: 'Saved looks', title: 'The whole cabin, kept for later', draw: null,
         text: 'A look keeps every region\'s colour, the effect, how bright and the drive mode colours, as the cabin shows them when you save it. Up to 8. A tap puts a look on: the same writes as picking those colours yourself, and nothing once the car is locked and left or while BMW colours only is on.\n\n' +
             'Save the cabin puts what the cabin shows now into the place picked (Save over it) or into the first empty place. Rename and Delete act on the place picked. Looks are kept on this head unit only.' },
@@ -363,8 +365,9 @@ function pageAmbient(cv, v, st, t, act) {
         });
     }
     const ry = gy + AH + (fadeCs ? 26 : 34);
-    cv.text('Effect', x + 20, ry + 6, 16, C.dim, lit);
-    UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
+    const field = UI.segmented(cv, x + w - 20, ry, v.power ? EFFECTS : EFFECTS.filter((e) => e[0] !== 'power'), s.kind || 'solid', act.effect, 'leffect');
+    // (six effects in a longer language take the whole row: the names say it without the label)
+    if (field.x - 8 >= x + 20 + cv.textWidth('Effect', 16, { font: 'label' })) cv.text('Effect', x + 20, ry + 6, 16, C.dim, lit);
     if (fadeCs) fadeRows(cv, x, w, ry + 46, fadeCs, fsel, s.speed || 2, act, oneRow);
     cv.text('Brightness', x + 20, ry + EXTRA + 54, 16, C.dim, lit);
     UI.stepper(cv, x + w - 20, ry + EXTRA + 48, (regOwn || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
@@ -493,19 +496,29 @@ function pageModes(cv, v, x, w, act) {
     }
     // three modes: the name over its colours; more: the name beside them, so the circles keep a size a finger can find
     const beside = rows.length > 3, nw = beside ? 200 : 0;
+    // with a saved look, each mode can wear one (I393): a button right of its colours, the look's name on it when it does
+    const list = (v.looks && v.looks.list) || [], lookW = act.modeLook && list.some(Boolean) ? 150 : 0;
     rows.forEach((r, i) => {
-        const own = !!m[r[0]], rgb = modeRgb(m, r[0]), now = v.mode === r[0], y = y0 + 60 + i * ph, cw = (w - 40 - nw) / COLOURS.length;
+        const own = !!m[r[0]], rgb = modeRgb(m, r[0]), now = v.mode === r[0], y = y0 + 60 + i * ph, cw = (w - 40 - nw - (lookW ? lookW + 10 : 0)) / COLOURS.length, li = lookW ? LK.lookOf(m, r[0], list) : -1;
         const rr = Math.min(22, beside ? ph / 2 - 11 : ph / 2 - 20, cw / 2 - 6), cy = beside ? y + ph / 2 : y + 30 + rr, under = now ? 'now' : own ? null : 'Same as Sport';
         cv.text(r[1], x + 20, beside ? (under ? cy - 5 : cy + 6) : y + 16, 18, now ? C.accent : C.text, { font: 'bold', literal: true });
         if (beside && under) cv.text(under, x + 20, cy + 16, 15, now ? C.accent : C.dim, lit);
         if (!beside && now) cv.text('now', x + w - 20, y + 16, 16, C.accent, { align: 'right', literal: true });
         COLOURS.forEach((c, j) => {
-            const cx = x + 20 + nw + cw * (j + 0.5), on = same(rgb, c[1]);
-            cv.circle(cx, cy, rr, c[1].concat([m.on ? 255 : 120]));
+            const cx = x + 20 + nw + cw * (j + 0.5), on = li < 0 && same(rgb, c[1]);
+            cv.circle(cx, cy, rr, c[1].concat([m.on && li < 0 ? 255 : 120]));
             if (on) cv.arc(cx, cy, rr + 3.5, rr + 6, 0, 360, own ? C.text : C.dim);
             const th = beside ? ph : 2 * rr + 18;
             if (cv.target) cv.target(cx - cw / 2, cy - th / 2, cw, th, () => act.modeColour(r[0], c[1]), 'lmode|' + r[0] + '|' + j, 12);
         });
+        if (lookW) {
+            const lx = x + w - 20 - lookW, bh = Math.min(38, ph - 8), word = li >= 0 ? list[li].name : UI.litText('Look');
+            let ls = 16;
+            while (ls > 11 && cv.textWidth(word, ls, { font: 'bold' }) > lookW - 16) ls--;
+            ctlFace(cv, lx, cy - bh / 2, lookW, bh, li >= 0 ? 'primary' : 'ctl');
+            cv.text(word, lx + lookW / 2, cy + ls * 0.36, ls, li >= 0 ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
+            if (cv.target) cv.target(lx, cy - ph / 2 + 2, lookW, ph - 4, () => act.modeLook(r[0]), 'lmodelook|' + r[0], 12);
+        }
     });
     const dw = UI.button(cv, x + 20, T + UI.hh() - 64, 'Done', () => act.modesOpen(false), { key: 'lmodesdone' });
     // the crossing: beside Done, its switch on the right
@@ -1095,6 +1108,21 @@ const TOPICS = [
         cv.text('the car\'s own light settings', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'Outside: the car\'s own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL\'s brightness.\n\nWriting needs the car\'s coding read first; each change then gets a backup and an undo.\n\nTo find where a setting lives (start-stop in the engine unit, for one): Read coding, change it with a coding app, Read coding again. The places that changed show beside the reads.' },
+    { title: 'PIN lock', draw: (cv, x, y, w, h, t) => {
+        // a colour is tapped, the four digits go in, the lock opens and the colour is on
+        // (smaller where the page gives the picture a low strip, as in Russian)
+        const p = t % 6, n = Math.max(0, Math.min(4, Math.floor((p - 1) / 0.6))), open = p > 3.8, k = Math.min(1, (h - 44) / 230), cx = x + w / 2, cy = y + (h - 34) / 2 + 4 * k;
+        cv.arc(cx, cy - (open ? 72 : 60) * k, 15 * k, 23 * k, 270, 450, C.text);
+        cv.roundRect(cx - 34 * k, cy - 60 * k, 68 * k, 50 * k, 10 * k, C.text);
+        for (let i = 0; i < 4; i++) {
+            ctlFace(cv, cx + (i * 66 - 128) * k, cy + 14 * k, 58 * k, 58 * k, 'ctl');
+            if (i < n) cv.circle(cx + (i * 66 - 99) * k, cy + 43 * k, 9 * k, C.text);
+        }
+        cv.roundRect(cx - 128 * k, cy + 88 * k, 256 * k, 10 * k, 4 * k, open ? [40, 200, 255, 255] : [90, 100, 116, 255]);
+        cv.text(open ? 'the PIN is right' : 'a colour tapped: the PIN first', cx, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
+        text: 'Settings, PIN lock (off by default): choose a 4 digit PIN and type it twice. From then on the first change after opening Lights asks for it: a colour, an effect, a show, a setting. It stays unlocked until you leave the app.\n\nLooking around never asks, and neither do Stop, Stop all, Night and The car\'s own colour. What you set before goes on by itself: the drive mode colours, the open door, the flashes from the stalk.\n\nForgot the PIN on the pad turns the lock off after 30 minutes with the app running.',
+        note: 'After 5 wrong tries the pad waits a minute. The PIN stays on this head unit and is not in a report.' },
     { title: 'It works at once', draw: (cv, x, y, w, h, t) => {
         // a colour is tapped and the cabin has it; the last one gives the lights back to the car
         const C3 = car3d(), cols = [[255, 60, 40], [40, 200, 255], [150, 70, 255], null], p = t % 10, i = Math.min(3, Math.floor(p / 2.5)), own = [255, 190, 120];
@@ -1142,11 +1170,14 @@ function draw(cv, v, st, t, act) {
     }
     // Saved looks' name keyboard or its Delete question over the Ambient page; null once closed, so it fades out
     UI.dialogHold(cv, 'lklooks', st.page === 'main' && (st.tab || 0) === 0 && v && v.looks && v.looks.open ? looksDialog(v, act) : null, t);
+    UI.dialogHold(cv, 'lkpin', v && v.lock ? v.lock.dialog(UI) : null, t);
     UI.overlay(cv, t);
 }
 
+// the settings that change what Lights sends, behind the PIN lock
+const OWN_KEYS = APP_ROWS.filter((r) => r !== UNITS.ROW && r !== PIN.ROW).map((r) => r.key).concat(['demo']);
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, modeRgb, modeRows, pickStrip, withStrips, stripKeys, cabinFrame, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
+module.exports = { OWN_KEYS, GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, modeRgb, modeRows, pickStrip, withStrips, stripKeys, cabinFrame, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
     cabinRange: () => { const e = [30, 45, 60, 75].filter((x) => car3d().hasSet && car3d().hasSet('cab' + x)); return e.length ? [e[0], e[e.length - 1]] : [45, 45]; }, QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };
