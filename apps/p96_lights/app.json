@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.193",
+  "version": "0.6.194",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -47,9 +47,13 @@
       "controlDisplayMSystems": "rs"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
-      "_optional": "the car's own Ambient light menu: which colour it is on, shown on the Ambient page; BMW colours only moves it to another of its own colours",
+      "_optional": "the car's own Ambient light menu: which colour it is on, shown on the Ambient page; BMW colours only and Roof move it to another of its own colours",
       "ambientLightInteriorColour": "w",
       "statusAmbientLightInteriorColour": "rs"
+    },
+    "de.bmw.body.Light": {
+      "_optional": "the main beam, for Flashes from the stalk on a car whose flasher status stays off; listened to only",
+      "LampExterior2": "s"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {
       "_optional": "an open door: its lights blink red, the footwells the car's own",
@@ -152,7 +156,8 @@
     },
     {"key": "doorTwo", "label": "Open door red, second strip", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {"key": "chargeLight", "label": "Charge light", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
-    {"key": "stalkFlash", "label": "Flashes from the stalk", "type": "choice", "default": "off", "options": [["off", "Off"], ["2", "2 pulls"], ["3", "3 pulls"], ["4", "4 pulls"], ["5", "5 pulls"]]},
+    {"key": "stalkFlash", "label": "Flashes from the stalk", "type": "choice", "default": "off", "options": [["off", "Off"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]]},
+    {"key": "stalkHold", "label": "Hold the stalk to stop", "type": "choice", "default": "2", "options": [["0.5", "0.5 s"], ["1", "1 s"], ["2", "2 s"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ]
 }

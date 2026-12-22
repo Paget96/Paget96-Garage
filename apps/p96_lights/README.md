@@ -91,9 +91,19 @@ was on, and nothing is written until the car has said it; Back to puts it on aga
 a place the car does not show already, never in the demo or while the car is locked and left. Lights changes nothing else in the
 car, and the car's own menu can change it back at any time.
 
+**Roof** (Ambient, Roof, off by default): the small ambient lights by the reading lights, front and rear, are on neither of the
+lines Lights writes to; the car colours them from its own Ambient light menu. On, Lights moves that menu (the same write as BMW
+colours only) to the one of its twelve colours nearest to the cabin's, and writes its own colours to every other light again after
+the move. It is the nearest of twelve, rarely the exact colour. Which colour a number is depends on the car: Learn the colours
+(parked, about a minute) steps through the twelve and reads each from the front light, or tap the number that suits the colour on
+now and Lights remembers it for that colour. The place the car was on is kept first and put on again when no colour of ours is on
+or Roof is switched off; a colour the driver picks in BMW's own menu stays until the next cabin colour or drive mode.
+
+<img src="../../docs/media/p96_lights/ambient-roof.png" width="800" alt="Roof: the twelve colours of the car's own menu">
+
 None of these is tried on a car yet.
 
-**Flashes from the stalk** (Settings, off by default): parked, 2 to 5 quick pulls of the high beam stalk (as set) start the Flash show you played last; holding the stalk 2 s while it flashes stops it. It reads the car's own flasher status every 100 ms only while it is on, and starts nothing while the car moves or is locked and left.
+**Flashes from the stalk** (Settings, off by default): parked, 2 to 5 quick pulls of the high beam stalk (as set) start the Flash show you played last; holding the stalk while it flashes stops it (Hold the stalk to stop: 0.5, 1 or 2 s). It reads the car's own flasher status every 100 ms only while it is on (on a car whose flasher status stays off, its main beam), and starts nothing while the car moves or is locked and left.
 
 **Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient
 light fills front to back up to the charge level for about six seconds, once when charging starts and again at each
@@ -131,7 +141,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/a-show-from-the-stalk.gif" width="400" alt="A show from the stalk"></td>
-<td><b>4. A show from the stalk</b><br><br>No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.<br><br>Settings, Flashes from the stalk: Off, or 2 to 5 pulls. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.</td>
+<td><b>4. A show from the stalk</b><br><br>No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.<br><br>Settings, Flashes from the stalk: Off, or 2 to 5 pulls; Hold the stalk to stop: 0.5, 1 or 2 s. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/outside-lights.gif" width="400" alt="Outside lights"></td>

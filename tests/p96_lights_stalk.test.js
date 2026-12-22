@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('assert');
 const path = require('path');
-const { Stalk } = require(path.join(__dirname, '..', 'apps', 'p96_lights', 'stalk'));
+const { Stalk, Beams } = require(path.join(__dirname, '..', 'apps', 'p96_lights', 'stalk'));
 
 // pulls: [on at, off at] in ms; returns what the stalk said at each change
 function play(s, pulls) {
@@ -36,4 +36,25 @@ test('while it flashes, the stalk held 2 s stops it; the flashes themselves do n
     assert.strictEqual(s.feed(true, 3000), null);
     assert.strictEqual(s.feed(true, 4000), null);
     assert.strictEqual(s.feed(true, 5100), 'stop');
+});
+test('the hold is the driver\'s choice, and a hold let go too soon does not make the next one longer', () => {
+    const s = new Stalk({ pulls: 2, hold: 1000 });
+    s.running(true, 0);
+    s.feed(true, 100); s.feed(false, 250);
+    s.feed(true, 400); assert.strictEqual(s.feed(true, 1300), null); s.feed(false, 1410);     // 1.01 s seen late: let go
+    s.feed(true, 2000); assert.strictEqual(s.feed(true, 3050), 'stop');
+    assert.ok(/hold needed 1\.0 s/.test(s.seen()), s.seen());
+    const q = new Stalk({ pulls: 2 }); q.running(true, 0);
+    q.feed(true, 0); q.feed(false, 1500);
+    q.feed(true, 2000); assert.strictEqual(q.feed(true, 4050), 'stop', 'still 2 s');
+});
+test('a car whose flasher status stays off: its main beam counts, until the flasher comes on once', () => {
+    const b = new Beams();
+    assert.strictEqual(b.flasher(false), false); assert.strictEqual(b.on, false);
+    b.main('ON_MAB_MODE_1'); assert.strictEqual(b.on, true);
+    b.main('SIGNAL_UNGUELTIG'); assert.strictEqual(b.on, true, 'no word changes nothing');
+    b.main({ value: 1 }); assert.strictEqual(b.on, false);
+    assert.strictEqual(b.flasher(true), true); assert.strictEqual(b.on, true);
+    b.main('OFF_MAB'); assert.strictEqual(b.on, true, 'the flasher from now on');
+    b.flasher(false); b.main('ON_MAB_MODE_2'); assert.strictEqual(b.on, false);
 });

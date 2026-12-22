@@ -101,6 +101,13 @@ class Slots {
         return null;
     }
 
+    /** The driver chose place n in BMW's own menu meanwhile: that is the one to go back to now, and nothing waits to be sent. */
+    own(n) {
+        if (!(n >= 1 && n <= SLOTS)) return;
+        this.before = n; this._want = null; this._back = false;
+        this._keep(n);
+    }
+
     _forget() {
         this.log.info('lights: BMW colours, back on the car\'s own colour ' + this.before);
         this.before = null;

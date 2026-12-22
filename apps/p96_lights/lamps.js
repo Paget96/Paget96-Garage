@@ -23,10 +23,9 @@
  *   l.stealth({ ms })   l.stop()   l.running -> 'sequence' | 'stealth' | (strobe.js's own) ...   l.headKind -> 'flm' | 'fle' | 'flm2' | null
  *   stealthWhy(l) -> null (possible) | why not;   playWhy(l) -> null | why not
  */
-const { Strobe, refusedWhy, HEAD, F, SIDES, flashTicks, MAX_MS } = require('./strobe');
+const { Strobe, refusedWhy, notNow, HEAD, F, SIDES, flashTicks, MAX_MS } = require('./strobe');
 
 const STEALTH_MS = 10 * 60000;      // at most this long a press
-const KEEP_MS = 2000;
 const STEP_MS = 200;
 const PLAY_MS = MAX_MS;             // one press: at most 30 s, as the strobe
 const FNS = ['high', 'cornL', 'cornR', 'fog', 'indL', 'indR', 'parkL', 'parkR', 'brake', 'reverse', 'rearFog'];
@@ -52,7 +51,7 @@ class Lamps extends Strobe {
         const beatMs = Math.max(150, Math.min(1000, +o.beatMs || 250)), ticks = flashTicks(Math.min(150, beatMs));
         const loops = Math.max(1, Math.min(10, +o.loops || 1));
         this.running = 'sequence'; this._stop = false; this._say('Sequence starting...');
-        const t0 = this.now(), used = {};
+        const t0 = this.now(), used = {}, out = {}, names = seq.reduce((a, b) => a.concat(b || []), []).filter((n) => F[n] !== undefined);
         let end = null, beats = 0;
         try {
             const r = await this._ask(this.fnAt, 0x10, [0x03]);
@@ -70,9 +69,15 @@ class Lamps extends Strobe {
                     if (this._stop) break;
                     const blocked = this.allowed(this.running);
                     if (blocked) { end = ['Sequence stopped: ' + blocked, 'warn']; break; }
-                    if (F[name] === undefined) continue;
+                    if (F[name] === undefined || out[name]) continue;
                     const res = await this._fn(name, ticks);
                     used[name] = true;
+                    // (a lamp the car will not switch now is left out, the show goes on with the others)
+                    if (notNow(res)) {
+                        out[name] = true;
+                        this.log.info('lamps: ' + name + ' left out, refused (' + res + ')');
+                        if (names.some((n) => !out[n])) continue;
+                    }
                     if (res !== true) { end = ['Sequence stopped: refused (' + res + ')', 'warn']; break; }
                 }
                 if (end) break;

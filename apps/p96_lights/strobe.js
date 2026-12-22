@@ -99,6 +99,8 @@ const POLICE_ORDERS = {
     lr: ['left', 'right'],
     lbr: ['left', 'both', 'right', 'both'],
 };
+/** Whether _fn's answer is a lamp the car will not switch now (conditions not correct, or out of range), not a broken link. */
+const notNow = (res) => typeof res === 'string' && /NRC (22|31)\b/.test(res);
 /** A flash of ms milliseconds in the body controller's 10 ms steps: 30 to 150 ms. */
 const flashTicks = (ms) => Math.max(3, Math.min(15, Math.round((+ms || 100) / 10)));
 // the patterns, one function a request; police and in turn only ever one side at a time (the high beam is both)
@@ -526,10 +528,20 @@ class Strobe extends EventEmitter {
         return r && r[0] === 0x6E ? true : refusal(r);
     }
 
+    /** Every lamp refused: which of the other ways to the lamps this car answers, once a start, into the log (reads only). */
+    async _otherWays() {
+        if (this._waysSaid || this.only) return;
+        this._waysSaid = true;
+        const say = (r) => (!r ? 'no answer' : r[0] === 0x62 ? r.length + ' bytes' : r.slice(0, 3).map((x) => x.toString(16)).join(' ')), L = [];
+        for (const k of Object.keys(HEAD)) for (const a of SIDES) L.push(k + ' at ' + a.toString(16) + ' ' + say(await this._ask(a, 0x22, HEAD[k].read, 1500)));
+        for (const k of Object.keys(KINDS)) L.push(k + ' ' + say(await this._ask(BDC, 0x22, KINDS[k].status, 1500)));
+        this.log.info('strobe: other ways to the lamps: ' + L.join(', '));
+    }
+
     /** Flash the functions in seq round and round until stop, ms, a refusal or allowed() saying no. */
     async _runFn(seq, flash, ms, what) {
-        const t0 = this.now(), used = {};
-        let step = 0, end = null;
+        const t0 = this.now(), used = {}, out = {};
+        let step = 0, end = null, lit = 0;
         try {
             const r = await this._ask(this.fnAt, 0x10, [0x03]);
             if (!r || r[0] !== 0x50) { end = [what + ': the body controller refused the diagnostic session' + refusedWhy(r), 'warn']; return; }
@@ -539,11 +551,18 @@ class Strobe extends EventEmitter {
                 if (this.now() - t0 > ms) { end = [what + ' done (' + Math.round(ms / 1000) + ' s)', 'dim']; break; }
                 const at = this.now(), name = seq[step % seq.length];
                 if (name === 'pause') { step++; await this.sleep(Math.max(200, flash.gap)); continue; }
+                if (out[name]) { step++; continue; }
                 const res = await this._fn(name, flash.on);
                 used[name] = true;
+                // a lamp the car will not switch now is left out and the others go on; none left: the end
+                if (notNow(res)) {
+                    out[name] = true;
+                    this.log.info('strobe: ' + name + ' left out, refused (' + res + ')');
+                    if (seq.some((n) => n !== 'pause' && !out[n])) { step++; continue; }
+                }
                 if (res !== true) { end = [what + ' stopped: refused (' + res + ')', 'warn']; break; }
-                if (step === 0) this._say(what + ' on');
-                step++;
+                if (!lit) this._say(what + ' on');
+                step++; lit++;
                 const left = flash.gap - (this.now() - at);
                 if (left > 0) await this.sleep(left);
             }
@@ -551,9 +570,10 @@ class Strobe extends EventEmitter {
         } finally {
             for (const name of Object.keys(used)) await this._fn(name, 0);
             await this._ask(this.fnAt, 0x10, [0x01]);
+            if (!lit && Object.keys(out).length) await this._otherWays();
             this.running = null;
-            if (step > 0) this._rest(t0);
-            this.log.info('strobe: ' + (end ? end[0] : 'ended') + ' after ' + step + ' flashes');
+            if (lit > 0) this._rest(t0);
+            this.log.info('strobe: ' + (end ? end[0] : 'ended') + ' after ' + lit + ' flashes');
             this._say(end ? end[0] : what + ' stopped', end ? end[1] : 'dim');
         }
     }
@@ -931,4 +951,4 @@ function gateChecks(o) {
 }
 const gateWhy = (checks, what) => { const c = checks.find((x) => !x[1] && (!x[3] || x[3] === what)); return c ? c[0].toLowerCase() + ': no' : null; };
 
-module.exports = { refusal, refusedWhy, gateChecks, gateWhy, Strobe, KINDS, HEAD, F, FN_PATTERNS, FLASH, POLICE_ORDERS, flashTicks, SIDES, FL_L, FL_R, NSW_L, NSW_R, HALF_MS, MAX_MS, SHOW_MS, statusIndex };
+module.exports = { refusal, refusedWhy, gateChecks, gateWhy, Strobe, KINDS, HEAD, F, FN_PATTERNS, FLASH, POLICE_ORDERS, flashTicks, notNow, SIDES, FL_L, FL_R, NSW_L, NSW_R, HALF_MS, MAX_MS, SHOW_MS, statusIndex };

@@ -7,7 +7,8 @@
  *
  *   read   22 DA5F (bus 1) / 22 E3D1 (bus 2): the BDC asks its LIN modules first (7F 22 78, the reply seconds
  *          later): 26 records of 10 bytes - location, blue, green, red, brightness, white, short circuit,
- *          over-temperature, open load, internal fault; an empty record has location FF.
+ *          over-temperature, open load, internal fault; an empty record has location FF. Some body
+ *          controllers send 11 bytes a record (one more after the fault bytes): recordSize() tells.
  *   write  2E DA5E (bus 1) / 2E E3D1 (bus 2): NAD (the record's place, 1-based), on 1 / off 0, brightness
  *          0-100, red, green, blue, seconds 0-254. The module shows the colour for that long, then the car's own
  *          colour again; off (all 0) gives the car's colour at once. A colour byte FF means "no change", so
@@ -18,7 +19,7 @@ const BUSES = [
     { name: 'lin1', read: [0xda, 0x5f], write: [0xda, 0x5e] },
     { name: 'lin2', read: [0xe3, 0xd1], write: [0xe3, 0xd1] },
 ];
-const RECORD = 10, RECORDS = 26;
+const RECORD = 10, RECORD_LONG = 11, RECORDS = 26;
 
 // A light's place: its name, upper (lines and decor) or lower (footwells, handles, pockets, trays), and where it
 // sits on the cabin picture (x across from the driver's side 0 to the passenger's side 1, y from the dash 0 to
@@ -54,6 +55,8 @@ const PLACES = {
     0x3b: ['Sunroof rear right', 'upper', 0.70, 0.58], 0x3c: ['Sunroof rear right rear', 'upper', 0.70, 0.66],
     0x3d: ['Light blade left', 'upper', 0.12, 0.80, 0.30, 0.86], 0x3e: ['Light blade right', 'upper', 0.70, 0.86, 0.88, 0.80],
     0x4b: ['Cupholder front', 'lower', 0.50, 0.38], 0x4c: ['Cupholder rear', 'lower', 0.50, 0.70],
+    // the panoramic roof's own light hubs (a BCP_SP21 car's: 0x6F the driver's side, 0x70 the passenger's)
+    0x6f: ['Roof hub driver', 'upper', 0.30, 0.50], 0x70: ['Roof hub passenger', 'upper', 0.70, 0.50],
     // the door lines' second strip (G26: each door line in two parts, its own module), next to each line
     0x62: ['Driver front door line 2', 'upper', 0.07, 0.25, 0.07, 0.45], 0x63: ['Driver rear door line 2', 'upper', 0.07, 0.55, 0.07, 0.73],
     0x64: ['Passenger front door line 2', 'upper', 0.93, 0.25, 0.93, 0.45], 0x65: ['Passenger rear door line 2', 'upper', 0.93, 0.55, 0.93, 0.73],
@@ -87,14 +90,28 @@ function place(loc, kind) {
     return { loc, name: p[0], part: p[1], x: p[2], y: p[3], x2: p[4] == null ? null : p[4], y2: p[5] == null ? null : p[5] };
 }
 
+/**
+ * How long a record of this reply is: 10 bytes, or 11 when reading it by 10 gives two or more places no light has and
+ * reading it by 11 gives fewer. Read by 10, a car with 11 showed lights that do not exist and lost its own.
+ */
+function recordSize(b) {
+    const odd = (size) => {
+        let n = 0;
+        for (let i = 0; i < RECORDS; i++) { const loc = b[3 + i * size]; if (loc !== undefined && loc !== 0xff && !PLACES[loc]) n++; }
+        return n;
+    };
+    const ten = odd(RECORD);
+    return ten >= 2 && b.length >= 3 + RECORDS * RECORD_LONG && odd(RECORD_LONG) < ten ? RECORD_LONG : RECORD;
+}
+
 /** The modules in a status reply (62 <DID> records...): [{ bus, nad, loc, name, part, x, y, rgb, bright, fault }]. */
 function parseStatus(bus, uds, kind) {
     const b = Array.prototype.slice.call(uds || []);
     const ok = b[0] === 0x62 && b[1] === BUSES[bus].read[0] && b[2] === BUSES[bus].read[1];
     if (!ok) return null;
-    const out = [];
+    const out = [], size = recordSize(b);
     for (let i = 0; i < RECORDS; i++) {
-        const r = b.slice(3 + i * RECORD, 3 + (i + 1) * RECORD);
+        const r = b.slice(3 + i * size, 3 + i * size + RECORD);
         if (r.length < RECORD || r[0] === 0xff) continue;
         out.push(Object.assign(place(r[0], kind), { bus, nad: i + 1, rgb: [r[3], r[2], r[1]], bright: r[4], fault: !!(r[6] || r[7] || r[8] || r[9]) }));
     }
@@ -123,4 +140,4 @@ const sample = () => {
         .concat([Object.assign({}, ROOF_REAR, { bus: 1, nad: ++n[1], rgb: [120, 60, 254], bright: 100, fault: false })]);
 };
 
-module.exports = { BDC, BUSES, PLACES, G11, BDC_G11, place, parseStatus, writeFrame, releaseFrame, sample };
+module.exports = { BDC, BUSES, PLACES, G11, BDC_G11, place, recordSize, parseStatus, writeFrame, releaseFrame, sample };

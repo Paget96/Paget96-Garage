@@ -41,5 +41,15 @@ function lamps(answer) {
     await s.play([['high']], {});
     assert.ok(/refused the diagnostic session \(not now, the car's conditions are not right \(NRC 22\)\)$/.test(s.note), s.note);
 
+    // one lamp refused, the other taken: the refused one is left out and the show goes on
+    const sent = [];
+    const fnOf = (d) => d.join();
+    let first = null;
+    const m = lamps((sid, d) => { if (sid === 0x10) return [0x50, 0x03]; if (sid !== 0x2E) return null; const k = fnOf(d); if (first === null) first = k; sent.push(k); return k === first ? [0x7F, 0x2E, 0x22] : [0x6E, d[0], d[1]]; });
+    await m.play([['high'], ['indL'], ['high'], ['indL']], { beatMs: 250, loops: 2 });
+    assert.ok(!/refused/.test(m.note || ''), m.note);
+    assert.strictEqual(sent.filter((k) => k === first).length, 1, 'the refused lamp is not asked again');
+    assert.ok(sent.length >= 4, 'the other goes on: ' + sent.length);
+
     console.log('p96_lights_refusal: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

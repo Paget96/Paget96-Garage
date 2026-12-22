@@ -9,8 +9,8 @@
  * found at an earlier start (o.known) are used until then, so a colour goes out at once. show(scene) puts a scene on,
  * frame by frame (_next). Through the head unit's gateway one write takes ~200 ms and only one is taken at a time, so
  * the number of writes is what counts: NAD 0 reaches every light of a bus at once (car-tested, G20 BDC_G05), so a bus
- * gets one write for the colour most of its lights want, then single writes only for the lights that differ - a
- * whole-car colour is 2 writes instead of 19. The 6E answer does not prove a light took it: a still colour's writes
+ * whose lights all want one colour gets one write (a whole-car colour is 2 writes instead of 19), and a bus with two
+ * colours on it a write a light (_plan). The 6E answer does not prove a light took it: a still colour's writes
  * are sent once more AGAIN_MS after the last of them (no read-back: two reads would hold the gateway for seconds). A
  * still colour holds 60 s and is written again every 40 s, a moving one holds 5 s. carColour() gives every light back
  * to the car (NAD 0 off, sent once more).
@@ -34,7 +34,7 @@
  *   l.at(light) -> what the light shows now ({ rgb, bright })     l.rate -> writes a second
  */
 const EventEmitter = require('events');
-const { BDC, BUSES, BDC_G11, parseStatus, writeFrame, releaseFrame } = require('./lin');
+const { BDC, BUSES, BDC_G11, recordSize, parseStatus, writeFrame, releaseFrame } = require('./lin');
 const S = require('./scenes');
 const GD = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();
 
@@ -238,7 +238,11 @@ class Lights extends EventEmitter {
             }
             if (reply && reply[0] === 0x62 && this.kind === undefined) await this._kind();
             const got = reply ? parseStatus(bus, reply, this.kind) : null;
-            if (got) { found.push.apply(found, got); continue; }
+            if (got) {
+                if (recordSize(reply) !== 10) this.log.info('lights: bus ' + (bus + 1) + ' answers with records of ' + recordSize(reply) + ' bytes (' + reply.length + ' in all)');
+                found.push.apply(found, got);
+                continue;
+            }
             silent.push(bus);
             if (!reply || (reply[0] === 0x7f && (reply[2] === 0x21 || reply[2] === 0x78))) hung++;
             if (reply) this.log.info('lights: bus ' + (bus + 1) + ' refused (' + reply.map((x) => x.toString(16)).join(' ') + ')');
@@ -469,6 +473,12 @@ class Lights extends EventEmitter {
     _ownRelease() { return this._own.size ? this.lights.filter((l) => this._last.has(l) && this.carOwns(l)).map((l) => ({ light: l })) : []; }
 
     dim(f) { if (f !== this._dim) { this._dim = f; this._frame = null; this._kick(); } }
+    /** Garage: every colour of ours written once more, as a renewal (the car's menu moved and may have drawn over them). */
+    renew() {
+        Array.from(this._last.keys()).forEach((l) => this._last.set(l, Object.assign({}, this._last.get(l), { at: -Infinity })));
+        this._frame = null;
+        this._kick();
+    }
     /** The lights' colours worked out again (a light changed zone: setting decorWith). */
     redraw() { this._frame = null; this._kick(); }
     /**
@@ -557,30 +567,27 @@ class Lights extends EventEmitter {
     }
 
     /**
-     * One frame's writes: for each bus the colour most of its lights want, as one write to all of them (NAD 0), then
-     * a write for each light that wants another. [{ lights (written), need (the lights it is for), want, nad }]
+     * One frame's writes, every light straight to its own colour. A bus whose lights all want one colour gets one write
+     * (NAD 0). A bus with lights in two colours (a region of its own, upper and lower) gets a write for each light: with
+     * NAD 0 first every light showed the most wanted colour until its own write came, over a second of a wrong colour at
+     * each change. The light written longest ago goes first, then front to back, so colours that follow each other fast
+     * reach every light in turn. [{ lights (written), need (the lights it is for), want, nad }]
      */
     _plan(t) {
-        const items = [], moving = this._moving(50);
+        const whole = [], single = [], key = (w) => w.rgb.join() + '/' + w.bright;
         for (let bus = 0; bus < BUSES.length; bus++) {
             // (no scene: only the lights an overlay or a flash colours; the others keep the car's own colour)
-            const all = this.lights.filter((l) => l.bus === bus).sort((a, b) => a.y - b.y);
-            const at = all.map((l) => this.at(l, null, t)), on = all.filter((l, i) => at[i]), wants = at.filter((w) => w);
+            const all = this.lights.filter((l) => l.bus === bus);
+            const on = all.map((l) => ({ l: l, want: this.at(l, null, t) })).filter((x) => x.want);
             if (!on.length) continue;
-            const key = (w) => w.rgb.join() + '/' + w.bright, count = {};
-            wants.forEach((w) => { count[key(w)] = (count[key(w)] || 0) + 1; });
-            const top = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
-            // (NAD 0 reaches every light of the bus: only when all of them take a colour of ours)
-            let most = on.length === all.length && count[top] > 1 ? wants.find((w) => key(w) === top) : null;
-            // a still colour with lights of the bus in another one (upper and lower): NAD 0 only when the colour changes.
-            // Its renewal (every 40 s) and the once-more after it went to every light, and the others showed the most
-            // wanted colour until their own writes came (#264: the upper lights flashed the lower colour), so then only
-            // the lights due are written, each its own colour.
-            if (most && !moving && count[top] < on.length && on.every((l, i) => key(wants[i]) !== top || same(wants[i], this._last.get(l)))) most = null;
-            if (most) items.push({ lights: on, need: on.filter((l, i) => key(wants[i]) === top), want: most, nad: ALL });
-            on.forEach((l, i) => { if (!most || key(wants[i]) !== top) items.push({ lights: [l], need: [l], want: wants[i], nad: l.nad }); });
+            const one = on.length === all.length && on.length > 1 && on.every((x) => key(x.want) === key(on[0].want));
+            if (one) whole.push({ lights: all, need: all, want: on[0].want, nad: ALL });
+            else on.forEach((x) => single.push({ lights: [x.l], need: [x.l], want: x.want, nad: x.l.nad }));
         }
-        return items;
+        const at = (it) => { const had = this._last.get(it.lights[0]); return had ? had.at : -Infinity; };
+        // (two never written are both -Infinity: their difference is no number, so compared, not subtracted)
+        single.sort((a, b) => { const p = at(a), q = at(b); return p < q ? -1 : p > q ? 1 : (a.lights[0].y || 0) - (b.lights[0].y || 0); });
+        return whole.concat(single);
     }
 
     /** A still colour's writes once more (a light that missed one takes it now), or the give-back once more. */

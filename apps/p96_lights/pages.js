@@ -37,7 +37,7 @@ const lit = { literal: true };
 const TITLE = 'LIGHTS';
 /** The settings rows on a car that warns of an open door by itself: Open door red greyed to the one choice, the car's own. */
 function nativeRows() {
-    return APP_ROWS.filter((r) => r.key !== 'doorTwo').map((r) => (r.key !== 'doorRed' ? r : Object.assign({}, r, {
+    return APP_ROWS.filter((r) => r.key !== 'doorTwo').map((r) => (r.key !== 'doorRed' ? r : Object.assign({}, r, { help: null,
         hint: 'This car shows its own open door warning: Lights leaves the door\'s line to it', options: [['car', 'Car\'s own']] })));
 }
 const TABS = ['Ambient', 'Shows', 'Outside'];
@@ -45,16 +45,18 @@ const TABS = ['Ambient', 'Shows', 'Outside'];
 const APP_ROWS = [
     // Car's own by default (owner 2026-12-15: "Moj sistem ima to vec po defaultu"): many cars blink the open door's line
     // themselves, and our red over it fought the car's own warning
-    { key: 'doorRed', label: 'Open door red', hint: 'Car\'s own: the open door\'s line goes back to the car, so its own warning shows (cars that have it). Ours: Lights blinks it red', type: 'choice', default: 'car',
+    { key: 'doorRed', label: 'Open door red', hint: 'Whose warning on the open door\'s line', help: 'Car\'s own: the open door\'s line goes back to the car, so its own warning shows (cars that have it). Ours: Lights blinks it red', type: 'choice', default: 'car',
         options: [['car', 'Car\'s own'], ['on', 'Ours'], ['off', 'Off']] },
     { key: 'doorTwo', label: 'Open door red, second strip', hint: 'For a door line in two parts: both blink, about half as fast', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
     // the charge light (charge.js, D43): off by default
-    { key: 'chargeLight', label: 'Charge light', hint: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
+    { key: 'chargeLight', label: 'Charge light', hint: 'The cabin shows a charging car\'s level', help: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
     // the high beam flashes from the stalk (stalk.js): off until a number of pulls is set
-    { key: 'stalkFlash', label: 'Flashes from the stalk', hint: 'Parked: this many quick pulls of the high beam stalk start the Flash show you played last. Hold the stalk 2 s to stop it', type: 'choice', default: 'off',
-        options: [['off', 'Off'], ['2', '2 pulls'], ['3', '3 pulls'], ['4', '4 pulls'], ['5', '5 pulls']] },
+    { key: 'stalkFlash', label: 'Flashes from the stalk', hint: 'Quick pulls that start the Flash show', help: 'Parked: this many quick pulls of the high beam stalk start the Flash show you played last. Hold the stalk to stop it', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']] },
+    { key: 'stalkHold', label: 'Hold the stalk to stop', hint: 'Held this long, the flashes stop', help: 'How long the stalk is held to stop those flashes. A car that keeps its high beam signal on between flashes needs longer', type: 'choice', default: '2',
+        options: [['0.5', '0.5 s'], ['1', '1 s'], ['2', '2 s']] },
     // the one Units choice of every Garage app (lib/units.js, T52): the headlights' temperature in the Strobe notes
     UNITS.ROW,
 ];
@@ -136,6 +138,9 @@ const INFO = {
             'Save the cabin puts what the cabin shows now into the place picked (Save over it) or into the first empty place. Rename and Delete act on the place picked. Looks are kept on this head unit only.' },
     bmw: { label: 'BMW colours', title: 'Only the car\'s own colours', draw: null,
         text: 'On, Lights gives every light back to the car and writes no colour of its own: no colour, effect, drive mode colour, open door red, charge light or show colour. A number moves the car\'s own Ambient light menu to that colour, as the menu itself does, and the car does the rest: its white entry light, the reading light, going to sleep.\n\nWhich colour a number is depends on the car and its coding. Before the first change Lights keeps the colour the car was on, and Back to puts it on again. Nothing is sent in the demo or while the car is locked and left.' },
+    roof: { label: 'Roof', title: 'The light by the reading lights', draw: null,
+        text: 'The small ambient lights in the roof, front and rear, are not on the lines Lights writes to. The car itself colours them, from its own Ambient light menu. On, Lights moves that menu to the one of its twelve colours nearest to the colour of the cabin, and every other light keeps the exact colour you picked.\n\nNearest of twelve, so rarely exactly the same.\n\n' +
+            'Learn the colours (parked, about a minute) goes through the twelve and reads each from the front light. Or do it by eye: put a colour on the cabin and tap the number that suits it; Lights remembers it for that colour.\n\nThe colour your car had is kept and put on again when no colour of ours is on or you switch this off. Change the colour in BMW\'s own menu and yours stays until the next cabin colour or drive mode.' },
     edit: { label: 'Edit a show', title: 'Beat by beat', draw: null,
         text: 'A row per lamp and one for the cabin\'s colour; tap a beat to switch that lamp on in it, tap the colour row to step through the colours. Beat sets how long each beat lasts: 150 ms is the fastest the car allows. Smooth fades each beat into the next in the picture; on the car the lamps only switch on and off and the cabin takes one colour a beat, so there it steps.\n\nThe ready made shows stay as they are; Copy and edit makes one of yours from any of them.' },
     flash: { label: 'Flash', title: 'High beam flashes', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
@@ -250,11 +255,14 @@ function pageAmbient(cv, v, st, t, act) {
         return { rgb: up.rgb, bright: up.bright };
     };
     const view = v.view || { pitch: 0, roll: 0 };
+    // a roof light the body controller lists takes any colour; else the roof shows the car's own menu (roof.js)
+    const roofReal = shown.some((l) => l && l.loc != null && regionOf(l) === 'roof'), rf = v.roof || null;
+    const roofShows = rf && v.armed && !roofReal ? (rf.slot && rf.colours && rf.colours[rf.slot - 1]) || null : undefined;
     if (car3d().hasSet && car3d().hasSet('cabin')) {
         // the rendered cabin from above (the same G20 as everywhere), each region's light in its colour (OS X b-29)
         const lit = {}, groupOf = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars', roof: 'roof' };
         Object.keys(groupOf).forEach((rg) => {
-            const c = colourOf({ name: REGION_NAME[rg] });
+            const c = rg === 'roof' && roofShows !== undefined ? (roofShows ? { rgb: roofShows, bright: 60 } : null) : colourOf({ name: REGION_NAME[rg] });
             if (c && c.rgb && c.bright >= 5) lit[groupOf[rg]] = c.rgb.concat([Math.min(1.6, c.bright / 60)]);
         });
         // with the slanted cabin renders: from above at the rear left, turning round and up and down by finger
@@ -297,22 +305,24 @@ function pageAmbient(cv, v, st, t, act) {
     else UI.toggle(cv, L + 20 + dw + 74, dy, dOn, (on) => act.set('doorRed', on ? 'on' : 'car'), 'ldoorred');
     const x = L + lw + 14, w = R - x;
     if (v.bmw && v.bmw.open) { pageBmw(cv, v, x, w, act); return; }
+    if (rf && rf.open) { pageRoof(cv, v, x, w, act); return; }
     if (v.modesOpen) { pageModes(cv, v, x, w, act); return; }
     if (v.looks && v.looks.open) { pageLooks(cv, v, x, w, act); return; }
     UI.card(cv, x, T, w, UI.hh(), 'Colour', { info: INFO.ambient });
     // the regions, as chips: a colour goes to the one picked, every region on its own (owner, 2026-12-01 18:58);
     // the car's own list once it gave one, until then BMW's set, so the regions are there from the start
     const listed = !!(v.ambient && v.ambient.lights && v.ambient.lights.length), rc2 = v.regionColours || {};
-    const regs = withStrips(regionsOf(shown), v.strips, rc2, shown), reg = v.region || 'all';
+    const regs = withStrips(regionsOf(shown).filter((r) => r[0] !== 'roof' || roofReal || !rf), v.strips, rc2, shown).concat(rf ? [['roofmenu', roofReal ? 'Roof console' : 'Roof']] : []), reg = v.region || 'all';
     // as many rows as the chips need (a car with every region takes two)
     let cx0 = x + 20, cy0 = T + 46;
     regs.forEach((r) => {
-        const own = chipOwn(r[0], rc2, shown), ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
+        const menu = r[0] === 'roofmenu', shows = menu && rf.on && rf.slot && rf.colours ? rf.colours[rf.slot - 1] : null;
+        const own = menu ? (shows ? { rgb: shows } : null) : chipOwn(r[0], rc2, shown), ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
         if (cx0 + ww > x + w - 20) { cx0 = x + 20; cy0 += 38; }
         ctlFace(cv, cx0, cy0, ww, 30, on ? 'primary' : 'ctl');
         if (own) cv.circle(cx0 + 15, cy0 + 15, 5, own.rgb.concat([255]));
         cv.text(r[1], cx0 + ww / 2 + (own ? 8 : 0), cy0 + 20, 14, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
-        if (cv.target) cv.target(cx0, cy0 - 6, ww, 42, () => act.region(r[0]), 'lreg|' + r[0], 15);
+        if (cv.target) cv.target(cx0, cy0 - 6, ww, 42, () => (menu ? act.roofOpen(true) : act.region(r[0])), 'lreg|' + r[0], 15);
         cx0 += ww + 8;
     });
     // (the line about BMW's set its own row: it ran over the colours on iDrive 8, 2026-12-12)
@@ -372,7 +382,7 @@ function pageAmbient(cv, v, st, t, act) {
  */
 function fadeRows(cv, x, w, y, cs, sel, speed, act, oneRow) {
     cv.text('Fade through', x + 20, y + 6, 16, C.dim, lit);
-    const seg = oneRow ? UI.segmented(cv, x + w - 20, y, SPEEDS, speed, act.speed, 'lspeed') : null;
+    const seg = oneRow ? UI.segmented(cv, x + w - 20, y, SPEEDS, speed, act.fadeSpeed, 'lspeed') : null;
     const right = seg ? seg.x - 24 : x + w - 20;
     // (the places closer together when they would reach the words on the left)
     const left = x + 20 + Math.ceil(cv.textWidth('Fade through', 16, lit)) + 24;
@@ -390,7 +400,7 @@ function fadeRows(cv, x, w, y, cs, sel, speed, act, oneRow) {
     }
     if (oneRow) return;
     cv.text('Speed', x + 20, y + 52, 16, C.dim, lit);
-    UI.segmented(cv, x + w - 20, y + 46, SPEEDS, speed, act.speed, 'lspeed');
+    UI.segmented(cv, x + w - 20, y + 46, SPEEDS, speed, act.fadeSpeed, 'lspeed');
 }
 
 /**
@@ -519,6 +529,36 @@ function pageBmw(cv, v, x, w, act) {
         const t = 'Back to colour ' + b.before, bw = Math.ceil(cv.textWidth(t, 17, { font: 'bold' })) + 44;
         UI.button(cv, x + w - 20 - bw, T + hh - 64, t, act.bmwBack, { key: 'lbmwback' });
     }
+}
+
+/**
+ * The ambient light in the roof (roof.js), in the Colour card's place: the switch, the car's twelve menu colours with
+ * the colour each is known to have, Learn the colours, and what the roof shows now.
+ */
+function pageRoof(cv, v, x, w, act) {
+    const r = v.roof, y0 = T + 64, hh = UI.hh(), ln = r.learning;
+    UI.card(cv, x, T, w, hh, 'Roof', { info: INFO.roof });
+    cv.text('Roof follows the cabin\'s colour', x + 20, y0 + 22, 18, C.text, lit);
+    UI.toggle(cv, x + w - 20, y0 + 16, !!r.on, act.roofOn, 'lroofon');
+    UI.wrap(cv, 'The car colours the lights by the reading lights itself, in one of twelve colours. Lights picks the nearest one.', 15, w - 40)
+        .slice(0, 2).forEach((s, i) => cv.text(s, x + 20, y0 + 50 + i * 20, 15, C.dim, lit));
+    const cols = 6, gw = (w - 40) / cols, gh = Math.max(44, Math.min(64, (hh - 64 - 110 - 140) / 2)), gy = y0 + 96;
+    for (let n = 1; n <= 12; n++) {
+        const i = n - 1, cx = x + 20 + gw * (i % cols), cy = gy + Math.floor(i / cols) * (gh + 12), on = r.slot === n, c = r.colours && r.colours[i];
+        ctlFace(cv, cx + 4, cy, gw - 8, gh, on ? 'primary' : 'ctl');
+        cv.text(String(n), cx + gw / 2 - (c ? 14 : 0), cy + gh / 2 + 8, 22, on ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
+        if (c) { cv.circle(cx + gw / 2 + 16, cy + gh / 2, 10, UI.withAlpha([0, 0, 0], 0.45)); cv.circle(cx + gw / 2 + 16, cy + gh / 2, 8, c.concat([255])); }
+        if (cv.target && !ln) cv.target(cx + 4, cy, gw - 8, gh, () => act.roofPick(n), 'lroof|' + n, 12);
+    }
+    const ly = gy + 2 * (gh + 12) + 18;
+    const line = ln ? ['Reading colour ' + Math.max(1, ln.n) + ' of 12', C.accent] : r.note ? [r.note.charAt(0).toUpperCase() + r.note.slice(1), C.amber] : r.busy ? ['Sending to the car...', C.dim]
+        : r.waits ? ['You chose colour ' + r.slot + ' in the car\'s menu: it stays until the next cabin colour', C.dim]
+            : r.slot ? ['In the car now: colour ' + r.slot + ' of its menu', C.green] : ['The car has not said its colour yet', C.dim];
+    UI.fitText(cv, line[0], x + 20, ly, 16, line[1], lit, w - 40);
+    UI.fitText(cv, r.learned ? 'A number that looks better for the colour on now: tap it, Lights remembers it.' : 'Learn the colours first, or put a colour on the cabin and tap the number that suits it.', x + 20, ly + 24, 14, C.dim, lit, w - 40);
+    if (!ln) UI.button(cv, x + 20, T + hh - 64, 'Done', () => act.roofOpen(false), { key: 'lroofdone' });
+    const bt = ln ? 'Stop' : r.learned ? 'Learn again' : 'Learn the colours', bw = Math.ceil(cv.textWidth(bt, 17, { font: 'label' })) + 48;
+    UI.button(cv, x + w - 20 - bw, T + hh - 64, bt, act.roofLearn, { key: 'lrooflearn', filled: !!ln });
 }
 
 /* ---------- Party ---------- */
@@ -995,7 +1035,7 @@ const TOPICS = [
         if (C3.hasSet && C3.hasSet('cabin')) C3.drawCar(cv, helpBox(x, y, w, h), C3.hasSet('cab45') ? { yaw: 35 + t * 12, elev: 45 } : { yaw: 0, pitch: 0 }, { cabin: true, lit, floor: false, fit: true, spin: C3.hasSet('cab45') ? null : t * 12 });
         cv.text('every region in one colour, or each its own', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
-        text: 'Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car\'s own colour gives the lights back to the car.\n\nTurn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.' },
+        text: 'Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car\'s own colour gives the lights back to the car.\n\nTurn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.\n\nRoof: the small lights by the reading lights take their colour from the car itself. Open Roof, switch it on and they follow the cabin in the nearest of the car\'s twelve colours.' },
     { title: 'Saved looks', draw: (cv, x, y, w, h, t) => {
         // four looks, each put on in turn: its tile lit, its colours on a strip of cabin light under them
         const demo = [['Night drive', [[30, 80, 255], [150, 40, 255]]], ['Track', [[255, 30, 20], [255, 110, 0]]], ['Calm', [[120, 200, 255], [255, 245, 230]]], ['Winter', [[120, 200, 255]]]];
@@ -1021,7 +1061,7 @@ const TOPICS = [
     },
         text: 'Shows: ready made light shows over the car\'s own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin\'s colour on each of 16 beats. - and + set the speed.\n\nThe car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.' },
     { title: 'A show from the stalk', draw: (cv, x, y, w, h, t) => stalkHowTo(cv, x, y, w, h, t),
-        text: 'No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.\n\nSettings, Flashes from the stalk: Off, or 2 to 5 pulls. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.' },
+        text: 'No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.\n\nSettings, Flashes from the stalk: Off, or 2 to 5 pulls; Hold the stalk to stop: 0.5, 1 or 2 s. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.' },
     { title: 'Outside lights', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d();
         if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 35 + t * 20, pitch: 72 }, { lamps: { drl: [255, 250, 235, 1], parkL: [255, 245, 230, 1], parkR: [255, 245, 230, 1] }, fit: true });

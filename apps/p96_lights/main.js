@@ -38,6 +38,7 @@ const E = (function () { try { return require('./garage_engine'); } catch (e) { 
 const GD = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();
 const { Silent } = require('./silent');
 const SL = require('./slots');
+const RF = require('./roof');
 const LK = require('./looks');
 const CM = require('./carmap');
 
@@ -81,13 +82,21 @@ mgu.run({
             may: () => { const no = allowed('ambient'); return no === 'simulated' ? 'only in the car, not in the demo' : no; },
             keep: (n) => { try { settings.set('bmwSlotBefore', n, 'app'); } catch (e) { /* not saved */ } },
             set: (s) => (iuk && iuk.proxy ? ctx.signals.set(iuk.proxy, 'ambientLightInteriorColour', s, 4000) : Promise.reject(new Error('the car\'s ambient light does not answer'))) });
+        // the ambient light in the roof follows the cabin's colour through that same menu (roof.js); off by default
+        const roof = new RF.Roof({ slots, log, saved: settings.get('roof'), hueOf: AMB.hueOf, white: AMB.WHITE,
+            keep: (o) => { try { settings.set('roof', o, 'app'); } catch (e) { /* not saved */ } } });
+        const renewSoon = () => { if (lights && V.ours && !V.roofLearn) lights.renew(); };
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
             // the car sends an object ({ statusHueInteriorLight, ... }); its raw JSON once showed on the page (owner photo,
             // 2026-12-01 15:42). Shown: the hue as the car sends it, 4095 and up meaning none; never raw JSON
             // most cars send only a place in the car's own colour menu
             statusAmbientLightInteriorColour: (v) => {
                 carAmbient = CM.ambientText(AMB.statusOf(v).hue, v);
+                const was = slots.slot;
                 slots.heard(v);
+                // our own move of the menu: the car may draw its colour over the others, ours go on again, and once more
+                // after its fade
+                if (slots.slot !== was && roof.heard(slots.slot)) { setTimeout(safe('roof renew', renewSoon), 300); setTimeout(safe('roof renew', renewSoon), 2300); }
             },
         }, log).then((r) => { iuk = r; }, () => {});
 
@@ -178,18 +187,62 @@ mgu.run({
         setInterval(safe('left', () => {
             if (!lights || left === wasLeft) return;
             wasLeft = left;
-            if (!left) putBack();
+            if (!left) { putBack(); roof.again(); }
             lights.hold('left', left);
         }), 1000);
         setInterval(safe('comfort', lookComfort), 10000);
         // the colour Lights puts on the front of the cabin, for every Garage app (lib/ambient.js); the car's own: null
         tellColour = () => {
-            const r = V.regionColours, front = r.dash || r.frontDoors, on = V.ours && lights && !left && !comfort && armed();
+            const r = V.regionColours, front = r.dash || r.frontDoors, on = V.ours && !V.roofLearn && lights && !left && !comfort && armed();
             // only what the car took: a colour chosen whose writes were refused is not what the dash shows (owner 2026-12-09 04:00)
             const c = !on || !lights.lit() ? null : front ? front.rgb : V.sceneSent && !V.scene.own ? V.scene.upper.rgb : null;
             if (UI.look.ambient) UI.look.ambient.ours(c);
         };
         setInterval(safe('colour for the apps', () => tellColour()), 500);      // (ours() writes only a change, and again every 8 s)
+
+        // the roof: the cabin's colour as chosen (the dash's own when it has one); a Rainbow leaves it where it is
+        const roofColour = () => {
+            if (!V.ours || !armed()) return null;
+            const r = V.regionColours.dash || V.regionColours.frontDoors;
+            return r ? r.rgb : V.sceneSent && !V.scene.own ? V.scene.upper.rgb : null;
+        };
+        setInterval(safe('roof', () => {
+            const rgb = roofColour(), runs = !!rgb && V.scene.kind === 'rainbow' && !V.scene.own;
+            roof.tick(rgb, !bmw && !comfort && !runs && !allowed('ambient'));
+        }), 500);
+        /*
+         * Learn the colours (roof.js learn): our colours off, the menu stepped 1 to 12 and the front light read at each.
+         * Parked only: the whole cabin changes colour for about a minute.
+         */
+        const roofCar = {
+            ok: () => {
+                const no = allowed('lamps');
+                if (no) return no === 'simulated' ? 'only in the car, not in the demo' : no;
+                if (ignition === false) return 'the ignition is off';
+                if (bmw) return 'BMW colours only is on';
+                if (comfort) return 'the Comfort tool colours the cabin';
+                if (!lights || !lights.lights.length) return 'the car\'s lights are not found yet';
+                if (lights.blind || settings.get('frontHung')) return 'the lights of this car do not answer a read: tap the numbers by eye';
+                if (openDoors.length) return 'a door is open';
+                if (V.run || V.playAt != null) return 'a show is running';
+                if (CV.read && CV.read.state.running) return 'the coding is being read';
+                return null;
+            },
+            begin: async () => {
+                V.roofLearn = true;
+                Object.keys(V.regionColours).forEach((k) => lights.overlay('reg|' + k, null));
+                lights.carColour();
+                for (let i = 0; i < 20 && frontBusy; i++) await new Promise((res) => setTimeout(res, 250));
+            },
+            read: () => lights.readFront(AMB.FRONT),
+            frontOf: AMB.frontOf,
+            hung: () => { if (!left && ignition !== false) settings.set('frontHung', true, 'app'); },
+            end: async () => {
+                V.roofLearn = false;
+                if (slots.before !== null && !(roof.on && roofColour())) roof.release();
+                if (lights && V.ours) putBack(); else frontSoon(2500);
+            },
+        };
 
         /*
          * The front light's own colour (owner 2026-12-09 04:23: "on mora uvek da cita"), for a car that names only a place in
@@ -204,7 +257,7 @@ mgu.run({
             // (as lib/ambient.js heard it, so what is read is kept for the mode it belongs to; the car fades over a second)
             if (A && A.where() !== where) { where = A.where(); frontDue = t + 1500; }
             if (frontDue === null && shown && st.page === 'main' && st.tab === 0 && Math.abs(t - frontAt) > 30000) frontDue = t;
-            if (frontDue === null || t < frontDue || frontBusy || !lights || !lights.lights.length || !A) return;
+            if (frontDue === null || t < frontDue || frontBusy || V.roofLearn || !lights || !lights.lights.length || !A) return;
             if (V.ours || !A.wants() || settings.get('frontHung')) { frontDue = null; frontAt = t; return; }
             if (!armed() || left || ignition === false || comfort || lights.held || (search && (search.busy || search.due !== null)) || (CV.read && CV.read.state.running)) return;
             frontDue = null; frontBusy = true; frontAt = t;
@@ -278,6 +331,7 @@ mgu.run({
             L.push('Lights: ' + (lights ? lights.state + ', ' + lights.lights.length + (lights.blind ? ' (blind: writes taken, nothing read back)' : '') + ', body module at ' + hx(lights.bdc) + (lights.kind ? ' ' + lights.kind : '') : 'not linked yet' + (linkWhy ? ' (' + linkWhy + ')' : '')));
             if (lights && lights.error) L.push('Last error: ' + lights.error);
             L.push('Drive mode: ' + (driveMode.now() == null ? 'not sent' : String(driveMode.now())) + ', BMW colours ' + (bmw ? 'on' : 'off') + ', the car on colour ' + (slots.slot || '-'));
+            L.push(roof.line());
             if (lamps) L.push('Outside lamps: ' + (lamps.kind || lamps.unverified || '-') + (lamps.fnAt ? ' at ' + hx(lamps.fnAt) : '')
                 + (lamps.note ? ', ' + lamps.note : ''));
             if (lights) lights.trace.forEach((x) => L.push(x));
@@ -302,6 +356,7 @@ mgu.run({
         };
         V.sceneSent = !!(kept && kept.sent);
         const applyAmbient = () => {
+            if (V.roofLearn) return;
             if (V.sceneSent && !V.scene.own) lights.show(V.scene);
             Object.keys(V.regionColours).forEach(overRegion);
         };
@@ -312,7 +367,7 @@ mgu.run({
             lights.overlay('reg|' + key, c ? (l) => P.inRegion(l, key) && (single || !V.regionColours['loc|' + l.loc]) : null, () => ({ rgb: c.rgb, bright: c.bright }), true);
         };
         // from ({ rgb, bright }, a change of drive mode with Fade into the new colour on): 1.5 s from it into the scene, then the scene
-        const sendScene = (from) => { if (bmw) return; V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(from ? Object.assign({}, V.scene, { kind: 'cross', from: from, then: V.scene }) : V.scene); } }); };
+        const sendScene = (from) => { if (bmw) return; V.sceneSent = V.ours = !V.scene.own; keepAmbient(); if (armed()) link().then(() => { if (lights && !V.roofLearn && !allowed('ambient')) { if (V.scene.own) lights.carColour(); else lights.show(from ? Object.assign({}, V.scene, { kind: 'cross', from: from, then: V.scene }) : V.scene); } }); };
         /*
          * A colour for each drive mode (owner 2026-12-09 03:16: red in Sport, blue in Comfort), off by default: a change of
          * mode puts that mode's colour on the whole cabin, through the same scene as a colour tapped. A region's own colour
@@ -345,6 +400,7 @@ mgu.run({
             }
             if (modePend && m === modeOn) { clearTimeout(modePend.t); log.info('lights: drive mode ' + modePend.m + ' did not hold'); modePend = null; }
             const was = modeOn;
+            if (m && m !== was) roof.again();
             if (m) modeOn = m;
             if (m && (m !== was || force)) {
                 if (bmw) said(m, 'nothing sent: BMW colours only is on');
@@ -427,7 +483,7 @@ mgu.run({
             if (bmw) return;
             V.ours = true; keepAmbient();
             if (!armed()) return;
-            link().then(() => { if (lights && !allowed('ambient')) overRegion(key); });
+            link().then(() => { if (lights && !V.roofLearn && !allowed('ambient')) overRegion(key); });
         };
         // a show stopped (Stop, the app left, the car moves): the lamps and the cabin go back to what they had
         const stopShow = (why) => {
@@ -674,6 +730,11 @@ mgu.run({
             },
             demoOff: () => settings.set('demo', 'off', 'user'),
             modesOpen: (on) => { V.modesOpen = !!on; },
+            // the light in the roof (roof.js), in the Colour card's place
+            roofOpen: (on) => { V.roofOpen = !!on; if (!roof.learning) roof.note = null; },
+            roofOn: (on) => { if (!roof.learning) roof.turn(on); },
+            roofPick: (n) => { const no = allowed('ambient'); if (no) roof.note = no === 'simulated' ? 'only in the car, not in the demo' : no; else roof.pick(n); },
+            roofLearn: () => { if (roof.learning) roof.stopLearn(); else roof.learn(roofCar).catch((e) => { V.roofLearn = false; log.warn('roof: ' + e); }); },
             // Saved looks (looks.js), in the Colour card's place: a tap puts a look on and picks its place
             looksOpen: (on) => { V.looksOpen = !!on; V.looksNote = null; V.looksName = null; V.looksAsk = false; },
             looksPick: (i) => { V.looksSel = i; V.looksNote = null; lookOn(i); },
@@ -706,6 +767,7 @@ mgu.run({
                     if (lights) openDoors.forEach((k) => lights.overlay('door|' + k, null)); redOn = [];
                     chargeClear();
                     stopAll('BMW colours only');
+                    roof.release();
                 }
                 bmw = !!on; V.bmwNote = null;
                 log.info('lights: BMW colours only ' + (bmw ? 'on, Lights writes no colour of its own' : 'off'));
@@ -758,7 +820,7 @@ mgu.run({
                 const b = V.scene.upper.bright;
                 V.scene = Object.assign({}, V.scene, { own: false, colours: cs, upper: { rgb: cs[0], bright: b }, lower: { rgb: cs[1], bright: b } }); sendScene();
             },
-            speed: (n) => { if ([1, 2, 3].indexOf(n) >= 0) { V.scene = Object.assign({}, V.scene, { speed: n, own: false }); sendScene(); } },
+            fadeSpeed: (n) => { if ([1, 2, 3].indexOf(n) >= 0) { V.scene = Object.assign({}, V.scene, { speed: n, own: false }); sendScene(); } },
             bright: (d) => {
                 // a chosen region gets its own brightness (owner 2026-12-02 01:26): it keeps the colour it shows and
                 // takes the step on its own; All sets every region
@@ -822,7 +884,7 @@ mgu.run({
                 if (!lamps.kind && !lamps.unverified) { say('Looking for the car\'s light functions...'); await findLamps(); }
                 const why = allowed(lamps.only ? 'parked' : 'lamps');
                 if (!mine()) return;
-                if (why) { say('Not started: ' + why); return; }
+                if (why || V.roofLearn) { say('Not started: ' + (why || 'the roof\'s colours are being learned')); return; }
                 V.note = null;
                 if (p.pattern === 'fogSides') { await lamps.fogStrobe({ per: 3, rate: PF.rateOf(run.ms) }); return; }
                 if (p.kind === 'flash') { await lamps.start({ lights: 'high', pattern: p.pattern, rate: PF.rateOf(run.ms) }); return; }
@@ -845,15 +907,18 @@ mgu.run({
         // after 30 s by itself, and the car switches each flash off on its own). The ambient colour stays on.
         /*
          * The high beam flashes from the stalk (stalk.js; owner yes 2026-12-08, Q21 item 2): off until a number of pulls is set.
-         * N quick pulls while parked start the Flash show last played (else the first); the stalk held 2 s stops it. Read
+         * N quick pulls while parked start the Flash show last played (else the first); the stalk held (2 s, or as set) stops it. Read
          * every 100 ms, only once the setting is on; the same gates as a show from the page (allowed: parked, not left).
          */
-        const { Stalk } = require('./stalk');
+        const { Stalk, Beams } = require('./stalk');
+        const beams = new Beams();
         let stalk = null, stalkWatch = false;
+        const stalkHold = () => Math.round(1000 * Number(val('stalkHold'))) || 2000;
+        const stalkOver = () => { const s = stalk && stalk.seen(); if (s) log.info('lights: the high beam signal while it flashed: ' + s); if (stalk) stalk.running(false, now()); };
         const stalkPulls = () => { const n = Number(settings.get('stalkFlash')); return n >= 2 && n <= 5 ? n : 0; };
         const flasherOn = CM.flasherOn;
         function stalkSay(r) {
-            if (r === 'stop') { if (V.run && V.run.stalk) { stopShow('the stalk was held'); stalk.running(false, now()); } return; }
+            if (r === 'stop') { if (V.run && V.run.stalk) { stopShow('the stalk was held'); } return; }
             if (r !== 'start' || V.run || V.playAt != null || !armed()) return;
             const why = allowed(lamps && lamps.only ? 'parked' : 'lamps');
             if (why) { log.info('lights: stalk pulls seen, not started: ' + why); return; }
@@ -861,17 +926,21 @@ mgu.run({
             if (!p) return;
             log.info('lights: ' + stalk.pulls + ' pulls of the stalk: ' + p.name);
             V.playAt = now(); V.paused = null; stalk.running(true, now());
-            runShow(p, 0, true).then(() => stalk.running(false, now()));
+            runShow(p, 0, true).then(stalkOver, stalkOver);
         }
         function stalkSetup() {
             const n = stalkPulls();
             if (!n) { stalk = null; return; }
-            if (!stalk || stalk.pulls !== n) stalk = new Stalk({ pulls: n });
+            if (!stalk || stalk.pulls !== n || stalk.hold !== stalkHold()) stalk = new Stalk({ pulls: n, hold: stalkHold() });
             if (stalkWatch) return;
             stalkWatch = true;
             ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
-                statusLightStatus: (v) => { if (stalk && stalkPulls()) stalkSay(stalk.feed(flasherOn(v), now())); },
+                statusLightStatus: (v) => { if (beams.flasher(flasherOn(v)) && stalk) stalk.fresh(); if (stalk && stalkPulls()) stalkSay(stalk.feed(beams.on, now())); },
             }, log, { pollMs: 100 }).catch((e) => { stalkWatch = false; log.warn('stalk: ' + e); });
+            // a car whose flasher status stays off when the stalk is pulled (an XM): its main beam instead (stalk.js Beams)
+            ctx.signals.watch('de.bmw.body.Light', '1', {
+                LampExterior2: (v) => { if (!v || beams.usesFlasher) return; beams.main(v.controlFunctionMainBeam); if (stalk && stalkPulls()) stalkSay(stalk.feed(beams.on, now())); },
+            }, log).catch(() => {});
         }
         stalkSetup();
         settings.onChange(() => stalkSetup());
@@ -929,6 +998,7 @@ mgu.run({
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, blind: !!(lights && lights.blind), lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed(), comfortNear: !comfort && armed() && comfortNear },
                 carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeLast: V.modeLast || null, modeLink: lights ? null : linkWhy,
                 fadeSel: V.fadeSel || 0,
+                roof: { open: !!V.roofOpen, on: roof.on, slot: slots.slot, before: roof.moved ? slots.before : null, busy: slots.busy, learning: roof.learning, note: roof.note, waits: roof.waits, colours: Array.from({ length: RF.PLACES }, (_, i) => roof.colourOf(i + 1)), learned: Object.keys(roof.known).length, ours: !!roofColour() },
                 looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,
                     on: V.looks.map((lk) => !!lk && LK.same(lk, V.scene, V.regionColours, V.modes)) }, modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, strips: V.strips,paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, changes: CV.changes || null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
@@ -1063,7 +1133,7 @@ mgu.run({
             st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
             syncShows();
             // draw only what changed (D36): the page's state and the view (V: the car's turn, regions, the show playing)
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note, lamps.kind, lamps.unverified]], ['view', 'live']);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], [roof.on, roof.note, roof.waits, roof.learning, roof.known, roof.hand], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note, lamps.kind, lamps.unverified]], ['view', 'live']);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

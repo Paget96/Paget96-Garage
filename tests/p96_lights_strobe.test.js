@@ -72,6 +72,16 @@ async function routing() {
     assert(sent.every((r) => r[1] === 0x22));
     await checkRun(0x10, () => l.play([['high']]));
     for (fail of ['write', 'refused', 'stop', 'moving']) {
+        if (fail === 'refused') {
+            // a lamp refused with NRC 22 is left out and the next one tried; the run ends once every lamp is refused
+            time += 600000; sent = [];
+            await l.play([['high', 'fog']]);
+            assert.deepStrictEqual(sent.filter((r) => r[1] === 0x2E && r[7]).map((r) => r[5]), [5, 8]);
+            assert.deepStrictEqual(sent.filter((r) => r[1] === 0x2E && !r[7]).map((r) => r[5]), [5, 8], 'each switched off all the same');
+            assert.deepStrictEqual(sent[sent.length - 1], [0x10, 0x10, 1]);
+            assert(/refused/.test(l.note), l.note);
+            continue;
+        }
         await checkRun(0x10, () => l.play([['high', 'fog']]));
         if (fail === 'moving') assert(l.restUntil > time);
         blocked = null;
