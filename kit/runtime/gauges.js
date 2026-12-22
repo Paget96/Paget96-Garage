@@ -37,6 +37,7 @@
 const { mix, ramp, withAlpha } = require('./canvas');
 const { makeLayer, dropLayer, onRampPressure } = require('./record');
 const { getLanguage, t: localizeLabel } = require('./i18n');
+const Steady = require('./steady');
 /** Tabs, buttons, choices and picks show their labels as written, a size up from the capitals they replace. */
 const labelText = (value) => localizeLabel(String(value));
 const LABEL = { font: 'bold', spacing: 0.3 };
@@ -92,7 +93,7 @@ const springs = new Map();
 function smooth(key, target, w) {
     if (!isNum(target)) { springs.delete(key); return target; }
     w = w || 16;
-    const now = Date.now();
+    const now = Steady.now();
     let s = springs.get(key);
     if (!s || now - s.t > 500) { springs.set(key, { x: target, v: 0, t: now }); return target; }
     let dt = (now - s.t) / 1000;
@@ -113,7 +114,7 @@ function smooth(key, target, w) {
  */
 const holds = new Map();
 function hold(key, value, ms) {
-    const now = Date.now(), h = holds.get(key);
+    const now = Steady.now(), h = holds.get(key);
     if (!isNum(value)) { holds.delete(key); return value; }
     if (h && now - h.t < (ms || 200) && now >= h.t) return h.v;
     holds.set(key, { v: value, t: now });
@@ -898,21 +899,21 @@ const SIGNS = { '-': 'minus', '+': 'plus', '<': 'left', '>': 'right', '^': 'up',
 const PRESS_MS = 180, pressed = new Map();
 function pressing(key, run) {
     return () => {
-        pressed.set(key, Date.now());
+        pressed.set(key, Steady.now());
         if (onArmed) { onArmed(); setTimeout(onArmed, PRESS_MS + 20); }
         return run();
     };
 }
-const lit = (key) => pressed.has(key) && Date.now() - pressed.get(key) < PRESS_MS;
+const lit = (key) => pressed.has(key) && Steady.now() - pressed.get(key) < PRESS_MS;
 function button(cv, t, x, y, w, h, label, run, opts) {
     let o = opts || {};
     if (!cv.own) return 0;              // elsewhere the HMI's bar has the button
     if (o.confirm && run) {
-        const key = o.key || label, act = run, live = () => armed.has(key) && Date.now() - armed.get(key) < 5000;
+        const key = o.key || label, act = run, live = () => armed.has(key) && Steady.now() - armed.get(key) < 5000;
         if (live()) { label = 'Confirm'; o = Object.assign({}, o, { color: t.crit, primary: true, glyph: null }); }
         run = () => {
             if (live()) { armed.delete(key); if (onArmed) onArmed(); return act(); }
-            armed.set(key, Date.now());
+            armed.set(key, Steady.now());
             if (onArmed) { onArmed(); setTimeout(onArmed, 5050); }
             return null;
         };

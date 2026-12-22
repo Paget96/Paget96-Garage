@@ -21,6 +21,7 @@ const net = require('net');
 const fs = require('fs');
 const EventEmitter = require('events');
 const rec = require('./record');
+const Steady = require('./steady');
 
 // the Store's renderer (mgu-render) first, then the community socket (an older renderer, or mgu-render's
 // link): an older renderer still installed beside mgu-render never gets the apps
@@ -154,7 +155,7 @@ class RenderClient extends EventEmitter {
             const was = this.ready;
             this.connected = this.ready = this.native = false; this.sock = null; this.waiting = false; this.onScreen = null;
             if (was) { this.log.warn('renderd: connection closed'); this.emit('close'); }
-            this.quick = !this.soon && was && Date.now() - this.readyT >= (this.opts.heldMs || HELD_MS);
+            this.quick = !this.soon && was && Steady.now() - this.readyT >= (this.opts.heldMs || HELD_MS);
             if (!this.closed) this.retry = setTimeout(() => { this.retry = null; this.connect(); }, this.soon ? 0 : this.quick ? SOON_MS : RETRY_MS);
             this.soon = false;
         });
@@ -277,7 +278,7 @@ class RenderClient extends EventEmitter {
                 // the refresh rate), offered only where the HMI loaded that template
                 this.fullBox = (caps & 512) && p.length >= 68 ? { x: p.readInt32LE(52), y: p.readInt32LE(56), w: p.readInt32LE(60), h: p.readInt32LE(64) } : null;
             } else if (type === E.READY) {
-                this.ready = true; this.errLogged = false; this.readyT = Date.now();
+                this.ready = true; this.errLogged = false; this.readyT = Steady.now();
                 this.screen = { w: p.readUInt32LE(4), h: p.readUInt32LE(8) };
                 this.touch = p.length >= 16 && p.readUInt32LE(12) !== 0;
                 this.log.info('renderd: connected, screen ' + this.screen.w + 'x' + this.screen.h +

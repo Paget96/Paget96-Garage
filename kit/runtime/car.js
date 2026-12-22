@@ -29,6 +29,7 @@
 const Sim = require('./sim');
 const ClusterGear = require('./cluster-gear');
 const ShiftMode = require('./shiftmode');
+const Steady = require('./steady');
 
 const SCALE = {
     rpm: { factor: 0.25, offset: 0, invalid: 65535 },
@@ -144,7 +145,7 @@ class Car {
         };
         const put = (k, v, tick) => {
             if (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) return;
-            this.live[k] = v; this.lastCar = Date.now(); this.at[k] = this.lastCar;
+            this.live[k] = v; this.lastCar = Steady.now(); this.at[k] = this.lastCar;
             // learned gear while driving; nothing at a standstill - the guess can't tell P, N or D
             // there, and "N" shown in park or in D was wrong
             if (k === 'rpm' || k === 'speed') { const g = this.guess.feed(this.live.rpm, this.live.speed); if (g !== null || this.live.speed < 3) this.guessed = this.live.speed < 3 ? undefined : g; }
@@ -222,14 +223,14 @@ class Car {
         if (groups.includes('program') || groups.includes('paddle')) {
             const sh = this.shift = new ShiftMode(), seen = { program: [], paddle: [] };
             const note = (k, raw) => { const r = JSON.stringify(raw); if (seen[k].length < 12 && seen[k].indexOf(r) < 0) { seen[k].push(r); this.log.info('gearbox ' + k + ': ' + r); } };
-            if (groups.includes('program')) add(SIGNALS.program[0], SIGNALS.program[1], (v) => { note('program', v); sh.feedProgram(v, Date.now()); this.lastCar = Date.now(); });
-            if (groups.includes('paddle')) add(SIGNALS.paddle[0], SIGNALS.paddle[1], (v) => { note('paddle', v); sh.feedPaddle(v, Date.now()); this.lastCar = Date.now(); });
+            if (groups.includes('program')) add(SIGNALS.program[0], SIGNALS.program[1], (v) => { note('program', v); sh.feedProgram(v, Steady.now()); this.lastCar = Steady.now(); });
+            if (groups.includes('paddle')) add(SIGNALS.paddle[0], SIGNALS.paddle[1], (v) => { note('paddle', v); sh.feedPaddle(v, Steady.now()); this.lastCar = Steady.now(); });
         }
         Object.keys(extra || {}).forEach((iface) => Object.keys(extra[iface]).forEach((f) => add(iface, f, extra[iface][f])));
         // a parked car sends nothing new for minutes (fields are notified on change), so "no data for
         // a while" doesn't mean "no car": once a signal's provider is there, stay on live data
         this.subs = []; this.subBy = {};
-        this.t0 = Date.now();
+        this.t0 = Steady.now();
         Object.keys(watches).forEach((iface) => ctx.signals.watch(iface, '1', watches[iface], this.log)
             .then((s) => { this.subs.push(s); this.subBy[iface] = s; this.log.info('signal ' + iface.split('.').pop() + (s.error ? ' error: ' + s.error : ' subscribed')); }));
 
@@ -237,13 +238,13 @@ class Car {
         // wanted (the app in the background, on a car, costs no timer 20 times a second). On a busy or slow CPU the
         // timer fires late; replay every missed 50 ms step (up to 3 s) with its own timestamp, so timers, dyno and
         // brake maths see the same data on any machine.
-        let simT = Date.now();
+        let simT = Steady.now();
         // a throw in a timer ends the app, and MainApp wipes its data after the first or second such end (F205):
         // an app's reset() or the simulator failing is logged, and the next step still comes
         const step = () => {
             let d = this.demoActive;
             try {
-                const now = Date.now();
+                const now = Steady.now();
                 d = this._wantDemo();
                 if (d !== this.demoActive) {
                     this.demoActive = d; this.log.info(d ? 'demo data on' : 'live car data');
@@ -282,7 +283,7 @@ class Car {
 
     _wantDemo() {
         const m = this.ctx.settings.get('demo');
-        return m === 'on' || (m !== 'off' && !this.carPresent() && Date.now() - this.t0 > 5000);
+        return m === 'on' || (m !== 'off' && !this.carPresent() && Steady.now() - this.t0 > 5000);
     }
 
     /**
@@ -304,7 +305,7 @@ class Car {
 
     /** d with the gear of the best source there is, where the gearbox sends none (a manual). */
     _withGear(d) {
-        if (this.shift) { const st = this.shift.state(d.stage, Date.now()); d.program = st.program; d.handShift = st.hand; }
+        if (this.shift) { const st = this.shift.state(d.stage, Steady.now()); d.program = st.program; d.handShift = st.hand; }
         if (d.gear !== undefined) return d;
         const cl = this.cluster || this.clusterDisplay;
         if (cl) {
@@ -355,14 +356,14 @@ class Car {
             if (this.fast !== F) return;
             const sub = this.subBy[iface];
             if (this.demoActive || !sub || typeof sub.read !== 'function' || !sub.available) return next(FAST_RPM.idleMs);
-            const since = Date.now() - (this.at.rpm || 0);
+            const since = Steady.now() - (this.at.rpm || 0);
             if (since < FAST_RPM.gapMs) return next(FAST_RPM.gapMs - since);
-            const t0 = Date.now();
+            const t0 = Steady.now();
             Promise.resolve().then(() => sub.read(field)).catch(() => false).then((got) => {
                 const fresh = got && (this.at.rpm || 0) >= t0;
                 F.wait = !fresh ? Math.min(FAST_RPM.maxMs, Math.max(FAST_RPM.gapMs * 2, F.wait * 2))
                     : this.live.rpm === 0 ? FAST_RPM.maxMs : 0;
-                next(Math.max(F.wait, FAST_RPM.gapMs - (Date.now() - t0)));
+                next(Math.max(F.wait, FAST_RPM.gapMs - (Steady.now() - t0)));
             });
         };
         next(0);

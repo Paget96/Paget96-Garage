@@ -13,6 +13,7 @@
  */
 const { Canvas, rgba } = require('./canvas');
 const fonts = require('./fonts');
+const Steady = require('./steady');
 const { t, lit } = require('./i18n');
 
 const OP = {
@@ -47,7 +48,7 @@ function unpack(v) { return [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 25
  */
 const RAMP_SLOTS = 60, RAMP_IDLE_MS = 10000, RAMP_BUSY_MS = 1000;
 const rampIds = new Map(), rampList = [], rampKey = [], rampVer = [], rampSeen = [];
-let rampClock = Date.now;
+let rampClock = Steady.now;
 function rampTouch(id) { if (rampList[id]) rampSeen[id] = rampClock(); }
 function rampFree(now) {
     const held = new Set();
@@ -525,4 +526,4 @@ function play(words, real) {
     return real;
 }
 
-module.exports = { triangulate, stripTris, Recorder, OP, pack, unpack, rampId, rampList, rampVer, rampTouch, onRampPressure, RAMP_SLOTS, _rampClock: (f) => { rampClock = f || Date.now; }, atlasId, atlasList, atlasById, makeLayer, dropLayer, layerById, play, softLayer, setImage, imageChanged, imageById };
+module.exports = { triangulate, stripTris, Recorder, OP, pack, unpack, rampId, rampList, rampVer, rampTouch, onRampPressure, RAMP_SLOTS, _rampClock: (f) => { rampClock = f || Steady.now; }, atlasId, atlasList, atlasById, makeLayer, dropLayer, layerById, play, softLayer, setImage, imageChanged, imageById };

@@ -14,6 +14,7 @@
 const { withAlpha } = require('./canvas');
 const { list, pill } = require('./sheet');
 const G = require('./gauges');
+const Steady = require('./steady');
 
 const W = 1600, TOP = 46, BOTTOM = 512, CONFIRM_MS = 5000;
 const RED = '#e5332a';
@@ -56,9 +57,9 @@ function safeSheet(o) {
     const actions = () => [
         { key: 'try', label: 'Try normal start again', primary: true, run: () => { note = 'Starting normally ...'; return o.tryAgain(); } },
         {
-            key: 'reset', label: armed && Date.now() - armed < CONFIRM_MS ? 'Press again: reset all settings' : 'Reset settings to defaults', color: RED,
+            key: 'reset', label: armed && Steady.now() - armed < CONFIRM_MS ? 'Press again: reset all settings' : 'Reset settings to defaults', color: RED,
             run: () => {
-                if (!armed || Date.now() - armed > CONFIRM_MS) { armed = Date.now(); note = 'Press again within 5 s to reset. Your settings now are kept in Settings history.'; return null; }
+                if (!armed || Steady.now() - armed > CONFIRM_MS) { armed = Steady.now(); note = 'Press again within 5 s to reset. Your settings now are kept in Settings history.'; return null; }
                 armed = 0;
                 const n = o.reset();
                 note = 'Settings reset to defaults (' + n + ' changed; the old ones are in Settings history). Now Try normal start again.';
@@ -147,7 +148,7 @@ function historySheet(settings) {
             const out = [{ label: 'Only my changes', kind: 'toggle', on: mine }];
             shown().forEach((x) => {
                 const e = x.e, more = e.changes.length > 1 ? ' (+' + (e.changes.length - 1) + ' more)' : '';
-                const live = armed === x.i && Date.now() - armedAt < CONFIRM_MS;
+                const live = armed === x.i && Steady.now() - armedAt < CONFIRM_MS;
                 out.push({ label: when(e.at) + '   ' + (WHO[e.by] || e.by) + ':  ' + changeText(settings, e.changes[0]) + more,
                     value: live ? 'Press again to go back' : 'Go back to before this', color: live ? RED : null });
             });
@@ -171,7 +172,7 @@ function historySheet(settings) {
             if (this.focus === 0) { mine = !mine; armed = -1; return null; }
             const x = shown()[this.focus - 1];
             if (!x) return null;
-            if (armed !== x.i || Date.now() - armedAt > CONFIRM_MS) { armed = x.i; armedAt = Date.now(); note = null; return null; }
+            if (armed !== x.i || Steady.now() - armedAt > CONFIRM_MS) { armed = x.i; armedAt = Steady.now(); note = null; return null; }
             armed = -1;
             const n = settings.restore(x.i).length;
             note = n ? 'Back to how it was before that change (' + n + ' setting' + (n === 1 ? '' : 's') + '). This is at the top now, so it can be undone.' : 'Nothing to change: the settings are already like that.';
@@ -249,10 +250,10 @@ function kitRows(o) {
     const panic = o.panic;
     const stopRow = {
         label: 'Stop all', color: RED,
-        value: () => (panic.on ? 'On (from ' + panic.by + '): press to resume' : Date.now() - stopArmed < 5000 ? 'Press again to stop every app' : 'Stops every app\'s work on the car'),
+        value: () => (panic.on ? 'On (from ' + panic.by + '): press to resume' : Steady.now() - stopArmed < 5000 ? 'Press again to stop every app' : 'Stops every app\'s work on the car'),
         open: () => {
             if (panic.on) { panic.set(false); return null; }
-            if (Date.now() - stopArmed > 5000) { stopArmed = Date.now(); return null; }
+            if (Steady.now() - stopArmed > 5000) { stopArmed = Steady.now(); return null; }
             stopArmed = 0;
             panic.set(true);
             return null;

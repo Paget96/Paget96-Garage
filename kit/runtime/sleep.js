@@ -31,6 +31,8 @@
  * never held: the app then works as it did without this. kit/runtime/diag.js asks held() before every request.
  * An app with a diagnostic link lists both fields in its app.json (tests/signals.test.js checks it).
  */
+const Steady = require('./steady');
+
 const IFACE = 'de.bmw.infrastructure.VehicleCondition';
 const FIELDS = ['VehicleCondition', 'vehicleConditionNoCrc'];
 const POWER_IFACE = 'de.bmw.infotainment.lifecycle.lifecycle.Lifecycle';
@@ -75,7 +77,7 @@ function powerOf(v) {
 
 class Guard {
     constructor(log, now) {
-        this.log = log; this.now = now || Date.now;
+        this.log = log; this.now = now || Steady.mono;
         this.state = null; this.since = 0;      // since: when the car began to say parked
         this.offSince = null; this.power = null; // offSince: when the head unit began to say off
         this.deepSince = null;                  // when it began to say one of DEEP; null once the ignition came on after it

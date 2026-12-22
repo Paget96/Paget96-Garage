@@ -115,7 +115,8 @@ class HudClaim {
             if (n === id || n.endsWith(STANDING) || n.endsWith('.tmp') || new RegExp('^' + id.replace(/\W/g, '\\$&') + '\\.u\\d+$').test(n)) return false;
             try {
                 const f = path.join(DIR, n);
-                return now - fs.statSync(f).mtimeMs < FRESH_MS && JSON.parse(fs.readFileSync(f, 'utf8')).held === true;
+                // a time ahead of now: written before the clock was set back, a live app writes its own again soon
+                return Math.abs(now - fs.statSync(f).mtimeMs) < FRESH_MS && JSON.parse(fs.readFileSync(f, 'utf8')).held === true;
             } catch (e) { return false; }
         });
     }

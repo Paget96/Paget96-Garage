@@ -45,6 +45,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const Steady = require('./steady');
 
 const MASTER = 0x12, SLAVE = 0x13;
 // the V8s' 0x12 SGBD indexes, each with a second unit at 0x13 (sgbd_index.json, 2026-11)
@@ -149,11 +150,11 @@ class TwinDme {
         }
         if (this.confirmed) { this._vinAgain(); return Promise.resolve(this.twin); }
         if (this.pending) return this.pending;
-        if (Date.now() - this.triedT < RETRY_MS) return Promise.resolve(this.twin);
+        if (Steady.now() - this.triedT < RETRY_MS) return Promise.resolve(this.twin);
         let link = null;
         try { link = this.linkOf(); } catch (e) { /* none yet */ }
         if (!link || typeof link.physical !== 'function' || link.ready === false || link.available === false) return Promise.resolve(this.twin);
-        this.triedT = Date.now();
+        this.triedT = Steady.now();
         this.pending = this._ask(link).then((index) => {
             if (index === null) return this.twin;
             this.confirmed = true;
@@ -175,7 +176,7 @@ class TwinDme {
 
     /** Read the VIN's maker code (one try of VIN_TRIES); kept and logged when it came. */
     _vin(link) {
-        this.vinTries++; this.vinT = Date.now();
+        this.vinTries++; this.vinT = Steady.now();
         return this._askVin(link).then((wmi) => {
             if (!wmi) return null;
             this.wmi = wmi;
@@ -187,7 +188,7 @@ class TwinDme {
 
     /** A V8 known, its maker code wanted but not read (no answer): asked again, in the background. */
     _vinAgain() {
-        if (this.vinPending || !this._needVin(this.index, this.twin) || this.vinTries >= VIN_TRIES || Date.now() - this.vinT < VIN_RETRY_MS) return;
+        if (this.vinPending || !this._needVin(this.index, this.twin) || this.vinTries >= VIN_TRIES || Steady.now() - this.vinT < VIN_RETRY_MS) return;
         let link = null;
         try { link = this.linkOf(); } catch (e) { return; }
         if (!link || typeof link.physical !== 'function' || link.ready === false || link.available === false) return;

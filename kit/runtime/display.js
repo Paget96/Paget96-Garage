@@ -44,6 +44,7 @@ const { Canvas } = require('./canvas');
 const { RenderClient } = require('./renderd');
 const G = require('./gauges');
 const { drawCredit } = require('./credits');
+const Steady = require('./steady');
 
 // FrontCCU deflection: short / long push per direction (DREHGEBER enums as numbers)
 const TILT = { 1: 'N', 2: 'N', 4: 'E', 5: 'E', 7: 'S', 8: 'S', 10: 'W', 11: 'W' };
@@ -145,7 +146,7 @@ class Display {
         this.layoutHandlers = [];                    // ctx.onLayout: where the frame goes changed
         this.bgShown = null;
         this.place = null;
-        this.frames = 0; this.jsMs = 0; this.statT = Date.now();
+        this.frames = 0; this.jsMs = 0; this.statT = Steady.now();
         this.sheet = null;                           // sheet.js page drawn over the app's (openSheet)
         this.ccuLast = null;                         // last controller state (knob counter, press, push), the renderer's
         this.ccuCarLast = null;                      // the same from the car's own messages (FrontCCU)
@@ -218,10 +219,10 @@ class Display {
         // embed: 'full' asks for the whole-screen page (its HMI page names that template, kit/tools/build.py)
         const full = !!(this.spec.screens || []).some((s) => s.embed === 'full');
         const gpu = this.gpu = new RenderClient(this.spec.id, this.log, Object.assign({ native, embed, full }, file ? { file } : {}));
-        gpu.on('ready', () => { if (this.gpu !== gpu) return; this.freshT = Date.now(); this._place(); this._syncVisible(); this._grab(); this._reclaim(); this._frontCcuWanted(); });
+        gpu.on('ready', () => { if (this.gpu !== gpu) return; this.freshT = Steady.now(); this._place(); this._syncVisible(); this._grab(); this._reclaim(); this._frontCcuWanted(); });
         gpu.on('tick', () => {
             if (this.gpu !== gpu) return;
-            this.tickT = Date.now();
+            this.tickT = Steady.now();
             // the renderer took the first frame since the screen showed: the app's picture is there (starts.js)
             if (this.shownT && this.pictureT !== this.shownT && gpu.visible) { this.pictureT = this.shownT; if (this.onPicture) this.onPicture(); }
             this._ticks();
@@ -276,7 +277,7 @@ class Display {
             if (this.ownable()) this.ctlWanted = true;
             return;
         }
-        const now = Date.now(), tries = this.ctlTries || 0;
+        const now = Steady.now(), tries = this.ctlTries || 0;
         if (!this.ctlWanted || st.onScreen || this._shown() || tries >= CTL_RETRIES || now - (this.ctlTryT || 0) < CTL_RETRY_MS * Math.pow(2, Math.max(0, tries - 1))) return;
         this.ctlWanted = false; this.ctlTries = tries + 1; this.ctlTryT = now;
         if (gpu.reconnect()) this.log.info('display: was in front without the controller, connecting to the renderer again while hidden (' + this.ctlTries + '/' + CTL_RETRIES + ')');
@@ -454,7 +455,7 @@ class Display {
         if (typeof emit0 !== 'function') return;
         c.emit = function (name) {
             if (name !== 'action' || self.ownClick || !self._carCcu()) return emit0.apply(this, arguments);
-            const at = Date.now(), comp = this, args = arguments;
+            const at = Steady.now(), comp = this, args = arguments;
             setTimeout(() => {
                 const p = self.ccuCarPressT;
                 if (p != null && Math.abs(p - at) <= BAR_NEAR_MS) { self.log.info('display: a bar click with a knob press dropped (no controller gate)'); return; }
@@ -476,7 +477,7 @@ class Display {
         const down = (x) => x === 1 || x === 2;
         const press = down(pb) && !(L && down(L.pb));
         const tilt = TILT[df] && !(L && TILT[L.df] === TILT[df]) ? TILT[df] : null;
-        if (press && from === 'car') this.ccuCarPressT = Date.now();   // (_barGate)
+        if (press && from === 'car') this.ccuCarPressT = Steady.now();   // (_barGate)
         // a page target held down (one with long(), see below): the car's long press state or the release ends it
         const held = this.ccuHold;
         if (held && held.src === last) {
@@ -865,7 +866,7 @@ class Display {
                 this.showTimer = setTimeout(() => {
                     this.showTimer = null;
                     if (!this.gpu || this.gpu.visible || !this._shown()) return;
-                    this.shownT = this.freshT = Date.now(); this.softDone = false;
+                    this.shownT = this.freshT = Steady.now(); this.softDone = false;
                     this.gpu.show(true);
                     this.lastWords = null;
                 }, SHOW_DELAY_MS);
@@ -873,7 +874,7 @@ class Display {
             return;
         }
         this.gpu.show(on);
-        if (on) { this.lastWords = null; this.freshT = Date.now(); this._reclaim(); }
+        if (on) { this.lastWords = null; this.freshT = Steady.now(); this._reclaim(); }
     }
 
     /** The last frame's claims again (claim() sends only a change, and a new connection none yet). */
@@ -970,7 +971,7 @@ class Display {
         const w = out.words();
         // unchanged frame (parked car, steady values): nothing to send - but at least one a
         // second, the renderer hides an app that goes quiet for 3 s (hung app over the HMI)
-        const now = Date.now();
+        const now = Steady.now();
         if (!force && this.lastWords && now - this.lastSent < 1000 && this.lastWords.length === w.byteLength && Buffer.from(w.buffer, w.byteOffset, w.byteLength).equals(this.lastWords)) return;
         this.lastSent = now;
         this.gpu.frame(out);
@@ -997,11 +998,11 @@ class Display {
     /** A bar button or page target pressed (key): lit, then a ring spreading from it and fading over PRESS_MS, drawn
      * again at PRESS_FPS meanwhile (_compose). */
     _press(key) {
-        this.pressed = key; this.pressedT = Date.now();
+        this.pressed = key; this.pressedT = Steady.now();
         clearInterval(this.pressTimer);
         this._repaint();
         this.pressTimer = setInterval(() => {
-            if (Date.now() - this.pressedT >= PRESS_MS) { clearInterval(this.pressTimer); this.pressTimer = null; }
+            if (Steady.now() - this.pressedT >= PRESS_MS) { clearInterval(this.pressTimer); this.pressTimer = null; }
             this._repaint();
         }, Math.round(1000 / PRESS_FPS));
     }
@@ -1032,8 +1033,8 @@ class Display {
                 // a repeat is never drawn again, a new frame is
                 // (a throw here would end the app, F205: logged, the next round tries again)
                 try {
-                    if (this.app && this.active() && this.freshT && Date.now() - this.freshT < FRESH_MS) { this._repaint(); return; }
-                    if (this.last && this.active() && Date.now() - this.lastSent >= 1000) { this.lastSent = Date.now(); this.gpu.frame(this.last.frame); }
+                    if (this.app && this.active() && this.freshT && Steady.now() - this.freshT < FRESH_MS) { this._repaint(); return; }
+                    if (this.last && this.active() && Steady.now() - this.lastSent >= 1000) { this.lastSent = Steady.now(); this.gpu.frame(this.last.frame); }
                     this._softIfNoTick();
                 } catch (e) { this.log.warn('display: keepalive ' + e); }
             }, 500);
@@ -1048,7 +1049,7 @@ class Display {
      */
     _softIfNoTick() {
         const L = this.last;
-        if (!L || this.softDone || !this.active() || !this.shownT || Date.now() - this.shownT < 2000 || (this.tickT || 0) > this.shownT) return;
+        if (!L || this.softDone || !this.active() || !this.shownT || Steady.now() - this.shownT < 2000 || (this.tickT || 0) > this.shownT) return;
         this.softDone = true;
         this.log.warn('display: no frame taken by the renderer 2 s after showing - the last frame drawn in the HMI too');
         const cv = new Canvas(L.w, L.h);
@@ -1062,8 +1063,8 @@ class Display {
         out.push('Renderer: ' + (!g ? 'none' : (g.ready ? 'ready' : 'not ready') + (g.native ? ', native' : '') + (g.touch ? ', touch' : '') + (g.mode ? ', mode ' + g.mode : '')));
         if (g && g.screen) out.push('Screen: ' + g.screen.w + ' x ' + g.screen.h);
         out.push('Kit runs the screen: ' + (this.own() ? 'yes' : 'no') + (this.blocked ? ' (blocked)' : '') + ', layout ' + this.layout());
-        out.push('Showing: ' + (this.active() ? 'yes' : 'no') + (this.shownT ? ', shown ' + Math.round((Date.now() - this.shownT) / 1000) + ' s ago' : '') +
-            (this.tickT ? ', last frame taken ' + Math.round((Date.now() - this.tickT) / 1000) + ' s ago' : ''));
+        out.push('Showing: ' + (this.active() ? 'yes' : 'no') + (this.shownT ? ', shown ' + Math.round((Steady.now() - this.shownT) / 1000) + ' s ago' : '') +
+            (this.tickT ? ', last frame taken ' + Math.round((Steady.now() - this.tickT) / 1000) + ' s ago' : ''));
         if (s) out.push('Frames: ' + s.fps + ' fps, ' + (s.avgUs / 1000).toFixed(2) + ' ms per frame (max ' + (s.maxUs / 1000).toFixed(1) + ')');
         if (g && g.info) { try { out.push('Renderer says: ' + JSON.stringify(g.info).slice(0, 300)); } catch (e) { /* not text */ } }
         out.push('Screen: ' + (this.screen ? this.screen.name : 'none') + (this.sheet ? ', a sheet open' : ''));
@@ -1072,7 +1073,7 @@ class Display {
 
     _stats() {
         this.frames++;
-        const now = Date.now();
+        const now = Steady.now();
         if (now - this.statT >= 10000) {
             const g = this.gpuStats;
             this.log.info('display: ' + Math.round(this.frames * 1000 / (now - this.statT)) + ' fps sent' +
@@ -1109,7 +1110,7 @@ class Display {
         }
         // the page button (or row) the controller is on, and one just pressed
         const k = pl.scale, onPage = (key) => !this.sheet && key && (this.pageTargets || []).find((q) => 'tgt:' + q.key === key);
-        const age = Date.now() - this.pressedT, pt = onPage(this.focusKey), pp0 = age < PRESS_MS && onPage(this.pressed);
+        const age = Steady.now() - this.pressedT, pt = onPage(this.focusKey), pp0 = age < PRESS_MS && onPage(this.pressed);
         // no flash over a target as big as a page (a tap anywhere to wake): it would tint the whole screen
         const pp = pp0 && pp0.w * pp0.h < 160000 ? pp0 : null;
         if (pp) {
@@ -1147,7 +1148,7 @@ class Display {
         // slim bar: each label over its HMI button
         const by = H - this.barH();
         const btns = this.buttons().map((b) => ({ id: b.id, label: b.label, x: b.x - this.barOff - pl.x, w: b.w }));
-        const flash = this.pressed && Date.now() - this.pressedT < 300 ? btns.findIndex((b) => b.id === this.pressed) : -1;
+        const flash = this.pressed && Steady.now() - this.pressedT < 300 ? btns.findIndex((b) => b.id === this.pressed) : -1;
         const focus = btns.findIndex((b) => b.id === this.focused);
         if (btns.length && this.barH()) G.menuBar(c, t, 0, by, W, FULL.barH, btns, focus, 'slim', flash);
         // the HMI's status icons and its back arrow column (home button, back arrow) show through;
@@ -1164,10 +1165,10 @@ class Display {
         const pl = this.place, W = pl.w, hx = HMI.left - pl.x;
         this.headEnd = hx; c.tabRects = [];
         const k = pl.scale, onPage = (key) => !this.sheet && key && (this.pageTargets || []).find((q) => 'tgt:' + q.key === key);
-        const pt = onPage(this.focusKey), pp0 = Date.now() - this.pressedT < 300 && onPage(this.pressed);
+        const pt = onPage(this.focusKey), pp0 = Steady.now() - this.pressedT < 300 && onPage(this.pressed);
         // no flash over a target as big as a page (a tap anywhere to wake): it would tint the whole screen
         // a frame that differs from the one before while the app is fresh (see _keep): one see-through pixel that moves
-        if (this.freshT && Date.now() - this.freshT < FRESH_MS) { this.freshN = (this.freshN || 0) + 1; c.fillRect(W - 2 + (this.freshN & 1), 0, 1, 1, [0, 0, 0, 1]); }
+        if (this.freshT && Steady.now() - this.freshT < FRESH_MS) { this.freshN = (this.freshN || 0) + 1; c.fillRect(W - 2 + (this.freshN & 1), 0, 1, 1, [0, 0, 0, 1]); }
         // the page draws its own soft press light (lib/ui.js pressLight): no coloured box over a tap here, it showed as a
         // red square on the car with a red ambient light (owner 2026-12-04 03:11)
         void pp0;

@@ -52,7 +52,7 @@ function gcWatch(hooks) {
  */
 function start(o) {
     const note = (lvl, msg) => { try { o.note(lvl, msg); } catch (e) { /* best effort */ } };
-    const now = o.now || Date.now;
+    const now = o.now || require('./steady').mono;
     const every = o.everyMs || EVERY_MS, late = o.lateMs || LATE_MS, quiet = o.quietMs || QUIET_MS;
     const si = o.setInterval || setInterval, ci = o.clearInterval || clearInterval;
     const gc = gcWatch(o.hooks);

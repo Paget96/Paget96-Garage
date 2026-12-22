@@ -22,13 +22,15 @@
  */
 const fs = require('fs');
 const path = require('path');
+const Steady = require('./steady');
 
 const FRESH_MS = 1500, YIELD_MAX_MS = 1000, STEP_MS = 40, TOUCH_EVERY_MS = 250, LOOK_EVERY_MS = 40;
 
 const dir = () => process.env.MGU_LINK_CLAIMS || '/dev/shm/mgu-link';
 const own = () => String(process.pid);
-let made = null, touched = 0, looked = 0, seen = false;
-const clock = { now: () => Date.now() };
+let made = null, touched = -Infinity, looked = -Infinity, seen = false;
+// now: the stamp in a claim, read by the other apps; mono: this process's own pace, never set (steady.js)
+const clock = { now: () => Date.now(), mono: Steady.mono };
 
 function ready() {
     const d = dir();
@@ -42,17 +44,17 @@ function ready() {
 }
 
 function touch() {
-    const t = clock.now();
-    if (t - touched < TOUCH_EVERY_MS) return;
-    touched = t;
+    const m = clock.mono(), t = clock.now();
+    if (m - touched < TOUCH_EVERY_MS) return;
+    touched = m;
     if (!ready()) return;
     try { fs.writeFileSync(path.join(dir(), own()), String(t)); } catch (e) { /* nothing waits for us */ }
 }
 
 function others() {
-    const t = clock.now();
-    if (t - looked < LOOK_EVERY_MS) return seen;
-    looked = t;
+    const m = clock.mono(), t = clock.now();
+    if (m - looked < LOOK_EVERY_MS) return seen;
+    looked = m;
     seen = false;
     let names;
     try { names = fs.readdirSync(dir()); } catch (e) { return false; }
@@ -66,12 +68,12 @@ function others() {
 }
 
 async function yieldTo() {
-    const t0 = clock.now();
-    while (others() && clock.now() - t0 < YIELD_MAX_MS) await new Promise((res) => setTimeout(res, STEP_MS));
-    return clock.now() - t0;
+    const t0 = clock.mono();
+    while (others() && clock.mono() - t0 < YIELD_MAX_MS) await new Promise((res) => setTimeout(res, STEP_MS));
+    return Math.round(clock.mono() - t0);
 }
 
 /** For the tests: forget what was made, touched and seen. */
-function reset() { made = null; touched = 0; looked = 0; seen = false; }
+function reset() { made = null; touched = -Infinity; looked = -Infinity; seen = false; }
 
 module.exports = { touch, others, yieldTo, reset, clock, FRESH_MS, YIELD_MAX_MS };

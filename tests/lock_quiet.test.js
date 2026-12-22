@@ -281,7 +281,8 @@ async function one(id) {
     const kinds = (list) => ['read', 'call', 'set'].map((k) => list.filter((a) => a.kind === k).length + ' ' + k + 's').join(', ');
     const before = asks.filter((a) => a.t < lockAt).length, beforeKinds = kinds(asks.filter((a) => a.t < lockAt));
     let heldAt = null;
-    for (let i = 0; i < 100 && heldAt === null; i++) { if (guard.held()) heldAt = guard.since + Sleep.GRACE_MS; else await wait(1000); }
+    for (let i = 0; i < 100 && heldAt === null; i++) { if (guard.held()) heldAt = clock.now() - (guard.now() - guard.since) + Sleep.GRACE_MS;   // (the guard has a clock of its own, never set)
+        else await wait(1000); }
     if (heldAt === null) return { error: 'the guard never held: the car\'s state did not reach it', before: before };
     trace((heldAt % 1e6) + ' held ' + (heldAt - lockAt) + ' ms after the lock');
     await wait(QUIET_MS);

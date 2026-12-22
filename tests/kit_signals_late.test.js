@@ -104,6 +104,21 @@ const settle = () => new Promise((r) => setImmediate(() => setImmediate(r)));
         await w.shutdown();
     });
 
+    await test('a set-up whose provider hangs does not hold the calls after it (F512)', async () => {
+        const build = native.buildProxy;
+        native.buildProxy = () => { const p = provider(); p.init = () => new Promise(() => {}); return Promise.resolve(p); };
+        signals._jobStuck(60);
+        signals.watch(IFACE, '1', { level: () => {} }, { warn() {} });
+        await settle();
+        native.buildProxy = build;
+        let t = null;
+        const late = new Promise((res) => { t = setTimeout(() => res('held'), 2000); });
+        const r = await Promise.race([signals.call({ callMethod: () => Promise.resolve('NO_ERROR') }, 'x', {}), late]);
+        clearTimeout(t);
+        signals._jobStuck(0);
+        assert.strictEqual(r, 'NO_ERROR', 'the diagnostic call waited behind the hanging set-up');
+    });
+
     if (failed) { console.log(failed + ' failed'); process.exit(1); }
     console.log('all passed');
 })();

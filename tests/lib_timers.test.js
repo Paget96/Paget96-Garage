@@ -107,7 +107,7 @@ test('units: the shared units look that throws is kept in the timer (T685)', () 
 const CANNOT_THROW = [
     ['reads.js', 'setTimeout(res, ms)'],                    // a promise's resolve
     ['sound.js', 'setTimeout(r, ms)'],                      // a promise's resolve
-    ['report.js', 'setInterval(() => { const now = Date.now(), late'],   // numbers only
+    ['report.js', 'setInterval(() => { const now = Steady.mono(), late'],   // numbers only
     ['ambient.js', 'setInterval(safe('],                   // safe() holds a try (tested above)
     ['uplink.js', 'setTimeout(() => end(null), wait)'],     // end() holds its own try and resolves once
     ['uplink.js', 'setTimeout(() => { const e = new Error(\'no answer'],          // the lookup's end, called once

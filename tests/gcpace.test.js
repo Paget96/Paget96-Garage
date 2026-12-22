@@ -41,6 +41,6 @@ assert.strictEqual(gcPacer({ gc: () => {}, shown: () => { throw new Error('x'); 
 // the widget loop uses it, counts only pictures really sent, and asks the display
 const src = fs.readFileSync(path.join(__dirname, '..', 'kit', 'runtime', 'mgu.js'), 'utf8');
 assert.ok(!/\+\+frames % 3 === 0 && typeof global\.gc/.test(src), 'the old every third round collection is back');
-assert.ok(/pace\(this\.pushed\)/.test(src) && /st\.lastPush = Date\.now\(\); this\.pushed\+\+;/.test(src));
+assert.ok(/pace\(this\.pushed\)/.test(src) && /st\.lastPush = Steady\.now\(\); this\.pushed\+\+;/.test(src));
 assert.ok(/widget\.gpuShown = \(\) => display\.active\(\);/.test(src));
 console.log('ok   gcpace: widget collections after sent pictures only, none over our GPU screen');

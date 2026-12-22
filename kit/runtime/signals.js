@@ -38,6 +38,11 @@ const DIRS = [path.join(APP_ROOT, 'someipInterfaces'), path.join(__dirname, '..'
 // late or never.
 const lanes = [[], []];         // [urgent, set-up]
 const URGENT_RUN = 4;
+// A call the binding never settles (an init() whose provider hangs) held every later one for good, the diagnostic link
+// included (F512). After JOB_STUCK_MS, well past every timeout a call is given, the next one goes; the late one still
+// settles its own promise if it ever answers.
+const JOB_STUCK_MS = 30000;
+let jobStuckMs = JOB_STUCK_MS;
 let running = false, urgentRun = 0;
 function pump() {
     if (running) return;
@@ -49,7 +54,11 @@ function pump() {
     setImmediate(() => {
         let p;
         try { p = Promise.resolve(job.fn()); } catch (e) { p = Promise.reject(e); }
-        p.then(job.resolve, job.reject).then(() => { running = false; pump(); });
+        let gone = false;
+        const next = () => { if (gone) return; gone = true; clearTimeout(stuck); running = false; pump(); };
+        const stuck = setTimeout(next, jobStuckMs);
+        if (stuck.unref) stuck.unref();
+        p.then(job.resolve, job.reject).then(next);
     });
 }
 function nativeTick(fn, urgent) {
@@ -335,4 +344,5 @@ function onAvailable(p, fn, log) {
 }
 
 module.exports = { MAX_WATCHES, MAX_ON, watch, watching, shown, live: () => live.size, _wakeCheck: wakeCheck, _woke: woke, found, watchFound,
+    _jobStuck: (ms) => { jobStuckMs = ms || JOB_STUCK_MS; },
     _foundFrom: (f) => { foundFile = f; foundMap = null; }, proxy, call, set, on, onAvailable, loadConfig, hasNative: () => !!someip };

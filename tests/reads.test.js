@@ -462,6 +462,42 @@ test('T451: a slow link stretches the periods in proportion, at most MAX_STRETCH
     r.stop();
 });
 
+test('a request the transport never took is no miss: nothing left out or held back, the same identifiers go again', async () => {
+    const a = ids(3), link = car({ 0x12: { ids: data(a) } }), read = link.read, many = link.readMany, asked = [];
+    let busy = 2;
+    link.read = (unit, id) => (busy-- > 0 ? Promise.reject(new Error('transport refused: APP_REQUEST_TEMPORARILY_NOT_ACCEPTED')) : read.call(link, unit, id));
+    link.readMany = (unit, list) => (busy-- > 0 ? Promise.reject(new Error('transport refused: BUSY')) : many.call(link, unit, list));
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0, onAsked: (u, t, ms, reply) => asked.push(reply) });
+    let got = await r.read(0x12, a);
+    a.forEach((id) => assert.ok(got[id] && got[id][0] === 0x62, 'a value was lost to a busy transport: ' + JSON.stringify(got)));
+    assert.strictEqual(r.stats.turnedAway, 2);
+    assert.ok(asked.every((x) => x), 'counted as a unit that did not answer');
+    assert.deepStrictEqual(Object.keys(r.u[0x12].silent), [], 'an identifier was left out');
+    assert.strictEqual(r.u[0x12].misses, 0);
+    // a transport that stays busy does not keep a page waiting
+    busy = 1e9;
+    got = await r.read(0x12, a);
+    a.forEach((id) => assert.strictEqual(got[id], null));
+    r.stop();
+});
+
+test('the head unit clock set back an hour: the rounds go on, and an old value still turns old', async () => {
+    const real = Date.now, a = ids(1), link = car({ 0x12: { ids: data(a) } });
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 20 });
+    try {
+        r.want('page', 0x12, a);
+        await until(() => link.sent.length >= 2);
+        Date.now = () => real() - 3600000;
+        const n = link.sent.length;
+        await until(() => link.sent.length > n + 1, 500);
+        assert.ok(link.sent.length > n + 1, 'the reads stood still');
+        r.stop();
+        const age = r.get(0x12, a[0]).age;
+        await new Promise((res) => setTimeout(res, 40));
+        assert.ok(r.get(0x12, a[0]).age >= age + 30, 'the value does not get older');
+    } finally { Date.now = real; r.stop(); }
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }
