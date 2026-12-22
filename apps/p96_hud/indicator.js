@@ -126,13 +126,16 @@ const PREVIEW_MS = 15000, PREVIEW_KMH = 5;
 /**
  * What hud-draw.js draws (its f.arrows), or null. v: view(); s: the settings { turnArrows, arrowColor, arrowOther, arrowY,
  * arrowGap, arrowSize, arrowBright }; preview: both lit to place them (after a change, standing). A real signal wins.
+ * oncoming: { left, right } (lanemodel.js) or null: the flashing arrow towards a lane of oncoming traffic is yellow. The
+ * hazard lights point nowhere, so they keep their colour.
  */
-function arrowsOf(v, s, preview) {
+function arrowsOf(v, s, preview, oncoming) {
     if (!s || s.turnArrows === false) return null;
     const look = { color: COLORS[s.arrowColor] || COLORS.green, dim: s.arrowOther in OTHER ? OTHER[s.arrowOther] : OTHER.gray,
         bright: (Number(s.arrowBright) || 70) / 100, dy: Number(s.arrowY) || 0, gap: Number(s.arrowGap) || 0, size: Number(s.arrowSize) || 100 };
     if (v) {
         const on = (side) => (v.side === side || v.side === 'both' ? (v.lit ? 'lit' : 'dim') : 'dim');
+        if (oncoming && (v.side === 'left' || v.side === 'right') && oncoming[v.side]) look.color = COLORS.yellow;
         return Object.assign(look, { left: on('left'), right: on('right') });
     }
     return preview ? Object.assign(look, { left: 'lit', right: 'lit' }) : null;

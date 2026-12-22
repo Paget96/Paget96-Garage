@@ -49,7 +49,9 @@ test('the HUD writes the held digits, the bar keeps the live revs', () => {
 test('every polled field is needed while hidden or takes hiddenPoll: false', () => {
     // the tyres: the low tyre warning on the HUD (lowtyre.js) and our cluster page draw while the app's pages are hidden
     const HIDDEN = { statusTyrePressure: 'low tyre warning on the HUD', statusTyreTemperature: 'cluster page tyre tile',
-        statusTargetTyrePressure: 'low tyre warning on the HUD' };
+        statusTargetTyrePressure: 'low tyre warning on the HUD',
+        // Hybrid values on the glass (hybrid.js), watched only while that setting is on
+        statusPowerRelativHybrid: 'electric power on the HUD', statusChargeOfBatteryHybrid: 'battery charge on the HUD' };
     const seen = [], bare = [];
     ['main.js', 'nav.js'].forEach((f) => src(f).split('ctx.signals.watch(').slice(1).forEach((w) => {
         const end = w.indexOf('}, log');

@@ -77,10 +77,16 @@ const APP_ROWS = [
     { key: 'hudTemps', label: 'Temperatures', hint: 'Oil and water on the HUD: always, or only while cold, warming or hot', type: 'choice', default: 'always', options: [['always', 'Always'], ['matter', 'When they matter'], ['warm', 'Until warm']] },
     // T197: a small tyre picture only when one is off the car's own target pressure
     { key: 'hudTyre', label: 'Low tyre', hint: 'A small tyre picture when one is off its pressure', type: 'bool', default: true },
+    // T799: a plug-in hybrid's or an electric car's charge, mode and electric power (hybrid.js); on recorded values so far
+    { key: 'hybridHud', label: 'Hybrid values', hint: 'Plug-in hybrids and electric cars: the battery\'s charge and the driving mode on the HUD, and the electric power in place of the revs while the engine is off', type: 'bool', default: false },
+    // the lanes and the turn right after the next one, on the HUD's turn card and on the cluster's
+    { key: 'navLanes', label: 'Lanes and next turn', hint: 'Under the next turn: the lanes to take and the turn right after it, when your phone or BMW\'s navigation sends them. Waze and some phones send neither', type: 'bool', default: false },
     // T397: D before the gear (D3)
     { key: 'gearLetter', label: 'Drive letter', hint: 'D before the gear, as D3', type: 'bool', default: false },
     // T213, T440: the turn signal as arrows on the HUD; a change lights both for 15 s while the car stands
     { key: 'turnArrows', label: 'Turn arrows', hint: 'Arrows on the HUD while the indicator flashes. A change shows them 15 s while you stand', type: 'bool', default: true },
+    // T797: shown once the car has sent its lane model (lanemodel.js); no car of ours has yet
+    { key: 'oncomingArrow', label: 'Yellow towards oncoming', hint: 'The turn arrow in yellow when the lane on that side has oncoming traffic, as your car sees it. Not a warning system: always look yourself', type: 'bool', default: false },
     { key: 'arrowColor', label: 'Arrow colour', hint: 'The flashing arrow', type: 'choice', default: 'green', options: [['green', 'Green'], ['white', 'White'], ['yellow', 'Yellow'], ['orange', 'Orange'], ['blue', 'Light blue']] },
     { key: 'arrowOther', label: 'Other arrow', hint: 'The arrow that does not flash, and the flashing one between flashes', type: 'choice', default: 'gray', options: [['gray', 'Gray'], ['white', 'White'], ['off', 'Off']] },
     { key: 'arrowY', label: 'Arrows up or down', hint: 'From the middle of the picture', type: 'choice', default: 0, options: ARROW_STEPS([-80, 80], 20) },
@@ -120,7 +126,11 @@ const TOPICS = [
         text: 'Twelve shift lights count you into the shift and all flash at it. Beside them the gear, the lap time and how far you are ahead of or behind your best.\n\nShift lights in Settings, Stages: ten lamps, faint blue at rest, brighter blue building over the last 2000 rpm, all green just before the shift point and all red, flashing, at the limit.' },
     { title: 'Turn', draw: ART.turnArt,
         text: 'While a route runs (BMW\'s navigation, Android Auto or CarPlay): the next turn, its distance and its street, with road numbers (A4, E19) as plates. A phone that sends no turns (Waze): the distance left, where it sends that, with the arrival time beside it once the car passes one on. The arrival time shows on the turn card when the phone\'s time and the car\'s clock agree.\n\nThe switch The next turn while a route runs, on the HUD page, turns it on and off.' },
+    { title: 'Lanes and exits', draw: ART.lanesArt, note: 'Off until you turn it on. Not tried on a car yet.',
+        text: 'Lanes and next turn, in Settings, adds a line under the next turn: the lanes with the ones to take lit, and the turn right after this one with the way between the two.\n\nIt shows only what your phone or BMW\'s navigation sends.\n\nA roundabout shows the number of its exit beside the distance (exit 2), with or without this setting.' },
     { title: 'Minimal', draw: ART.minimalArt, text: 'The gear and the speed, with the revs as a fine scale under them. For when less is more.' },
+    { title: 'Plug-in hybrids', draw: ART.hybridArt, note: 'Off until you turn it on. Not tried on a car yet.',
+        text: 'Hybrid values in Settings, for plug-in hybrids and electric cars: the battery\'s charge and the driving mode under the revs.\n\nWhile the engine is off the revs make place for the electric power: blue to the right as the motor drives, green to the left as it charges, and EV in place of the revs. With the Paget96 Garage app Electric running the power shows in kW too.\n\nA car without a plug-in battery shows nothing new.' },
     { title: 'Calls come first', draw: ART.glassArt,
         text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
     { title: 'Where it sits', draw: ART.positionArt,
@@ -407,7 +417,14 @@ function unitsOf(get) {
 }
 
 const PAGES = [pageHud, pagePosition, pageSetup];
-const NO_M_ROWS = APP_ROWS.filter((r) => r.key !== 'modeM');
+/** The settings for this car: a row for something only some cars send stays away until this one has sent it. */
+const hides = (sv, st) => ({ modeM: !st.mCar && sv.modeM !== 'hidden', oncomingArrow: !st.laneCar && sv.oncomingArrow !== true });
+let rowsKey = '', rowsNow = APP_ROWS;
+function rowsFor(sv, st) {
+    const h = hides(sv, st), key = Object.keys(h).filter((k) => h[k]).join();
+    if (key !== rowsKey) { rowsKey = key; rowsNow = APP_ROWS.filter((r) => !h[r.key]); }
+    return rowsNow;
+}
 function draw(cv, f, st, t, act) {
     const sv = st.settings || {}, u = unitsOf((k) => sv[k]);
     f = shown(f, u);
@@ -417,7 +434,7 @@ function draw(cv, f, st, t, act) {
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, st.mCar || sv.modeM === 'hidden' ? APP_ROWS : NO_M_ROWS, st.settings, act.set, { title: TITLE, appLabel: 'HUD', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, rowsFor(sv, st), st.settings, act.set, { title: TITLE, appLabel: 'HUD', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);

@@ -26,9 +26,14 @@ const Cold = require(path.join(APP, 'cold'));
     console.log('ok   hud ready: READY once the warm-up limit lifts');
 }
 {
-    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8'), draw = fs.readFileSync(path.join(APP, 'hud-draw.js'), 'utf8');
+    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
     assert.ok(src.indexOf('ready: readyFlash.step(!!g.cold, t)') >= 0 && src.indexOf('readyFlash.reset()') >= 0);
-    assert.ok(/else if \(f\.ready\) T\(cv, 'READY'/.test(draw), 'drawn in the cold word\'s place');
+    // on the picture: READY where the cold word was, and never over it or over LESS POWER
+    const H = require(path.join(APP, 'hud-draw')), { Canvas } = require('../kit/runtime/canvas');
+    const words = (o) => { const cv = new Canvas(H.IW, H.IH), out = [], text = cv.text; cv.text = function (s, x, y) { out.push([String(s), x, y]); return text.apply(this, arguments); }; H.draw(cv, Object.assign({ layout: 'drive', gear: 4, rpm: 2000, shift: 6000, redline: 6500, max: 7500, readouts: [] }, o)); return out; };
+    const at = (l, re) => l.filter((q) => re.test(q[0]))[0], cold = at(words({ cold: { rpm: 4000, by: 'oil', word: 'COLD OIL', redline: 6500 } }), /^COLD OIL$/), ready = at(words({ ready: true }), /^READY$/);
+    assert.ok(cold && ready, 'both are drawn'); assert.deepStrictEqual(ready.slice(1), cold.slice(1), 'drawn in the cold word\'s place');
+    assert.ok(!at(words({ ready: true, power: { pct: 12 } }), /^READY$/), 'less power comes first');
     console.log('ok   hud ready: in the frame, drawn where the cold word was');
 }
 {

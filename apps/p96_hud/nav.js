@@ -731,6 +731,14 @@ function arrowOf(m) {
     return 'STRAIGHT_ON';
 }
 
+/** The metres between two turns in the unit the phone itself uses for the first one: '90 m', '100 yd', '300 ft', or null. */
+function gapText(gap, m) {
+    if (typeof gap !== 'number' || !isFinite(gap) || gap <= 0) return null;
+    const mile = m.unit === 'mi' || m.unit === 'yd' || m.unit === 'ft', u = !mile ? 'm' : m.uk || m.unit === 'yd' ? 'yd' : 'ft';
+    const step = u === 'ft' ? 50 : 10;
+    return Math.max(step, Math.round(gap / UNIT_M[u] / step) * step) + ' ' + u;
+}
+
 /** One log line for the route signals (Tracker.signals()): no place, no time, only the flags. */
 function routeSaid(r) {
     const flag = (x) => (x === true ? 'yes' : x === false ? 'no' : '?');
@@ -811,9 +819,9 @@ class Nav {
         }
         const road = m.road ? safeLog(m.road) : null, pl = platesOf(road);
         return { kind: m.kind, dir: arrowOf(m), dist: m.dist, unit: m.unit, road: road, plates: pl.plates.length ? pl.plates : null, name: pl.name || null, eta: this.T.eta(),
-            exit: m.exit, lanes: m.lanes || null, then: m.then ? { dir: arrowOf(m.then), gap: m.then.gap } : null };
+            exit: m.exit, lanes: m.lanes || null, then: m.then ? { dir: arrowOf(m.then), gap: m.then.gap, text: gapText(m.then.gap, m) } : null };
     }
 }
 
-module.exports = { Nav, distOf, Tracker, probe, routeSaid, arrowOf, mono, platesOf, limitOfReply, decodeWaypoints, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
+module.exports = { Nav, distOf, Tracker, probe, routeSaid, arrowOf, mono, platesOf, limitOfReply, decodeWaypoints, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, gapText, staleThen, straightOn, leadOf,
     SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };

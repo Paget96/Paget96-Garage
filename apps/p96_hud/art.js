@@ -56,6 +56,19 @@ const layoutOf = (k) => function (cv, x, y, w, h, t) {
     PV.draw(cv, g.x, g.y, g.w, g.h, frame(t, WAYS[k][0]), PLACE);
     say(cv, WAYS[k][2], x + w / 2, y + h - 14);
 };
+/** A plug-in hybrid with the engine off: the electric power in place of the revs, drive and charge in turn. */
+function hybridArt(cv, x, y, w, h, t) {
+    const g = glass(x, y, w, h), hy = demo.hybridAt(Math.floor(t * 10) * 100);
+    PV.draw(cv, g.x, g.y, g.w, g.h, Object.assign(frame(t, 'drive'), { hybrid: hy, engineOff: true, rpm: 0 }), PLACE);
+    say(cv, hy.regen > 0 ? 'green: the battery charges' : 'blue: the motor drives', x + w / 2, y + h - 14, hy.regen > 0 ? C.green : C.soft);
+}
+/** The Turn layout with its lanes line, and a roundabout with its exit. */
+function lanesArt(cv, x, y, w, h, t) {
+    const g = glass(x, y, w, h), f = frame(t, 'turn'), exit = t % 6 >= 3;
+    f.guide = !exit; f.turn = Object.assign({}, f.turn, exit ? { exit: 2, lanes: null, then: null } : { exit: null });
+    PV.draw(cv, g.x, g.y, g.w, g.h, f, PLACE);
+    say(cv, exit ? 'the exit of a roundabout' : 'the lanes to take, and the turn after', x + w / 2, y + h - 14);
+}
 /** Off, Test, On: what is on the glass with each. */
 function showArt(cv, x, y, w, h, t) {
     const k = Math.floor(t / 3) % 3, g = glass(x, y + 44, w, h - 44), cw = (w - 24) / 3;
@@ -104,4 +117,4 @@ function clusterArt(cv, x, y, w, h, t) {
     say(cv, tiles ? 'six values between BMW\'s dials' : 'our dials: amber over the safe revs while cold', x + w / 2, y + h - 14, DIMC);
 }
 
-module.exports = { clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3) };
+module.exports = { clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3), hybridArt, lanesArt };

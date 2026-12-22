@@ -30,6 +30,10 @@ const Limiter = require('./limiter');
 const Cold = require('./cold');
 const CM = require('./coldmark');
 const TM = require('./turnmark');
+const { Hybrid, POLL_MS: HYBRID_POLL } = require('./hybrid');
+const { LaneModel } = require('./lanemodel');
+const { watchWhile } = require('./watchwhile');
+const { BattShare } = (function () { try { return require('./garage_battshare'); } catch (e) { return require('../../lib/battshare'); } })();
 const MC = require('./mapscard');
 const RM = require('./regenmark');
 const FL = require('./flapmark');       // what the exhaust flap did after its wheel key
@@ -222,6 +226,22 @@ mgu.run({
         ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', {
             controlDisplayMSystems: (v) => mMode.signal(v, steady()),
         }, log).catch((e) => log.warn('M MODE: ' + (e && e.message || e)));
+        // a plug-in hybrid's charge, mode and electric power (hybrid.js, T799): listened to only while the setting is on
+        const battShare = new BattShare({ app: 'p96_hud' });
+        const hybrid = new Hybrid(log, { share: () => E.electricShare(fs, Date.now()), batt: () => battShare.take() });
+        const ET2 = 'de.bmw.infotainment.drivingexcitement.Efficiencytainment2', LANES = 'de.bmw.environmentalmodel.Lanes';
+        const hybridWatch = watchWhile(() => ctx.signals.watch(ET2, '1', {
+            statusPowerRelativHybrid: (v) => hybrid.power(v, steady()), statusChargeOfBatteryHybrid: (v) => hybrid.charge(v, steady()),
+        }, log, { pollMs: HYBRID_POLL }), log, 'hybrid values');
+        // the lane model (lanemodel.js, T797): until this car has sent it once, then only while its setting is on
+        const laneModel = new LaneModel(log);
+        const laneWatch = watchWhile(() => ctx.signals.watch(LANES, '1', { LanesDetection: (v) => laneModel.feed(v, steady()) }, log), log, 'lane model');
+        setInterval(guard.wrap('extra signals', () => {
+            const there = car.carPresent();
+            if (!there) { hybrid.reset(); laneModel.reset(); }
+            hybridWatch(val('hybridHud') === true);
+            laneWatch(val('oncomingArrow') === true || !laneModel.known());
+        }), 1000);
         const ARROW_KEYS = ['turnArrows', 'arrowColor', 'arrowOther', 'arrowY', 'arrowGap', 'arrowSize', 'arrowBright'];
         let arrowPreview = 0;
         const arrowSettings = () => { const o = {}; ARROW_KEYS.forEach((k) => { o[k] = val(k); }); return o; };
@@ -237,7 +257,10 @@ mgu.run({
             // the turn arrows (T213): the car's signal, or both lit for a while after a change of their settings, standing
             const live = car.carPresent() && !usingDemo(), kmh = live ? car.data().speed : null;
             const placing = now() < arrowPreview && !(typeof kmh === 'number' && kmh >= Ind.PREVIEW_KMH);
-            f.arrows = Ind.arrowsOf(live ? indicator.view(steady()) : null, arrowSettings(), placing);
+            f.arrows = Ind.arrowsOf(live ? indicator.view(steady()) : null, arrowSettings(), placing, live && val('oncomingArrow') === true ? laneModel.oncoming(steady()) : null);
+            // the lanes and the turn after the next one, the hybrid's values (T799)
+            f.guide = val('navLanes') === true;
+            f.hybrid = val('hybridHud') !== true ? null : live ? hybrid.view(steady(), { rpm: f.rpm, mode: driveMode.now() }) : usingDemo() ? D.hybridAt(t - t0) : null;
             // Auto Hold and the blind spot (T785), at the arrows' place; shown with them while placing
             const mk = live ? marks.view(steady(), kmh) : { hold: false, blind: null }, as = arrowSettings();
             f.hold = val('holdMark') !== false && mk.hold;
@@ -469,6 +492,7 @@ mgu.run({
             if (!car.carPresent()) turnMark.reset();
             if (glass.mode !== 'off' && !/^shown/.test(hudState) && (hudShownSeen || turnMark.says() === 'shown')) turnMark.hudLost();
             const turnSet = val('clusterTurn') === true;
+            turnMark.guide(val('navLanes') === true);
             const t = turnSet && registered && !guard.tripped() && !usingDemo() && car.carPresent() ? turnNow() : null;
             const tReady = !!t && TM.wanted({ setting: turnSet, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), turn: t });
             // Maps on cluster can draw the same turn over its map: then only its card (T778)
@@ -583,12 +607,12 @@ mgu.run({
             const pl = place(), pg = placeGroup();
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
-            st.mCar = mMode.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
+            st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

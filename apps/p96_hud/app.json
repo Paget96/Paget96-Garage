@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.233",
+  "version": "0.1.234",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -162,6 +162,16 @@
       "_instances": "AndroidAutoProjectedManagerInst1",
       "projectedGuidanceActive": "rs",
       "projectedGuidanceMetadataAvailable": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
+      "_optional": "a plug-in hybrid's charge and the cluster's eDRIVE needle, for the hybrid values on the HUD; listened to only while their setting is on",
+      "statusPowerRelativHybrid": "rs",
+      "statusChargeOfBatteryHybrid": "rs"
+    },
+    "de.bmw.environmentalmodel.Lanes": {
+      "_optional": "whether the lane beside the car has oncoming traffic, for the turn arrow's colour; listened to only",
+      "_instances": "1",
+      "_broadcasts": ["LanesDetection"]
     }
   },
   "screens": [
@@ -329,8 +339,11 @@
     {"key": "powerMark", "label": "Less power mark", "type": "bool", "default": true},
     {"key": "hudTemps", "label": "Temperatures", "type": "choice", "default": "always", "options": [["always", "Always"], ["matter", "When they matter"], ["warm", "Until warm"]]},
     {"key": "hudTyre", "label": "Low tyre", "type": "bool", "default": true},
+    {"key": "hybridHud", "label": "Hybrid values", "type": "bool", "default": false},
+    {"key": "navLanes", "label": "Lanes and next turn", "type": "bool", "default": false},
     {"key": "gearLetter", "label": "Drive letter", "type": "bool", "default": false},
     {"key": "turnArrows", "label": "Turn arrows", "type": "bool", "default": true},
+    {"key": "oncomingArrow", "label": "Yellow towards oncoming", "type": "bool", "default": false},
     {"key": "arrowColor", "label": "Arrow colour", "type": "choice", "default": "green", "options": [["green", "Green"], ["white", "White"], ["yellow", "Yellow"], ["orange", "Orange"], ["blue", "Light blue"]]},
     {"key": "arrowOther", "label": "Other arrow", "type": "choice", "default": "gray", "options": [["gray", "Gray"], ["white", "White"], ["off", "Off"]]},
     {"key": "arrowY", "label": "Arrows up or down", "type": "choice", "default": 0, "options": [[-80, "-80 px"], [-60, "-60 px"], [-40, "-40 px"], [-20, "-20 px"], [0, "0 px"], [20, "+20 px"], [40, "+40 px"], [60, "+60 px"], [80, "+80 px"]]},

@@ -130,6 +130,23 @@ understood, and the numbers. Colour (green, white, yellow, orange, light blue), 
 down, wider, size and brightness; after a change both light for 15 s while the car stands, so their place is seen. Not
 tried on a car yet.
 
+Yellow towards oncoming (setting, off by default, shown only once the car has sent its lane model): the turn arrow turns
+yellow when the lane on the side you indicate to has oncoming traffic, from the car's own lane detection
+(`de.bmw.environmentalmodel.Lanes`, listened to only, read five times a second at most). Only when the car is at least half
+sure of both the lane and its kind, and for a second at most after its last word; hazards keep their colour. Not a warning
+system: always look yourself. Not tried on a car yet.
+
+Lanes and next turn (setting, off by default): a line under the next turn, on the HUD's Turn layout and on the cluster's
+turn card: up to six lanes with the ones to take lit, a closed lane as a cross, and the turn right after this one with the
+way between the two. Only what the phone or BMW's navigation sends. A roundabout's exit shows beside the distance always.
+Not tried on a car yet.
+
+Hybrid values (setting, off by default): for a plug-in hybrid or an electric car the battery's charge and the driving mode
+on the HUD, and while the engine is off the electric power in place of the revs (blue drives, green charges) with EV beside
+it. The charge and the kW come from Electric while it runs, else the charge and the car's own power needle
+(`Efficiencytainment2`). The HUD takes the car for one only when Electric says so or the car is in a plug-in's driving mode,
+so a mild hybrid shows nothing. Tested on recorded values, not tried on a car yet.
+
 Blind spot (settings, on by default): an orange bar beside the arrow while a car is next to you, red and wider when you
 indicate towards it, from the car's own lane change warning. Auto Hold (settings, on by default): AUTO H in green at the
 top while Auto Hold keeps the car standing. Both only on a car that has them and sends them; not tried on a car yet.
@@ -177,36 +194,44 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>4. Turn</b><br><br>While a route runs (BMW's navigation, Android Auto or CarPlay): the next turn, its distance and its street, with road numbers (A4, E19) as plates. A phone that sends no turns (Waze): the distance left, where it sends that, with the arrival time beside it once the car passes one on. The arrival time shows on the turn card when the phone's time and the car's clock agree.<br><br>The switch The next turn while a route runs, on the HUD page, turns it on and off.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/lanes-and-exits.gif" width="400" alt="Lanes and exits"></td>
+<td><b>5. Lanes and exits</b><br><br>Lanes and next turn, in Settings, adds a line under the next turn: the lanes with the ones to take lit, and the turn right after this one with the way between the two.<br><br>It shows only what your phone or BMW's navigation sends.<br><br>A roundabout shows the number of its exit beside the distance (exit 2), with or without this setting.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/minimal.gif" width="400" alt="Minimal"></td>
-<td><b>5. Minimal</b><br><br>The gear and the speed, with the revs as a fine scale under them. For when less is more.</td>
+<td><b>6. Minimal</b><br><br>The gear and the speed, with the revs as a fine scale under them. For when less is more.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/plug-in-hybrids.gif" width="400" alt="Plug-in hybrids"></td>
+<td><b>7. Plug-in hybrids</b><br><br>Hybrid values in Settings, for plug-in hybrids and electric cars: the battery's charge and the driving mode under the revs.<br><br>While the engine is off the revs make place for the electric power: blue to the right as the motor drives, green to the left as it charges, and EV in place of the revs. With the Paget96 Garage app Electric running the power shows in kW too.<br><br>A car without a plug-in battery shows nothing new.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
-<td><b>6. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
+<td><b>8. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/where-it-sits.gif" width="400" alt="Where it sits"></td>
-<td><b>7. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.<br><br>iDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.</td>
+<td><b>9. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.<br><br>iDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/after-the-car-starts.gif" width="400" alt="After the car starts"></td>
-<td><b>8. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
+<td><b>10. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/instrument-cluster.gif" width="400" alt="Instrument cluster"></td>
-<td><b>9. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials (Our dials), or six values between BMW's dials with the tyre pressures under them (Six values). Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of our dials: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.<br><br>BMW's warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.<br><br>Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.<br><br>While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.<br><br>The picture comes two minutes after the car's display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>11. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials (Our dials), or six values between BMW's dials with the tyre pressures under them (Six values). Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of our dials: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.<br><br>BMW's warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.<br><br>Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.<br><br>While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.<br><br>The picture comes two minutes after the car's display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>10. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>11. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>13. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>12. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) uses the internet, through your phone and only when you ask, and it sends nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>14. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) uses the internet, through your phone and only when you ask, and it sends nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

@@ -15,8 +15,18 @@ function frameAt(tMs, rev) {
         readouts: [{ label: 'Oil', value: '104', unit: '°C' }, { label: 'Boost', value: (0.4 + 0.8 * pull).toFixed(1), unit: 'bar' },
             { label: 'Water', value: '92', unit: '°C' }, { label: 'Intake', value: '28', unit: '°C' }],
         lap: { name: 'Lap 4', time: '1:' + (40 + (tMs / 1000) % 20).toFixed(1).padStart(4, '0'), delta: Math.round((Math.sin(tMs / 3000) * 0.6) * 100) / 100 },
-        turn: { dir: 'RIGHT', dist: String(left - left % 10), unit: 'm', road: 'Kralja Petra I', eta: '17:42' },
+        turn: { dir: 'RIGHT', dist: String(left - left % 10), unit: 'm', road: 'Kralja Petra I', eta: '17:42', exit: null, lanes: LANES, then: { dir: 'LEFT', gap: 90, text: '90 m' } },
     };
+}
+// three lanes, the two on the right for the turn (drawn only with the setting Lanes and next turn)
+const LANES = { rec: 1, markers: [], lanes: [
+    { follow: 'NONE', follows: [], others: ['STRAIGHT_ON'], hi: false, info: 'NONE' },
+    { follow: 'RIGHT', follows: ['RIGHT'], others: ['STRAIGHT_ON'], hi: true, info: 'NONE' },
+    { follow: 'RIGHT', follows: ['RIGHT'], others: [], hi: true, info: 'NONE' }] };
+/** A plug-in hybrid's demo values (the setting Hybrid values): pulling away on its battery, then slowing down. */
+function hybridAt(tMs) {
+    const p = (tMs % 12000) / 12000, w = Math.sin(p * 2 * Math.PI), drive = w > 0 ? Math.round(62 * w) : 0, regen = w < 0 ? Math.round(-48 * w) : 0;
+    return { soc: 64, mode: 'ELECTRIC', ev: true, drive: drive, regen: regen, kw: Math.round(drive * 0.8 - regen * 0.6) };
 }
 /*
  * The demo ends by itself once the car drives (F209, T171): a demo drive on the windscreen while the car moves would put
@@ -54,4 +64,4 @@ function testClock() {
         },
     };
 }
-module.exports = { frameAt, moveWatch, testClock, MOVE_KMH, MOVE_MS, TEST_MAX_MS };
+module.exports = { frameAt, hybridAt, LANES, moveWatch, testClock, MOVE_KMH, MOVE_MS, TEST_MAX_MS };

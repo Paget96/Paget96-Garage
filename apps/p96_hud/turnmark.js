@@ -18,15 +18,21 @@
  *   t.hudLost()  t.says()  t.close()  t.reset()
  *   wanted({ setting, panel, held, turn }) -> true | false
  *
+ * With Lanes and next turn on the card is a line taller: the lanes for the turn and the turn right after it.
+ *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const { Mark } = require('./coldmark');
 const H = require('./hud-draw');
+const Lanes = require('./lanes');
+const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 
 const CARD = { x: 744, y: 440, w: 560, h: 120 };
+const TALL = { x: 744, y: 388, w: 560, h: 172 };       // with the lanes' line, its lower edge in the same place
 const GROUND = [16, 22, 30, 255];        // a dark grey: pure black lights the cluster's backlight (cluster_render_client.js)
 const ACC = [134, 227, 244, 255], TEXT = [242, 248, 255, 255], SUB = [168, 240, 234, 255];
 const PLATE_E = [146, 240, 184, 255];     // an E-road's green
+const OFF = [92, 112, 130, 255];         // the lanes and arrows not for this route
 const lit = (o) => Object.assign({ literal: true }, o || {});
 
 const known = (t) => !!t && (t.dir != null || t.dist != null);
@@ -42,12 +48,14 @@ function flag(cv, x, y, c) {
     cv.strokeRoundRect(x + 12, y + 4, 30, 24, 2, 3, c);
 }
 
-/** The card: the arrow (or the flag), the distance, the arrival time at the right, the road under them. */
+/** The card: the arrow (or the flag), the distance, the arrival time at the right, the road under them, then the lanes. */
 function draw(cv, t) {
     cv.clear(GROUND);
     t = t || {};
     if (t.dir === 'DESTINATION') flag(cv, 22, 20, ACC); else H.arrow(cv, 22, 20, t.dir, ACC);
-    cv.text((t.dist == null ? '--' : String(t.dist)) + (t.unit ? ' ' + t.unit : ''), 96, 58, 44, TEXT, lit({ font: 'bold' }));
+    const dist = (t.dist == null ? '--' : String(t.dist)) + (t.unit ? ' ' + t.unit : '');
+    cv.text(dist, 96, 58, 44, TEXT, lit({ font: 'bold' }));
+    if (typeof t.exit === 'number') cv.text('exit ' + t.exit, 112 + cv.textWidth(dist, 44, lit({ font: 'bold' })), 58, 28, ACC, lit({ font: 'bold' }));
     if (t.eta) cv.text(String(t.eta), CARD.w - 24, 58, 28, SUB, lit({ align: 'right' }));
     let rx = 96;
     (t.plates || []).forEach((p) => {
@@ -59,14 +67,22 @@ function draw(cv, t) {
     });
     const name = t.plates && t.plates.length ? t.name : t.road;
     if (name && H.drawable(name, 26) && CARD.w - 16 - rx > 40) { const n = H.fitName(cv, name, 26, 24, CARD.w - 16 - rx); cv.text(n.s, rx, 100, n.size, SUB, lit()); }
+    if (cv.h >= TALL.h && Lanes.has(t)) Lanes.draw(cv, 16, CARD.h + 4, CARD.w - 32, 36, t, { on: ACC, off: OFF, line: OFF, text: SUB, size: 26, min: 3, lit: lit });
     return cv;
 }
 
 class TurnMark extends Mark {
     constructor(log) {
         super(log, { name: 'turn card on the cluster', client: 'p96_hud_turn', box: CARD, paint: draw,
-            key: (t) => JSON.stringify(t ? [t.dir, t.dist, t.unit, t.road, t.name, t.eta, (t.plates || []).map((p) => p.num + p.kind)] : null) });
+            key: (t) => JSON.stringify(t ? [t.dir, t.dist, t.unit, t.road, t.name, t.eta, (t.plates || []).map((p) => p.num + p.kind), t.exit, this.opt.box === TALL ? [t.lanes, t.then] : null] : null) });
+    }
+    /** With the lanes' line (on) the card is taller: a new layer in its own box. */
+    guide(on) {
+        const box = on ? TALL : CARD;
+        if (this.opt.box === box) return;
+        this._drop();
+        this.opt.box = box; this.cv = new Canvas(box.w, box.h);
     }
 }
 
-module.exports = { TurnMark, wanted, draw, CARD };
+module.exports = { TurnMark, wanted, draw, CARD, TALL };

@@ -60,7 +60,7 @@ fs.readdirSync(path.join(ROOT, 'apps')).forEach((app) => {
 let failed = 0, n = 0;
 const listed = (spec, iface, field) => {
     const s = (spec.signals || {})[iface];
-    return !!(s && (s === '*' || (typeof s === 'object' && Object.prototype.hasOwnProperty.call(s, field))));
+    return !!(s && (s === '*' || (typeof s === 'object' && (Object.prototype.hasOwnProperty.call(s, field) || (s._broadcasts || []).indexOf(field) >= 0))));   // a broadcast is subscribed by its name too
 };
 const arr = (src) => { try { return eval(src); } catch (e) { return null; } };   // a literal list from the source
 fs.readdirSync(path.join(ROOT, 'apps')).forEach((app) => {

@@ -134,6 +134,8 @@ Writes or calls: InternalTasu (sendTasuRequest).
 | ProjectedModeGuiding | directions on the HUD: the phone's lanes, and the distance left when it sends no turns | currentLaneGuiding, waypoints |  |
 | CarPlayManager | directions on the HUD: whether CarPlay is guiding | projectedGuidanceActive, projectedGuidanceMetadataAvailable |  |
 | AndroidAutoProjectedManager | directions on the HUD: whether Android Auto is guiding | projectedGuidanceActive, projectedGuidanceMetadataAvailable |  |
+| Efficiencytainment2 | a plug-in hybrid's charge and the cluster's eDRIVE needle, for the hybrid values on the HUD; listened to only while their setting is on | statusPowerRelativHybrid, statusChargeOfBatteryHybrid |  |
+| Lanes | whether the lane beside the car has oncoming traffic, for the turn arrow's colour; listened to only |  |  |
 
 Writes or calls: InternalTasu (sendTasuRequest); GuidanceEventList (queryContent).
 

@@ -24,6 +24,10 @@
  * f = { layout, gear, rpm, shift, redline, max, peak, readouts: [{ label, value, unit, tone }],
  *       lap: { name, time, delta }, cue: { from, at, shift, limiter }, blink, turn: { dir, dist, unit, road, eta },
  *       (turn.plates: null | [{ num, kind: 'europe' | 'road' }] and turn.name: the road's numbers as plates, nav.js, T438)
+ *       turn.exit: a roundabout's exit number; guide: the setting Lanes and next turn: turn.lanes and turn.then on a line
+ *       of their own under the turn (lanes.js),
+ *       hybrid: null | { soc, mode, ev, drive, regen, kw } (hybrid.js, T799): the charge and the driving mode under the
+ *       revs, and with ev the electric power in place of the revs,
  *       mode, cold: null | { rpm, by, word, redline } (cold.js: redline is then the safe limit, cold.redline the engine's;
  *       word: why the shift point is lowered, from lib/warmup.js shift, I54),
  *       limit: null | { limit (km/h or the driver's unit, 255 none), inferred, over } (the road's speed limit; nothing gives one yet, see carsign.js),
@@ -38,6 +42,8 @@
  *       warn: null | { title, value, unit, advice, flash } (a large engine warning over everything, warn.js, T87) }
  */
 const { Canvas, ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
+
+const Lanes = require('./lanes');
 
 const IW = 560, IH = 240;              // the picture on the glass
 const DW = 800, DH = 343;              // the design space it is drawn in (0.7)
@@ -137,17 +143,64 @@ function tach(cv, x, y, w, h, f) {
     }
     if (isNum(f.peak) && f.peak > rpm + 50) { const px = X(Math.min(f.peak, max)); cv.line(px + slant, y, px, y + h, 2, P.text); }
 }
-/** While it warms: why the shift point and the red zone are lowered, in a word (lib/warmup.js shift, I54). */
+/** While it warms: why the shift point and the red zone are lowered, in a word (lib/warmup.js shift, I54). -> its width. */
 function coldWord(cv, x, y, f, align) {
-    if (f.cold && f.cold.word) T(cv, f.cold.word, x, y, 18, P.mid, { font: 'bold', align: align || 'left' });
+    const say = (s, c) => { T(cv, s, x, y, 18, c, { font: 'bold', align: align || 'left' }); return cv.textWidth(s, 18, lit({ font: 'bold' })); };
+    if (f.cold && f.cold.word) return say(f.cold.word, P.mid);
     // in the same place (a pull is only judged warm): less torque than earlier this drive (power.js, T588), and
     // why when the intake air is the reason (I482)
-    else if (f.power && isNum(f.power.pct)) T(cv, 'LESS POWER -' + f.power.pct + ' %' + (f.power.why === 'air' ? ', HOT AIR' : ''), x, y, 18, P.mid, { font: 'bold', align: align || 'left' });
+    if (f.power && isNum(f.power.pct)) return say('LESS POWER -' + f.power.pct + ' %' + (f.power.why === 'air' ? ', HOT AIR' : ''), P.mid);
     // the warm-up limit just lifted: READY for a few seconds (cold.js ReadyFlash, T387)
-    else if (f.ready) T(cv, 'READY', x, y, 18, P.good, { font: 'bold', align: align || 'left' });
+    return f.ready ? say('READY', P.good) : 0;
+}
+/**
+ * The electric power while the engine is off (T799, I465), where the revs are: recuperation to the left of the zero in
+ * green, electric drive to the right, each in percent of its most, as the cluster's eDRIVE needle has them.
+ */
+const EV_ZERO = 0.3;
+function evBar(cv, x, y, w, h, hy) {
+    const slant = Math.round(h * 0.4), x0 = x + (w - slant) * EV_ZERO, right = (w - slant) * (1 - EV_ZERO), left = (w - slant) * EV_ZERO;
+    const seg = (xa, xb, c) => { if (xb - xa > 4) cv.quad([[xa + 2 + slant, y], [xb - 2 + slant, y], [xb - 2, y + h], [xa + 2, y + h]], c); };
+    const drive = isNum(hy.drive) ? Math.min(1, hy.drive / 100) : 0, regen = isNum(hy.regen) ? Math.min(1, hy.regen / 100) : 0;
+    for (let i = 0; i < 10; i++) {
+        const a = x0 + right * i / 10, b = x0 + right * (i + 1) / 10, to = Math.min(b, x0 + right * drive);
+        seg(a, b, P.off); seg(a, to, i < 8 ? P.low : P.mid);
+    }
+    for (let i = 0; i < 5; i++) {
+        const b = x0 - left * i / 5, a = x0 - left * (i + 1) / 5, to = Math.max(a, x0 - left * regen);
+        seg(a, b, P.off); seg(to, b, P.good);
+    }
+    cv.roundRect(x0 + slant - 1.5, y - 10, 3, 8, 1.5, P.text);
+    T(cv, 'CHARGE', x + left / 2 + slant, y - 16, 18, regen > 0.02 ? P.good : P.sub, { align: 'center', literal: true });
+    [[0, '0'], [0.5, '50'], [1, '100 %']].forEach((q) => T(cv, q[1], x0 + slant + right * q[0], y - 16, 20, q[0] <= drive && drive > 0 ? P.text : P.sub, { align: 'center' }));
+}
+const isEv = (f) => !!(f.hybrid && f.hybrid.ev);
+/** The rev bar, or the electric power while a hybrid drives without its engine. */
+function revs(cv, x, y, w, h, f) { if (isEv(f)) evBar(cv, x, y, w, h, f.hybrid); else tach(cv, x, y, w, h, f); }
+/** The charge as a small battery with its percent, and the driving mode, ending at x (T799). Unknown ones are left out, and the
+ *  mode where the word on the left of the line (it ends at `from`) leaves it no room: Russian is longer. */
+function hybridLine(cv, x, y, f, from) {
+    const hy = f.hybrid;
+    if (!hy) return;
+    let r = x;
+    if (isNum(hy.soc)) {
+        const s = hy.soc + ' %', c = hy.soc <= 10 ? P.mid : P.good, tw = cv.textWidth(s, 20, lit({ font: 'bold' }));
+        T(cv, s, r, y, 20, P.text, { font: 'bold', align: 'right' });
+        r -= tw + 8;
+        cv.strokeRoundRect(r - 38, y - 15, 34, 16, 4, 2, P.sub); cv.fillRect(r - 3, y - 10, 3, 6, P.sub);
+        cv.roundRect(r - 35, y - 12, Math.max(2, 28 * hy.soc / 100), 10, 2, c);
+        r -= 52;
+    }
+    if (hy.mode && r - cv.textWidth(hy.mode, 18, lit({ font: 'bold' })) >= from + 18) T(cv, hy.mode, r, y, 18, P.sub, { font: 'bold', align: 'right', literal: true });
 }
 /** The revs as a number: big digits with "rpm" under them; f.rpmDigits is the held number (digits.js, T697). */
 function rpmText(cv, x, y, f, align) {
+    // a plug-in hybrid or an electric car on its battery (hybrid.js): the power in kW where it is known
+    if (isEv(f)) {
+        T(cv, 'EV', x, y, 30, P.good, { font: 'bold', align: align || 'left' });
+        T(cv, isNum(f.hybrid.kw) ? f.hybrid.kw + ' kW' : 'electric', x, y + 20, 18, P.sub, { align: align || 'left' });
+        return;
+    }
     // a hybrid on the move with its engine off (engineoff.js)
     if (f.engineOff) {
         T(cv, 'OFF', x, y, 30, P.sub, { font: 'bold', align: align || 'left' });
@@ -282,8 +335,8 @@ function drive(cv, f) {
     const occ = at.map((x, i) => i < rs.length || (sg && i === 3) || (ty && i === 3 - sg));
     const both = (occ[0] || occ[1]) && (occ[2] || occ[3]);
     [occ[0] && occ[1], both, both, occ[2] && occ[3]].forEach((on, i) => { if (on) cv.fillRect([cx - 250, cx - 90, cx + 90, cx + 250][i], 76, 1.5, 84, P.line); });
-    tach(cv, cx - 320, 234, 560, 16, f);
-    coldWord(cv, cx - 320, 274, f);
+    revs(cv, cx - 320, 234, 560, 16, f);
+    hybridLine(cv, cx + 236, 274, f, cx - 320 + coldWord(cv, cx - 320, 274, f));
     rpmText(cv, cx + 262, 252, f);
 }
 function track(cv, f) {
@@ -298,14 +351,18 @@ function track(cv, f) {
     T(cv, 'Delta', cx + 124, 120, 22, P.sub);
     const dl = lap.delta, dcol = !isNum(dl) ? P.text : dl <= 0 ? P.good : P.high;
     T(cv, isNum(dl) ? (dl > 0 ? '+' : '') + dl.toFixed(2) : '--', cx + 124, 174, 48, dcol, { font: 'bold' });
-    tach(cv, cx - 320, 262, 560, 12, f);
-    coldWord(cv, cx - 320, 298, f);
+    revs(cv, cx - 320, 262, 560, 12, f);
+    hybridLine(cv, cx + 236, 298, f, cx - 320 + coldWord(cv, cx - 320, 298, f));
     rpmText(cv, cx + 262, 278, f);
 }
+const LANE_OFF = [150, 200, 235, 95];
 function turn(cv, f) {
     const cx = 400, t = f.turn || {};
     arrow(cv, cx - 200, 94, t.dir, P.acc);
-    T(cv, (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : ''), cx - 130, 124, 44, P.text, { font: 'bold' });
+    const dist = (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : '');
+    T(cv, dist, cx - 130, 124, 44, P.text, { font: 'bold' });
+    // a roundabout: which exit
+    if (isNum(t.exit)) T(cv, 'exit ' + t.exit, cx - 114 + cv.textWidth(dist, 44, lit({ font: 'bold' })), 124, 26, P.acc, { font: 'bold' });
     // the road's numbers as plates (T438), E-roads green, then the rest of the name
     let rx = cx - 130;
     (t.plates || []).forEach((p) => {
@@ -319,10 +376,13 @@ function turn(cv, f) {
     if (name && drawable(name, 24) && cx + 218 - rx > 40) { const n = fitName(cv, name, 24, 20, cx + 218 - rx); T(cv, n.s, rx, 160, n.size, P.sub); }
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
     if (hasSign(f)) sign(cv, cx + 300, 112, 40, f.limit);
-    gearText(cv, cx - 270, 266, 64, f, 0);    // too small for the downshift arrows
-    tach(cv, cx - 220, 252, 470, 14, f);
-    coldWord(cv, cx - 220, 290, f);
-    rpmText(cv, cx + 262, 264, f);
+    // with the lanes' line the revs sit lower, also while the line is empty: nothing jumps during a route
+    const g = f.guide ? 24 : 0;
+    if (g && Lanes.has(t)) Lanes.draw(cv, cx - 230, 196, 460, 32, t, { on: P.acc, off: LANE_OFF, line: LANE_OFF, text: P.sub, size: 22, lit: lit });
+    gearText(cv, cx - 270 + g, 266 + g, 64, f, 0);    // too small for the downshift arrows
+    revs(cv, cx - 220 + g, 252 + g, 470 - g * 2.5, 14, f);
+    hybridLine(cv, cx + 246 - g * 1.5, 290 + g, f, cx - 220 - g + coldWord(cv, cx - 220 - g, 290 + g, f));
+    rpmText(cv, cx + 262 - g * 1.5, 264 + g, f);
 }
 
 /**
@@ -414,8 +474,11 @@ function minimal(cv, f) {
     T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
     T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
     if (hasSign(f)) sign(cv, cx + 300, 108, 44, f.limit);
-    ticks(cv, cx - 280, 214, 560, f);
-    coldWord(cv, cx, 300, f, 'center');
+    if (isEv(f)) {
+        evBar(cv, cx - 280, 236, 460, 14, f.hybrid);
+        rpmText(cv, cx + 204, 248, f);
+    } else ticks(cv, cx - 280, 214, 560, f);
+    if (f.hybrid) hybridLine(cv, cx + 230, 300, f, cx - 240 + coldWord(cv, cx - 240, 300, f)); else coldWord(cv, cx, 300, f, 'center');
 }
 
 /** The launch time (launch.js, T118) for its 5 s, over the layout: f.launch { label, time (s), delta (s) | null }. */
