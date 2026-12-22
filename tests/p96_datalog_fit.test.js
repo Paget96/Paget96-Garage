@@ -28,7 +28,10 @@ function draw(units, page, W, H) {
     vals.units = units;
     // 'Runs, brakes' and 'Runs, rolling': the Runs page with its Brakes view (T116) or its Rolling view (T117)
     m.ui.runsView = page === 'Runs, brakes' ? 'brakes' : page === 'Runs, rolling' ? 'rolling' : null;
-    m.ui.page = /^Runs, /.test(page) ? 'Runs' : page;
+    // 'Pull check': the Bottleneck page's view (T780); 'Stations': the Fuel mix page's view (T781)
+    m.ui.bnView = page === 'Pull check' ? 'pull' : null;
+    m.ui.fuelView = page === 'Stations' ? 'stations' : null;
+    m.ui.page = /^Runs, /.test(page) ? 'Runs' : page === 'Pull check' ? 'Bottleneck' : page === 'Stations' ? 'Fuel mix' : page;
     const r = new Recorder(W, H), texts = [], cards = [], text = r.text, card = UI.card;
     r.text = function (s, x, y, size, c, o) {
         const w = text.apply(this, arguments), a = o && o.align, x0 = a === 'center' ? x - w / 2 : a === 'right' ? x - w : x;
@@ -41,7 +44,7 @@ function draw(units, page, W, H) {
 }
 
 const bad = [], seen = { texts: 0, cards: 0, all: '' };
-['metric', 'imperial'].forEach((units) => P.TABS.concat(['Compare', 'Runs, brakes', 'Runs, rolling']).forEach((page) => SIZES.forEach(([W, H]) => {
+['metric', 'imperial'].forEach((units) => P.TABS.concat(['Compare', 'Runs, brakes', 'Runs, rolling', 'Pull check', 'Stations']).forEach((page) => SIZES.forEach(([W, H]) => {
     const { texts, cards } = draw(units, page, W, H), slack = 2;
     seen.texts += texts.length; seen.cards += cards.length;
     if (units === 'imperial') seen.all += texts.map((q) => q.s).join(' ') + ' ';

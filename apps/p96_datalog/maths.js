@@ -509,6 +509,16 @@ function slopeWords(grade) {
 function tooSteep(r, limit) { return !!(limit > 0 && r && typeof r.grade === 'number' && r.grade < -limit / 100 - 1e-9); }
 
 /**
+ * What a GPS meter user expects of a run (I101): { ok, why }. Not valid with a road steeper than the limit either way, with
+ * the slope not known, or timed with rollout. No limit set (Off): null, no verdict.
+ */
+function verdict(r, limit) {
+    if (!(limit > 0) || !r) return null;
+    const why = r.rollout ? 'timed with rollout' : typeof r.grade !== 'number' ? 'slope not known' : Math.abs(r.grade) > limit / 100 + 1e-9 ? 'road too steep' : null;
+    return { ok: why === null, why: why };
+}
+
+/**
  * Wheelspin at the launch, estimated: the wheels' speed against the speed the car's own acceleration adds up to, over the
  * first 3 s. What the sensor shows while the car stands (its offset, and gravity on a slope) is taken off first. The nose
  * lifting makes the sensor read a little more, so a small slip is missed, never made up.
@@ -671,5 +681,5 @@ module.exports = {
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
     W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
-    G, SlopeMeter, flatTime, slopeWords, tooSteep, SpinMeter, Shifts, BankWatch, upshiftWord, UpshiftGrade,
+    G, SlopeMeter, flatTime, slopeWords, tooSteep, verdict, SpinMeter, Shifts, BankWatch, upshiftWord, UpshiftGrade,
 };

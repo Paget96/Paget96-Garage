@@ -254,7 +254,7 @@ const INFO = {
             'car\'s wheel sensors. Where the car sends its own torque split and marks it valid, the share of the torque ' +
             'at each axle shows on the axle, in %. A car that does not send it is asked its transfer case instead: the torque ' +
             'it sends to the front axle shows in Nm or "clutch open" with all to the rear; with a known gear and the ' +
-            'engine\'s torque, the rear share under it as an estimate (the 8-speed automatic\'s ratios; never on a hybrid). ' +
+            'engine\'s torque, the rear share under it as an estimate (the 8-speed automatic\'s ratios; from 10 km/h, never on a hybrid). ' +
             'A car giving neither shows no numbers. Only a car whose transfer case answers has this page.',
         note: 'The % on the axles is the car\'s own figure. The estimate under the Nm is worked out by the app from the 8-speed automatic\'s ratios. Neither has been checked on a car yet.',
     },
@@ -350,6 +350,28 @@ const INFO = {
             'Now shows the values this check is judged on, live, so you can watch them during the next pull.',
         note: 'Grey: Datalog does not get that value from this car, so it cannot judge it.',
     },
+    pullReady: {
+        label: 'Ready for a hard pull?', title: 'Before you floor it', draw: THERMO('oil'),
+        text: 'READY when the engine oil, the coolant and the gearbox oil are warm but not too hot, the charge air is near the ' +
+            'outside air, the lowest tyre is near the car\'s own target and the last pull was not a STOP. Else WAIT, with the ' +
+            'reason.\n\nA value your car does not send is left out. Without an engine temperature there is no word at all.',
+        note: 'Our own limits, a hint and no promise. Only on closed roads or a strip.',
+    },
+    pullLast: {
+        label: 'Last hard pull', title: 'Was it healthy?', draw: A.airPath('all'),
+        text: 'Each full throttle pull of 3 s or more is judged once you lift. OK: nothing over its limit. WATCH: something was, ' +
+            'look at the amber row. STOP: something that can harm the engine or the gearbox, such as knock, misfires, a lean ' +
+            'mixture, a falling fuel rail, too much boost or heat.\n\nThe word also stands in the header of every page for 20 s.',
+        note: 'Judged by the same limits as Bottleneck, from the engine unit\'s own values. Our starting points, not your tuner\'s numbers, and not checked on a car yet.',
+    },
+    superknock: {
+        label: 'Knock', title: 'Superknock and the knock sensors', draw: A.airPath('all'),
+        text: 'Superknock is the fuel lighting by itself before the spark, at low revs and high boost: rare, loud and hard on the ' +
+            'pistons. The engine unit counts every one it saw since it was new. A number that grows is a reason to stop and ' +
+            'check the fuel, the oil and the map.\n\nThe bars are each cylinder\'s knock sensor against the level the engine ' +
+            'unit judges it by: amber once it reaches it.',
+        note: 'Only an engine unit that gives the counter shows this card. Not checked on a car of ours yet.',
+    },
     temps: {
         label: 'Temperatures', title: 'Is the car ready, or too hot?', draw: THERMO('oil'),
         text: 'Engine oil, coolant and gearbox oil from the car, intake and charge air from the engine unit. Green is ' +
@@ -413,8 +435,34 @@ const INFO = {
             'the speed falls through the start speed: the time, the distance and the hardest braking in g. A stop where the speed ' +
             'rises again on the way down is not counted.\n\nThe road\'s grade comes from the car\'s acceleration sensor, with the same stop ' +
             'on a flat road beside it. Uphill the hill brakes too: past the Downhill runs limit, such a stop is no best.\n\n' +
-            'With this view open and your foot off the accelerator, the DSC\'s brake pressure is read: the highest of a stop shows beside it.',
+            'With this view open and your foot off the accelerator, the DSC\'s brake pressure is read: the highest of a stop shows beside it.\n\n' +
+            'Hard stops (0.7 g on) in a row are the bars. From three on: 4 % longer than the shortest before means ' +
+            'hot brakes, 8 % that they fade.',
         note: 'From the car’s speed, so a late speed sample changes it a little. Only on closed roads or a strip.' },
+    gpsMeter: { label: 'GPS meter', title: 'Your own GPS meter beside Datalog', draw: A.runArt,
+        text: 'A GPS meter and the car\'s speed never time a run quite the same. Set the time your meter showed for this run and ' +
+            'tap Count it.\n\nFrom three such runs of the same length on, the middle difference is added to every run and shown ' +
+            'as its own row, As your GPS meter. The run\'s own time never changes, and the middle one of the differences counts, ' +
+            'so one slip does not matter.',
+        note: 'The left - and + step a tenth of a second, the right ones a hundredth.' },
+    resultQr: { label: 'QR code', title: 'The result on your phone', draw: A.splitsArt,
+        text: 'Point your phone\'s camera at the code: it holds the result as plain text, to copy or to share.\n\n' +
+            'The text is in the code itself. Datalog sends nothing, and the code has no place in it.',
+        note: 'Hold the phone close enough that the code fills most of its picture.' },
+    economy: { label: 'Most economical speed', title: 'The speed your car burns least at', draw: FM.fuelArt,
+        text: 'Datalog learns it from the fuel rate the engine unit reports: steady driving in one gear, the engine warm, the speed ' +
+            'within 4 km/h. Every speed gets its own figure once it was driven for a kilometre, and from three speeds on the ' +
+            'lowest one shows.\n\nIt takes the driving mode and the temperature of the moment when it knows them well enough, ' +
+            'else everything so far, and says which.',
+        note: 'Read only, and only while Datalog is on the screen. Not tried on a car yet. Only sums are kept, never a place.' },
+    economyBars: { label: 'Fuel use at a steady speed', title: 'What each speed burned', draw: FM.fuelArt,
+        text: 'Each bar is one stretch of 10 km/h, named by where it starts, on a flat road. Green is the most economical, G the gear that burned ' +
+            'least there.\n\nWith Imperial units the figures are miles per gallon, so there the tallest bar is the best.',
+        note: 'Wind, load and tyres move it too: more kilometres make it surer.' },
+    economyChange: { label: 'What changes it', title: 'Slope, temperature and driving mode', draw: FM.fuelArt,
+        text: 'What the same speed burned uphill and downhill, in the cold and in the warm, and in each driving mode.\n\n' +
+            'The slope comes from the acceleration sensor: 1.5 % or more counts as uphill or downhill.',
+        note: 'In a hybrid the battery helps or charges, so its figures move more.' },
     rolling: { label: 'Rolling times', title: 'From 100 to 200 and 200 to 250 km/h, from any pull', draw: A.runArt,
         text: 'Any pull through 100 to 200 or 200 to 250 km/h (60 to 130 or 100 to 150 mph in miles) within 30 s is timed by ' +
             'itself, from the moment the speed rises through the start: no standing start and nothing to arm. A lift or a brake ' +
@@ -514,6 +562,14 @@ const INFO = {
             'their meaning is not confirmed yet.',
         note: 'Pump petrol is E5 or E10; E85 is 70 to 85 % ethanol, depending on the season and the station.',
     },
+    stations: {
+        label: 'E85 stations', title: 'What the pump really gave you', draw: FM.fuelArt,
+        text: 'E85 holds 51 to 85 % ethanol, by season and station. Datalog reads the share before and after a fill and the litres ' +
+            'added, and works out what the pump gave. Fills within 200 m of each other are one station, and its average leans on ' +
+            'the surer fills.\n\nOff until you turn it on, as it keeps where you filled. The places stay in the car: never in a ' +
+            'log or a report. Forget all deletes them.',
+        note: 'An estimate: the fuel gauge and the sensor are its weak points. Fill 15 litres or more, from one pump. Not tried on a car yet.',
+    },
     blend: {
         label: 'E85 blend calculator', title: 'How much E85 and petrol to add', draw: FM.fuelArt,
         text: 'Set the tank size, how full it is now, the ethanol share of what is in it and the share you want. The ' +
@@ -573,7 +629,8 @@ const TOPICS = [
         text: 'Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each ' +
             'pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and ' +
             'whether later pulls lose power.\n\nThe top red row is what holds the car back; tap any row for the evidence, ' +
-            'what to do and its values live.' },
+            'what to do and its values live.\n\nPull check says whether the car is ready for a pull, and whether the last one ' +
+            'was healthy: OK, WATCH or STOP.' },
     { title: 'Tyres and temps', needs: 'oil', draw: A.tyreArt, note: 'Set pressures cold, check them hot.',
         text: 'Tyres shows each tyre\'s pressure and temperature from the car\'s tyre sensors, and how much each grew from ' +
             'cold to hot this session.\n\n' +
@@ -603,13 +660,21 @@ const TOPICS = [
             'pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back. ' +
             'Settings, Clip channels picks what a clip keeps besides speed, revs, pedal and gear, which are always in it: ' +
             '16 values at most, and a change starts with the next clip.' },
+    { title: 'Efficiency', needs: 'economy', draw: FM.fuelArt, note: 'Not tried on a car yet. Always within the speed limit.',
+        text: 'Efficiency learns the speed your car burns least at, from the fuel rate its engine unit reports.\n\n' +
+            'Drive as you do, with Datalog on the screen: hold a steady speed for a while at different speeds, the engine warm. ' +
+            'The bars fill in speed by speed, and What changes it sets slopes, temperatures and driving modes against each other.\n\n' +
+            'The page is there only when the engine unit gives a fuel rate. Start over forgets everything.' },
     { title: 'Fuel mix', needs: 'petrol', draw: FM.fuelArt, note: 'Only run a blend your engine and its tune are made for.',
         text: 'Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. ' +
             'With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).\n\n' +
             'The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want ' +
-            'when you fill up. Set the tank size with the first row; it is kept.' },
+            'when you fill up. Set the tank size with the first row; it is kept.\n\nStations, once turned on, remembers where ' +
+            'you filled E85 and works out what each pump really gave you.' },
     { title: 'Log and compare', draw: A.compareArt, note: 'Demo runs are never saved.',
-        text: 'Log keeps every run, by session. Tap a run to open it, then pick it as A or B.\n\n' +
+        text: 'Log keeps every run, by session. Tap a run to open it, then pick it as A or B. VALID means ' +
+            'the road was known and flat enough.\n\n' +
+            'In an open run, GPS sets it against your own GPS meter and QR shows the result as a code for your phone.\n\n' +
             'Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.' },
     { title: 'What the car must report', draw: A.airPath('all'), note: 'Datalog only reads, except the switches in Settings that stay off until you turn them on.',
         text: 'Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car\'s own signals.\n\n' +

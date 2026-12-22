@@ -103,6 +103,25 @@ const QUALITY = {
     '5776': { name: 'fuelAdapt', parse: (r) => FM.parseAdapted(r) },
 };
 const QUALITY_MS = 60000;
+/**
+ * Superknock and the knock sensors (T787, I508), petrol engines only. 40 7F is a record of 344 bytes in BMW's DME8FF_R and
+ * DME8FF_L descriptions; the u32 at byte 240 counts the superknock events of all cylinders since the unit was new. One
+ * other driver saw that counter work, none of our cars yet. Only a reply of exactly that length is taken, so a unit whose
+ * 40 7F is something else gives nothing, and only a unit that gave the counter is asked its knock sensors: each cylinder's
+ * signal and the level it is judged against, u32 x 0.05 / 65536 V ms, asked only while the Pull check view shows them.
+ * The superknock injection cuts (4B10 to 4B22) are not read: what their nine ranges mean is not known.
+ */
+const SUPER_DID = 0x407F, SUPER_LEN = 344, SUPER_AT = 240, SUPER_MS = 60000, LEVEL_MS = 2000, LEVEL_K = 0.05 / 65536;
+const KNOCK_SIG = ['5883', '5885', '5886', '5888', '5894', '5895'], KNOCK_REF = ['4A37', '4A38', '4A39', '4A3A', '4A3B', '4A3C'];
+const LEVELS = {};
+KNOCK_SIG.concat(KNOCK_REF).forEach((k) => { LEVELS[k] = { name: k, bytes: 4, factor: LEVEL_K, invalid: 0xFFFFFFFF }; });
+/** 62 40 7F and exactly 344 bytes -> the superknock count, or null. */
+function parseSuper(r) {
+    if (!r || r[0] !== 0x62 || r[1] !== 0x40 || r[2] !== 0x7F || r.length !== 3 + SUPER_LEN) return null;
+    const i = 3 + SUPER_AT, n = ((r[i] * 256 + r[i + 1]) * 256 + r[i + 2]) * 256 + r[i + 3];
+    return n < 1e6 ? n : null;
+}
+
 /** The fuel rate (OBD PID 5E, T107) once a second: it moves with the throttle, but one more read a second is enough for a readout. */
 const RATE_MS = 1000;
 /**
@@ -318,6 +337,19 @@ class DmeReader {
                 if (!this.on || gen !== this.gen) return;
                 Object.assign(v, q);
             }
+            // the superknock counter once a minute, the knock sensors every 2 s while they are shown (T787), petrol only
+            if (this.superk !== false && this.o.petrol && this.o.petrol() && Date.now() >= (this.nextSuper || 0) && this.units.answering(ECU, Date.now())) {
+                this.nextSuper = Date.now() + SUPER_MS;
+                const n = await this.readSuper();
+                if (!this.on || gen !== this.gen) return;
+                if (n != null) v.superknock = n;
+            }
+            if (this.superk === true && this.levels !== false && this.o.knockShown && this.o.knockShown() && Date.now() >= (this.nextLevels || 0) && this.units.answering(ECU, Date.now())) {
+                this.nextLevels = Date.now() + LEVEL_MS;
+                const k = await this.readLevels();
+                if (!this.on || gen !== this.gen) return;
+                if (k) v.knockCyl = k;
+            }
             if (!this.on || gen !== this.gen) return;
             Object.assign(this.values, v);
             if (this.o.onValues) this.o.onValues(v);
@@ -456,6 +488,45 @@ class DmeReader {
         return v;
     }
 
+    /**
+     * The superknock counter (T787). this.superk: null not known yet, true once it came, false refused or of another shape
+     * SINGLE_TRIES times: never asked again. Not counted in the unit's answers (lib/live.js), as the cooling.
+     */
+    async readSuper() {
+        let r = null;
+        try { r = await this.link.read(ECU, SUPER_DID, 3000); } catch (e) { r = null; }
+        const n = parseSuper(r);
+        if (n != null) { this.superk = true; return n; }
+        const busy = r && r[0] === 0x7F && (r[2] === 0x21 || r[2] === 0x78);
+        if (!this.superk && r && !busy && (this.superTries = (this.superTries || 0) + 1) >= SINGLE_TRIES) this.superk = false;
+        // no answer at all: a long reply the unit or the link cannot give is not asked for ever either
+        if (!this.superk && !r && (this.superNone = (this.superNone || 0) + 1) >= 2 * SINGLE_TRIES) this.superk = false;
+        return null;
+    }
+
+    /**
+     * Each cylinder's knock sensor signal and its reference (T787): { sig: [V ms or null], ref: [...] } or null. Four
+     * cylinders fit one request, six take two. Refused SINGLE_TRIES times before it ever came: never asked again.
+     */
+    async readLevels() {
+        const c = this.o.cylinders ? this.o.cylinders() : 0, n = c > 0 && c <= 6 ? c : c === 8 ? 4 : 0;
+        if (!n) return null;
+        const keys = KNOCK_SIG.slice(0, n).concat(KNOCK_REF.slice(0, n)), got = {};
+        let refused = false;
+        for (let i = 0; i < keys.length; i += 8) {
+            if (!this.on) return null;
+            let r = null;
+            try { r = await this.link.readMany(ECU, keys.slice(i, i + 8).map((k) => parseInt(k, 16)), 1500); } catch (e) { r = null; }
+            if (r && r[0] === 0x7F && r[2] !== 0x21 && r[2] !== 0x78) refused = true;
+            Object.assign(got, M.parseMulti(r, LEVELS));
+        }
+        const take = (ks) => ks.slice(0, n).map((k) => (typeof got[k] === 'number' && got[k] < 1000 ? got[k] : null));
+        const out = { sig: take(KNOCK_SIG), ref: take(KNOCK_REF) };
+        if (out.sig.some((x) => x !== null)) { this.levelSeen = true; return out; }
+        if (!this.levelSeen && refused && (this.levelTries = (this.levelTries || 0) + 1) >= SINGLE_TRIES) this.levels = false;
+        return null;
+    }
+
     /** A value this car never gave, though it was asked on its own SINGLE_TRIES times. */
     givenUp(name) { return !this.seen[name] && (this.tries[name] || 0) >= SINGLE_TRIES; }
 
@@ -546,4 +617,4 @@ function ended(r, gen, e) {
     else if (r.o.log) r.o.log.warn('engine unit loop: ' + (e && e.message ? e.message : e));
 }
 
-module.exports = { DmeReader, Bank2Reader, BANK2, DIDS, OBD, EXTRA, parseExtra, obdValue, COOL, QUALITY, ECU, ECU2, GROUPS, RANGE, SINGLE_TRIES, PIN_MS, newStats, countReply };
+module.exports = { DmeReader, Bank2Reader, BANK2, DIDS, OBD, EXTRA, parseExtra, obdValue, parseSuper, SUPER_LEN, SUPER_AT, KNOCK_SIG, KNOCK_REF, COOL, QUALITY, ECU, ECU2, GROUPS, RANGE, SINGLE_TRIES, PIN_MS, newStats, countReply };

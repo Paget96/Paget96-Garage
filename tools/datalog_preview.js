@@ -44,6 +44,9 @@ const POPUPS = argv[0] === '--popups';
 if (POPUPS) argv = argv.slice(1);
 const GIFS = argv[0] === '--gifs';
 if (GIFS) argv[0] = undefined;
+// --subviews [dir]: only the views behind a button (Brakes, its QR code, a run's splits and GPS meter), in a minute
+const SUBS = argv[0] === '--subviews';
+if (SUBS) argv = argv.slice(1);
 const media = path.resolve(argv[0] || path.join(ROOT, '.stage', 'datalog-preview'));
 const framesDir = path.resolve(argv[1] || path.join(ROOT, '.stage', 'datalog-frames'));
 fs.mkdirSync(media, { recursive: true });
@@ -152,6 +155,17 @@ if (CAR) {
     console.log(CAR + ': ' + shots.length + ' pictures in ' + media + ' (' + shots.join(', ') + ')');
     process.exit(0);
 }
+/** The views behind a button: Brakes and its QR code, a run opened in the Log with its splits, then its GPS meter and QR code. */
+function subviews() {
+    m.ui.page = 'Runs'; m.ui.runsView = 'brakes'; shot('brakes');
+    m.ui.brakesQr = true; shot('brakes-qr'); m.ui.brakesQr = false; m.ui.runsView = 'runs';
+    m.ui.page = 'Log'; m.ui.logSession = 0;
+    const r = require(path.join(APP, 'maths')).sessions(m.log().runs)[0].runs;
+    m.ui.logRun = r[Math.min(1, r.length - 1)].at;
+    m.ui.logSplits = true; shot('log-run-splits'); m.ui.logSplits = 'meter'; shot('log-run-meter'); m.ui.logSplits = 'qr'; shot('log-run-qr');
+    m.ui.logSplits = false; m.ui.logRun = null;
+}
+if (SUBS) { m.ui.page = 'Efficiency'; shot('efficiency'); m.ui.page = 'Temps'; shot('temps'); subviews(); process.exit(0); }
 const pages = P.TABS.map((x) => x.toLowerCase());
 const page = (name) => P.TABS[pages.indexOf(name)];
 // file names without spaces ('Fuel mix' is fuel-mix.png)
@@ -190,6 +204,8 @@ const ses = require(path.join(APP, 'maths')).sessions(m.log().runs);
 m.ui.logSession = 0; m.ui.logRun = ses[0].runs[1].at;
 shot('log-run');
 m.ui.logRun = null;
+subviews();
+m.ui.page = page('log');
 // A and B picked in the Log, then compared right there
 m.ui.cmpA = ses[0].runs[0].at; m.ui.cmpB = ses[0].runs[ses[0].runs.length - 1].at;
 shot('log-ab');

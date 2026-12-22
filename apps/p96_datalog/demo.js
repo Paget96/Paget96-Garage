@@ -236,6 +236,10 @@ class Demo {
         // follows the charge air's heat
         if (!this.diesel) {
             const aim = throttle ? 90 : 105, fan = clampN((this.charge - 32) * 2.5, 0, 100);
+            // the superknock counter stands still; each cylinder's knock sensor under its level, both rising with the load (T787)
+            const n = this.twin ? 4 : (this.car && this.car.cylinders) || 4, load = throttle ? 1 : 0.18, sig = [], ref = [];
+            for (let i = 0; i < n; i++) { ref.push(r(0.4 + 1.5 * load + 0.03 * i, 100)); sig.push(r((0.4 + 1.5 * load) * (0.42 + 0.05 * Math.sin(t / 900 + i * 1.7)) + (i === 1 ? 0.12 * load : 0), 100)); }
+            Object.assign(out, { superknock: 2, superSince: 0, knockCyl: { sig: sig, ref: ref } });
             Object.assign(out, { coolantTarget: aim, thermostat: r(clampN((this.coolant - aim + 8) * 8, 0, 100), 10), fan: r(fan, 10), fanRpm: Math.round(fan * 1.5) * 20 });
         }
         Object.assign(out, {

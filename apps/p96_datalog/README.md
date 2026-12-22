@@ -74,10 +74,11 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Tyres: pressure and temperature, cold to hot | ![](../../docs/media/p96_datalog/tyres.png) |
 | xDrive: the drivetrain, xDrive normal or off as the DSC says, the mode (4WD, 4WD Sport, 2WD, Sand) and a derated xDrive where the car sends them, each wheel and both axles, the car's own torque split where it sends one, else the transfer case's torque to the front axle; only on a car whose transfer case answers | ![](../../docs/media/p96_datalog/xdrive.png) |
 | Boost: manifold minus outside, target and peak, the wastegate | ![](../../docs/media/p96_datalog/boost.png) |
-| Temps: oil, coolant, gearbox, air, exhaust, 10 minutes; on a petrol engine the coolant target, thermostat and fan | ![](../../docs/media/p96_datalog/temps.png) |
+| Temps: oil, coolant, gearbox (marked not confirmed where only the gearbox unit's second reading answers, whose scale no car has shown yet), air, exhaust, 10 minutes; on a petrol engine the coolant target, thermostat and fan | ![](../../docs/media/p96_datalog/temps.png) |
+| Efficiency: the speed the car burns least at, what each steady speed burned, and what slopes, temperatures and driving modes change; only when the engine unit gives a fuel rate | ![](../../docs/media/p96_datalog/efficiency.png) |
 | Fuel mix: the ethanol share when the engine reports it, else the E85 blend calculator | ![](../../docs/media/p96_datalog/fuel-mix.png) |
 | Log: sessions and their runs | ![](../../docs/media/p96_datalog/log.png) |
-| Log: a run opened; Splits reads the saved run again from every speed the car sent during it (the newest 20 runs; older ones from their speed every 0.2 s): the time to every 10 km/h or 10 mph it reached, and 100 to 200 and 200 to 300 km/h or 60 to 130 mph when it got there | ![](../../docs/media/p96_datalog/log-run.png) |
+| Log: a run opened; Splits reads the saved run again from every speed the car sent during it (the newest 20 runs; older ones from their speed every 0.2 s): the time to every 10 km/h or 10 mph it reached, and 100 to 200 and 200 to 300 km/h or 60 to 130 mph when it got there; GPS sets the run against your own GPS meter, QR shows its result as a code for your phone | ![](../../docs/media/p96_datalog/log-run.png) |
 | Compare: two runs, every split, boost, charge air, the air | ![](../../docs/media/p96_datalog/compare.png) |
 | Clips: the last minute saved on a hard event, and its replay (Clip recording on) | ![](../../docs/media/p96_datalog/clips.png) |
 | Info popup: boost, animated | ![](../../docs/media/p96_datalog/popup-boost.png) |
@@ -95,7 +96,10 @@ once the value is back by 3 degrees or 0.05 bar. Never on a value the car stoppe
 **Brakes.** Any stop from 100 or 200 km/h (60 or 100 mph in miles) to a standstill within 15 s is timed by itself from
 the car's speed: the time, the distance and the hardest braking in g, with the best of each kept; the Brakes button on
 the Runs page shows them in place of Runs today.
-A stop where the speed rises again on the way down is not counted. Only on closed roads or a strip.
+A stop where the speed rises again on the way down is not counted. From three hard stops (0.7 g on, no more than 20
+minutes apart) the page shows each one's distance as a bar: 4 % longer than the shortest before means the brakes are hot,
+8 % that they fade. QR code shows the last stop and the bests as a code for your phone; the text is in the code itself,
+nothing is sent and it holds no place. Only on closed roads or a strip.
 
 **Rolling times.** Any pull through 100 to 200 or 200 to 250 km/h (60 to 130 or 100 to 150 mph in miles) within 30 s is
 timed by itself from the car's speed, no standing start needed: the time, the road's grade and the same pull on a flat
@@ -127,15 +131,18 @@ The screenshots and GIFs come from the upstream emulator (the car's own draw eng
 torque, the gear, oil and coolant temperature, the gearbox oil temperature, the outside temperature (mirror sensor),
 the tyre pressures and temperatures (TPMS), the steering, the sideways and lengthwise g, how fast the car turns (yaw
 rate), the speed of each wheel and, for the lap timer, the navigation's position. The position is used only while a
-lap session runs. The track, its start line and the laps stay in a file on the head unit until you end the session or
-start one on a new track; a position is never in a log or a report. Four more broadcasts are only written to Datalog's
+lap session runs and, with Remember E85 stations turned on (Settings, Fuel mix, off by default), to know at which
+station you filled. The track, its start line and the laps stay in a file on the head unit until you end the session or
+start one on a new track, the stations until Forget all; a position is never in a log or a report. Four more broadcasts are only written to Datalog's
 own log as they come, to see whether a car sends them, and are not shown or used yet: the front wheels' own steering
 angle, the handbrake, and the car's own last and best drift result (M Drive). A car without them leaves them out. While the Steering page is shown, the electric power steering (EPS, unit 0x30) is asked its pinion angle (22 DB 57) with a read request only; it shows under the steering wheel marked not confirmed, as it has not been seen on a car of ours, and an EPS that gives none three times is not asked again that start. From the engine unit, with read requests only (UDS 22, through the kit's
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
 on engines with an electric wastegate, its position and the duty cycle at its actuator; on a petrol engine also the
-coolant temperature the engine unit aims for, its map thermostat and the electric fan, every 2 s. An engine unit that
+coolant temperature the engine unit aims for, its map thermostat and the electric fan, every 2 s, the superknock counter
+once a minute (22 40 7F, only from a unit whose reply has the known length) and, only while Pull check is shown, each
+cylinder's knock sensor and the level it is judged by (22 58 83 to 58 95 and 22 4A 37 to 4A 3C); neither is checked on a car of ours yet. An engine unit that
 lacks one of these is asked for the standard OBD value where there is one (intake air, manifold and outside pressure,
 the fuel rail pressure, and the boost target from PID 70 only when the unit says it fills it). A value whose own identifier answered in the last 35 s is never taken from its standard read: one miss shows no value instead of a figure with another step or clip. The Engine page, once the engine unit gave a value, lists every one of these values with its identifier, the value it makes and the bytes that came back, or why none came (still reading, no answer, busy, refused with the unit's code, left out, out of range or a no value code, not on this car), names the OBD PID when the value came from there, and shows the link as LIVE, NO ANSWER, WAITING, NO LINK (the read only link could not be opened, or took over 10 s) or DEMO; it is kept on screen only, never saved or sent. Its Capture button lists, for 30 seconds on a standing car, every value the car sent to Datalog, raw as it came (the first, the least, the most, how many times it came, enum names as the car names them); it asks the car for nothing new, starts only when the car's speed is known (sent in the last 1.5 s), stops when the car moves, and is kept on screen only. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) when the engine unit lists that PID as supported, else from the unit's own value (22 55 0D), which some flex fuel kits fill in and where 0 % counts as no reading; most engines have neither, and then the page says so and offers the E85 blend calculator, for a full tank or a level you set (tank size in Settings, the rest on the page). A share is never guessed. On a petrol engine Fuel mix also shows, once a minute, the fuel quality the engine unit has adapted to (22 57 76) and its history (22 40 35: five entries and three counters), as the raw numbers the unit sends, because what they mean and which entry is newest is not confirmed yet; a unit that refuses them is not asked again. The engine's fuel rate is read once a second with the standard OBD read (service 01, PID 5E) when the engine unit lists that PID; the Cockpit's Fuel use tile then shows litres per 100 km (mpg in Imperial) above 5 km/h with litres per hour beside it, and litres per hour while standing. A car whose engine unit does not list it gets no fuel use, never a guess; which BMW engine units list it is not confirmed yet. The same way, once a second and only when the engine unit lists them (service 01, PID 00), the fuel pressure on the low side, before the high pressure pump (PID 0A), and the ignition timing advance (PID 0E) go to the Cockpit's Low fuel pressure and Ignition timing tiles; a unit that lists neither, or refuses the question, is not asked again. With the engine running, three Cockpit tiles mark their value: Low fuel pressure red under 3 bar and amber from 3 to 4, Fuel pressure (the rail) red under 20 bar, Intake air amber from 50 °C or 25 °C over the outside air and red over 65 °C or 40 °C over it. When Datalog is not on the screen nothing goes on
 the bus; runs are still timed from the broadcasts. While the engine unit is not read, the pedal tile shows the
@@ -239,6 +246,15 @@ DSC button always works, and every new start begins with DSC on.
   counts only where it was. No acceleration from the car for most of the run, or a grade over
   12 %, gives "slope unknown" and the time as driven only. Distances use an even acceleration, close enough for a
   few percent of grade.
+- VALID or NOT VALID on a run: with a limit under Downhill runs in Settings (2 % by default), a run counts as valid when its slope was known, no
+  steeper than the limit either way, and it was not timed with rollout; the reason stands beside NOT VALID.
+- As your GPS meter (a run in Log, GPS): give the time your own meter showed for a run. From three runs of the same length
+  on, the middle of the newest nine differences is added to every run and shown in a row of its own. A difference over 2 s
+  is taken for a slip and not kept. The run's own time never changes.
+- Efficiency: the fuel rate of the engine unit (OBD 5E) over the distance, only while driving steadily from 30 km/h on: one
+  gear, the engine warm (70 degrees C), the speed within 4 km/h for 5 s. Each 10 km/h step, gear, slope (1.5 % or more is
+  uphill or downhill), outside temperature and driving mode has its own sums; a step shows after 1 km, the best speed from
+  three steps on. Nothing is estimated: no fuel rate, no page. Not tried on a car yet.
 - Boost = intake manifold pressure minus the outside pressure, so it is below zero (vacuum) at idle.
 - Wastegate: its position, 0 % shut to 100 % open, on the Boost page and as its own line on the right axis of the
   pressure chart. The card says in words when it opened and closed in the last run (shut while the boost builds,
@@ -256,6 +272,20 @@ DSC button always works, and every new start begins with DSC on.
   pull in one drive (with what changed with it, such as heat soak). A check is red only when it showed in two pulls
   or in one of 8 s or more; worst first, so the top red row is what to upgrade first, with the evidence, what to do
   (the cheap check before the part) and its values live.
+- Pull check (Bottleneck, Pull check): each of those pulls gets one word once you lift, also in the header for 20 s. OK:
+  nothing over its limit. WATCH: something was. STOP: something that can harm the engine or the gearbox (knock, misfires,
+  the rail falling, a lean mixture, 0.25 bar or more over the boost target, heat). One odd reading never makes a verdict
+  for knock, lambda or boost. Before a pull it says READY or WAIT, with the reason: oil, coolant and gearbox oil warm and
+  not too hot, the charge air less than 25 degrees C over outside, the lowest tyre at 90 % or more of the car's target,
+  the engine running and no STOP in the last 24 hours. The limits are our own starting points, not checked on a car yet.
+- E85 stations (Fuel mix, Stations; off by default): the tank level before and after a fill and the ethanol share before
+  and after give what the pump gave: (share after x litres after - share before x litres before) / litres added. The share
+  after is taken only once the new fuel reached the sensor (4 minutes of driving and steady reads). A fill under 15 litres,
+  under 50 % ethanol, or with no share read before it is not counted. Fills within 200 m of each other are one station; its
+  average leans on the fills with the smaller error. The places stay in one file on the head unit until Forget all. Not
+  tried on a car yet.
+- xDrive's estimated split (from the front axle's torque and the engine's) shows only from 10 km/h: when pulling away the
+  converter raises the torque at the wheels, so the figure would be wrong.
 
 **Limits.**
 
@@ -390,7 +420,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/bottleneck.gif" width="400" alt="Bottleneck"></td>
-<td><b>12. Bottleneck</b><br><br>Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and whether later pulls lose power.<br><br>The top red row is what holds the car back; tap any row for the evidence, what to do and its values live.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
+<td><b>12. Bottleneck</b><br><br>Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and whether later pulls lose power.<br><br>The top red row is what holds the car back; tap any row for the evidence, what to do and its values live.<br><br>Pull check says whether the car is ready for a pull, and whether the last one was healthy: OK, WATCH or STOP.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/tyres-and-temps.gif" width="400" alt="Tyres and temps"></td>
@@ -413,24 +443,28 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>17. Clips</b><br><br>Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back. Settings, Clip channels picks what a clip keeps besides speed, revs, pedal and gear, which are always in it: 16 values at most, and a change starts with the next clip.<br><br><b>Clip recording is off until you turn it on in Settings.</b></td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/efficiency.gif" width="400" alt="Efficiency"></td>
+<td><b>18. Efficiency</b><br><br>Efficiency learns the speed your car burns least at, from the fuel rate its engine unit reports.<br><br>Drive as you do, with Datalog on the screen: hold a steady speed for a while at different speeds, the engine warm. The bars fill in speed by speed, and What changes it sets slopes, temperatures and driving modes against each other.<br><br>The page is there only when the engine unit gives a fuel rate. Start over forgets everything.<br><br><b>Not tried on a car yet. Always within the speed limit.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/fuel-mix.gif" width="400" alt="Fuel mix"></td>
-<td><b>18. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
+<td><b>19. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br>Stations, once turned on, remembers where you filled E85 and works out what each pump really gave you.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/log-and-compare.gif" width="400" alt="Log and compare"></td>
-<td><b>19. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
+<td><b>20. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B. VALID means the road was known and flat enough.<br><br>In an open run, GPS sets it against your own GPS meter and QR shows the result as a code for your phone.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
-<td><b>20. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads, except the switches in Settings that stay off until you turn them on.</b></td>
+<td><b>21. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads, except the switches in Settings that stay off until you turn them on.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>21. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>22. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>22. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>23. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

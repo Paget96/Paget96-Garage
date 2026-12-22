@@ -94,6 +94,8 @@ mgu.run({
                 basicDataSet: (v) => {
                     gearOil.broadcast(v && v.valueTemperatureTransmissionOil, L.oil);
                     L.gearbox = gearOil.sure(Steady.now());
+                    // the gearbox unit's other value, its scale not confirmed on any car (T762, I499): only the Temps page shows it, marked
+                    L.gearboxGuess = gearOil.guess(Steady.now()) ? gearOil.value(Steady.now()) : undefined;
                     // the car's own torque split to the rear, only when its qualifier says valid (xdview.js, T121)
                     const rs = require('./xdview').rearShare(v && v.valueDistributionLongitudinalTorqueRearAxisFrontAxis, v && v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis);
                     if (rs !== null) { L.rearShare = rs; L.rearShareT = Steady.now(); }
@@ -184,10 +186,29 @@ mgu.run({
         const driftRaw = require('./driftsignals').watch(ctx.signals, log);
         setInterval(safe('drift signals', () => driftRaw.tick()), 1000);
 
+        // the fuel in the tank, for the E85 stations (T781, stations.js): only listened to; 0 and 255 are no value (F280)
+        ctx.signals.watch('de.bmw.infotainment.KombiIF', '1', { statusRangeTankStatus: (v) => {
+            const l = v && typeof v === 'object' ? v.fluidLevelFuelTank : undefined;
+            L.fuelL = typeof l === 'number' && l > 0 && l < 255 ? l : null;
+        } }, log).then((s) => log.info('signal fuel tank ' + (s.error ? 'error: ' + s.error : 'subscribed')));
+        // Off by default: while the switch is Off nothing is fed and no place is kept. Each ethanol read counts once
+        const stationsOn = () => !m.isDemo() && m.setting('e85Stations') === true;
+        let mhdSeen = 0;
+        setInterval(safe('stations', () => {
+            if (!stationsOn()) { L.ethanolNew = null; return; }
+            const t = Date.now(), x = m.ui.mhd;
+            let share = typeof L.ethanolNew === 'number' ? L.ethanolNew : null;
+            L.ethanolNew = null;
+            // an MHD map's sensor share stands in where the unit gives none, every 10 s
+            if (share === null && !m.has('ethanol') && x && typeof x.can === 'number' && t - mhdSeen >= 10000) { mhdSeen = t; share = x.can; }
+            m.realStations.feed(t, { fuel: L.fuelL, speed: speedNow(), share: share });
+        }), 1000);
+
         // where the car is, for the lap timer (laps.js): the navigation's own position, degrees, about three a second. It
-        // is only used while a session runs, never logged and never in a report
+        // is only used while a session runs, or for the place of an E85 fill while Remember E85 stations is on (T781); never
+        // logged and never in a report
         ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
-            currentLocation: (v) => { if (v && v.coordinatesValid !== false && typeof v.latitude === 'number' && typeof v.longitude === 'number' && (v.latitude || v.longitude)) m.lapPosition(v.latitude, v.longitude); },
+            currentLocation: (v) => { if (v && v.coordinatesValid !== false && typeof v.latitude === 'number' && typeof v.longitude === 'number' && (v.latitude || v.longitude)) { m.lapPosition(v.latitude, v.longitude); if (stationsOn()) m.realStations.position(Date.now(), v.latitude, v.longitude); } },
         }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
 
         /* ---------- the engine unit: read only, only while shown ---------- */
@@ -218,6 +239,7 @@ mgu.run({
         const PLAIN = ['intake', 'charge', 'manifold', 'kPa', 'egt', 'pedal', 'wastegate', 'wgDuty', 'knock', 'lambda', 'rail', 'wastegate2',
             'coolantTarget', 'thermostat', 'fan', 'fanRpm', 'fuelRate', 'fuelLow', 'timing'];
         const AS = { torque: 'torqueDme', boostTargetAbs: 'boostTarget', charge2: 'boost2' };
+        const NOT_LIVE = ['ethanol', 'fuelQ', 'fuelAdapt', 'superknock', 'knockCyl'];
         m.oldKeys = {};
         function applyDme(now) {
             const g = (k) => { const x = dmeVals.get(k, now); return x == null ? undefined : x; };
@@ -239,7 +261,11 @@ mgu.run({
             // so does the fuel quality (T190, T607): kept as last read, read once a minute
             if (v.fuelQ) L.fuelQ = v.fuelQ;
             if (typeof v.fuelAdapt === 'number') L.fuelAdapt = v.fuelAdapt;
-            Object.keys(v).forEach((k) => { if (k !== 'ethanol' && k !== 'fuelQ' && k !== 'fuelAdapt') dmeVals.put(k, v[k], L.dmeT); });
+            if (typeof v.ethanol === 'number') L.ethanolNew = v.ethanol;       // a fresh read, for the stations (T781)
+            // superknock (T787): a counter, kept as read; the knock sensors with when they came
+            if (typeof v.superknock === 'number') { if (typeof L.superFrom !== 'number') L.superFrom = v.superknock; L.superknock = v.superknock; }
+            if (v.knockCyl) { L.knockCyl = v.knockCyl; L.knockCylT = L.dmeT; }
+            Object.keys(v).forEach((k) => { if (NOT_LIVE.indexOf(k) < 0) dmeVals.put(k, v[k], L.dmeT); });
             applyDme(L.dmeT);
         };
         const onBank2 = (v) => {
@@ -260,7 +286,9 @@ mgu.run({
                         // on the first sign of trouble and is in the report's self-test (T451, I398)
                         const ro = await readLink();
                         // the cooling reads (T102) only on an engine known to burn petrol (lib/engine.js)
-                        dme = new DmeReader(keepQueue(ro), { log, onValues: safe('engine values', onValues), onError: (e) => appGuard.fail('engine unit loop', e), units: dmeUnits, petrol: () => { const p = m.car(); return !!(p && p.engine !== false && p.petrol); } });
+                        dme = new DmeReader(keepQueue(ro), { log, onValues: safe('engine values', onValues), onError: (e) => appGuard.fail('engine unit loop', e), units: dmeUnits, petrol: () => { const p = m.car(); return !!(p && p.engine !== false && p.petrol); },
+                            // the knock sensors only while the Pull check view shows them (T787)
+                            cylinders: () => { const p = m.car(); return (p && p.cylinders) || 0; }, knockShown: () => m.ui.view === 'main' && m.ui.page === 'Bottleneck' && m.ui.bnView === 'pull' });
                         detector = new E.Detector(link, engineStore, log);
                         openFail = 0;
                         log.info('engine unit: read only link ready');
@@ -277,7 +305,7 @@ mgu.run({
             if (!shown || !dme || m.isDemo()) return;
             return gearOil.poll((unit, did) => link.read(unit, did, 1500), Steady.now())
                 .catch((e) => log.warn('gearbox oil: ' + (e && e.message ? e.message : e)))
-                .then(() => { L.gearbox = gearOil.sure(Steady.now()); });
+                .then(() => { const now = Steady.now(); L.gearbox = gearOil.sure(now); L.gearboxGuess = gearOil.guess(now) ? gearOil.value(now) : undefined; });
         }), 1000);
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         // the Engine page (T321): each value with its bytes or why none came, and the link's state; never saved
@@ -470,6 +498,9 @@ mgu.run({
                 cv.chrome.tabs = UI.menu(pages, pages.indexOf(m.ui.page), m.ui.view);
                 // xDrive switched off (xdrive.js): a red mark in the header on every page while it is
                 if (m.ui.xdOff) cv.chrome.tabs.badges = (cv.chrome.tabs.badges || []).concat([{ text: 'xDrive OFF', color: UI.C.red }]);
+                // the verdict of the pull that just ended (T780), on every page
+                const pb = m.pullBadge();
+                if (pb) cv.chrome.tabs.badges = (cv.chrome.tabs.badges || []).concat([{ text: pb.text, color: { ok: UI.C.green, warm: UI.C.amber, bad: UI.C.red }[pb.color] }]);
                 // the driver's own warning (T590): WARNING in the header on every page while one is on and not muted
                 if (P.warnOn(m)) cv.chrome.tabs.badges = (cv.chrome.tabs.badges || []).concat([{ text: 'WARNING', color: UI.C.amber }]);
             }

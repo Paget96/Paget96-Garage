@@ -32,6 +32,10 @@ const { Demo, seedRuns } = require('./demo');
 const DY = require('./dyno');
 const { PullLog } = DY;
 const { Bottleneck } = require('./bottleneck');
+const PC = require('./pullcheck');
+const STN = require('./stations');
+const EC = require('./economy');
+const MT = require('./meter');
 const { StartLights } = require('./startlights');
 const { Slide, Quiet } = require('./slide');
 const { Laps } = require('./laps');
@@ -151,6 +155,14 @@ class Model {
         if (this.limitsFile) { try { kept = JSON.parse(fs.readFileSync(this.limitsFile, 'utf8')).pulls || []; } catch (e) { /* none yet */ } }
         this.realLimits = new Bottleneck({ pulls: kept });
         this.limitsN = kept.length; this.limitsT = 0;
+        // what each station's E85 held (T781): fed by main.js only while its switch is on; the demo's made up, in memory
+        this.realStations = new STN.Stations({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_stations.json') : null, log: this.o.log });
+        this.demoStations = null;
+        // the most economical speed (I87, economy.js) and the runs set against a GPS meter (I91, meter.js): the demo its own
+        this.realEconomy = new EC.Economy({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_economy.json') : null, log: this.o.log });
+        this.demoEconomy = null;
+        this.realMeter = new MT.MeterLog({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_meter.json') : null, log: this.o.log });
+        this.demoMeter = new MT.MeterLog({});
         this.demo = null;
         this.wasDemo = null;
         this.h1 = {}; this.h10 = {}; this.seq1 = 0; this.seq10 = 0; this.t1 = 0; this.t10 = 0;
@@ -312,10 +324,14 @@ class Model {
             this.demoRolls = new RL.RollLog({ windows: () => RL.windows(!!U.of(this.setting('units')).miles) });
             this.demoRolls.times = [{ at: t - 540000, from: ws[0][0], to: ws[0][1], time: 9.42, pedal: true, grade: 0.004, flatTime: 9.3 }, { at: t - 300000, from: ws[1][0], to: ws[1][1], time: 8.87, pedal: true, grade: null, flatTime: null }];
             this.demoBrakes.stops = [{ at: t - 600000, from: st[1], time: 5.84, dist: 141.2, peakG: 1.16 }, { at: t - 240000, from: st[0], time: 2.91, dist: 34.6, peakG: 1.12 }];
+            // the two before the last one from 100 (60 mph): the row the fade bars show (I100)
+            this.demoBrakes.stops.splice(1, 0, { at: t - 480000, from: st[0], time: 2.79, dist: 32.9, peakG: 1.16 }, { at: t - 360000, from: st[0], time: 2.82, dist: 33.4, peakG: 1.15 });
             this.demoLimits = new Bottleneck({ petrol: !car.diesel });
             this.demoDrives = new BA.DriveLog({});
             BA.seedDemo(this.demoDrives, t, car);
             seedRuns(this.demoLog, this.setting('runLength'), t, this.demoDyno, car, this.demoLimits);
+            // three made up times of a GPS meter, so the Log shows what the offset does (I91)
+            this.demoLog.runs.slice(-4, -1).forEach((r, i) => { const x = r.result && r.result[M.finalKey(r.length)]; if (num(x) !== null) this.demoMeter.set(r, x + [0.06, 0.09, 0.07][i]); });
             this.demo.last = null;
             this.demo.skids = true;          // the Drift page's demo story, not in the seeded runs
         }
@@ -341,13 +357,61 @@ class Model {
     _limitsFeed(t) {
         if (t - this.limitsT < 1000) return;
         this.limitsT = t;
-        const bn = this.limits();
-        bn.feed(Object.assign({ t: t }, this.v));
+        const bn = this.limits(), s = Object.assign({ t: t }, this.v);
+        // a value the engine unit stopped sending judges no pull (T780)
+        if (bn === this.realLimits) Object.keys(this.oldKeys || {}).forEach((k) => { delete s[k]; });
+        bn.feed(s);
+        // the word in the header after a pull (T780): only one that ended just now, never one kept from another drive
+        if (bn !== this.pullOf) { this.pullOf = bn; this.pullN = bn.closed; this.pullAt = 0; }
+        if (bn.closed !== this.pullN) { this.pullN = bn.closed; this.pullAt = t; }
         if (bn === this.realLimits && bn.pulls.length !== this.limitsN) {
             this.limitsN = bn.pulls.length;
             if (this.limitsFile) { try { SV.saver.write(this.limitsFile, JSON.stringify({ v: 1, pulls: bn.saved() })); } catch (e) { if (this.o.log) this.o.log.warn('limits: ' + e.message); } }
         }
     }
+    /** The verdict of the newest hard pull (T780, pullcheck.js), or null without one. */
+    lastPull() {
+        const bn = this.limits(), p = bn.pulls[bn.pulls.length - 1];
+        if (!p) return null;
+        const petrol = !this.car().diesel, c = this._lastPull;
+        if (c && c.p === p && c.petrol === petrol) return c.v;
+        this._lastPull = { p: p, petrol: petrol, v: PC.judge(p, { petrol: petrol }) };
+        return this._lastPull.v;
+    }
+    /** Is the car ready for a hard pull (T780): { word, why, rows }. */
+    pullReady() { return PC.ready({ v: this.v || {}, warm: this.warmup(), last: this.lastPull(), now: this.lastT || Date.now() }); }
+    /** The verdict to show in the header: only for PC.HOLD_MS after a pull that had something to judge, else null. */
+    pullBadge() {
+        const now = this.lastT || Date.now();
+        if (!this.pullAt || now < this.pullAt || now - this.pullAt > PC.HOLD_MS) return null;
+        const p = this.lastPull();
+        return p && p.state ? { text: { ok: 'PULL OK', watch: 'PULL: WATCH', stop: 'PULL: STOP' }[p.state], color: { ok: 'ok', watch: 'warm', stop: 'bad' }[p.state] } : null;
+    }
+    /** Steady driving into the economy figures (I87); a fuel rate the car stopped sending counts for nothing. */
+    _economyFeed(t, v) {
+        const old = (this.oldKeys || {}).fuelRate;
+        this.realEconomy.feed(t, old ? Object.assign({}, v, { fuelRate: undefined }) : v, SH.modeName(this.live.mode));
+    }
+    economy() {
+        if (!this.isDemo()) return this.realEconomy;
+        if (!this.demoEconomy) this.demoEconomy = EC.demoEconomy();
+        return this.demoEconomy;
+    }
+    /** What the Efficiency page shows, for the temperature and the driving mode of the moment (I87). */
+    economyView() {
+        const mode = this.isDemo() ? 'Comfort' : SH.modeName(this.live.mode);
+        return this.economy().view({ temp: this.isDemo() ? 'm' : EC.tempClass(this.v && this.v.outside), mode: mode });
+    }
+    /** The runs set against a GPS meter (I91). */
+    meter() { return this.isDemo() ? this.demoMeter : this.realMeter; }
+
+    /** What each filling station's E85 held (T781, stations.js). */
+    stations() {
+        if (!this.isDemo()) return this.realStations;
+        if (!this.demoStations) this.demoStations = STN.demoStations(this.lastT || Date.now());
+        return this.demoStations;
+    }
+
     /**
      * The pull the Dyno page shows: the widest (most rpm) of this session's pulls, the newest of equals; else the
      * last one ever.
@@ -427,10 +491,15 @@ class Model {
             const L = this.live, v = { demo: false, tyres: L.tyres };
             FIELDS.forEach((k) => { v[k] = L[k]; });
             v.gearGuessed = !!L.gearGuessed;
+            v.gearboxGuess = num(L.gearboxGuess);       // not confirmed: the Temps page only (I499)
             // the selector, 'P' | 'R' | 'N' | 'D' or undefined (kit/runtime/car.js stage): the start lights need D (T478)
             v.stage = typeof L.stage === 'string' ? L.stage : undefined;
             // the fuel quality the engine adapted to, as last read (T190, T607, dme.js QUALITY)
             v.fuelQ = L.fuelQ || null; v.fuelAdapt = typeof L.fuelAdapt === 'number' ? L.fuelAdapt : null;
+            // the superknock counter, and since Datalog first read it this start; the knock sensors while they come (T787)
+            v.superknock = typeof L.superknock === 'number' ? L.superknock : null;
+            v.superSince = v.superknock !== null && typeof L.superFrom === 'number' ? Math.max(0, L.superknock - L.superFrom) : null;
+            v.knockCyl = L.knockCyl && Date.now() - (L.knockCylT || 0) < 6000 ? L.knockCyl : null;
             if (v.manifold != null && v.ambient != null) v.boost = M.boost(v.manifold, v.ambient);
             // the car's own boost on the bus (FES displayBoostPressure, as upstream Redline reads it) when the engine
             // unit's reads have none: pushed by the car, no read needed (F109)
@@ -454,6 +523,7 @@ class Model {
             this._clipSet(t);
             this.clipRec.feed(t, v);
             this.realDrives.feed(t, v);
+            this._economyFeed(t, v);
         }
         // a creep before the green is too early only from one foot or 5 km/h (T478): the run's distance and the speed
         const lv = this.log().live();
@@ -691,6 +761,9 @@ const APP_ROWS = [
     // engine unit's RAM, defined while Datalog is shown, forgotten by the unit at ignition off (F305: no clear)
     { key: 'mhdEthanol', group: 'Fuel mix', label: 'Ethanol from an MHD map', type: 'bool', default: false,
         hint: 'Off: nothing is sent. On: a temporary read block in the engine unit, gone at ignition off' },
+    // what each station's E85 held (T781, stations.js): Off by default, as it keeps where the fills were
+    { key: 'e85Stations', group: 'Fuel mix', label: 'Remember E85 stations', type: 'bool', default: false,
+        hint: 'Keeps where you filled E85 and what it held, in the car only. Needs an engine that reports ethanol' },
     // the last minute saved on a hard brake or a large g (T58, I48): Off by default, nothing kept while Off
     // the warning chime (lib/sound.js, I98): off until the driver turns it on (D69)
     { key: 'warmChime', label: 'Chime over the safe revs', hint: 'While the oils warm, a chime from the speakers once the revs pass the safe limit. The volume knob sets it while it plays', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },

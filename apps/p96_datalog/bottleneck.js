@@ -14,6 +14,7 @@
  *                     checks: [{ key, label, state: 'limit' | 'watch' | 'ok' | 'nodata', score 0..1, words,
  *                                evidence, upgrade }] }   worst first
  *   bn.saved()   -> the kept hard stretches (JSON, for the next drive)
+ *   bn.closed    how many stretches ended since the start (pullcheck.js judges the newest one, T780)
  *
  * sample = { t (ms), rpm, pedal (%), torque (Nm), gear, boost (bar over outside), boostTarget (bar over outside),
  *            wastegate (% open), wgDuty (%), intake, charge, outside, egt, coolant, oil, gearbox (°C), knock (° retard),
@@ -107,9 +108,16 @@ function blank(t) {
         knock: null, knockN: 0, mis0: null, mis1: null,
         rail0: null, railLast: null, railRpm0: null, lambdaMax: null,
         egt: null, dp: null, coolant: null, oil: null, gearbox: null, bins: {},
+        // the highest and second highest lambda and boost over its target, never a reading over a gear change: one odd
+        // reading judges no pull (T780)
+        gear: null, lam1: null, lam2: null, over1: null, over2: null,
     };
 }
 const maxIn = (a, b) => (isNum(b) ? (isNum(a) ? Math.max(a, b) : b) : a);
+/* x into the two highest of c: a the highest, b the second */
+function top2(c, a, b, x) {
+    if (c[a] == null || x > c[a]) { c[b] = c[a]; c[a] = x; } else if (c[b] == null || x > c[b]) c[b] = x;
+}
 
 class Bottleneck {
     constructor(o) {
@@ -120,6 +128,7 @@ class Bottleneck {
         this.offAt = null;
         this.maxTorque = 0;
         this.lastT = null;
+        this.closed = 0;
     }
 
     _hard(s) {
@@ -150,6 +159,7 @@ class Bottleneck {
         if (!c || (c.end - c.at) / 1000 < MIN_S) return;
         c.seen = Object.keys(c.seen);
         this.pulls.push(c);
+        this.closed++;
         if (this.pulls.length > KEEP) this.pulls.shift();
     }
 
@@ -158,6 +168,10 @@ class Bottleneck {
         Object.keys(s).forEach((k) => { if (isNum(s[k])) c.seen[k] = true; });
         if (isNum(s.rpm)) { c.rpmLo = c.rpmLo == null ? s.rpm : Math.min(c.rpmLo, s.rpm); c.rpmHi = maxIn(c.rpmHi, s.rpm); }
         const air = isNum(s.outside) ? s.outside : null;
+        const shifted = isNum(s.gear) && c.gear != null && s.gear !== c.gear, held = !shifted && s.t - c.at >= SPOOL_MS;
+        if (isNum(s.gear)) c.gear = s.gear;
+        if (held && isNum(s.lambda)) top2(c, 'lam1', 'lam2', s.lambda);
+        if (held && isNum(s.boost) && isNum(s.boostTarget)) top2(c, 'over1', 'over2', s.boost - s.boostTarget);
         // turbo: short of target with nothing left (the wastegate shut), after the turbo had time to spool
         if (isNum(s.boost) && isNum(s.boostTarget) && s.t - c.at >= SPOOL_MS) {
             const short = s.boostTarget - s.boost;

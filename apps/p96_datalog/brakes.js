@@ -16,6 +16,12 @@
  *                             flat road (T283), null when the grade is unknown or under 0.3 %
  *   b.best(from, limit)       the shortest stop from that start speed, or null; limit %: a stop on a road rising more
  *                             than that is no best (the hill braked too)
+ *   b.fade()                  the hard stops in a row from the last one's start speed (I100, I204; a soft one, under
+ *                             FADE_G, says nothing about the brakes and is left out): { from, stops, dists, pct,
+ *                             word } newest last, at most FADE_N, each within FADE_GAP_MS of the next, or null without a
+ *                             stop. dists m: on a flat road where the grade is known. pct: how much longer the newest is
+ *                             than the shortest before it; word 'ok', 'warm' (FADE_WARM) or 'fading' (FADE_BAD), both
+ *                             null under FADE_MIN stops
  *
  * Node 8. Only numbers, no car and no screen in here. No position is kept.
  */
@@ -28,6 +34,9 @@ const MAX_MS = 15000;          // a stop slower than this from the start speed i
 const STILL_KMH = 1;           // a standstill
 const RISE_KMH = 3;            // the speed rising this much on the way down ends the try
 const KEEP = 50;
+const FADE_N = 8, FADE_MIN = 3, FADE_GAP_MS = 20 * 60000;   // brakes that stood longer have cooled: a new row starts
+const FADE_G = 0.7;
+const FADE_WARM = 4, FADE_BAD = 8;                         // percent longer than the shortest before
 const MPH = 1.609344;
 /** The start speeds in km/h: 100 and 200 km/h, or 60 and 100 mph. */
 function starts(miles) { return miles ? [60 * MPH, 100 * MPH] : [100, 200]; }
@@ -91,6 +100,21 @@ class BrakeLog {
         const up = (s) => limit > 0 && typeof s.grade === 'number' && s.grade > limit / 100 + 1e-9;
         return this.stops.filter((s) => Math.abs(s.from - from) < 1 && !up(s)).reduce((a, s) => (!a || s.dist < a.dist ? s : a), null);
     }
+    /** The last stops in a row from one start speed, and whether they grow longer (see the header). */
+    fade() {
+        const hard = this.stops.filter((s) => !(typeof s.peakG === 'number' && s.peakG < FADE_G)), last = hard[hard.length - 1];
+        if (!last) return null;
+        const row = [];
+        for (let i = hard.length - 1; i >= 0 && row.length < FADE_N; i--) {
+            const s = hard[i];
+            if (Math.abs(s.from - last.from) >= 1) continue;
+            if (row.length && !(row[0].at - s.at <= FADE_GAP_MS && row[0].at >= s.at)) break;
+            row.unshift(s);
+        }
+        const d = row.map((s) => (typeof s.flatDist === 'number' ? s.flatDist : s.dist)), n = d.length;
+        const pct = n >= FADE_MIN ? (d[n - 1] / Math.min.apply(null, d.slice(0, n - 1)) - 1) * 100 : null;
+        return { from: last.from, stops: row, dists: d, pct: pct, word: pct === null ? null : pct >= FADE_BAD ? 'fading' : pct >= FADE_WARM ? 'warm' : 'ok' };
+    }
 }
 
 /**
@@ -104,4 +128,4 @@ function flat(from, time, dist, grade) {
     return df > 1 ? { time: time * d / df, dist: dist * d / df } : null;
 }
 
-module.exports = { BrakeLog, starts, flat, MAX_MS, MPH };
+module.exports = { BrakeLog, starts, flat, MAX_MS, MPH, FADE_MIN };
