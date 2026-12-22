@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gfx.h"
+#include "proto.h"
 
 static int fails;
 #define CHECK(cond, what) do { if (cond) printf("ok   %s\n", what); else { printf("FAIL %s\n", what); fails++; } } while (0)
@@ -43,7 +44,23 @@ int main(void) {
     CHECK(na + nb == (int)(GFX_IMG_ALL >> 22), "all apps' pictures stop at GFX_IMG_ALL");
     gfx_client_free(&a);
     CHECK(gfx_image_def(&b, 200, 1024, 1024, px) == 0, "an app that leaves gives its room back");
-    gfx_client_free(&b); free(px);
+    gfx_client_free(&b); memset(&b, 0, sizeof b); b.name = "b";
+
+    /* the shared pool: when another app's images would make room, and which goes first */
+    uint32_t gone = 0;
+    CHECK(a.image_all == 0 && !gfx_image_evict(&a, &gone), "an app without images has none to give");
+    CHECK(gfx_pixmap_def(&a, 1, 2048, 2048, PIX_INDEX8, 0) == 0 && gfx_pixmap_def(&a, 2, 2048, 2048, PIX_RGBA_PREMUL, 0) == 0 &&
+          gfx_image_def(&a, 3, 1024, 1024, px) == 0, "a pixmap with a palette, one with pixels, a picture");
+    CHECK(a.image_all == (36u << 20) && a.image_bytes == (4u << 20), "all of them count in image_all, pictures alone in image_bytes");
+    for (int i = 0; i < 7; i++) if (gfx_pixmap_def(&b, 10 + i, 2048, 2048, PIX_RGBA_PREMUL, 0) < 0) CHECK(0, gfx_error());
+    CHECK(!gfx_image_crowded(&b, 50, 12u << 20, 0), "exactly full: it fits");
+    CHECK(gfx_image_crowded(&b, 50, 16u << 20, 0), "past the pool: crowded");
+    CHECK(!gfx_image_crowded(&b, 10, 16u << 20, 0), "in the place of its own: it fits");
+    CHECK(!gfx_image_crowded(&b, 50, 100u << 20, 1), "past the app's own limit: freeing others would not help");
+    CHECK(gfx_image_evict(&a, &gone) && gone == 2 && a.image_all == (20u << 20), "the oldest with pixels goes, the palette one stays");
+    CHECK(!gfx_image_crowded(&b, 50, 16u << 20, 0) && gfx_pixmap_def(&b, 50, 2048, 2048, PIX_RGBA_PREMUL, 0) == 0, "and the other app's fits now");
+    CHECK(gfx_image_evict(&a, &gone) && gone == 3 && a.image_bytes == 0 && !gfx_image_evict(&a, &gone), "then the picture, then no more");
+    gfx_client_free(&a); gfx_client_free(&b); free(px);
     puts(fails ? "test_pictures: FAILED" : "test_pictures: all passed");
     return fails != 0;
 }

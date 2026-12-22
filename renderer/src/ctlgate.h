@@ -18,5 +18,7 @@ int ctlgate_write(const char *path, uint32_t hold);
 int ctlgate_clear(const char *path);
 /* the gate library's bytes carry the marker of a gate that reads the words */
 int ctlgate_has_marker(const char *buf, size_t n);
+/* who has the abstract socket @name bound: "NAME (pid N)" into who and 1, or 0 when none is found. proc: "/proc" */
+int ctlgate_holder(const char *proc, const char *name, char *who, size_t n);
 
 #endif

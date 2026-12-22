@@ -66,6 +66,7 @@ typedef struct gfx_client {
     gfx_image *images;
     int nimage;
     size_t image_bytes;                   /* pictures only (GFX_IMG_BYTES) */
+    size_t image_all;                     /* every image of the app, pixmaps too (its part of GFX_IMG_ALL) */
     int upstream_ops;                     /* OP_IMAGE in upstream's layout */
     gfx_video *videos;
     int nvideo;
@@ -84,6 +85,12 @@ int gfx_image_def(gfx_client *c, uint32_t id, int w, int h, const uint8_t *px);
 /* upstream: opaque RGBA, rows top-down; the same id and size is overwritten in place */
 int gfx_image_upstream(gfx_client *c, uint32_t id, int w, int h, const uint8_t *rgba);
 void gfx_image_drop(gfx_client *c, uint32_t id);
+/* image id of w*h*4 bytes is within the app's own limits, but all apps together (GFX_IMG_ALL) have no room for it:
+   1 when freeing another app's images would let it in */
+int gfx_image_crowded(gfx_client *c, uint32_t id, size_t bytes, int picture);
+/* frees the app's oldest picture or RGBA pixmap (what a client can send again by itself) and says which: 1, or 0 when
+   it holds none */
+int gfx_image_evict(gfx_client *c, uint32_t *id);
 /* native pixmaps; gfx_pixmap_pixels takes the X_PIXELS payload after the id and returns -1 for a
    malformed one (a protocol error), -2 for an unknown id (E_ERROR), else 0 */
 int gfx_pixmap_def(gfx_client *c, uint32_t id, int w, int h, int format, int linear);

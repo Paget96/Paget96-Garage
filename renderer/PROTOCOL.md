@@ -139,6 +139,10 @@ Daemon to client:
 Pixmaps share the id space of IMAGE pictures. Pictures, upstream images and
 pixmaps count towards 64 per app and 96 MiB for all apps; pictures also
 towards 32 MiB per app. An upload past them gets an ERROR and draws nothing.
+When the 96 MiB are full and the uploading app is on the screen, apps that sent
+p96=1 and are not on it lose pictures until it fits, the largest holder first,
+its oldest first; each gets the ERROR `image <id>: dropped for room, another app
+is on the screen` and sends that picture again when it draws it.
 Ramps (RAMP) share one texture of 256 rows across all apps, and an app holds at
 most 64; a new size (PLACE) or a disconnect frees the app's rows. A ramp past
 either limit gets an ERROR and draws nothing; one already held takes new colours.
@@ -155,6 +159,12 @@ while a shown app has a video), so the app sends frames for its own changes.
 New video frames are not the app talking: a shown app still sends at least
 one message a second (its frame again will do), or after 3 s of silence it is
 taken for hung and hidden until it talks again, as IterioDev's kit does.
+
+An app that talks but does not answer is held off too: after 4 different inputs
+within 10 s (fingers 200 px apart, the knob each way, press, tilt) with the same
+picture up to 1.5 s after the last, its layer is off and touch and the
+controller are the HMI's for 10 s, or until its picture changes
+(`src/deadapp.h`; not for an app with a video, nor a display-bridge app).
 
 - **Path**: `/dev/shm/mgu-video-<name>`, the name of letters, digits, `-`, `_`
   and `.`, not starting with `.`, up to 64 characters; a regular file, opened
@@ -199,6 +209,10 @@ taken for hung and hidden until it talks again, as IterioDev's kit does.
   centre screen, input region empty, placed by PLACE in screen pixels. Shown
   while: SHOW, at least one frame drawn, not silent for 3 s, in front (below),
   and no camera or video surface (`yield_surfaces`) visible.
+  A yield surface whose content the compositor removed does not count.
+  An app hidden for 10 s gives its window's buffers back, except the four shown
+  last; it keeps its resources and last frame, gets at most one TICK a second,
+  and SHOW draws that frame into a new window (`src/hiddenapp.h`).
 - **embed** (native, X_MODE 2): inside the app's HMI page. The page names the
   template `LT_State_A4A_WelcomeApp` as its state's widget; the HMI draws the
   ivi surface `embed_surface_id` from its own compositor (`wayland-1`) in the
@@ -230,7 +244,7 @@ nothing leaves them as they would be without it.
   socket `@mgu-renderd-ccu` as CCU / X_CCU: the interface of upstream's
   `mgu-inputgate.so`, which a separate install loads into the HMI. The socket
   is bound only while an app grabs, and is upstream's renderer's when that one
-  holds it. Without the gate the HMI keeps the controller; apps read FrontCCU
+  holds it (the journal then names the program that does). Without the gate the HMI keeps the controller; apps read FrontCCU
   over SOME/IP themselves and keep their RHMI focus proxies.
 - **Holding parts of the controller** (mgu-store PR 307): X_GRAB's second
   word names the parts the HMI does not get (1 knob, 2 press, 4 tilt); the

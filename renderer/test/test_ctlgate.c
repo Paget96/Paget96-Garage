@@ -6,7 +6,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
+#include <stddef.h>
 #include <unistd.h>
 
 #include "../src/ctlgate.h"
@@ -58,6 +61,19 @@ int main(void)
     static const char gate[] = "\x7f" "ELF....const char mgu_inputgate_hold[] mgu-inputgate-hold: knob press tilt\0..";
     CHECK(ctlgate_has_marker(gate, sizeof gate), "the marker found in the library's bytes");
     CHECK(!ctlgate_has_marker("\x7f" "ELF mgu-inputgate 1.1", 22), "an older gate has none");
+
+    /* who has an abstract socket: this process, by /proc; nobody once it is closed; another name is not it */
+    char who[96] = "", me[32];
+    int fd = socket(AF_UNIX, SOCK_DGRAM, 0);
+    struct sockaddr_un a1 = { .sun_family = AF_UNIX };
+    memcpy(a1.sun_path, "\0p96-test-ccu", 13);
+    snprintf(me, sizeof me, "(pid %d)", (int)getpid());
+    CHECK(!ctlgate_holder("/proc", "p96-test-ccu", who, sizeof who), "nobody has it yet");
+    CHECK(bind(fd, (struct sockaddr *)&a1, (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 13)) == 0, "bind");
+    CHECK(ctlgate_holder("/proc", "p96-test-ccu", who, sizeof who) && strstr(who, "test_ctlgate") && strstr(who, me), "this process has it: %s", who);
+    CHECK(!ctlgate_holder("/proc", "p96-test-cc", who, sizeof who), "a name it begins with is not it");
+    close(fd);
+    CHECK(!ctlgate_holder("/proc", "p96-test-ccu", who, sizeof who), "closed: nobody");
 
     rmdir(dir);
     printf("test_ctlgate: %d checks, %s\n", checks, fails ? "FAILED" : "all passed");

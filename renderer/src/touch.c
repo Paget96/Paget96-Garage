@@ -90,6 +90,7 @@ static double job_t;
 static int job_killed;
 static char job_file[40];                      /* the script's file while JOB_IN runs */
 static double failed = -1e9;                   /* when a load last failed */
+static double out_failed = -1e9;               /* when taking it out last failed */
 static int stray;                              /* a failed or killed load may have put the rule in all the same */
 
 static double now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
@@ -136,7 +137,14 @@ static int rule_in_start(void)
  * the rule in). An absent table is not an error here. */
 static void rule_out_cmd(char *cmd, size_t n) { snprintf(cmd, n, "nft delete table %s >/dev/null 2>&1", table); }
 static void rule_out(void) { char cmd[96]; rule_out_cmd(cmd, sizeof cmd); if (system(cmd)) { /* no table: fine */ } }
-static int rule_out_start(int kind) { char cmd[96]; rule_out_cmd(cmd, sizeof cmd); return job_start(kind, cmd); }
+/* Beside the loop it says whether the table is gone, not whether this delete took it: one already taken out by hand or
+ * by another program is out too, while an nft that answers nothing is a failure (tried again after RETRY_MS). */
+static int rule_out_start(int kind) {
+    char cmd[320], del[96];
+    rule_out_cmd(del, sizeof del);
+    snprintf(cmd, sizeof cmd, "%s || { l=$(nft list tables 2>/dev/null) && ! echo \"$l\" | grep -q 'table %s$'; }", del, table);
+    return job_start(kind, cmd);
+}
 
 /* the running job: -1 still running, else 0 done and succeeded, 1 failed (or killed after JOB_MS) */
 static int job_poll(void)
@@ -247,7 +255,7 @@ int touch_fd(void) { return in; }
 void touch_tick(int claimed)
 {
     static double last_beat;
-    static int failing;
+    static int failing, out_failing;
     if (!rule[0]) return;
     double t = now_ms();
     if (job) {
@@ -262,9 +270,12 @@ void touch_tick(int claimed)
                                       "trying again every 5 s\n", job_killed ? " (no answer in 10 s)" : "");
                 failing = 1;
             } else if (was == JOB_OUT && r) {
-                fprintf(stderr, "[mgu-render] touch: taking the nft rule out failed%s; trying again\n",
-                        job_killed ? " (no answer in 10 s)" : "");
+                out_failed = t;
+                if (!out_failing) fprintf(stderr, "[mgu-render] touch: taking the nft rule out failed%s; trying again every 5 s\n",
+                                          job_killed ? " (no answer in 10 s)" : "");
+                out_failing = 1;
             } else if (was == JOB_OUT) {
+                out_failing = 0;
                 if (loaded) fprintf(stderr, "[mgu-render] touch: nothing claimed, straight to the HMI\n");
                 loaded = 0; stray = 0;
             }
@@ -273,7 +284,12 @@ void touch_tick(int claimed)
     }
     claimed = claimed != 0;
     if (!job && (claimed != loaded || (!claimed && stray))) {
-        if (!claimed) { if (rule_out_start(JOB_OUT) < 0) fprintf(stderr, "[mgu-render] touch: nft could not be started\n"); }
+        if (!claimed) {                                       /* (not every loop turn either while nft refuses) */
+            if (t - out_failed > RETRY_MS && rule_out_start(JOB_OUT) < 0) {
+                out_failed = t;
+                fprintf(stderr, "[mgu-render] touch: nft could not be started\n");
+            }
+        }
         else if (t - failed > RETRY_MS) {                     /* nft missing / refusing: not every loop turn */
             if (rule_in_start() < 0) {
                 failed = t;

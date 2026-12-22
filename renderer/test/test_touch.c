@@ -92,6 +92,9 @@ int main(void)
     fprintf(f, "#!/bin/sh\n{ echo \"nft $*\"; [ \"$1\" = -f ] && cat \"$2\"; } >> %s\n"
                "[ -n \"$NFT_SLOW\" ] && [ \"$1\" = -f ] && sleep \"$NFT_SLOW\"\n"
                "[ -n \"$NFT_NOTABLE\" ] && [ \"$1\" = list ] && exit 1\n"
+               /* NFT_GONE: a delete fails, the table is not there; NFT_DEAD: a delete fails and it still is */
+               "[ -n \"$NFT_GONE$NFT_DEAD\" ] && [ \"$1\" = delete ] && exit 1\n"
+               "[ -n \"$NFT_DEAD\" ] && [ \"$*\" = \"list tables\" ] && echo 'table ip idrive7_render'\n"
                "true\n", nft_log);
     fclose(f); chmod(nft_path, 0755);
     snprintf(path, sizeof path, "%s:%s", dir, getenv("PATH") ? getenv("PATH") : "/usr/bin:/bin");
@@ -152,6 +155,26 @@ int main(void)
     unsetenv("NFT_NOTABLE");
     tick(0);
     CHECK(outs() == out_was + 1, "a failed load left the rule's table to chance: %d outs", outs() - out_was);
+
+    /* taking it out: a table somebody else already deleted is out, asked once; an nft that refuses is asked again only
+     * after 5 s, not at every loop turn (F387) */
+    failed = -1e9;
+    tick(1);
+    CHECK(loaded, "in again");
+    setenv("NFT_GONE", "1", 1);
+    out_was = outs();
+    tick(0); tick(0);
+    unsetenv("NFT_GONE");
+    CHECK(!loaded && outs() == out_was + 1, "the table was gone already: out, asked %d times", outs() - out_was);
+    tick(1);
+    setenv("NFT_DEAD", "1", 1);
+    out_was = outs();
+    for (int i = 0; i < 20; i++) tick(0);
+    CHECK(loaded && outs() == out_was + 1, "nft refuses: asked %d times in 20 turns", outs() - out_was);
+    unsetenv("NFT_DEAD");
+    out_failed = -1e9;
+    tick(0);
+    CHECK(!loaded, "and out once it answers");
 
     struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(PORT_IN), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
     struct sockaddr_in h = { .sin_family = AF_INET, .sin_port = htons(PORT_HMI), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };

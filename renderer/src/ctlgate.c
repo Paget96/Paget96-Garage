@@ -5,8 +5,10 @@
 #define _GNU_SOURCE
 #include "ctlgate.h"
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -57,4 +59,46 @@ int ctlgate_has_marker(const char *buf, size_t n)
 {
     static const char marker[] = "mgu-inputgate-hold:";
     return memmem(buf, n, marker, sizeof marker - 1) != NULL;
+}
+
+/* the socket's inode from net/unix ("Num RefCount Protocol Flags Type St Inode Path"), then the process with a
+ * descriptor of it */
+int ctlgate_holder(const char *proc, const char *name, char *who, size_t n)
+{
+    char path[512], line[512], want[64] = "";
+    snprintf(path, sizeof path, "%s/net/unix", proc);
+    FILE *f = fopen(path, "r");
+    while (f && !want[0] && fgets(line, sizeof line, f)) {
+        unsigned long inode;
+        char sock[256];
+        if (sscanf(line, "%*s %*s %*s %*s %*s %*s %lu %255s", &inode, sock) == 2 && sock[0] == '@' && !strcmp(sock + 1, name))
+            snprintf(want, sizeof want, "socket:[%lu]", inode);
+    }
+    if (f) fclose(f);
+    DIR *d = want[0] ? opendir(proc) : NULL;
+    struct dirent *e;
+    int found = 0;
+    while (d && !found && (e = readdir(d))) {
+        char *end;
+        long pid = strtol(e->d_name, &end, 10);
+        if (*end || pid <= 0) continue;
+        snprintf(path, sizeof path, "%s/%ld/fd", proc, pid);
+        DIR *fds = opendir(path);
+        struct dirent *l;
+        while (fds && !found && (l = readdir(fds))) {
+            char at[64];
+            ssize_t k = readlinkat(dirfd(fds), l->d_name, at, sizeof at - 1);
+            if (k <= 0) continue;
+            at[k] = 0;
+            found = !strcmp(at, want);
+        }
+        if (fds) closedir(fds);
+        if (!found) continue;
+        char comm[64] = "";
+        snprintf(path, sizeof path, "%s/%ld/comm", proc, pid);
+        if ((f = fopen(path, "r"))) { if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0; fclose(f); }
+        snprintf(who, n, "%s (pid %ld)", comm[0] ? comm : "a program", pid);
+    }
+    if (d) closedir(d);
+    return found;
 }

@@ -376,12 +376,29 @@ void gfx_image_drop(gfx_client *c, uint32_t id) {
         if ((*pp)->id == id) {
             gfx_image *m = *pp; *pp = m->next;
             glDeleteTextures(1, &m->tex);
-            c->nimage--; images_all -= m->bytes;
+            c->nimage--; images_all -= m->bytes; c->image_all -= m->bytes;
             if (m->kind == IMG_PICTURE) c->image_bytes -= m->bytes;
             free(m->index); free(m);
             return;
         }
     }
+}
+
+int gfx_image_crowded(gfx_client *c, uint32_t id, size_t bytes, int picture) {
+    const gfx_image *m = find_image(c, id);              /* a replace: its room is free first */
+    size_t was = m ? m->bytes : 0, pic = m && m->kind == IMG_PICTURE ? m->bytes : 0;
+    if (c->nimage - (m != NULL) >= GFX_IMG_MAX || (picture && c->image_bytes - pic + bytes > GFX_IMG_BYTES)) return 0;
+    return images_all - was + bytes > GFX_IMG_ALL;
+}
+
+int gfx_image_evict(gfx_client *c, uint32_t *id) {
+    const gfx_image *old = NULL;                         /* the list is newest first */
+    for (const gfx_image *m = c->images; m; m = m->next)
+        if (m->kind == IMG_PICTURE || (m->kind == IMG_PIXMAP && m->format != PIX_INDEX8)) old = m;
+    if (!old) return 0;
+    *id = old->id;
+    gfx_image_drop(c, *id);
+    return 1;
 }
 
 /* room for one more image of `bytes`; pictures also count against the per-app bytes */
@@ -419,7 +436,7 @@ static int image_add(gfx_client *c, gfx_image *m) {
         return -1;
     }
     m->next = c->images; c->images = m;
-    c->nimage++; images_all += m->bytes;
+    c->nimage++; images_all += m->bytes; c->image_all += m->bytes;
     if (m->kind == IMG_PICTURE) c->image_bytes += m->bytes;
     return 0;
 }

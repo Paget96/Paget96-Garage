@@ -60,12 +60,14 @@
 #include "ctlgate.h"
 #include "damage.h"
 #include "dbr.h"
+#include "deadapp.h"
 #include "dialect.h"
 #include "embed.h"
 #include "pages.h"
 #include "embed_gl.h"
 #include "gate.h"
 #include "gfx.h"
+#include "hiddenapp.h"
 #include "log.h"
 #include "popup.h"
 #include "layerback.h"
@@ -89,6 +91,7 @@ static uint32_t layer_base = 0x4d520000u, surf_base = 0x4d520100u;
 #define WATCHDOG_US 3000000ull       /* an app on screen that says nothing for this long is hidden */
 #define GRAB_US 1500000ull           /* a GRAB holds this long unless repeated */
 #define GATE_TOUCH_US 200000ull      /* the controller gate's file is refreshed this often while held */
+#define CCU_NAME "mgu-renderd-ccu"     /* the controller gate sends its events to this abstract socket */
 #define SHARE_US 2000000ull          /* the community socket's rule is applied this often */
 #ifndef GL_BGRA_EXT
 #define GL_BGRA_EXT 0x80E1
@@ -133,8 +136,9 @@ void touch_unmap(int *x, int *y) {
 }
 
 /* yield surfaces (camera, video): layer mode hides while one is visible */
-/* an HMI surface the layer apps yield to: visible and with a size (its configuration); a visible 0x0 one shows nothing */
-static struct { uint32_t id; struct ivi_controller_surface *s; int visible, w, h; } yield[CFG_MAX_YIELD];
+/* an HMI surface the layer apps yield to: visible and with a size (its configuration); a visible 0x0 one shows nothing,
+   nor one whose content the compositor removed (removed: its client went, yieldprobe.h) */
+static struct { uint32_t id; struct ivi_controller_surface *s; int visible, w, h, removed; } yield[CFG_MAX_YIELD];
 static int nyield, yielding;
 
 typedef struct client {
@@ -171,6 +175,11 @@ typedef struct client {
     uint32_t frames_shown, ticks;
     /* watchdog: an app on screen that stops talking (hung) is hidden until it talks again */
     uint64_t last_msg; int stale;
+    /* it sends frames but answers no input (deadapp.h): held off for a while; its changes at its last frame */
+    struct deadapp dead; uint32_t dead_changes;
+    /* hidden (hiddenapp.h): since when, and its window surface given back until it shows again */
+    uint64_t hid_t; int parked;
+    int seen;                    /* a frame of it was drawn once: its pictures are not still on their first way here */
     int p96;                     /* P9 version the client asked for in HELLO (proto.h), 0 = none */
     int draw_partial;            /* HELLO's p96draw: 1 partial redraw, 0 whole frames, -1 the conf's partial_redraw */
     int layer_on;                /* the layer was last made visible, on top of the screen (apply_visibility) */
@@ -236,7 +245,7 @@ static void popup_unwatch(uint32_t id);
 static int popup_yielding(void);
 static void yield_update(int i) {
     int any = 0;
-    for (int k = 0; k < nyield; k++) any |= yield_picture(yield[k].visible, yield[k].w, yield[k].h);
+    for (int k = 0; k < nyield; k++) any |= yield_picture(yield[k].visible, yield[k].w, yield[k].h, yield[k].removed);
     if (any != yielding) {
         yielding = any;
         log_info(any ? "surface %#x visible: layer apps yield the screen" : "surface %#x hidden: layer apps may show", yield[i].id);
@@ -258,6 +267,14 @@ static void y_config(void *d, struct ivi_controller_surface *s, int32_t w, int32
     yield_update(i);
 }
 static void y_int(void *d, struct ivi_controller_surface *s, int32_t v) { (void)d, (void)s, (void)v; }
+static void y_content(void *d, struct ivi_controller_surface *s, int32_t v) {
+    (void)s;
+    int i = (int)(intptr_t)d;
+    int removed = yield_content_removed(v);
+    if (removed != yield[i].removed) log_info("surface %#x content %s", yield[i].id, removed ? "removed" : "back");
+    yield[i].removed = removed;
+    yield_update(i);
+}
 static void y_layer(void *d, struct ivi_controller_surface *s, struct ivi_controller_layer *l) { (void)d, (void)s, (void)l; }
 static void y_stats(void *d, struct ivi_controller_surface *s, uint32_t a, uint32_t b, uint32_t c, uint32_t p, const char *n) {
     (void)d, (void)s, (void)a, (void)b, (void)c, (void)p, (void)n;
@@ -270,7 +287,7 @@ static void y_destroyed(void *d, struct ivi_controller_surface *s) {
     yield_update(i);
 }
 static const struct ivi_controller_surface_listener yield_listener = {
-    y_visibility, y_opacity, y_rect, y_rect, y_config, y_int, y_int, y_layer, y_stats, y_destroyed, y_int,
+    y_visibility, y_opacity, y_rect, y_rect, y_config, y_int, y_int, y_layer, y_stats, y_destroyed, y_content,
 };
 /* A yield surface visible with no picture is asked again (yieldprobe.h, mgu-store PR 206): the old proxy goes with a
  * destructor, so none of its events reach us after, and the new one gets the current visibility and size at once. */
@@ -455,7 +472,7 @@ static void c_surface(void *d, struct ivi_controller *c, uint32_t id) {
         while (k < nyield && yield[k].id != id) k++;
         if (k == nyield) { if (nyield == CFG_MAX_YIELD) return; nyield++; }
         if (yield[k].s) return;
-        yield[k].id = id; yield[k].visible = 0; yield[k].w = yield[k].h = 0;
+        yield[k].id = id; yield[k].visible = 0; yield[k].w = yield[k].h = 0; yield[k].removed = 0;
         yield[k].s = ivi_controller_surface_create(c, id);
         ivi_controller_surface_add_listener(yield[k].s, &yield_listener, (void *)(intptr_t)k);
         log_info("watching surface %#x", id);
@@ -571,9 +588,12 @@ static int covered(const client *c) {
     return gate_applies(c) && !gate_unavailable() && gate_covered(c->uid);
 }
 
+/* it does not answer input: its layer is off and touch and the controller are the HMI's (deadapp.h) */
+static int held_off(const client *c) { return c->dead.until != 0; }
+
 static int shown(const client *c) {
     if (c->mode == MODE_EMBED) return c == embed_owner && embed_visible() && c->frames_shown > 0;
-    return c->cl && c->visible && c->frames_shown > 0 && !c->stale && in_front(c) && !covered(c) && !yielding &&
+    return c->cl && c->visible && c->frames_shown > 0 && !c->stale && !held_off(c) && in_front(c) && !covered(c) && !yielding &&
            !popup_yielding();
 }
 
@@ -992,6 +1012,7 @@ static void render_layer(client *c) {
     c->drawn_changes = c->changes;
     dbr_drawn(c);
     dbr_committed(c);
+    c->seen = 1;
     if (c->frames_shown++ == 0) { apply_visibility(c); send_state(c); }
     stats(c, now_us() - t0);
 }
@@ -1080,6 +1101,7 @@ static void render_embed(void) {
         ecommitted = edmg_owner; edmg = (dmg_rect){ 0, 0, 0, 0 }; edmg_full = 0;
         embed_commit();
         dbr_committed(c);
+        c->seen = 1;
         if (c->frames_shown++ == 0) send_state(c);
     }
     /* tick_early: the next frame is asked for as soon as the app's last one is drawn and no drawn frame waits */
@@ -1178,10 +1200,15 @@ static int embed_available(void) {
 }
 
 /* ---------------- touch (touch.c asks) ---------------- */
+/* an input for the app, for deadapp.h: not for one whose picture changes without a frame of its own (a video), nor a
+   display-bridge app (every frame it sends is new pixels) */
+static void input_seen(client *c, int kind, int x, int y) {
+    if (c->dialect != DIALECT_DBR && !c->g.videos) deadapp_input(&c->dead, now_us(), kind, x, y);
+}
 int touch_owner_at(int x, int y) {
     for (int i = 0; i < MAX_CLIENTS; i++) {
         client *c = clients[i];
-        if (!c || !shown(c)) continue;
+        if (!c || !shown(c) || held_off(c)) continue;
         if (c->mode == MODE_EMBED) {                      /* only in the HMI's box */
             const int *b = pages[c->full].box;
             if (x < b[0] || y < b[1] || x >= b[0] + b[2] || y >= b[1] + b[3]) continue;
@@ -1198,6 +1225,7 @@ int touch_owner_at(int x, int y) {
 
 void touch_send(int slot, int phase, int x, int y) {
     client *c = clients[slot];
+    if (c && phase == 1) input_seen(c, DEADAPP_TOUCH, x, y);
     if (!c || c->fingers) return;                        /* it gets every finger as X_FINGER instead */
     float bx, by; origin(c, &bx, &by);
     uint32_t p[3] = { (uint32_t)phase };
@@ -1238,7 +1266,7 @@ void touch_outside(void) {
 }
 
 static int any_claim(void) {
-    for (int i = 0; i < MAX_CLIENTS; i++) if (clients[i] && clients[i]->nclaim && shown(clients[i])) return 1;
+    for (int i = 0; i < MAX_CLIENTS; i++) if (clients[i] && clients[i]->nclaim && shown(clients[i]) && !held_off(clients[i])) return 1;
     return 0;
 }
 
@@ -1254,7 +1282,7 @@ static void touch_defaults(int area[4]) {
 }
 
 /* ---------------- controller gate (upstream inputgate) ---------------- */
-static int grabbing(const client *c, uint64_t t) { return c->grab_t && t - c->grab_t < GRAB_US && shown(c); }
+static int grabbing(const client *c, uint64_t t) { return c->grab_t && t - c->grab_t < GRAB_US && shown(c) && !held_off(c); }
 
 /* the parts the gate's file names now (HOLD_ALL: empty), and whether the loaded gate reads them (ctl_gate_loaded 2) */
 static uint32_t ctl_held = HOLD_ALL;
@@ -1306,15 +1334,22 @@ static void ctl_gate_update(uint64_t t) {
     if (!want && ccu_fd >= 0) { close(ccu_fd); ccu_fd = -1; }
 }
 
+static uint8_t ccu_was[5];                /* the event before (its knob count), once one came on this socket */
+static int ccu_have;
 static void ccu_read(void) {
     uint8_t ev[64];
     ssize_t n;
     uint64_t t = now_us();
     while ((n = recv(ccu_fd, ev, sizeof ev, MSG_DONTWAIT)) > 0) {
         if (!ctl_gate_on || n < 5) continue;
+        int kinds[3], nk = ccu_have ? deadapp_ccu(ccu_was, ev, kinds) : 0;
+        memcpy(ccu_was, ev, sizeof ccu_was);
+        ccu_have = 1;
         for (int i = 0; i < MAX_CLIENTS; i++) {
             client *c = clients[i];
-            if (c && grabbing(c, t)) send_msg(c, c->dialect == DIALECT_NATIVE ? X_CCU : EU_CCU, ev, (uint32_t)n);
+            if (!c || !grabbing(c, t)) continue;
+            for (int k = 0; k < nk; k++) input_seen(c, kinds[k], 0, 0);
+            send_msg(c, c->dialect == DIALECT_NATIVE ? X_CCU : EU_CCU, ev, (uint32_t)n);
         }
     }
 }
@@ -1339,6 +1374,42 @@ static int ctl_gate_loaded(void) {
     size_t n = fread(buf, 1, sizeof buf, so);
     fclose(so);
     return ctlgate_has_marker(buf, n) ? 2 : 1;
+}
+
+/* ---------------- hidden apps (hiddenapp.h) ---------------- */
+#define PARKED_TICK_US 1000000ull     /* a parked app that goes on sending frames: one a second */
+static void park_tick(uint64_t t) {
+    uint64_t hid[MAX_CLIENTS];
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        client *c = clients[i];
+        hid[i] = 0;
+        if (!c) continue;
+        if (in_shrink_due(c->incap, c->inlen, c->last_msg, t)) {
+            uint8_t *n = realloc(c->in, IN_KEEP);
+            if (n) { c->in = n; c->incap = IN_KEEP; }
+        }
+        if (c->visible || c->mode != MODE_LAYER || !c->cl) { c->hid_t = 0; continue; }
+        if (!c->hid_t) c->hid_t = t;
+        hid[i] = c->hid_t;
+    }
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (!park_due(hid, MAX_CLIENTS, i, t)) continue;
+        client *c = clients[i];
+        surface_destroy(c);
+        c->parked = 1; c->hid_t = 0;
+        c->frames_shown = 0;
+        c->dirty = c->frame_words > 0;
+        if (c->want_tick) c->tick_at = t + PARKED_TICK_US;   /* the callback it waited for went with the surface */
+        log_info("%s: hidden, its buffers given back until it shows", c->app);
+    }
+}
+/* it shows: the surface again, and its last frame into it. 0, or -1 when the compositor refused */
+static int unpark(client *c) {
+    if (!c->parked) return 0;
+    c->parked = 0;
+    c->tick_at = 0;
+    if (!dpy || !c->placed || c->mode != MODE_LAYER) return 0;
+    return surface_create(c);
 }
 
 /* ---------------- messages ---------------- */
@@ -1476,6 +1547,7 @@ static int set_mode(client *c, uint32_t mode, uint32_t layout) {
         return 0;
     }
     c->mode = (int)mode;
+    c->parked = 0;                                       /* (its surface is made here, or not needed) */
     c->frames_shown = 0;
     c->dirty = c->frame_words > 0;
     if (dpy) {
@@ -1496,12 +1568,40 @@ static int claim(client *c, const uint32_t *w, size_t nw) {
     return 0;
 }
 
+/* All apps' images share one pool (GFX_IMG_ALL). Full, the app on the screen is not refused: the ones not on it give
+ * theirs, the largest holder first, its oldest first, until the new one fits. Only P9 apps (lib/render.js): told which
+ * went ("image <id>: ..."), they send it again when they draw it. Asked by an app that is not on the screen itself it
+ * is refused as before, so two hidden apps never take each other's turn after turn. */
+static int gives_images(const client *c) {
+    return c->p96 && c->seen && c->g.image_all && !shown(c) && !(c->visible && in_front(c));
+}
+static void make_room(client *c, uint32_t id, uint32_t w, uint32_t h, int pic) {
+    if (!dpy || !c->visible || !in_front(c) || w > 4096 || h > 4096) return;
+    client *was = NULL;
+    while (gfx_image_crowded(&c->g, id, (size_t)w * h * 4, pic)) {
+        client *v = NULL;
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            client *o = clients[i];
+            if (o && o != c && gives_images(o) && (!v || o->g.image_all > v->g.image_all)) v = o;
+        }
+        uint32_t gone;
+        if (!v || !gfx_image_evict(&v->g, &gone)) return;
+        char e[96];
+        snprintf(e, sizeof e, "image %u: dropped for room, another app is on the screen", gone);
+        send_error(v, e);
+        v->changes++;                                    /* its last frame would draw without it now */
+        if (v != was) log_info("%s: pictures dropped for %s's", v->app, c->app);
+        was = v;
+    }
+}
+
 static int picture(client *c, const uint8_t *p, uint32_t len) {
     const uint32_t *w = (const uint32_t *)p;
     if (len < 12) return -1;
     uint32_t iw = w[1], ih = w[2];
     if (iw < 1 || ih < 1 || iw > GFX_IMG_SIDE || ih > GFX_IMG_SIDE || len != 12 + (size_t)iw * ih * 4) return -1;
     make_current_any(c);
+    make_room(c, w[0], iw, ih, 1);
     if (gfx_image_def(&c->g, w[0], (int)iw, (int)ih, p + 12) < 0) { log_warn("%s: %s", c->app, gfx_error()); send_error(c, gfx_error()); }
     return 0;
 }
@@ -1604,7 +1704,10 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
             make_current_any(c);
             gfx_client_free(&c->g);
             c->frames_shown = 0;
+            c->parked = 0;
             if (c->mode == MODE_LAYER && surface_create(c) < 0) { send_error(c, "surface"); return -1; }
+        } else if (c->mode == MODE_LAYER && !c->cl) {
+            /* parked: the surface it gets at its next show is made at the new place */
         } else if (c->mode == MODE_LAYER) {
             int m[4];
             map_rect(x, y, ww, hh, m);
@@ -1622,6 +1725,7 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
         c->visible = w[0] != 0;
         if (c->visible) c->show_seq = ++show_counter;
         log_debug("%s: %s", c->app, c->visible ? "show" : "hide");
+        if (c->visible && unpark(c) < 0) { send_error(c, "surface"); return -1; }
         update_all();
         if (c->visible) { c->want_tick = 1; if (!c->frame_cb) send_tick(c); }
         return 0;
@@ -1654,6 +1758,10 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
         return 0;
     case M_FRAME: {
         int first = !c->frame_words;
+        /* another picture than its last frame's: it lives, whatever deadapp.h counted */
+        int again = (c->dead.n || held_off(c)) &&
+                    (c->changes != c->dead_changes || nw != c->frame_words || memcmp(c->frame, p, nw * 4)) && deadapp_alive(&c->dead);
+        c->dead_changes = c->changes;
         if (frame_repeats(c->frame, c->frame_words, p, nw, c->dirty, shown(c), c->g.videos != NULL, c->changes, c->drawn_changes)) {
             c->want_tick = 1;                             /* stays on screen; the app gets its TICK as if drawn */
             if (!c->tick_at) c->tick_at = now_us() + tick_us(c);
@@ -1665,7 +1773,9 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
         c->frame_words = nw;
         c->dirty = 1;
         c->want_tick = 1;
-        if (first && c->mode == MODE_EMBED) update_all();
+        if (c->parked && !c->tick_at) c->tick_at = now_us() + PARKED_TICK_US;   /* nothing draws it now */
+        if (again) log_info("%s: its picture changed, it answers again", c->app);
+        if (again || (first && c->mode == MODE_EMBED)) update_all();
         return 0;
     }
     }
@@ -1683,6 +1793,7 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
     case X_PIXMAP:
         if (nw < 5) return -1;
         make_current_any(c);
+        make_room(c, w[0], w[1], w[2], 0);
         if (gfx_pixmap_def(&c->g, w[0], (int)w[1], (int)w[2], (int)w[3], w[4] != 0) < 0) send_error(c, gfx_error());
         return 0;
     case X_PIXELS: {
@@ -1842,6 +1953,7 @@ static int dbr_handle(client *c, unsigned type, uint32_t seq, const uint8_t *p, 
         c->visible = type == DBR_SHOW;
         if (c->visible) c->show_seq = ++show_counter;
         log_debug("%s: %s", c->app, c->visible ? "show" : "hide");
+        if (c->visible && unpark(c) < 0) return dbr_fail(c, DBR_ERR_DISPLAY, "the compositor refused the surface");
         update_all();
         return 0;
     default:
@@ -2097,7 +2209,7 @@ static int ccu_bind(void) {
     int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
     if (fd < 0) return -1;
     struct sockaddr_un ca = { .sun_family = AF_UNIX };
-    static const char cn[] = "\0mgu-renderd-ccu";
+    static const char cn[] = "\0" CCU_NAME;
     memcpy(ca.sun_path, cn, sizeof cn - 1);
     if (bind(fd, (struct sockaddr *)&ca, (socklen_t)(offsetof(struct sockaddr_un, sun_path) + sizeof cn - 1)) == 0) return fd;
     int e = errno;
@@ -2106,8 +2218,18 @@ static int ccu_bind(void) {
     return -1;
 }
 static void ccu_open(void) {
+    /* asked again every 5 s while an app wants the controller: said once per holder, not each time */
+    static char said[96];
     ccu_fd = ccu_bind();
-    if (ccu_fd < 0) log_warn("controller socket: %s%s", strerror(errno), errno == EADDRINUSE ? " (another renderer has it)" : "");
+    ccu_have = 0;
+    if (ccu_fd >= 0) { said[0] = 0; return; }
+    int e = errno;
+    char who[96] = "";
+    if (e != EADDRINUSE) snprintf(who, sizeof who, "%s", strerror(e));
+    else if (!ctlgate_holder("/proc", CCU_NAME, who, sizeof who)) snprintf(who, sizeof who, "a program that could not be found");
+    if (!strcmp(who, said)) return;
+    snprintf(said, sizeof said, "%s", who);
+    log_warn("controller: %s%s, asked again every 5 s while an app wants it", e == EADDRINUSE ? "its socket @" CCU_NAME " is held by " : "", who);
 }
 /* the controller gate can be ours: its event socket is ours already, or free */
 static int ccu_free(void) {
@@ -2322,7 +2444,7 @@ int main(int argc, char **argv) {
     if (cfg.embed) embed_open();
     share_tick();
 
-    uint64_t gate_retry = 0, embed_retry = 0, share_next = 0, reprobe_next = 0;
+    uint64_t gate_retry = 0, embed_retry = 0, share_next = 0, reprobe_next = 0, park_next = 0;
     while (!quit) {
         uint64_t tnow = now_us();
         int video_on = 0;
@@ -2333,13 +2455,19 @@ int main(int argc, char **argv) {
             if (shown(c) && !c->stale && c->last_msg && tnow - c->last_msg > WATCHDOG_US) {
                 c->stale = 1; log_warn("%s: no frames for 3 s - hidden", c->app); update_all();
             }
+            int d = deadapp_check(&c->dead, tnow);
+            if (d == DEADAPP_DEAD)
+                log_warn("%s: %d different inputs and its picture never changed: touch and the controller go to the HMI for %d s",
+                         c->app, DEADAPP_INPUTS, (int)(DEADAPP_HOLD_US / 1000000));
+            else if (d == DEADAPP_AGAIN) log_info("%s: gets input again", c->app);
+            if (d != DEADAPP_SAME) update_all();
             /* a shown app with a video: its newest frame draws the app's last frame again (no message from the app) */
             if (c->g.videos && shown(c) && c->frame_words) {
                 video_on = 1;
                 if (!c->dirty && gfx_video_pending(&c->g)) c->dirty = 1;
             }
             if (c->tick_at && tnow >= c->tick_at) {
-                if (c->want_tick && !c->dirty) send_tick(c);    /* dirty: it comes once that frame is drawn */
+                if (c->want_tick && (!c->dirty || c->parked)) send_tick(c);    /* dirty: it comes once that frame is drawn */
                 c->tick_at = 0;
             }
             if (c->mode == MODE_LAYER) render_layer(c);
@@ -2348,6 +2476,7 @@ int main(int argc, char **argv) {
         ctl_gate_update(tnow);
         if (touch_on) touch_tick(any_claim());
         if (tnow >= share_next) { share_next = tnow + SHARE_US; share_tick(); }
+        if (tnow >= park_next) { park_next = tnow + 1000000; park_tick(tnow); }
         if (ictl && tnow >= reprobe_next) { reprobe_next = tnow + YIELD_REPROBE_US; yield_reprobe(); }
         if (cfg.foreground_gate[0] && gate_fd() < 0 && tnow > gate_retry) {
             gate_retry = tnow + 5000000;
