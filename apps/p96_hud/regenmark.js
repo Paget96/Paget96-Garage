@@ -3,8 +3,8 @@
 'use strict';
 /**
  * regenmark.js - the diesel filter's regeneration on BMW's own instrument cluster (T400, I355): a card at the lower left
- * of the cluster's middle (the map slot), over the phone's or BMW's map, from the state Exhaust shares (its
- * regenshare.js, T755). This app never asks the car about the filter; it only shows what Exhaust read.
+ * of the cluster's middle (the map slot), over the phone's or BMW's map, from the state Exhaust shares
+ * (lib/regenshare.js, T755). This app never asks the car about the filter; it only shows what Exhaust read.
  *
  *   running   "Filter cleaning", the minutes left (or how long it runs) and a bar of its progress
  *   asked     "Filter cleaning due", a steady drive helps (the engine unit wants one, none runs yet)
@@ -29,8 +29,8 @@
  */
 const { Mark } = require('./coldmark');
 
-const FRESH_MS = 15000, SKEW_MS = 2000, V = 1, APP = 'p96_exhaust', NAME = 'p96-regen-' + APP + '.json';
-const STATES = ['running', 'asked', 'off'];
+const RS = (function () { try { return require('./garage_regenshare'); } catch (e) { return require('../../lib/regenshare'); } })();
+const FRESH_MS = RS.FRESH_MS, NAME = RS.NAME;
 const NEAR_KM = 150;                     // as Exhaust's own "a regeneration is near" (model.js NEAR_KM)
 const CARD = { x: 424, y: 440, w: 304, h: 120 };
 const GROUND = [16, 22, 30, 255];        // a dark grey: pure black lights the cluster's backlight (turnmark.js)
@@ -39,24 +39,8 @@ const TEXT = [242, 248, 255, 255], FAINT = [52, 64, 82, 255];
 const lit = (o) => Object.assign({ literal: true }, o || {});
 const isNum = (n) => typeof n === 'number' && isFinite(n);
 
-// /tmp in the car; on a Windows PC the user's temp folder (as Exhaust's regenshare.js writes it)
-const tmpDir = () => {
-    if (process.env.P96_TMP) return process.env.P96_TMP;
-    if (process.platform !== 'win32') return '/tmp';
-    return require('path').join(require('os').tmpdir(), 'p96-garage');
-};
-
-/** Exhaust's note when it is fresh and whole, else null. o: tmp, fs, now (for tests). */
-function take(o) {
-    o = o || {};
-    const fs = o.fs || require('fs'), now = (o.now || Date.now)();
-    try {
-        const j = JSON.parse(fs.readFileSync(require('path').join(o.tmp || tmpDir(), NAME), 'utf8'));
-        if (!j || j.v !== V || j.app !== APP || STATES.indexOf(j.state) < 0 || !isNum(j.t)) return null;
-        if (j.t - now > SKEW_MS || now - j.t > FRESH_MS) return null;
-        return j;
-    } catch (e) { return null; }
-}
+// Exhaust's note when it is fresh and whole, else null: the one reader, in lib/regenshare.js (I496)
+const take = RS.take;
 
 /** What the card shows from a note, in the driver's units (lib/units.js), or null when there is nothing to show. */
 function view(n, u) {

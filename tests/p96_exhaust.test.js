@@ -980,7 +980,7 @@ test('an unproven "no flap" saved before T726 is forgotten once, a found flap st
     assert.ok(/if \(units\.length > 0 \|\| !link\.unsure\) P\.setupFound = /.test(src), 'an unsure probe saves no found 0 flaps');
 });
 test('the regeneration state is shared for the HUD only while read, on a DPF, never old (T755)', () => {
-    const RS = require(path.join(APP, 'regenshare'));
+    const RS = require(path.join(APP, '..', '..', 'lib', 'regenshare'));
     const fsx = require('fs'), os = require('os');
     const dir = fsx.mkdtempSync(path.join(os.tmpdir(), 'p96-regen-'));
     let t = 1000000;

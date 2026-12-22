@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 // The diesel filter's regeneration on BMW's own cluster (apps/p96_hud/regenmark.js, T400): it reads what Exhaust shares
-// (apps/p96_exhaust/regenshare.js) and nothing stale, sits clear of BMW's places and our other cards, draws each state,
+// (lib/regenshare.js) and nothing stale, sits clear of BMW's places and our other cards, draws each state,
 // sends only a changed card and gives way to the HUD for the rest of the drive (F214).
 const assert = require('assert');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -12,7 +12,7 @@ const TM = require('../apps/p96_hud/turnmark');
 const CM = require('../apps/p96_hud/coldmark');
 const CE = require('../apps/p96_hud/centre');
 const D = require('../apps/p96_hud/panel-draw');
-const RS = require('../apps/p96_exhaust/regenshare');
+const RS = require('../lib/regenshare');
 const UNITS = require('../lib/units');
 const { Canvas } = require('../kit/runtime/canvas');
 
