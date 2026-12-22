@@ -10,6 +10,7 @@ process.env.P96_TMP = require('fs').mkdtempSync(require('path').join(require('os
  * clock runs 20 times faster so the minutes pass in seconds. Checks:
  *
  *   - the car is found to be a plug-in hybrid from the battery unit's answers
+ *   - a drive on electricity teaches the range, although the car sends its engine speed (0) only once
  *   - only reads (service 22) ever go out, and only to the battery unit (nothing to the engine unit: a petrol car
  *     with the app installed is asked nothing but the charge, which its missing battery unit never answers)
  *   - a charge while parked is logged when the car drives off, with its power curve
@@ -116,8 +117,9 @@ const ctx = {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (iface, field, v) => { const w = watchers[iface]; if (w && w[field]) w[field].forEach((f) => f(v)); };
+let rpmSent = null;        // the car sends its engine speed only when it changes: a whole electric drive has one 0
 const car = (speed, rpm) => {
-    send('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: rpm * 4 });
+    if (rpm !== rpmSent) { rpmSent = rpm; send('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: rpm * 4 }); }
     send('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: speed / 0.015625 });
     send('de.bmw.infrastructure.EnvironmentalInformation', 'ExteriorTemperature', { temperatureExterior: (8 + 40) * 2 });
 };
@@ -139,7 +141,7 @@ async function tap(key) {
     ['vehicle.Vehicle2', 'climate.Climate', 'climate.climatemaster.ClimateMaster', 'drivingexcitement.Efficiencytainment2', 'KombiIF']
         .forEach((s) => assert.ok(hiddenOf['de.bmw.infotainment.' + s] !== false, s + ' stops its re-reads while hidden'));
     assert.ok(hiddenOf['de.bmw.body.steeringwheelcomfort.SteeringWheelClimate'] !== false, 'the wheel heating stops its re-reads while hidden');
-    for (let i = 0; i < 20; i++) { car(50, 0); await sleep(100); }
+    for (let i = 0; i < 20; i++) { car(50, 0); if (i > 2) soc -= 0.1; await sleep(100); }
     assert.ok(sent.some((s) => /^07 22 DD BC/.test(s)), 'the charge was not asked');
     let data = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'electric.json'), 'utf8') || '{}');
     // parked and charging: the charge rises 2 % a reading, the pack takes 3.7 kW
@@ -156,6 +158,7 @@ async function tap(key) {
     data = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'electric.json'), 'utf8'));
     assert.strictEqual(data.facts.hybrid, true, 'not found as a hybrid');
     assert.strictEqual(data.soh, 92, 'a health saved under a date to come was not asked again: ' + data.soh);
+    assert.ok(data.range.learn && data.range.learn.km > 0.1, 'nothing learned from an electric drive with one engine speed of 0: ' + JSON.stringify(data.range));
     const log = data.charges.log;
     assert.ok(log.length >= 1, 'no charge logged: ' + JSON.stringify(data.charges).slice(0, 300));
     assert.ok(log[log.length - 1].to - log[log.length - 1].from >= 3);

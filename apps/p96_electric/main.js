@@ -31,6 +31,7 @@ const path = require('path');
 const mgu = require('./kit/mgu');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const Sleep = require('./kit/sleep');
+const Steady = require('./kit/steady');
 const durable = (function () { try { return require('./kit/durable'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/durable'); } })();
 const UI = require('./garage_ui');
 const E = require('./garage_engine');
@@ -56,9 +57,9 @@ mgu.run({
         const cfg = ctx.spec.config || {}, SC = cfg.scaling || {};
         const sc = (k, raw) => M.Car.scaled(SC[k], raw);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
-        const now = () => Date.now();
-        // the read pacing and the parked rule run on a steady clock: the head unit's own clock can be set back by years (F401)
-        const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };
+        // how old a value is and every pace run on a clock that never goes back: the head unit's own can be set back by
+        // years (F401, kit/steady.js). date(): the head unit's date, for what is saved, shown or read by another app
+        const now = () => Steady.now(), date = () => Date.now(), mono = () => Steady.mono();
         UI.T.source(() => val('timeZone'));
         const usingDemo = () => UI.demoOn(val('demo'));
 
@@ -90,13 +91,13 @@ mgu.run({
             const s = subs.filter((q) => q.iface === FES && q.proxy)[0];
             return s ? ctx.signals.set(s.proxy, 'fesVehicleDynamicSwitchHMI', v, 4000) : Promise.reject(new Error('the car\'s mode switch is not there'));
         } });
-        const carState = (v) => { const n = Sleep.stateOf(v); if (n !== null) { live.left = n <= 3; modes.car(n, now()); } };
+        const carState = (v) => { const n = Sleep.stateOf(v); if (n !== null) { live.left = n <= 3; live.state = n; modes.car(n, now()); } };
 
         /* ---------- live values from the signals ---------- */
         const live = { soc: null, socT: 0, outside: null, speed: null, speedT: 0, rpm: null, rpmT: 0, climate: null, ac: null, blower: null,
             seats: {}, wheel: null, batt: null, mode: null, fuelAvg: null, left: false, kw: null, kwT: 0, packV: null, amps: null,
             cells: null, cellsAsked: false, coolant: null, limits: null, usable: null, stored: null, b48: null, dc: null, v12: null, lastMove: 0, pace: null,
-            packVT: 0, carSoc: null, carSocT: 0 };
+            packVT: 0, carSoc: null, carSocT: 0, state: null, b48T: 0, dcT: 0, cellMinMax: null };
         const driveMode = new DriveMode();       // the mode shown (lib/drivemode.js)
         const kwHist = [];
         // the power as fast as the cluster's eDRIVE needle, learned from the pack's own readings (model.js FastKw, I186)
@@ -133,7 +134,11 @@ mgu.run({
         };
         // moving only on a speed the car sent in the last 5 s: one that never came, or stopped coming, is not moving (F249).
         // Vehicle2 is re-read every second, so a car that drives keeps it fresh
-        const moving = (t) => M.isNum(live.speed) && live.speed > 3 && t - live.speedT < 5000;
+        const heard = (t) => t - live.speedT < 5000;
+        const moving = (t) => M.isNum(live.speed) && live.speed > 3 && heard(t);
+        // the car sends the engine speed only when it changes: a stopped engine stays at one value for a whole electric
+        // drive, so the last one counts for as long as the car is heard, never only for some seconds after it came
+        const engineOn = (t, from) => M.isNum(live.rpm) && live.rpm > (from || 400) && (heard(t) || t - live.rpmT < 5000);
         const watches = [
             ['de.bmw.infrastructure.EnvironmentalInformation', { ExteriorTemperature: (v) => { const a = sc('ambient', v && v.temperatureExterior); if (a !== null) live.outside = a; } }],
             ['de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: (v) => {
@@ -141,15 +146,15 @@ mgu.run({
                 live.speed = M.Car.speedKmh(k);
                 if (!M.isNum(live.speed)) return;
                 lastCar = t; live.speedT = t;
-                const engineOn = M.isNum(live.rpm) && live.rpm > 400 && t - live.rpmT < 5000;
+                const running = engineOn(t);
                 if (lastSpeedT) {
                     const dt = M.clamp(t - lastSpeedT, 0, 2000);
                     seg.km += live.speed * dt / 3600000;
-                    if (live.speed > 3 && !engineOn) live.pace = live.pace === null ? live.speed : live.pace + (live.speed - live.pace) * (dt / 1000) / (dt / 1000 + 300);
+                    if (live.speed > 3 && !running) live.pace = live.pace === null ? live.speed : live.pace + (live.speed - live.pace) * (dt / 1000) / (dt / 1000 + 300);
                 }
                 if (live.speed > 3) live.lastMove = mono();
                 lastSpeedT = t;
-                drives.feed(t, { speed: live.speed, rpm: kind() === 'bev' ? null : live.rpm, kw: M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null, bev: kind() === 'bev',
+                drives.feed(date(), { speed: live.speed, rpm: kind() === 'bev' ? null : live.rpm, kw: M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null, bev: kind() === 'bev',
                     oil: live.oil, coolant: live.coolant12, fuelL: live.fuelL, left: chargeLeft(t) });
             } }],
             ['de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: (v) => {
@@ -215,7 +220,7 @@ mgu.run({
                 const l = M.Car.fuelL(v && v.fluidLevelFuelTank);
                 if (l === null || kind() === 'bev') return;
                 live.fuelL = l;
-                if (tank.reading(live.fuelL, now(), UI.T.carTime)) dirty = true;
+                if (tank.reading(live.fuelL, date(), UI.T.carTime)) dirty = true;
             }, statusBordcomputerAverage: (v) => {
                 if (!v || !{ 1: true, VERBRAUCH_IN_L_S_100KM: true }[v.statusUnitOfMeasurementConsumptionBC]) return;
                 live.fuelAvg = E.fuelAvgL100(v.consumptionAverage1BC1);   // 2093 and up: no value (F358)
@@ -274,13 +279,15 @@ mgu.run({
         /** A value's candidates, the one that answered last first: { value (fields or a number or an array), outcome }. */
         async function read(name, list, shape) {
             list = list || [];
+            const looking = M.kindOf(val('drive'), detect.facts, null) === 'unknown';       // still finding the car: every try is a real one
             // the one that answered in the last 35 s is the only one asked: a miss stays a miss (M.readOrder, T761)
             const order = M.readOrder(list.length, st.pick[name] || 0, pinAt[name], mono());
-            let outcome = 'none';
+            let outcome = 'none', asked = false;
             for (let k = 0; k < order.length; k++) {
                 if (live.left) break;           // locked and left during a round: the rest of it is not asked
                 const i = order[k], c = list[i];
-                if (!back.due(name + i, mono())) continue;
+                if (!looking && !back.due(name + i, mono())) continue;
+                asked = true;
                 const r = await ask(name, c), o = M.outcomeOf(r);
                 if (o !== 'none') outcome = outcome === 'value' ? outcome : o;
                 let v = null;
@@ -293,13 +300,16 @@ mgu.run({
                 if (v !== null) { raws[name].value = v; pinAt[name] = mono(); if (st.pick[name] !== i) { st.pick[name] = i; dirty = true; } return { value: v, outcome: 'value' }; }
                 if (shape === 'first' && o === 'value') return { value: null, outcome: o };
             }
-            return { value: null, outcome: outcome };
+            // nothing asked (held back, or the car left): no answer about the car either way
+            return { value: null, outcome: asked ? outcome : 'skipped' };
         }
         const kppNow = () => M.kwhPerPct(kind(), kind() === 'bev' ? val('newKwhEv') : val('newKwh'), M.sohOf(kind(), st.soh, live.usable, val('newKwhEv')), live.usable);
         const comfortNow = () => M.comfortKw(live.seats, live.wheel);
         function onSoc(soc, t) {
-            const prev = charges.st.lastSoc, h = (t - (charges.st.lastSocT || t)) / 3600000, bev = kind() === 'bev';
-            const awake = bev ? t - live.speedT < 5000 : t - live.rpmT < 5000;
+            const d = date(), prev = charges.st.lastSoc, h = (d - (charges.st.lastSocT || d)) / 3600000, bev = kind() === 'bev';
+            // awake: the car is heard; a hybrid's engine must be known to be stopped (its speed came at least once), and
+            // standing teaches the climate's draw only while the car is ready to drive
+            const awake = heard(t) && (bev || M.isNum(live.rpm) && (seg.km >= 0.05 || live.state === 10));
             const held = !bev && M.isNum(prev) && Math.min(prev, soc) <= M.HOLD_TOP + 1;
             const climate = seg.mixed ? 'mixed' : seg.climate;
             if (!held && M.isNum(prev) && h > 0 && h < 120 / 3600 && awake && !charges.st.session) {
@@ -308,9 +318,9 @@ mgu.run({
                 else if (!bev && seg.engineAll) model.learnEngine(prev - soc, h, seg.km);
                 dirty = true;
             }
-            const engine = M.isNum(live.rpm) && live.rpm > 400 && t - live.rpmT < 5000;
+            const engine = engineOn(t);
             seg.km = 0; seg.engine = engine; seg.engineAll = engine; seg.climate = climateNow(); seg.mixed = false; seg.comfort = comfortNow();
-            if (charges.reading(soc, t, { moving: moving(t), engine: engine, kwhPerPct: kppNow(), kw: M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null,
+            if (charges.reading(soc, d, { moving: moving(t), engine: engine, kwhPerPct: kppNow(), kw: M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null,
                 battT: live.batt ? live.batt.avg : null })) dirty = true;
             live.soc = soc; live.socT = t; modes.charge(soc, t);
             const signWas = signer.sign;
@@ -323,13 +333,14 @@ mgu.run({
         /* ---------- one reader of the battery's unit among our apps (lib/battshare.js, T711, I217) ---------- */
         const ME = 'p96_electric', share = new BS.BattShare({ app: ME }), mine = {};
         /** A group (model.js HV_GROUPS) another of our apps read in the last 3 s, or null. */
-        const others = (group) => { try { return M.hvShared(share.list('', BS.FRESH_MS), group, now(), ME); } catch (e) { return null; } };
-        const putMine = () => { try { const r = M.hvReadings(mine, now()); if (Object.keys(r).length) share.put(r); } catch (e) { /* the others read for themselves */ } };
+        const others = (group) => { try { return M.hvShared(share.list('', BS.FRESH_MS), group, date(), ME); } catch (e) { return null; } };
+        const putMine = () => { try { const r = M.hvReadings(mine, date()); if (Object.keys(r).length) share.put(r); } catch (e) { /* the others read for themselves */ } };
         // this round's claim: null not asked yet, true Electric may ask the car, false another of our apps is asking it
         let claim = null;
         const mayAsk = () => { if (claim === null) { try { claim = share.claim(); } catch (e) { claim = true; } } return claim; };
         // a value due while another app asks: due again at the next tick, never a whole interval later
         const turn = (k) => { if (mayAsk()) return true; due[k] = 0; return false; };
+        let wasMoving = false;
         async function poll() {
             if (busy || usingDemo() || linkFailed) return;
             const m = mono(), allowed = M.readsAllowed({ left: live.left, now: m, lastMove: live.lastMove, lastUser: shown ? m : lastUser });
@@ -338,15 +349,23 @@ mgu.run({
             try {
                 if (!(await getLink())) return;
                 const k = kind(), name = shown ? tabName() : null;
-                if (k === 'unknown' || M.hasHv(k)) {
+                // no battery found: asked again at the start of a drive and every 10 minutes, since a unit that slept while
+                // the car was searched would leave a hybrid without its pages for good
+                const drives0 = moving(now());
+                if (drives0 && !wasMoving) due.again = 0;
+                wasMoving = drives0;
+                const again = val('drive') === 'auto' && k === 'none' && every('again', 600000);
+                if (again) { due.soc = 0; due.b48 = 0; }
+                if (k === 'unknown' || M.hasHv(k) || again) {
                     if (every('soc', shown ? 5000 : 15000)) {
                         const o = others('soc');
                         // (another of our apps read the high voltage battery's charge: this car has one)
                         if (o) { detect.hv('value', false); onSoc(o.values.hvSoc, now()); }
                         else if (turn('soc')) {
                             const r = await read('soc', cfg.soc, 'first');
-                            detect.hv(r.outcome, false);
-                            if (M.isNum(r.value)) { onSoc(r.value, now()); mine.hvSoc = r.value; mine.hvSocT = now(); putMine(); }
+                            // silence says something only while the car is heard, and the sooner while it drives
+                            if (r.outcome !== 'none' || heard(now())) detect.hv(r.outcome, moving(now()));
+                            if (M.isNum(r.value)) { onSoc(r.value, now()); mine.hvSoc = r.value; mine.hvSocT = date(); putMine(); }
                         }
                     }
                     if (M.hasHv(kind())) {
@@ -365,15 +384,15 @@ mgu.run({
                                 // a busy miss of the voltage takes the last one for 10 s: the pack's voltage moves slowly (I186)
                                 if (M.isNum(v)) live.packVT = now();
                                 else if (M.isNum(a) && M.isNum(live.packV) && now() - live.packVT < 10000) v = live.packV;
-                                if (M.isNum(v) && M.isNum(a)) { mine.hvV = v; mine.hvA = a; mine.hvPowT = now(); putMine(); }
+                                if (M.isNum(v) && M.isNum(a)) { mine.hvV = v; mine.hvA = a; mine.hvPowT = date(); putMine(); }
                             }
                             if (M.isNum(v)) live.packV = v;
                             signer.power(now(), M.powerKw(v, a, 1));
                             const kw = M.clampKw(M.powerKw(v, a, signer.sign), live.limits);  // F90: never past the pack's limits
                             if (M.isNum(kw)) {
-                                live.kw = kw; live.kwT = now(); if (charges.power(live.kwT, kw, live.batt ? live.batt.avg : null)) dirty = true;
+                                live.kw = kw; live.kwT = now(); if (charges.power(date(), kw, live.batt ? live.batt.avg : null)) dirty = true;
                                 // learned only from our own reading, on electricity, rolling: the needle shows the motor (I186)
-                                const t2 = live.kwT, eng = M.isNum(live.rpm) && live.rpm >= 350 && t2 - live.rpmT < 5000;
+                                const t2 = live.kwT, eng = engineOn(t2, 349);
                                 fast.reading(kw, t2, !o && !eng && M.isNum(live.speed) && live.speed > 1.5 && t2 - live.speedT < 5000);
                             }
                         }
@@ -381,6 +400,7 @@ mgu.run({
                             const cv = await read('cellV', cfg.cellV);
                             live.cellsAsked = true;
                             if (Array.isArray(cv.value)) live.cells = cv.value;
+                            else if (cv.value && M.isNum(cv.value.min) && M.isNum(cv.value.max)) live.cellMinMax = cv.value;
                             const ct = await read('cellT', cfg.cellT); if (ct.value) live.batt = { avg: ct.value.avg, min: ct.value.min, max: ct.value.max };
                             const co = await read('coolant', cfg.coolant); if (co.value) live.coolant = co.value.t;
                             const li = await read('limits', cfg.limits);
@@ -392,21 +412,22 @@ mgu.run({
                             await read('motorT', cfg.motorT); await read('inverterT', cfg.inverterT); await read('charger', cfg.charger);
                         }
                         // a health saved under a date still to come (the clock was wrong then, or is now) counts as old
-                        if (kind() === 'phev' && (st.sohT > now() || now() - st.sohT > SOH_EVERY) && every('soh', 3600000) && turn('soh')) {
+                        if (kind() === 'phev' && (st.sohT > date() || date() - st.sohT > SOH_EVERY) && every('soh', 3600000) && turn('soh')) {
                             const r = await read('soh', cfg.soh);
-                            if (M.isNum(r.value)) { st.soh = r.value; st.sohT = now(); st.sohHist = M.sohMonth(st.sohHist, now(), r.value, UI.T.carTime); dirty = true; }
+                            if (M.isNum(r.value)) { st.soh = r.value; st.sohT = date(); st.sohHist = M.sohMonth(st.sohHist, date(), r.value, UI.T.carTime); dirty = true; }
+                            else due.soh = mono() - 3600000 + 60000;      // no answer now: again in a minute (Backoff spaces it out), not in an hour
                         }
                         if (kind() === 'bev' && M.isNum(live.usable) && every('sohev', SOH_EVERY)) {
                             const s = M.sohOf('bev', null, live.usable, val('newKwhEv'));
-                            if (M.isNum(s)) { st.sohHist = M.sohMonth(st.sohHist, now(), s, UI.T.carTime); dirty = true; }
+                            if (M.isNum(s)) { st.sohHist = M.sohMonth(st.sohHist, date(), s, UI.T.carTime); dirty = true; }
                         }
                     }
                 }
-                if ((kind() === 'mhev' || (detect.facts.noHybrid && !detect.facts.no48)) && every('b48', shown ? 5000 : 30000) && turn('b48')) {
+                if ((kind() === 'mhev' || again && kind() === 'none' || (detect.facts.noHybrid && !detect.facts.hybrid && !detect.facts.no48)) && every('b48', shown ? 5000 : 30000) && turn('b48')) {
                     const r = await read('b48', cfg.b48, 'first');
-                    detect.b48(r.outcome, false);
-                    if (r.value) live.b48 = r.value;
-                    if (kind() === 'mhev') { const d = await read('dc48', cfg.dc48); if (d.value) { live.dc = d.value; live.v12 = d.value.v12; } }
+                    if (r.outcome !== 'none' || heard(now())) detect.b48(r.outcome, moving(now()));
+                    if (r.value) { live.b48 = r.value; live.b48T = now(); }
+                    if (kind() === 'mhev') { const d = await read('dc48', cfg.dc48); if (d.value) { live.dc = d.value; live.v12 = d.value.v12; live.dcT = now(); } }
                 }
             } catch (e) { log.warn('read: ' + e); }
             finally {
@@ -418,27 +439,44 @@ mgu.run({
 
         /* ---------- this drive's energy, the power trace, the shared file ---------- */
         const energy = new M.DriveEnergy();
+        /** What the climate takes now, kW (learned or typical, as the Energy page splits it), null when the car says nothing about it. */
+        const climateKw = () => {
+            const c = climateNow();
+            if (c === null) return null;
+            if (c === false) return 0;
+            const kpp = kppNow();
+            return Math.max(0, model.auxRate(live.outside, kpp, c).rate * kpp - 0.3);
+        };
         let histAt = 0, shareAt = 0;
         const SHARE = E.ELECTRIC_SHARE;
         const state = () => buildState(now());
+        // the head unit's clock set back while driving or charging: the open drive and charge move with it, else the drive
+        // would never end and the charge last until the clock caught up
+        let ahead = Steady.now() - Date.now();
+        const clockStep = () => {
+            const a = Steady.now() - Date.now(), d = a - ahead;
+            if (d < 1000) return;
+            ahead = a; drives.shift(-d); charges.shift(-d); dirty = true;
+        };
         setInterval(safe('drive energy', () => {
             const t = now();
+            clockStep();
             if (!usingDemo()) {
                 const kwOk = M.isNum(live.kw) && t - live.kwT < 10000;
                 if (kind() === 'phev') modes.tick(t, { start: val('bcStart') === true, low: val('lowMode'), at: val('lowAt') });
-                energy.feed(t, kwOk ? live.kw : null, moving(t), live.climate === false ? 0 : null);
+                energy.feed(t, kwOk ? live.kw : null, moving(t), climateKw());
             }
             if (t - histAt >= 1000) {
                 histAt = t;
                 const d = usingDemo() ? M.Demo.values(t, P.DEMO_KIND[val('demoCar')] || 'phev').kw : (M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null);
                 kwHist.push(d); if (kwHist.length > KW_HIST) kwHist.shift(); kwSeq++;
             }
-            if (t - shareAt >= 10000 && !usingDemo() && M.hasHv(kind()) && M.isNum(live.soc)) {
+            if (t - shareAt >= 10000 && !usingDemo() && M.hasHv(kind()) && M.isNum(live.soc) && t - live.socT < 60000) {      // (an old charge is not passed on as new)
                 shareAt = t;
                 const S = state();
                 try {
-                    durable.writeWhole(SHARE, JSON.stringify({ t: t, kind: S.kind, soc: live.soc, range: S.est ? S.est.mid : null, charging: !!S.charging,
-                        kw: live.kw, eta: S.charging ? M.chargeEta(live.soc, Number(val('target')) || 80, -live.kw, S.kpp) : null, target: Number(val('target')) || 80 }), { fs });
+                    durable.writeWhole(SHARE, JSON.stringify({ t: date(), kind: S.kind, soc: live.soc, range: S.est ? S.est.mid : null, charging: !!S.charging,
+                        kw: S.v.kw, eta: S.charging ? M.chargeEta(live.soc, Number(val('target')) || 80, -S.v.kw, S.kpp) : null, target: Number(val('target')) || 80 }), { fs });
                 } catch (e) { /* another app reads it when it can */ }
             }
             return poll();
@@ -454,8 +492,11 @@ mgu.run({
                 S.kwHist = kwHist.slice(); S.kwSeq = kwSeq;
                 return S;
             }
-            const k = kind(), v = Object.assign({}, live), bev = k === 'bev', newKwh = bev ? val('newKwhEv') : val('newKwh');
+            const d = date(), k = kind(), v = Object.assign({}, live), bev = k === 'bev', newKwh = bev ? val('newKwhEv') : val('newKwh');
             if (!(t - live.kwT < 10000)) v.kw = null;
+            // the 48 V side has no pace of its own to show: a unit silent for a minute shows no value, not its last one
+            if (!(t - live.b48T < 60000)) v.b48 = null;
+            if (!(t - live.dcT < 60000)) { v.dc = null; v.v12 = null; }
             const sh = M.socShown(k, live.soc, live.socT, live.carSoc, live.carSocT, t);
             v.soc = sh.soc; v.socCar = sh.car;
             // while shown and a reading is fresh: the needle's fast value, smooth between the readings (I186). No needle,
@@ -471,15 +512,17 @@ mgu.run({
                 reserve: reserve, kwhPerPct: kpp, range20: val('range20'), usable: live.usable }) : null;
             const isMoving = moving(t);
             const S = {
-                kind: k, demo: false, status: lastCar || subs.some((s) => s.available) ? 'LIVE' : settled >= watches.length && !live.socT ? 'NO ANSWER' : 'WAIT', now: t, settings: st2, v: v, est: est, kpp: kpp, newKwh: newKwh,
-                soh: soh, reserve: reserve, charge: charges.shown(t, kpp), charging: M.flowOf(v.kw, isMoving) === 'charge', log: charges.log,
-                totals: M.logTotals(charges.log, t, val('price'), UI.T.carTime), drives: drives, energy: { used: energy.used, regen: energy.regen, net: energy.net,
-                    climate: energy.climate, peak: energy.peak, peakRegen: energy.peakRegen }, kwHist: kwHist.slice(), kwSeq: kwSeq, bands: model.bands(), sohHist: st.sohHist,
-                tank: kind() === 'phev' ? { days: tank.days(t), note: tank.note(t), month: monthFuel(t) } : {},
+                kind: k, demo: false, status: lastCar || subs.some((s) => s.available) ? 'LIVE' : settled >= watches.length && !live.socT ? 'NO ANSWER' : 'WAIT', now: d, settings: st2, v: v, est: est, kpp: kpp, newKwh: newKwh,
+                soh: soh, reserve: reserve, charge: charges.shown(d, kpp), charging: M.flowOf(v.kw, isMoving) === 'charge', log: charges.log,
+                totals: M.logTotals(charges.log, d, val('price'), UI.T.carTime), drives: drives, energy: { used: energy.used, regen: energy.regen, net: energy.net,
+                    climate: climateNow() === null && !energy.climate ? null : energy.climate, peak: energy.peak, peakRegen: energy.peakRegen }, kwHist: kwHist.slice(), kwSeq: kwSeq, bands: model.bands(), sohHist: st.sohHist,
+                tank: kind() === 'phev' ? { days: tank.days(d), note: tank.note(d), month: monthFuel(d) } : {},
                 raws: Object.keys(raws).map((n) => raws[n]), report: null,
             };
             S.has = (key) => (key === 'soc' ? M.isNum(v.soc) : key === 'kw' ? M.isNum(v.kw) : key === 'batt' ? !!(v.batt && M.isNum(v.batt.avg)) : key === 'limits' ? !!v.limits
                 : key === 'mode' ? !!v.mode : key === 'cellsAsked' ? live.cellsAsked : v[key] != null);
+            // asked and answered without a value: 'not reported', not 'reading' for ever
+            S.refused = (name) => !!raws[name] && !raws[name].ok;
             return S;
         }
 

@@ -419,7 +419,7 @@ function pageEnergy(cv, S) {
                 color: fl === 'regen' ? 'info' : fl === 'charge' ? 'ok' : 'accent' });
         },
         (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'This drive', value: en.net, decimals: 2, unit: 'kWh', info: INFO.drive, color: 'accent',
-            sub: 'used ' + f(en.used, 2) + ', to the climate ' + f(en.climate, 2) + ' kWh, peak ' + f(en.peak) + ' kW' }),
+            sub: 'used ' + f(en.used, 2) + (isNum(en.climate) ? ', to the climate ' + f(en.climate, 2) : '') + ' kWh, peak ' + f(en.peak) + ' kW' }),
         (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Regen', value: en.regen, decimals: 2, unit: 'kWh', info: INFO.regen, color: 'info',
             sub: 'worth ' + KM(M.regenKm(en.regen, kwhPerKm)) + ' of range, peak ' + f(en.peakRegen) + ' kW' }),
     ], x0, x1);
@@ -452,10 +452,15 @@ function pageEnergy(cv, S) {
 
 /* ---------- Battery ---------- */
 
+/** Months between the first and the last entry of the health history ([[YYYYMM, %], ...]; a month without a drive has none). */
+function monthsOf(h) { const m = (q) => Math.floor(q[0] / 100) * 12 + q[0] % 100; return m(h[h.length - 1]) - m(h[0]); }
+
 function pageBattery(cv, S) {
     const x0 = L(), x1 = Rr(), y0 = T(), H = UI.hh(), v = S.v, lw = Math.round((x1 - x0) * 0.62);
-    const cs = M.cellsOf(v.cells);
-    if (!cs) empty(cv, x0, y0, lw, H, 'Cells', S.has('cellsAsked') ? 'Not reported' : 'reading', 'This car\'s battery unit gives no cell voltages that Electric knows.', INFO.cells);
+    const cs = M.cellsOf(v.cells), no = (name) => (S.refused && S.refused(name) ? 'not reported' : 'reading');
+    const mm = v.cellMinMax;
+    if (!cs && mm) empty(cv, x0, y0, lw, H, 'Cells', 'lowest ' + f(mm.min, 3) + ' V, highest ' + f(mm.max, 3) + ' V', 'spread ' + Math.round((mm.max - mm.min) * 1000) + ' mV. This car gives only its lowest and highest cell.', INFO.cells);
+    else if (!cs) empty(cv, x0, y0, lw, H, 'Cells', S.has('cellsAsked') ? 'Not reported' : 'reading', 'This car\'s battery unit gives no cell voltages that Electric knows.', INFO.cells);
     else {
         UI.card(cv, x0, y0, lw, H, 'Cells: ' + cs.n + ', spread ' + cs.spread + ' mV', { info: INFO.cells });
         const lo = Math.floor((cs.min - 0.01) * 100) / 100, hi = Math.ceil((cs.max + 0.005) * 100) / 100;
@@ -471,12 +476,12 @@ function pageBattery(cv, S) {
     if (S.has('batt')) UI.stat(cv, rx, y0, x1 - rx, ch, { label: 'Battery temperature', value: U.temp(b.avg), decimals: 0, unit: U.tempU, info: INFO.temp,
         // the colour goes by the real °C
         sub: 'cells ' + f(U.temp(b.min)) + ' to ' + deg(b.max) + (isNum(v.coolant) ? ', coolant ' + deg(v.coolant) : ''), color: b.max >= 45 ? 'bad' : b.max >= 38 || b.min <= 0 ? 'warm' : 'ok' });
-    else empty(cv, rx, y0, x1 - rx, ch, 'Battery temperature', 'reading', null, INFO.temp);
+    else empty(cv, rx, y0, x1 - rx, ch, 'Battery temperature', no('cellT'), null, INFO.temp);
     const hist = (S.sohHist || []).map((q) => q[1]);
     if (isNum(S.soh)) UI.stat(cv, rx, y0 + ch + 14, x1 - rx, ch, { label: 'Health', value: S.soh, decimals: 0, unit: '%', info: INFO.health,
         sub: 'holds ' + f(M.holdsKwh(S.kind, S.newKwh, S.soh, v.usable), 1) + ' kWh' + (hist.length > 1 ? ', ' + f(hist[0], 1) + ' % in ' + (S.sohHist[0][0] % 100) + '/' + Math.floor(S.sohHist[0][0] / 100) : ''),
-        history: hist.length > 1 ? hist : null, minSpan: 2, spanLabel: hist.length > 1 ? '-' + (hist.length - 1) + ' mo' : null, nowLabel: 'now', color: S.soh >= 80 ? 'ok' : S.soh >= 70 ? 'warm' : 'bad' });
-    else empty(cv, rx, y0 + ch + 14, x1 - rx, ch, 'Health', 'reading', null, INFO.health);
+        history: hist.length > 1 ? hist : null, minSpan: 2, spanLabel: hist.length > 1 ? '-' + monthsOf(S.sohHist) + ' mo' : null, nowLabel: 'now', color: S.soh >= 80 ? 'ok' : S.soh >= 70 ? 'warm' : 'bad' });
+    else empty(cv, rx, y0 + ch + 14, x1 - rx, ch, 'Health', no('soh'), null, INFO.health);
     const lm = v.limits || {};
     if (S.has('limits')) UI.stat(cv, rx, y0 + 2 * (ch + 14), x1 - rx, ch, { label: 'Limits now', value: lm.dischargeKw, decimals: 0, unit: 'kW out', info: INFO.limits,
         sub: 'in (charging, regen) ' + f(lm.chargeKw) + ' kW', color: 'info' });

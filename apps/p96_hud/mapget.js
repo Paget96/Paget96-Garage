@@ -234,8 +234,8 @@ class MapGet {
             opened += b.length;
             if (opened > most && !tooLarge) {
                 tooLarge = new Error('the map unpacks larger than it may (over ' + Math.round(most / 1048576) + ' MB)');
+                stop(tooLarge);         // before end(): the head unit's Node 8 says 'finish' inside it, and the cut file counted as whole
                 try { gz.unpipe(out); out.end(); } catch (e) { /* the download stops on tooLarge either way */ }
-                stop(tooLarge);
             }
         });
         gz.pipe(out);

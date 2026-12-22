@@ -609,10 +609,28 @@ test('T727: seats and wheel not reported are not off; a speed that stopped comin
     const pg = require('fs').readFileSync(path.join(APP, 'pages.js'), 'utf8');
     assert.ok(/M\.comfortRead\(v\.seats, v\.wheel\) \? M\.comfortKw/.test(pg) && /\(comfort \|\| 0\)/.test(pg), 'the power split shows -- for seats and wheel not read');
     const src = require('fs').readFileSync(path.join(APP, 'main.js'), 'utf8');
-    assert.ok(/const moving = \(t\) => M\.isNum\(live\.speed\) && live\.speed > 3 && t - live\.speedT < 5000;/.test(src), 'a fresh speed only');
+    assert.ok(/const moving = \(t\) => M\.isNum\(live\.speed\) && live\.speed > 3 && heard\(t\);/.test(src) && /const heard = \(t\) => t - live\.speedT < 5000;/.test(src), 'a fresh speed only');
     assert.ok(!/M\.isNum\(live\.speed\) && live\.speed > 3[,;)]/.test(src.replace(/const moving = [^\n]*/, '')), 'every moving test goes through moving()');
     assert.ok(/settled >= watches\.length && !live\.socT \? 'NO ANSWER' : 'WAIT'/.test(src), 'no endless WAIT');
     assert.strictEqual((src.match(/settled\+\+/g) || []).length, 2, 'an answer and a failure both count');
+});
+
+test('a clock set back moves the open drive and charge with it; a drive whose power was hardly read has no use', () => {
+    const d = new M.Drives({}), T = Date.UTC(2026, 5, 1);
+    for (let i = 0; i <= 60; i++) d.feed(T + i * 1000, { speed: 60, rpm: 0, kw: i < 20 ? 10 : null });
+    near(d.cur.kwKm, 20 / 60, 0.03, 'km with the power read');
+    assert.strictEqual(M.kwhKnown(d.cur), false, 'a third of the way is not enough');
+    assert.strictEqual(M.kwhKnown({ km: 5, kwh: 1 }), true, 'a drive saved before');
+    d.shift(-3600000);
+    d.feed(T - 3600000 + 61000, { speed: 60, rpm: 0, kw: null });
+    d.feed(T - 3600000 + 61000 + 4 * 60000, { speed: 0, rpm: 0, kw: null });
+    assert.strictEqual(d.cur, null, 'the drive ends 3 minutes after the last move, not an hour later');
+    const c = new M.Charges({});
+    c.reading(40, T, {}); c.reading(44, T + 60000, {});
+    c.shift(-3600000);
+    assert.strictEqual(c.st.session.toT, T + 60000 - 3600000);
+    assert.strictEqual(c.shown(T - 3600000 + 120000, 0.12).open, true, 'still charging');
+    assert.strictEqual(M.efficiency([{ km: 10, kwKm: 1, kwh: 0.1 }], 0.25, null, null).list.length, 0);
 });
 
 test('T740: FastKw learns the eDRIVE needle from the slow readings, smooth between them, and rests on the readings without it', () => {

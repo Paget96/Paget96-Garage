@@ -408,6 +408,12 @@ class Charges {
         if (c.length > 480) c.splice(0, c.length - 480);
         return true;
     }
+    /** The clock was set back by -d ms: the charge under way and the reading before move with it. */
+    shift(d) {
+        const st = this.st, s = st.session, mv = (o, k) => { if (o && isNum(o[k])) o[k] += d; };
+        mv(st, 'lastSocT'); mv(s, 'fromT'); mv(s, 'toT'); mv(this.rest, 't');
+        if (s && s.curve) s.curve.forEach((q) => { q[0] += d; });
+    }
     /** The charge to show: the open session when big enough (open: still rising lately), else the last one logged. */
     shown(now, kpp) {
         const s = this.st.session;
@@ -485,7 +491,7 @@ const PARK_MOVE_MS = 3 * 60000, PARK_USER_MS = 10 * 60000;
  */
 function readsAllowed(o) {
     if (o.left) return false;
-    const now = o.now || Date.now(), moved = o.lastMove ? now - o.lastMove : Infinity, used = o.lastUser ? now - o.lastUser : Infinity;
+    const now = o.now, moved = o.lastMove ? now - o.lastMove : Infinity, used = o.lastUser ? now - o.lastUser : Infinity;
     return moved < PARK_MOVE_MS || used < PARK_USER_MS;
 }
 /** A value that failed 3 times in a row is asked again only every 5 minutes (a missing unit would hold the link). */
@@ -495,13 +501,13 @@ const notSupported = (reply) => !!(reply && reply[0] === 0x7F && NOT_SUPPORTED[r
 class Backoff {
     constructor() { this.f = {}; }
     due(k, now) {
-        const x = this.f[k], t = isNum(now) ? now : Date.now();
+        const x = this.f[k], t = now;
         return !x || (x.pause ? t - x.t > x.pause : x.n < 3 || t - x.t > 300000);
     }
     /** ok: it answered with a value; refused: the reply, a not supported one pauses at once for 30 min. */
     note(k, ok, now, reply) {
         if (ok) { delete this.f[k]; return; }
-        this.f[k] = { n: (this.f[k] ? this.f[k].n : 0) + 1, t: isNum(now) ? now : Date.now(), pause: notSupported(reply) ? 1800000 : 0 };
+        this.f[k] = { n: (this.f[k] ? this.f[k].n : 0) + 1, t: now, pause: notSupported(reply) ? 1800000 : 0 };
     }
 }
 // a value whose own identifier answered is not taken from another candidate for this long after (T761, F223): the
@@ -643,7 +649,7 @@ class Drives {
         const dt = this.lastT ? clamp(t - this.lastT, 0, 2000) : 0;
         this.lastT = t;
         if (this.cur && !moving && t - this.cur.end > NEW_DRIVE_MS) this.finish();
-        if (moving && !this.cur) this.cur = this.st.open = { start: t, end: t, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, regen: 0, fuel0: isNum(o.fuelL) ? o.fuelL : null };
+        if (moving && !this.cur) this.cur = this.st.open = { start: t, end: t, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, kwKm: 0, regen: 0, fuel0: isNum(o.fuelL) ? o.fuelL : null };
         const c = this.cur;
         if (!c) { this.wasOn = engine; return; }
         if (c.start < CLOCK_OK && t >= CLOCK_OK) c.start = t;
@@ -653,7 +659,7 @@ class Drives {
             c.km += km;
             if (engine === false || (engine === null && o.bev)) c.evKm += km;
         }
-        if (isNum(o.kw) && dt) { const h = dt / 3600000; c.kwh += o.kw * h; if (o.kw < 0 && moving) c.regen += -o.kw * h; }
+        if (isNum(o.kw) && dt) { const h = dt / 3600000; c.kwKm = (c.kwKm || 0) + (isNum(speed) ? speed * h : 0); c.kwh += o.kw * h; if (o.kw < 0 && moving) c.regen += -o.kw * h; }
         // each engine run: its warmest oil; a run that ends before the oil was warm (lib/warmup.js WARM.oil, the warm-up
         // model every app shares) is counted, as water and fuel then stay in the oil (I69)
         if (engine === true) { if (!this.run) this.run = { top: null }; if (isNum(o.oil)) this.run.top = Math.max(this.run.top === null ? -99 : this.run.top, o.oil); }
@@ -673,6 +679,8 @@ class Drives {
         if (isNum(o.fuelL)) { if (c.fuel0 === null || c.fuel0 === undefined) c.fuel0 = o.fuelL; c.fuel1 = o.fuelL; }
         this.wasOn = engine;
     }
+    /** The clock was set back by -d ms: the drive under way moves with it. */
+    shift(d) { const c = this.cur; if (c) { c.start += d; c.end += d; } if (this.lastT) this.lastT += d; }
     /** An engine run ended: counted when its oil never got warm (an oil reading needed). */
     _runEnd(c) {
         const r = this.run;
@@ -699,6 +707,8 @@ class Drives {
         return o;
     }
 }
+/** Whether a drive's kWh are known: the power was read over most of it (drives saved before kwKm count as known). */
+const kwhKnown = (d) => !!d && (!isNum(d.kwKm) || d.kwKm >= d.km * 0.5);
 /** The electric share of a drive in % (null below 50 m). */
 const shareOf = (d) => (d && d.km > 0.05 ? clamp(d.evKm / d.km * 100, 0, 100) : null);
 /**
@@ -721,7 +731,7 @@ function fuelOf(d) { return d && isNum(d.fuel0) && isNum(d.fuel1) && d.fuel0 - d
  * best and worst by cost per 100 km, and days(list, now, carTime) -> 30 values of kWh per 100 km, the oldest first.
  */
 function efficiency(list, price, fuelPrice, avgL100) {
-    const out = (list || []).filter((d) => d && d.km >= 2).map((d) => {
+    const out = (list || []).filter((d) => d && d.km >= 2 && kwhKnown(d)).map((d) => {
         const c = driveCost(d, price, fuelPrice, avgL100), f = c ? c.fuelL : null;
         return { d: d, kwh100: Math.max(0, d.kwh) / d.km * 100, l100: f !== null ? f / d.km * 100 : null, cost100: c ? c.total / d.km * 100 : null };
     });
@@ -733,7 +743,7 @@ function effDays(list, now, carTime) {
     const ct = carTime || ((ms) => new Date(ms)), d = ct(now), today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), DAY = 86400000;
     const km = [], kwh = [];
     for (let i = 0; i < 30; i++) { km.push(0); kwh.push(0); }
-    (list || []).forEach((x) => {
+    (list || []).filter(kwhKnown).forEach((x) => {
         const c = ct(x.end), day = new Date(c.getFullYear(), c.getMonth(), c.getDate()).getTime(), ago = Math.round((today - day) / DAY);
         if (ago >= 0 && ago < 30) { km[29 - ago] += x.km; kwh[29 - ago] += Math.max(0, x.kwh); }
     });
@@ -927,7 +937,7 @@ module.exports = { clampKw,
     SEAT_KW, WHEEL_KW, comfortKw, comfortRead, sohOf, kwhPerPct, holdsKwh, storedKwh, powerKw, PowerSign, SIGN_VOTES, FastKw, FK_LAG_MS, FK_FRESH_MS, FK_MIN_FIT, IDLE_KW, flowOf,
     CHARGE_MIN, ASLEEP_MS, Charges, chargeCost, LOSS, logTotals, DriveEnergy, NEW_DRIVE_MS, cellsOf, spreadLevel,
     readsAllowed, Backoff, notSupported, PIN_MS, readOrder, Car, rawAt, dataOf, decodeFields, decodeArray, outcomeOf, DC_MODES, dcMode, Demo,
-    driveModeOf, Drives, fuelOf, efficiency, effDays, Tank, FUEL_OLD_DAYS, COLD_C, shareOf, driveCost, chargeEta, regenKm, sohMonth,
+    driveModeOf, Drives, fuelOf, efficiency, effDays, Tank, FUEL_OLD_DAYS, COLD_C, shareOf, kwhKnown, driveCost, chargeEta, regenKm, sohMonth,
     HV_GROUPS, HV_FRESH_MS, hvShared, hvReadings, carSocPct, CAR_SOC_MS, socShown,
     RangeModel: R.RangeModel, SPEED_BANDS: R.SPEED_BANDS, speedBandOf: R.speedBandOf,
 };
