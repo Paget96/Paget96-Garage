@@ -36,8 +36,7 @@ const FL = require('./flapmark');       // what the exhaust flap did after its w
 const CE = require('./centre');
 const { ShownSpeed } = require('./shownspeed');
 const { CarSign } = require('./carsign');
-const { Limit } = require('./limit');
-const { MapGet } = require('./mapget');
+const OldMaps = require('./oldmaps');
 const { Panel, freshTyres } = require('./panel');
 const { PhoneMap } = require('./phonemap');
 const { attackOf, gearSlam, accentOf } = require('./panel-draw');
@@ -72,6 +71,8 @@ mgu.run({
         const killFile = ctx.dataDir ? path.join(ctx.dataDir, KILL_NAME) : null;
         if (killFile) log.info('hud: kill file ' + killFile + ' (create it to keep the HUD and the cluster picture off)');
         UI.attach(ctx);
+        // the speed limit maps an earlier version kept in the car: deleted, Garage has none of its own any more
+        OldMaps.clear(ctx.dataDir, log);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
         const now = () => Steady.now(), t0 = now();
         const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear', 'accel', 'torque', 'pedal', 'program', 'paddle']);
@@ -100,39 +101,6 @@ mgu.run({
             nextClassLimitSpeed: (v) => sign.feed('nextClassLimitSpeed', v),
             recognitionNoPassing: (v) => sign.feed('recognitionNoPassing', v),
         }, log).catch((e) => log.warn('sign recognition: ' + (e && e.message || e)));
-
-        /* ---------- the speed limit sign (limit.js, T303): off until Speed limit is on; no cameras ---------- */
-        // the navigation's own position: only kept while the setting is on, in memory, never logged or reported
-        // the region's map, fetched once over the Store's uplink when the car is where no map in the car reaches (mapget.js)
-        const mapget = new MapGet({ dataDir: ctx.dataDir, log });
-        const limit = new Limit({ dirs: [path.join(__dirname, 'maps'), path.join(ctx.dataDir, 'maps')], log, fixFile: path.join(ctx.dataDir, 'limitfix.json'),
-            onMissing: (lat, lon) => { mapget.need(lat, lon).then((f) => { if (f) limit.rescan(); }).catch((e) => guard.fail('speed limit map', e)); } });
-        const mapLine = () => {
-            const m = limit.map(), g = mapget.view();
-            if (g.step === 'download') return [g.text + (g.pct !== null ? ', ' + g.pct + ' %' : ''), 'info'];
-            if (m) return ['Speed limits: map of ' + (m.region || m.country) + ', ' + m.built + '. ' + m.attribution, 'info', 'map'];
-            if (g.step === 'offline' || g.step === 'error') return [g.text, 'warn'];
-            if (g.text) return [g.text, 'info'];
-            return ['Speed limits: the map of your region is fetched once when you drive there with the internet on.', 'info'];
-        };
-        const limitOn = () => val('speedLimit') === true && val('hudOn') !== 'off' && !usingDemo();
-        ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
-            currentLocation: (v) => {
-                const at = limitOn() ? CarMap.location(v) : null;
-                if (!at) return;
-                const kmh = car.carPresent() ? car.data().speed : null;
-                limit.fix(at.lat, at.lon, at.heading, kmh);      // a position that jumps is left out (I380)
-            },
-        }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
-        let limitWas = false, usedFile = null, usedT = 0;
-        setInterval(guard.wrap('speed limit', () => {
-            if (!limitOn()) { if (limitWas) limit.reset(); limitWas = false; return; }
-            limitWas = true;
-            if (car.carPresent()) limit.step(car.data().speed);
-            // the map in use marked as used (T462): a new region deletes the ones used least lately, never this one
-            const t = now();
-            if (limit.packFile && (limit.packFile !== usedFile || t - usedT > 600000 || t < usedT)) { mapget.used(limit.packFile); usedFile = limit.packFile; usedT = t; }
-        }), 500);
 
         /* ---------- the engine, found once (read only), for the rev scale: never a setting (owner 2026-12-02) ---------- */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
@@ -211,13 +179,7 @@ mgu.run({
         };
         const nav = new Nav.Nav(ctx, log, { wanted: () => (val('navTurn') !== false && val('hudOn') !== 'off') || val('clusterTurn') === true, mode: 'route', clock: carClockS });
         try { nav.start(); } catch (e) { log.warn('nav: ' + e); }
-        // the turn for the frame, its plates in the colours of the country the speed limit map pack covers (T438)
-        const turnNow = () => {
-            const v = nav.view();
-            if (!v) return { dir: null, dist: null, road: null };
-            if (v.plates) v.plates = Nav.platesIn(v.plates, (limit.map() || {}).country);
-            return v;
-        };
+        const turnNow = () => nav.view() || { dir: null, dist: null, road: null };
         async function findEngine() {
             if (finding || !shown || usingDemo() || !car.carPresent() || (detector && detector.known())) return;
             finding = true;
@@ -332,8 +294,6 @@ mgu.run({
                     .concat([Cold.coolReadout(warm.coolLeft(), n(d.speed))].filter(Boolean))
                     .concat([{ label: 'Speed', value: kmh == null ? null : String(Math.round(kmh)), unit: 'km/h' }]),
                 lap: { name: 'Lap', time: null, delta: null }, turn: turnNow(),
-                // the sign against the true speed: the margin is the driver's, the dashboard's lead is not added to it
-                limit: limitOn() ? limit.view(n(d.speed), Number(val('limitOver')) || 10) : null,
             };
         }
 
@@ -577,8 +537,6 @@ mgu.run({
             demoOff: () => settings.set('demo', 'off', 'user'),
             example: () => { example.press(now()); log.info('hud: example ' + (example.left(now()) ? 'on for ' + EX.EXAMPLE_MS / 1000 + ' s' : 'off')); },
             // the Test pattern's lines kept as a file (T387, I342): <dataDir>/diag, the newest 10
-            // the driver's correction of one road's limit (T364): its sign hidden there, or shown again; no place logged
-            limitFix: () => { const m = limit.toggle(); if (m !== null) log.info('speed limit: a road ' + (m ? 'marked wrong' : 'shown again')); },
             snapshot: () => {
                 if (!st.diag) return;
                 try { st.snapSaid = 'Saved as ' + SNAP.saveDiag(path.join(ctx.dataDir, 'diag'), st.diag, { version: (ctx.spec || {}).version, fs }); log.info('hud: diagnosis lines ' + st.snapSaid.toLowerCase()); }
@@ -625,12 +583,12 @@ mgu.run({
             const pl = place(), pg = placeGroup();
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
-            st.mCar = mMode.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now()); st.mapLine = val('speedLimit') === true || val('hudLayout') === 'map' ? mapLine() : null; st.limitFix = val('speedLimit') === true && !d ? limit.marked() : null;
+            st.mCar = mMode.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.mapLine, st.limitFix, st.placeMode, st.mCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

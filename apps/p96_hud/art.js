@@ -56,14 +56,6 @@ const layoutOf = (k) => function (cv, x, y, w, h, t) {
     PV.draw(cv, g.x, g.y, g.w, g.h, frame(t, WAYS[k][0]), PLACE);
     say(cv, WAYS[k][2], x + w / 2, y + h - 14);
 };
-/** The speed limit sign (limit.js): a mapped limit, over it by the margin, and the country's usual one in grey. */
-const SIGNS = [[{ limit: 50, inferred: false, over: false }, 'the limit of the road you are on', C.soft], [{ limit: 50, inferred: false, over: true }, 'over it by your margin: the number turns red', C.amber],
-    [{ limit: 90, inferred: true, over: false }, "nothing mapped: the country's usual limit, grey ring", C.soft]];
-function limitArt(cv, x, y, w, h, t) {
-    const k = Math.floor(t / 3) % SIGNS.length, g = glass(x, y, w, h);
-    PV.draw(cv, g.x, g.y, g.w, g.h, Object.assign(frame(t, 'drive'), { limit: SIGNS[k][0] }), PLACE);
-    say(cv, SIGNS[k][1], x + w / 2, y + h - 14, SIGNS[k][2]);
-}
 /** Off, Test, On: what is on the glass with each. */
 function showArt(cv, x, y, w, h, t) {
     const k = Math.floor(t / 3) % 3, g = glass(x, y + 44, w, h - 44), cw = (w - 24) / 3;
@@ -112,4 +104,4 @@ function clusterArt(cv, x, y, w, h, t) {
     say(cv, tiles ? 'six values between BMW\'s dials' : 'our dials: amber over the safe revs while cold', x + w / 2, y + h - 14, DIMC);
 }
 
-module.exports = { clusterArt, limitArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3) };
+module.exports = { clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3) };

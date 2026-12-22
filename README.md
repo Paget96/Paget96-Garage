@@ -990,9 +990,9 @@ You can also open an issue by hand with the [report form](https://github.com/Pag
 ## Your data
 
 The apps read your car to show it to you, keep what they learn on the head unit, and send nothing anywhere by
-themselves: no account, no analytics, no ads, no tracking. Your position (Datalog's lap timer, the HUD's Speed limit)
-and the VIN stay in the car. Only two things use the internet, each only when you ask and through your phone: Health's
-Describe faults and the HUD's speed limit map download, and neither sends anything about the car. The whole page,
+themselves: no account, no analytics, no ads, no tracking. Your position (Datalog's lap timer) and the VIN stay in the
+car. Only one thing uses the internet, only when you ask and through your phone: Health's Describe faults, and it
+sends nothing about the car. The whole page,
 with what the apps read and what they may change on the car: [docs/DATA.md](docs/DATA.md). Every app's How to use has
 the short version, topic **Your data**. Every interface each app asks the head unit for, from its `app.json`:
 [docs/DATA_TABLE.md](docs/DATA_TABLE.md). What each app changes, which iDrive it runs on and a few steps to start

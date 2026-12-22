@@ -21,11 +21,9 @@ file for the series, the trim line and a paint number; the model and the paint c
 Two things are worth naming:
 
 - **Your location.** Datalog reads it only while a lap timer session runs, to know where the start line is; the
-  track it learns stays on the head unit, and the roads it draws under the track come from the HUD's map already
-  stored in the car. HUD reads it only while its Speed limit switch is on (off until you turn it on), to find the
-  road you are on in an OpenStreetMap map stored in the car; it is kept in memory only. Your position is never
-  written to the log, never put in a report and never sent anywhere. The HUD shows the turns of the route your car
-  or phone is already guiding, and keeps nothing of it.
+  track it learns stays on the head unit. No other app reads it. Your position is never written to the log, never put
+  in a report and never sent anywhere. The HUD shows the turns of the route your car or phone is already guiding, and
+  keeps nothing of it.
 - **The VIN.** Only Health keeps it, to tell one car from another when the same head unit sees more than one. It
   stays on the head unit. A report includes it only if you tick "Add the VIN", and a VIN in a log line is
   replaced by `<VIN>`. On a V8 whose engine unit does not say which engine it is, the other apps read the VIN once
@@ -53,17 +51,13 @@ Every interface each app asks for, with the app's own reason and whether it only
   (paget96.github.io), only when you tap the button and only through the MGU Store's Internet uplink and your
   phone. Health downloads the whole list for a control unit; your codes, your VIN and anything else about the car
   are not sent.
-- **Speed limit maps** (HUD only, while Speed limit is on). When the car is in a region the HUD has no map for, it
-  downloads that region's map once from this repository's releases on GitHub, through the MGU Store's Internet
-  uplink and your phone. The region is picked in the car from a list it downloads first; your position is not sent.
-  The map is checked before it is used and then kept in the car.
 - **Support the work** (About, in every app). A QR code to our donation page. Nothing is sent.
 
-For those two downloads the names (github.com, paget96.github.io) are looked up through your phone's name servers,
+For that download the name (paget96.github.io) is looked up through your phone's name servers,
 and through public ones (1.1.1.1 and 8.8.8.8) when the phone's refuse. Like any website, GitHub and those name
 servers see the internet address of the phone connection that asks, and nothing else about you or the car.
 
-No other Paget96 Garage app uses the internet at all; only Health and HUD declare it in their `app.json`. Video, still
+No other Paget96 Garage app uses the internet at all; only Health declares it in its `app.json`. Video, still
 in development and not in the Store, plays the video links you add to it. For YouTube it asks YouTube itself: the words
 you search for or the video you open go to youtubei.googleapis.com, the small pictures come from i.ytimg.com and the
 video from YouTube's own servers. Nobody is signed in, and the words are not kept in the car or written to the log.
@@ -88,5 +82,5 @@ GitHub. That download is the Store's own, under its own rules; the apps add noth
 ## Check it yourself
 
 All of this is open source. What each app reads is in its `apps/<id>/app.json`; what a report carries is in
-`lib/report.js`; the only internet use is `apps/p96_health/online.js` and `apps/p96_hud/mapget.js`. Questions: open
+`lib/report.js`; the only internet use is `apps/p96_health/online.js`. Questions: open
 an [issue](https://github.com/Paget96/Paget96-Garage/issues).

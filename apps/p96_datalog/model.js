@@ -194,10 +194,6 @@ class Model {
         this.mono = this.o.mono || Steady.now;
         this.realLaps = new Laps({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_laps.json') : null, log: this.o.log });
         this.demoLaps = null; this.lapDemo = null;
-        // the roads under the track (lapmap.js): a map pack in Datalog's maps/ or the HUD's (its speed limit pack)
-        const LM = require('./lapmap'), dd = this.o.dataDir;
-        this.lapMap = new LM.LapMap({ log: this.o.log, dirs: [path.join(__dirname, 'maps'), dd ? path.join(dd, 'maps') : null,
-            path.join(__dirname, '..', 'p96_hud', 'maps'), path.join(__dirname, '..', 'p96_hud', 'data', 'maps')].filter(Boolean) });
         this.gTrail = [];
         this.gPeak = { long: null, lat: null, total: null };
         // the car's own shift recommendation (T398): main.js puts what the car sends
@@ -767,7 +763,6 @@ const APP_ROWS = [
     // the last minute saved on a hard brake or a large g (T58, I48): Off by default, nothing kept while Off
     // the warning chime (lib/sound.js, I98): off until the driver turns it on (D69)
     { key: 'warmChime', label: 'Chime over the safe revs', hint: 'While the oils warm, a chime from the speakers once the revs pass the safe limit. The volume knob sets it while it plays', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
-    { key: 'lapMap', label: 'Map under the track', hint: 'The roads round a learned track, from the OpenStreetMap pack the HUD keeps for its speed limit', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the Cockpit's G tile: speeding up on top (the car's own way) or braking on top, where the weight goes (T554, I462)
     { key: 'gTop', label: 'G meter', hint: 'Which way the dot moves up on the Cockpit\'s G tile', type: 'choice', default: 'accel', options: [['accel', 'Speeding up on top'], ['brake', 'Braking on top']] },
     // the Runs page's start lights (T478, startlights.js): five reds with a hold nobody knows, or a drag strip's tree

@@ -26,7 +26,7 @@ const H = require('./hud-draw');
 const CARD = { x: 744, y: 440, w: 560, h: 120 };
 const GROUND = [16, 22, 30, 255];        // a dark grey: pure black lights the cluster's backlight (cluster_render_client.js)
 const ACC = [134, 227, 244, 255], TEXT = [242, 248, 255, 255], SUB = [168, 240, 234, 255];
-const PLATE_C = { blue: [127, 178, 255, 255], red: [255, 122, 108, 255], green: [146, 240, 184, 255], yellow: [255, 220, 148, 255] };
+const PLATE_E = [146, 240, 184, 255];     // an E-road's green
 const lit = (o) => Object.assign({ literal: true }, o || {});
 
 const known = (t) => !!t && (t.dir != null || t.dist != null);
@@ -51,7 +51,7 @@ function draw(cv, t) {
     if (t.eta) cv.text(String(t.eta), CARD.w - 24, 58, 28, SUB, lit({ align: 'right' }));
     let rx = 96;
     (t.plates || []).forEach((p) => {
-        const c = p.kind === 'europe' ? PLATE_C.green : PLATE_C[p.color] || TEXT, w = cv.textWidth(p.num, 24, lit({ font: 'bold' })) + 16;
+        const c = p.kind === 'europe' ? PLATE_E : TEXT, w = cv.textWidth(p.num, 24, lit({ font: 'bold' })) + 16;
         if (rx + w > CARD.w - 16) return;
         cv.strokeRoundRect(rx, 74, w, 34, 6, 3, c);
         cv.text(p.num, rx + w / 2, 99, 24, c, lit({ font: 'bold', align: 'center' }));
@@ -65,7 +65,7 @@ function draw(cv, t) {
 class TurnMark extends Mark {
     constructor(log) {
         super(log, { name: 'turn card on the cluster', client: 'p96_hud_turn', box: CARD, paint: draw,
-            key: (t) => JSON.stringify(t ? [t.dir, t.dist, t.unit, t.road, t.name, t.eta, (t.plates || []).map((p) => p.num + (p.color || p.kind))] : null) });
+            key: (t) => JSON.stringify(t ? [t.dir, t.dist, t.unit, t.road, t.name, t.eta, (t.plates || []).map((p) => p.num + p.kind)] : null) });
     }
 }
 

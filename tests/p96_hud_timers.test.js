@@ -34,15 +34,11 @@ test('every timer and event handler in every file of the HUD is guarded', () => 
                 if (OK.test(rest)) continue;
                 if (CR.test(l.slice(m.index).replace(/^\s+/, '')) && f !== 'cluster_render_client.js') continue;
                 if (f === 'cluster_render_client.js' && /^\(\) => \{\}\)/.test(rest)) continue;          // socket 'error': nothing to do
-                if (f === 'mapget.js' && /^\(\) => \{ try \{ req\.abort\(\); \}/.test(rest)) continue;
-                if (f === 'mapget.js' && /^\(b\) => \{ idle\(\); n \+= b\.length;[^\n]*try \{ onData\(b\); \} catch/.test(rest)) continue;
-                if (f === 'mapget.js' && /^\(b\) => \{$/.test(rest)) continue;                          // gz data, checked below
                 bare.push(f + ':' + (i + 1) + ' ' + rest.slice(0, 50));
             }
         });
     });
     assert.deepStrictEqual(bare, []);
-    assert.ok(/try \{ gz\.unpipe\(out\); out\.end\(\); \} catch/.test(src('mapget.js')), 'the unpack limit catches its own');
 });
 
 test('every cluster-render client of the HUD reports a failure to the log', () => {

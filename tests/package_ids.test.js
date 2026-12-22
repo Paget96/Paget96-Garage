@@ -7,7 +7,7 @@
  * - The app's uuid and its entry point's uuid: a changed one installs a second copy beside the first. kit/tools/build.py
  *   makes them from the app's id (uuid5 in its own namespace), so they are pinned here: a new app adds its pair once.
  * - The shared files: tools/build.py copies lib/*.js into every app as garage_*.js at each build, so they cannot drift;
- *   what can go wrong is a lib file an app requires that the build does not copy (lib/mapsig.js was not, until T543).
+ *   what can go wrong is a lib file an app requires that the build does not copy (it happened once, T543).
  *   So every lib/*.js is in LIB, every garage_*.js an app requires is one LIB makes, and no app keeps a copy of its own.
  *
  *   node tests/package_ids.test.js

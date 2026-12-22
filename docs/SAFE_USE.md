@@ -11,7 +11,7 @@ stated" instead of guessing.
 | Electric | app | yes: the driving mode helpers for plug-in hybrids | no | 7 and 8 | not yet |
 | Exhaust | app | yes: the exhaust flap | no | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
 | Health | app | yes, only when you tap and confirm: clearing faults, resetting service items | only for Describe faults, when you tap it | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
-| HUD | app | no | only for speed limit maps, while Speed limit is on | 7 and 8 | not stated |
+| HUD | app | no | no | 7 and 8 | not stated |
 | Lights | app | yes: the ambient colour; light shows only while the car stands still | no | 7 and 8 | not yet |
 | Road Conditions | app | no | no | 7 and 8 | not yet |
 | Standby | app | yes: the steering wheel heating from the favourite button, off until you choose it | no | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |

@@ -33,6 +33,6 @@ const Cold = require(path.join(APP, 'cold'));
 }
 {
     const app = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
-    assert.strictEqual(app.signals['de.bmw.infotainment.navigation.positioning.Positioning'].currentLocation, 's', 'the position by events only');
-    console.log('ok   hud ready: the position asked by events only (I340)');
+    assert.ok(!Object.keys(app.signals).some((k) => /position/i.test(k)) && app.internet === undefined, 'no position and no internet (no maps of our own, owner 2026-12-22)');
+    console.log('ok   hud ready: the position and the internet not asked for');
 }

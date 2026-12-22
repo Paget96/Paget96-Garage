@@ -10,7 +10,7 @@ const CM = require('../apps/p96_hud/coldmark');
 const D = require('../apps/p96_hud/panel-draw');
 const { Canvas } = require('../kit/runtime/canvas');
 
-const turn = { dir: 'RIGHT', dist: 350, unit: 'm', road: 'A10 / E19 Berliner Ring', plates: [{ num: 'A10', kind: 'road', color: 'blue' }, { num: 'E19', kind: 'europe' }], name: 'Berliner Ring', eta: '14:32' };
+const turn = { dir: 'RIGHT', dist: 350, unit: 'm', road: 'A10 / E19 Berliner Ring', plates: [{ num: 'A10', kind: 'road' }, { num: 'E19', kind: 'europe' }], name: 'Berliner Ring', eta: '14:32' };
 
 // shown only with the setting, BMW's cluster, the HUD not waiting, and a turn or a distance to show
 {
@@ -41,7 +41,7 @@ const turn = { dir: 'RIGHT', dist: 350, unit: 'm', road: 'A10 / E19 Berliner Rin
     assert.deepStrictEqual(Array.from(cv.d.slice(0, 4)), [16, 22, 30, 255], 'a dark grey ground, not pure black');
     assert.ok(count(cv, (r, g, b) => r < 160 && g > 200 && b > 220) > 300, 'the cyan arrow');
     assert.ok(count(cv, (r, g, b) => r > 230 && g > 230 && b > 230) > 300, 'the distance in white');
-    assert.ok(count(cv, (r, g, b) => r < 160 && g < 200 && b > 240) > 40, 'the blue A plate');
+    assert.ok(count(cv, (r, g, b) => r < 160 && g > 230 && b > 170 && b < 200) > 40, 'the green E plate');
     const dest = TM.draw(new Canvas(TM.CARD.w, TM.CARD.h), { dir: 'DESTINATION', dist: 12, unit: 'km', left: true });
     assert.ok(count(dest, (r, g, b) => r < 160 && g > 200 && b > 220) > 150, 'the flag for the distance left');
     TM.draw(new Canvas(TM.CARD.w, TM.CARD.h), {});

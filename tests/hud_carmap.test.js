@@ -7,7 +7,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const APP = path.join(__dirname, '..', 'apps', 'p96_hud');
-const { outside, gearboxRaw, location } = require(path.join(APP, 'carmap'));
+const { outside, gearboxRaw } = require(path.join(APP, 'carmap'));
 const { GearOil, CAST_MS } = require(path.join(__dirname, '..', 'lib', 'gearoil'));
 
 // outside air: 0.5 °C a step from -40
@@ -41,20 +41,9 @@ const quiet = new GearOil();
 assert.strictEqual(quiet.value(t0), undefined, 'a car that only sends no value shows nothing');
 console.log('ok   gearbox oil value and its expiry');
 
-// position: the car's own numbers, or nothing
-assert.deepStrictEqual(location({ latitude: 44.8, longitude: 20.46, heading: 90 }), { lat: 44.8, lon: 20.46, heading: 90 });
-assert.deepStrictEqual(location({ latitude: 0, longitude: 0, coordinatesValid: true }), { lat: 0, lon: 0, heading: null });
-assert.strictEqual(location({ latitude: 44.8, longitude: 20.46, coordinatesValid: false }), null);
-[[91, 0], [0, 181], [NaN, 0], ['44', 20], [undefined, 20]].forEach((p) =>
-    assert.strictEqual(location({ latitude: p[0], longitude: p[1] }), null, String(p)));
-assert.strictEqual(location(null), null);
-assert.strictEqual(location({ latitude: 20.46, longitude: 44.8, heading: 'x' }).heading, null);
-assert.deepStrictEqual(location({ latitude: 44.8, longitude: 20.46 }), { lat: 44.8, lon: 20.46, heading: null }, 'latitude stays latitude');
-console.log('ok   position');
-
-// main.js takes all three from here, none inline, and asks the gearbox at each use
+// main.js takes both from here, none inline, and asks the gearbox at each use
 const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
-['CarMap.outside(v)', 'CarMap.gearboxRaw(v)', 'CarMap.location(v)', 'get gearbox() { return gearOil.sure(Steady.now()); }'].forEach((s) => assert(src.indexOf(s) >= 0, s));
+['CarMap.outside(v)', 'CarMap.gearboxRaw(v)', 'get gearbox() { return gearOil.sure(Steady.now()); }'].forEach((s) => assert(src.indexOf(s) >= 0, s));
 assert(!/raw \* 0\.5 - 40|outer\.gearbox = /.test(src), 'no inline scale or kept gearbox value left in main.js');
 // T669: every interface in the manifest is optional, so one missing getter on one firmware never refuses the install
 const app = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));

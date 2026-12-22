@@ -110,25 +110,6 @@ function platesOf(road) {
     return { plates: plates, name: s };
 }
 
-/*
- * The plate's colour as the country's own road number signs have it (T438), the country from the speed limit map
- * pack the car is in (maps/regions.json: ISO codes, a state as US-CA). Only the well known conventions are listed;
- * a prefix not listed, or no map pack, keeps the plain white plate. E-roads stay green everywhere.
- */
-const PLATE_COLOURS = {
-    DE: { A: 'blue', B: 'yellow' }, FR: { A: 'red', N: 'red', D: 'yellow' }, NL: { A: 'red', N: 'yellow' },
-    CH: { A: 'red' }, IT: { A: 'green' }, ES: { A: 'blue', AP: 'blue', N: 'red' }, PT: { A: 'blue' },
-    GB: { M: 'blue', A: 'green' }, PL: { A: 'red', S: 'red' }, CZ: { D: 'red' }, SK: { D: 'red' },
-};
-function platesIn(plates, country) {
-    const table = PLATE_COLOURS[String(country || '').toUpperCase().split('-')[0]] || null;
-    return (plates || []).map((p) => {
-        if (p.kind === 'europe' || !table) return p;
-        const c = table[(/^[A-Za-z]+/.exec(p.num) || [''])[0].toUpperCase()];
-        return c ? Object.assign({}, p, { color: c }) : p;
-    });
-}
-
 /** Text safe for one log line or the HUD's fonts: no control characters, any space as a plain one. */
 function safeLog(t) { return String(t).replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000]+/g, ' ').trim(); }
 const FRACTIONS = { '\u00bd': '.5', '\u00bc': '.25', '\u00be': '.75' };
@@ -758,6 +739,15 @@ function routeSaid(r) {
         ', Android Auto guiding ' + flag(r.aa) + ' turns ' + flag(r.aaTurns) + ', sure ' + (r.sure ? 'yes' : 'no');
 }
 
+/** The speedLimitAssistInfo of a reply's first event as text, 'none' for the car's NO_VALUE, or null (no such field). */
+function limitOfReply(v) {
+    const w = isObj(v) && Array.isArray(v.viewContent) ? v.viewContent[0] : null, e = w && Array.isArray(w.eventsInView) ? w.eventsInView[0] : null;
+    const u = unionOf(e && isObj(e.maneuver) ? e.maneuver : e), x = u ? u.body.speedLimitAssistInfo : undefined;
+    if (x === undefined || x === null) return null;
+    if (isObj(x) && x.nil !== undefined) return 'none';
+    try { return safeLog(JSON.stringify(x)).slice(0, 200); } catch (err) { return null; }
+}
+
 /** Redline's tracker and probe for the HUD app. */
 class Nav {
     constructor(ctx, log, opts) {
@@ -768,10 +758,18 @@ class Nav {
     start() {
         if (this.p) return;
         const T = this.T, laneSaid = {}, clock = typeof this.opts.clock === 'function' ? this.opts.clock : () => null;
-        let etaSaid = null, signalsSaid = null;
+        let etaSaid = null, signalsSaid = null, limitSaid = null;
         const tap = (src, name, v, askedAt) => {
             const now = mono();
-            if (src === 'events') { if (name === 'reply') T.events(v, now, askedAt); else if (name === 'error') T.failed(v); return; }
+            if (src === 'events') {
+                if (name === 'reply') T.events(v, now, askedAt); else if (name === 'error') T.failed(v);
+                // whether the phone hands the car a speed limit: only logged, once per change and per route, for a drive with Waze
+                // and Google Maps to show it (Apple Maps over CarPlay never did, 2026-11-09); 'not sent' tells an empty
+                // answer from a missing line
+                const lim = name === 'reply' ? limitOfReply(v) || 'not sent' : null;
+                if (lim !== null && lim !== limitSaid) { limitSaid = lim; this.log.info('nav: phone limit ' + lim); }
+                return;
+            }
             if (name === 'finalDestinationInfo') {
                 let localS = null;
                 try { localS = clock(); } catch (e) { localS = null; }
@@ -792,7 +790,7 @@ class Nav {
             // it guides, or only the provider does
             if (name === 'guidingProvider' || name === 'projectedGuidanceActive' || name === 'projectedGuidanceMetadataAvailable' || name === 'available') {
                 const r = T.signals(), said = routeSaid(r);
-                if (said !== signalsSaid) { signalsSaid = said; this.log.info('nav: route signals ' + said); }
+                if (said !== signalsSaid) { signalsSaid = said; limitSaid = null; this.log.info('nav: route signals ' + said); }
             }
         };
         this.p = probe(this.ctx, this.log, tap, { wanted: this.opts.wanted, routing: () => T.routing() });
@@ -817,5 +815,5 @@ class Nav {
     }
 }
 
-module.exports = { Nav, distOf, Tracker, probe, routeSaid, arrowOf, mono, platesOf, platesIn, decodeWaypoints, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
+module.exports = { Nav, distOf, Tracker, probe, routeSaid, arrowOf, mono, platesOf, limitOfReply, decodeWaypoints, decodeEvent, decodeEvents, decodeLanes, decodeDart, decodeArrival, arrivalOf, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
     SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };

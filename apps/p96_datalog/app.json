@@ -645,7 +645,6 @@
       "step": 1
     },
     {"key": "warmChime", "label": "Chime over the safe revs", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
-    {"key": "lapMap", "label": "Map under the track", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {"key": "clipRec", "label": "Clip recording", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {
       "key": "units",

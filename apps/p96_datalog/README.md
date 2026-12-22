@@ -351,8 +351,6 @@ Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), D
 mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
 and Units (metric or imperial).
 
-**Map under the track** (Settings, off by default): on the Laps page, the roads round a learned track under it, from the OpenStreetMap map pack the HUD keeps for its speed limit (or a pack in Datalog's own maps/ folder). Reads only: nothing is fetched or sent, and the track's place never leaves the car. Map data (c) OpenStreetMap contributors, ODbL.
-
 **G meter** (Settings, Speeding up on top by default): on the Cockpit's G tile the dot goes up when the car speeds up; Braking on top turns it round, so the dot goes up on a brake, the way the weight moves to the front wheels. The tile also holds the most g along, across and in total since the last tap on it; a tap clears them.
 
 **Yellow band** (Settings, At the shift point by default): the Cockpit's Engine speed tile has a bar from 0 to the end of the rev scale, white, then yellow from the shift point (or 500, 1000 or 1500 rpm before it) to the redline, then red. While the oil is cold there is no yellow and the red starts at the safe limit of the Warm-up page. The Engine speed and Boost bars mark their highest value of the last 3 seconds, with the number in the tile's top right corner (PEAK). After an upshift the Engine speed tile says for 3 seconds how it was timed against the shift point of the moment (the red line less 300 rpm, lower while the oil is cold): SPOT ON, EARLY, LATE, COLD REV or LIMITER; a gentle shift far under the shift point gets no word. The same choices as the HUD's Yellow band.
@@ -469,7 +467,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>23. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>23. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) uses the internet, through your phone and only when you ask, and it sends nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

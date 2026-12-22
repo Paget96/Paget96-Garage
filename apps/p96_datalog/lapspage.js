@@ -131,13 +131,6 @@ function pageLaps(cv, m, o) {
         cv.text('learning, ' + length(U, run), L + lw - 22, T + h - 32, 22, C.soft, { align: 'right', literal: true });
     } else {
         const to = fit(l.track.pts, box[0], box[1], box[2], box[3]), plain = '#7fa3cf';
-        // the roads round it (lapmap.js, I95), under the track, only inside the box; the map's credit while it shows
-        const roads = m.setting('lapMap') === 'on' && m.lapMap && !m.isDemo() ? m.lapMap.roads(l.origin, l.track) : null;
-        if (roads && roads.length) {
-            const inBox = (p) => p[0] >= box[0] - 20 && p[0] <= box[0] + box[2] + 20 && p[1] >= box[1] - 20 && p[1] <= box[1] + box[3] + 20;
-            roads.forEach((r) => { for (let i = 1; i < r.length; i++) { const p = to(r[i - 1]), q = to(r[i]); if (inBox(p) && inBox(q)) cv.line(p[0], p[1], q[0], q[1], 3, UI.withAlpha(C.dim, 0.45)); } });
-            cv.text('Map data (c) OpenStreetMap contributors', L + lw - 22, T + 40, 14, C.dim, { align: 'right', literal: true });
-        }
         drawTrack(cv, l.track, to, v.parts.map((p) => [p[0], p[1], p[2] === null ? C.accent : p[2] <= 0 ? C.green : C.amber]), plain);
         if (v.ghost !== null) { const b = place(l.track, to, v.ghost); cv.circle(b[0], b[1], 8, UI.withAlpha(C.dim, 0.9)); }
         if (v.running) carDot(cv, place(l.track, to, v.s / l.track.len)); else if (v.car && !v.lost) carDot(cv, to(v.car));

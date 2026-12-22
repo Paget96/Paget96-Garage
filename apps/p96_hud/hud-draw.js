@@ -23,10 +23,10 @@
  *
  * f = { layout, gear, rpm, shift, redline, max, peak, readouts: [{ label, value, unit, tone }],
  *       lap: { name, time, delta }, cue: { from, at, shift, limiter }, blink, turn: { dir, dist, unit, road, eta },
- *       (turn.plates: null | [{ num, kind: 'europe' | 'road', color?: 'blue' | 'red' | 'green' | 'yellow' }] and turn.name: the road's numbers as plates, nav.js, T438)
+ *       (turn.plates: null | [{ num, kind: 'europe' | 'road' }] and turn.name: the road's numbers as plates, nav.js, T438)
  *       mode, cold: null | { rpm, by, word, redline } (cold.js: redline is then the safe limit, cold.redline the engine's;
  *       word: why the shift point is lowered, from lib/warmup.js shift, I54),
- *       limit: null | { limit (km/h or the driver's unit, 255 none), inferred, over } (limit.js: the road's speed limit),
+ *       limit: null | { limit (km/h or the driver's unit, 255 none), inferred, over } (the road's speed limit; nothing gives one yet, see carsign.js),
  *       letter: null | 'D' | 'S' | 'M' (the drive letter before the gear, T397),
  *       tyre: null | { wheels, value, unit, tone } (a tyre off its pressure, lowtyre.js, T197: Drive and Minimal),
  *       arrows: null | the turn signal arrows (turnArrows below, indicator.js, T213),
@@ -46,8 +46,6 @@ const K = IW / DW;
 // OS X: a light cyan accent, mint second lines, white values; the data colours of the dark theme
 const P = { acc: '#86e3f4', sub: '#a8f0ea', text: '#f2f8ff', low: '#86e3f4', mid: '#ffdc94', high: '#ff7a6c', good: '#92f0b8',
     off: [120, 170, 220, 46], line: [150, 210, 250, 70], tile: [40, 128, 215, 6] };
-// a road number plate's colour by the country's own signs (nav.js platesIn, T438), bright enough for the glass
-const PLATE_C = { blue: '#7fb2ff', red: P.high, green: P.good, yellow: P.mid };
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const lit = (o) => Object.assign({ literal: true }, o || {});
 const T = (cv, s, x, y, size, c, o) => cv.text(String(s), x, y, size, c, lit(o));
@@ -258,10 +256,9 @@ function tyrePic(cv, x, y, t) {
     if (t.value != null) T(cv, t.value + (t.unit ? ' ' + t.unit : ''), x, y + 88, 22, t.tone === 'high' ? P.high : P.mid, { font: 'bold', align: 'center' });
 }
 /**
- * The speed limit sign (limit.js), light on the glass like everything else: a ring and the number. A mapped limit has
- * the red ring; the country's usual limit for that road, because nothing is mapped, or a limit with a condition, a
- * grey one (I286, F309). Over the limit
- * by the driver's margin the number turns red too. No limit (a German motorway): the ring with a slash.
+ * The speed limit sign, light on the glass like everything else: a ring and the number. Its limit comes only from what
+ * the car itself says, once a drive has shown what its values mean (carsign.js); until then nothing shows it. A limit
+ * marked inferred has a grey ring. Over the limit by the margin the number turns red too. No limit (a German motorway): the ring with a slash.
  */
 function sign(cv, x, y, r, s) {
     const ring = s.inferred || s.limit === 255 ? [176, 190, 200, 255] : P.high;
@@ -312,7 +309,7 @@ function turn(cv, f) {
     // the road's numbers as plates (T438), E-roads green, then the rest of the name
     let rx = cx - 130;
     (t.plates || []).forEach((p) => {
-        const c = p.kind === 'europe' ? P.good : PLATE_C[p.color] || P.text, w = cv.textWidth(p.num, 22, lit({ font: 'bold' })) + 16;
+        const c = p.kind === 'europe' ? P.good : P.text, w = cv.textWidth(p.num, 22, lit({ font: 'bold' })) + 16;
         if (rx + w > cx + 222) return;
         cv.strokeRoundRect(rx, 138, w, 30, 6, 2, c);
         T(cv, p.num, rx + w / 2, 160, 22, c, { font: 'bold', align: 'center' });

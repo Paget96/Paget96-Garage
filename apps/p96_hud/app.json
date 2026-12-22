@@ -5,12 +5,8 @@
   "version": "0.1.233",
   "vendor": "custom",
   "loggingId": "PGH1",
-  "internet": true,
-  "_internet": "only while Speed limit is on: the speed limit map of the region the car is in, fetched once from the Garage's own releases through the MGU Store uplink; nothing about the car is sent",
   "iconGlyph": "eye",
   "autostart": true,
-  "maxDiskUsage": 100663296,
-  "_maxDiskUsage": "96 MiB: the speed limit maps keep at most two regions in at most 78 MiB (mapget.js; the largest release pack, gr, unpacks to 52 MB, and every two regions that share a border fit), the app and its logs; all Garage apps together stay within 256 MiB",
   "mguHmi": ["ID7", "ID8"],
   "requires": {
     "p96-renderd": "0.3.12",
@@ -90,12 +86,6 @@
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "_optional": "the car's speed",
       "statusCarSpeed2": "rs"
-    },
-    "de.bmw.infotainment.navigation.positioning.Positioning": {
-      "_optional": "where the car is, for the speed limit sign only, and only while Speed limit is on: matched to a map pack in the car, kept in memory, never logged and never in a report",
-      "_instances": "Main_Instance",
-      "_mode": "events only, no getter read (I340: a getter that throws there ended another kit's app; the navigation sends the position about once a second)",
-      "currentLocation": "s"
     },
     "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
       "_optional": "the speed as the dashboard shows it (setting Speed) and the gear the cluster shows on a manual G8x; the car's own limit and cruise speed in it are only logged",
@@ -350,8 +340,6 @@
     {"key": "blindMark", "label": "Blind spot", "type": "bool", "default": true},
     {"key": "holdMark", "label": "Auto Hold", "type": "bool", "default": true},
     {"key": "hazardMark", "label": "Road ahead", "type": "bool", "default": true},
-    {"key": "speedLimit", "label": "Speed limit", "type": "bool", "default": false},
-    {"key": "limitOver", "label": "Limit in red over", "type": "choice", "default": 10, "options": [[5, "5 km/h"], [10, "10 km/h"], [15, "15 km/h"], [20, "20 km/h"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]},
     {"key": "pressUnit", "label": "Pressure", "type": "choice", "default": "match", "options": [["match", "Match units"], ["bar", "bar"], ["psi", "psi"], ["kpa", "kPa"]]},
     {"key": "torqueUnit", "label": "Torque", "type": "choice", "default": "match", "options": [["match", "Match units"], ["nm", "Nm"], ["lbft", "lb-ft"]]}

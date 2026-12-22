@@ -245,48 +245,6 @@ assert.strictEqual(P.glassLine('held: mode', { hudOn: 'on' })[0].indexOf('Hidden
     assert.strictEqual(P.DEFAULTS.placePerMode, false);
 }
 
-// the maps' room (T462): at most two regions, the ones used least lately deleted first, a half download cleared, the
-// new one unpacks only into the room left; the app's disk limit holds that room
-const fs = require('fs'), os = require('os'), path = require('path');
-const MG = require('../apps/p96_hud/mapget');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-maps-'));
-try {
-    let clock = 1700000000000;
-    const mg = new MG.MapGet({ dataDir: tmp, log: { info() {}, warn() {} }, now: () => clock });
-    fs.mkdirSync(path.join(tmp, 'maps'));
-    const put = (id, bytes, tMs) => { const f = path.join(tmp, 'maps', id + '.p96l'); fs.writeFileSync(f, Buffer.alloc(bytes)); fs.utimesSync(f, new Date(tMs), new Date(tMs)); return f; };
-    put('hr', 1000, clock - 3000); const rs = put('rs', 2000, clock - 2000); put('ba', 3000, clock - 1000);
-    fs.writeFileSync(path.join(tmp, 'maps', 'si.part'), 'half');
-    assert.deepStrictEqual(mg.maps().map((m) => m.id), ['ba', 'rs', 'hr'], 'the one used last first');
-    assert.ok(mg.used(rs), 'a map in use is marked');
-    assert.deepStrictEqual(mg.maps().map((m) => m.id), ['rs', 'ba', 'hr']);
-    assert.strictEqual(mg.used(path.join(tmp, 'elsewhere.p96l')), false, 'only maps in our folder');
-    const free = mg.room('si');
-    assert.deepStrictEqual(mg.maps().map((m) => m.id), ['rs'], 'one other region kept: the one used last');
-    assert.strictEqual(free, MG.MAPS_MAX - 2000);
-    assert.ok(!fs.existsSync(path.join(tmp, 'maps', 'si.part')), 'a half download cleared');
-    // the same region fetched again does not count its old file against itself
-    assert.strictEqual(mg.room('rs'), MG.MAPS_MAX);
-    assert.strictEqual(MG.KEPT, 2);
-    // the other region goes too when the new one would not fit beside it, and stays when it does
-    assert.strictEqual(mg.room('si', MG.MAPS_MAX - 3000), MG.MAPS_MAX - 2000);
-    assert.deepStrictEqual(mg.maps().map((m) => m.id), ['rs'], 'it fits: kept');
-    assert.strictEqual(mg.room('si', MG.MAPS_MAX - 1000), MG.MAPS_MAX);
-    assert.deepStrictEqual(mg.maps(), [], 'it does not fit: deleted');
-    // the release packs (2026-12-16), [unpacked, download] bytes: each fits alone, both ways round beside each neighbour
-    const R = { al: [8088886, 5052600], at: [36276839, 22628062], ba: [16504820, 10322423], bg: [20630028, 12151763], gr: [52155208, 32330167], hr: [15972234, 9798176],
-        hu: [20973950, 12076742], me: [4166189, 2623186], mk: [4790815, 2935927], ro: [43723894, 26222216], rs: [24499576, 14995221], si: [11860221, 7504323], xk: [5499567, 3334300] };
-    Object.keys(R).forEach((k) => assert.ok(R[k][0] <= R[k][1] * MG.UNPACKS && R[k][1] * MG.UNPACKS < MG.MAPS_MAX, k + ' alone'));
-    ('gr-al gr-mk gr-bg ro-hu ro-rs ro-bg at-si at-hu hu-rs hu-hr hu-si hr-si hr-ba hr-rs hr-me ba-rs ba-me rs-me rs-xk rs-mk rs-bg mk-bg mk-al mk-xk al-me al-xk me-xk').split(' ').forEach((b) => {
-        const x = b.split('-'); [[x[0], x[1]], [x[1], x[0]]].forEach((y) => assert.ok(R[y[0]][0] + R[y[1]][1] * MG.UNPACKS < MG.MAPS_MAX, 'neighbours ' + y.join(' then ')));
-    });
-    const appj = require('../apps/p96_hud/app.json');
-    assert.ok(appj.maxDiskUsage >= MG.MAPS_MAX + 16 * 1048576, 'maxDiskUsage holds the maps, the app and its logs');
-} finally {
-    fs.readdirSync(path.join(tmp, 'maps')).forEach((n) => fs.unlinkSync(path.join(tmp, 'maps', n)));
-    fs.rmdirSync(path.join(tmp, 'maps')); fs.rmdirSync(tmp);
-}
-
 // the launch time (T118): from the last standing sample to the crossing of the target, best of the drive, a slowing run void
 const { Launch, SHOW_MS } = require('../apps/p96_hud/launch');
 const la = new Launch();
