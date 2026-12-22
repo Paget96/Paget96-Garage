@@ -925,16 +925,19 @@ Reports from real cars are what speed up development the most: each one tells us
 car, the iDrive or what the app did. The issue form asks for it. Four steps, in the car:
 
 1. In the app that has the problem: **Settings** (the gear), **Send a report**, **Make QR code**.
-2. Scan the code with your phone camera. The issue form opens on the phone with the report filled in.
+2. Scan the code with your phone camera. Our page opens with the report: tap **Open GitHub**, and the issue opens with
+   the report in it. If the GitHub app shows an empty text, paste: the report is copied already.
 3. Back in the car: **Settings**, **Log as QR** in the same app. Take a photo of each code (Next shows the next one) and
    add the photos to the issue. They carry the full log and how the app ran: frames, memory, each unit's answers.
 4. Write what happened and press **Create**.
 
-**How it works.** The car needs no internet and no account. The app shows a QR code with a GitHub "new issue" link
-whose title and text are already filled in. You scan it with your phone camera, sign in to GitHub on the phone if
-it asks (a free account: an email, a password and a user name at [github.com/signup](https://github.com/signup)),
-check the text, write what happened, and press Submit. The report goes from your own GitHub account; nothing is
-sent until you press Submit, and nothing at all is sent from the car.
+**How it works.** The car needs no internet and no account. The app packs the report into a QR code that
+opens our own small page ([r/](r/index.html), on GitHub Pages). The report is in the part of the address after the `#`,
+which a phone keeps to itself and never sends to a server: the page unpacks it on your phone, shows it, and keeps
+nothing. **Open GitHub** there copies the report and opens a new issue with it, in the browser or in the GitHub app. Sign
+in if it asks (a free account: an email, a password and a user name at [github.com/signup](https://github.com/signup)),
+write what happened, and send it. The report goes from your own GitHub account; nothing is sent before that, and nothing
+at all is sent from the car.
 
 **First you see exactly what goes in,** line by line, before the code is made:
 
@@ -953,8 +956,8 @@ sent until you press Submit, and nothing at all is sent from the car.
 **Never sent:** your location, anything about your phone or contacts, names, the full log, or the VIN unless you
 tick it (a VIN in a log line is replaced by `<VIN>`).
 
-**Size.** The code stays at QR version 15 or smaller (77 x 77 modules), which a phone camera reads easily from the
-car's screen. When the log does not fit, the oldest log lines are left out and the text says it was shortened; the
+**Size.** The code stays at QR version 12 or smaller (65 x 65 modules), or 15 (77 x 77) when an app has lines of its own to
+add, which a phone camera reads easily from the car's screen. Packed, that holds more than the bigger codes did before. When the log does not fit, the oldest log lines are left out and the text says it was shortened; the
 car facts are never cut. The code is made on the head unit by our own encoder (`lib/qr.js`), checked module by
 module against another encoder and read back with a QR decoder in the tests.
 

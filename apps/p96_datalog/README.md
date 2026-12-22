@@ -326,8 +326,8 @@ and Units (metric or imperial).
 
 **Chime over the safe revs** (Settings, off by default): while the oils warm, one chime from the car's speakers when the revs pass the safe limit Warm-up shows, over the music and without stopping it; again only after they came back under it. The app never sets a volume: the chime's loudness is in its sound, and the volume knob moves it while it plays.
 
-**Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
-a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+**Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
+with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
 Datalog adds a short self-test to it: how many requests the engine unit got and how it answered (answered, refused,
 busy, silent), whether it takes many values a request, the values it never gave, and how long ago each car signal last
 came. Counts and times only: no value, no VIN and never a position.
@@ -426,7 +426,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>21. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>21. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/your-data.gif" width="400" alt="Your data"></td>

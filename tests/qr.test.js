@@ -22,8 +22,8 @@ function test(name, fn) { tests.push([name, fn]); }
 const REF = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'qr_reference.json'), 'utf8'));
 
 REF.cases.forEach((c) => {
-    test('same matrix as the reference: level ' + c.ecl + ', mask ' + c.mask + ', version ' + c.version + ', ' + Buffer.byteLength(c.text) + ' bytes', () => {
-        const q = QR.encode(c.text, { ecl: c.ecl, mask: c.mask });
+    test('same matrix as the reference: level ' + c.ecl + ', mask ' + c.mask + ', version ' + c.version + ', ' + Buffer.byteLength(c.text) + ' bytes' + (c.digits ? ', ' + c.digits.length + ' digits' : ''), () => {
+        const q = QR.encode(c.text, { ecl: c.ecl, mask: c.mask, digits: c.digits });
         assert.strictEqual(q.version, c.version, 'version');
         assert.strictEqual(q.size, c.rows.length);
         const rows = QR.rows(q);
@@ -40,7 +40,7 @@ test('every mask is covered by the reference, and every level', () => {
 
 test('the mask chosen by penalty is one of the eight and the result keeps its version', () => {
     REF.cases.forEach((c) => {
-        const q = QR.encode(c.text, { ecl: c.ecl });
+        const q = QR.encode(c.text, { ecl: c.ecl, digits: c.digits });
         assert.ok(q.mask >= 0 && q.mask <= 7);
         assert.strictEqual(q.version, c.version);
     });
@@ -62,6 +62,14 @@ test('capacity: the table of the standard, byte mode', () => {
 test('too long for the largest version allowed: a QR_TOO_LONG error, so the caller can trim', () => {
     assert.throws(() => QR.encode('x'.repeat(413), { ecl: 'M', maxVersion: 15 }), (e) => e.code === 'QR_TOO_LONG');
     assert.strictEqual(QR.encode('x'.repeat(412), { ecl: 'M', maxVersion: 15 }).version, 15);
+});
+
+test('digits in their own part: far more of them fit than as text, and only digits are taken', () => {
+    const d = '8191'.repeat(200);
+    assert.ok(!QR.fits('x' + d, '', 15, 'L') && QR.fits('x', d, 12, 'L'));
+    assert.strictEqual(QR.encode('x', { digits: d, ecl: 'L' }).version, 12);
+    for (let n = 0; n < 9; n++) assert.ok(QR.encode('x', { digits: d.slice(0, n) }).version >= 1);
+    assert.throws(() => QR.encode('x', { digits: '12a' }), /not digits/);
 });
 
 test('drawn: dark on white, whole pixels, a quiet zone of 4 modules all round', () => {

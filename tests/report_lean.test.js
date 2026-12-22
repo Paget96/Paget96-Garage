@@ -32,7 +32,7 @@ const x = {
         'Lights: ours, 31, body module at 10 0F28B0', 'Drive mode: COMFORT, BMW colours off, the car on colour 4'].concat(f.details.slice(0, 9)),
     log: f.log,
 };
-const c = R.build(x), text = decodeURIComponent(c.url.split('&report=')[1].replace(/\+/g, ' '));
+const c = R.build(x), text = require('../r/report').read(c.url.slice(c.url.indexOf('#'))).text;
 assert.ok(c.qr.version <= R.MAX_OWN_VERSION, 'version ' + c.qr.version);
 x.details.slice(0, 5).forEach((d) => assert.ok(text.indexOf(d.slice(0, 80)) >= 0, 'lost: ' + d));
 assert.strictEqual(text, c.lines.join('\n'));

@@ -41,11 +41,12 @@ Every interface each app asks for, with the app's own reason and whether it only
 
 ## What can leave the car, and only when you ask
 
-- **Send a report** (Settings, in every app). The app shows a QR code with a GitHub "new issue" link that is already
-  filled in. Before the code is made you see every line it carries: the app and its version, iDrive 7 or 8 and the
+- **Send a report** (Settings, in every app). The app shows a QR code with the report packed in it. Before the code is made you see every line it carries: the app and its version, iDrive 7 or 8 and the
   head unit's firmware, the engine the app found, the settings you changed, and the newest few warnings from the
-  log. Your phone opens the link, and nothing is sent until you press Submit on GitHub, from your own account. The
-  car sends nothing.
+  log. Your phone opens our page on GitHub Pages (paget96.github.io), which unpacks the report on the phone: it is
+  in the part of the address after the `#`, which a browser does not send to the server. The page keeps nothing and
+  sends nothing. The report leaves your phone only when you send the issue on GitHub, from your own account. The car
+  sends nothing.
 - **Logs as QR codes** (Settings, in every app). The app's log, shown on screen as QR codes for you to photograph.
   Nothing is sent.
 - **Describe faults** (Health only). The words for fault codes, downloaded from our own pages on GitHub

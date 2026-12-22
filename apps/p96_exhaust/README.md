@@ -162,8 +162,8 @@ after that, not proven: if yours does, switch the setting off), Keep CLOSED up t
 (bank 1 or 2), and on a diesel, Regeneration ends near (3, 6, 9 or 12 g of soot, 6 by default: a regeneration's
 progress and time left are counted down to it).
 
-**Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
-a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+**Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
+with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
 
 ## Bigger, and a button for the flap
 
@@ -224,7 +224,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>12. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>12. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/your-data.gif" width="400" alt="Your data"></td>

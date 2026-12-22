@@ -30,12 +30,11 @@ const LOG = line('17:01', 'INFO', 'started') + line('17:02', 'WARN', 'engine uni
     line('17:04', 'SDK_WARN', 'resource slow') + line('17:05', 'FATAL', 'uncaught: TypeError: x is null');
 const facts = (o) => R.collect(Object.assign({ spec: spec('p96_health'), get: () => undefined, screen: { w: 1920, h: 720 },
     firmware: 'BMW MGU P18_23w44.2-1-3 mgu-high', engine: 'petrol, 6 cylinders, one turbo, OPF', logText: LOG, vin: VIN }, o || {}));
-/** The title and body a link carries, decoded as GitHub reads them ("+" a space). */
-function decode(url) {
-    const q = url.split('?')[1], out = {};
-    q.split('&').forEach((kv) => { const i = kv.indexOf('='); out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' ')); });
-    return out;
-}
+/** n characters that do not pack: answers of units nobody has seen (the same ones every run). */
+let seed = 5;
+function noise(n) { let s = ''; while (s.length < n) { seed = (seed * 1103515245 + 12345) % 2147483648; s += '0123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijklmnop'.charAt(Math.floor(seed / 2147483648 * 50)); } return s; }
+/** The title and text a link carries, as our page reads them (r/report.js). */
+function decode(url) { const r = require(path.join(ROOT, 'r', 'report')).read(url.slice(url.indexOf('#'))); return { title: r.title, report: r.text }; }
 
 test('the log: warnings and errors only, first line of each, times short, a VIN masked, the newest kept', () => {
     const s = R.logSummary(LOG, 6);
@@ -124,26 +123,25 @@ test('a VIN that is not 17 valid characters is never offered', () => {
     assert.strictEqual(facts({ vin: 'WBA5R31070FH1234O' }).vin, null);   // O is not in a VIN
 });
 
-test('the link: GitHub new issue with title and body, decoded back exactly, version 15 at most', () => {
+test('the link: our page with the whole report after the #, read back exactly, version 12 at most', () => {
     const b = R.build(facts(), {});
-    assert.ok(b.url.indexOf('https://github.com/Paget96/Paget96-Garage/issues/new?') === 0);
+    assert.ok(b.url.indexOf('https://paget96.github.io/Paget96-Garage/r/#1') === 0);
     const d = decode(b.url);
     assert.strictEqual(d.title, 'Report from Health ' + spec('p96_health').version);
-    assert.strictEqual(d.template, 'report.yml');
     assert.strictEqual(d.report, b.lines.join('\n'));
     assert.ok(b.qr.version <= R.MAX_VERSION, 'version ' + b.qr.version);
-    assert.ok(Buffer.byteLength(b.url) <= QR.capacity(b.qr.version, b.ecl));
+    assert.ok(QR.fits(R.PAGE + '#1', b.url.slice(R.PAGE.length + 2), b.qr.version, b.ecl));
 });
 
 test('a long log is shortened to fit, the facts never, and the body says so', () => {
     let big = '';
     const words = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot'];
-    for (let i = 0; i < 6; i++) big += line('12:0' + i, 'ERROR', 'a long error message ' + words[i] + ' with words that take room in the link');
-    const f = facts({ logText: big, get: (k) => ({ fps: 30, units: 'imperial', demo: 'on' })[k] });
+    for (let i = 0; i < 6; i++) big += line('12:0' + i, 'ERROR', 'a long error message ' + words[i] + ' ' + noise(60));
+    const f = facts({ logText: big, details: [1, 2, 3, 4, 5].map(() => noise(80)), get: (k) => ({ fps: 30, units: 'imperial', demo: 'on' })[k] });
     [false, true].forEach((vin) => {
         const b = R.build(f, { vin: vin });
         assert.ok(b.trimmed && b.logN < 6, 'not trimmed');
-        assert.ok(b.qr.version <= 15);
+        assert.ok(b.qr.version <= R.MAX_OWN_VERSION);
         assert.ok(b.lines.some((l) => /shortened to fit|left out to fit/.test(l)));
         ['App: ', 'iDrive', 'Engine: ', 'Settings: '].forEach((x) => assert.ok(b.lines.some((l) => l.indexOf(x) === 0), 'lost ' + x));
         if (vin) assert.ok(b.lines.indexOf('VIN: ' + VIN) >= 0);
@@ -343,11 +341,10 @@ test('the app\'s own report (I46): its lines in the same issue, cleaned, cut fro
     assert.ok(body.indexOf('2A82 VANOS intake') > 0 && body.indexOf('App: ') < body.indexOf('Health report'));
     assert.ok(R.bodyLines(facts(), {}).every((x) => !/report:/.test(x)));
     // a long own report: the log goes first, then the own lines from the end; the car facts stay and the body says so
-    const long = []; for (let i = 0; i < 30; i++) long.push('P0' + (100 + i) + ' a long fault text that fills the line to its end, unit ' + i);
+    const long = []; for (let i = 0; i < 30; i++) long.push('P0' + (100 + i) + ' ' + noise(80));
     const g = facts({ details: long }), c = R.build(g, {});
     // (the app's own lines may take the bigger code, up to MAX_OWN_VERSION)
     assert.ok(c.qr.version <= R.MAX_OWN_VERSION);
-    assert.ok(Buffer.byteLength(c.url, 'utf8') <= QR.capacity(R.MAX_OWN_VERSION, c.ecl));
     assert.strictEqual(c.logN, 0);
     assert.ok(c.detailN > 0 && c.detailN < 14 && c.trimmed);
     const gb = decode(c.url).report;

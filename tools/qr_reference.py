@@ -21,7 +21,8 @@ OUT = os.path.join(ROOT, 'tests', 'fixtures', 'qr_reference.json')
 REPORT_URL = ('https://github.com/Paget96/Paget96-Garage/issues/new?title=Report+from+Health+1.1.0&body=What+happened%3A%0A%0A%0A'
               'App%3A+Health+1.1.0%0AiDrive+7%2C+firmware+P18_23w44.2-1-3%0AEngine%3A+petrol%2C+6+cylinders%2C+one+turbo%2C+OPF%0A'
               'Settings%3A+fps%3D30%2C+units%3Dimperial%0ALog%3A+1+error%2C+1+warning%0A17%3A04+ERROR+fault+memory+read%3A+no+answer')
-# (text, level, mask): every level, every mask, versions 1 to 40, ASCII and UTF-8
+PAGE = 'https://paget96.github.io/Paget96-Garage/r/#1'
+# (text, level, mask[, digits after the text, in their own numeric part]): every level, every mask, versions 1 to 40, ASCII and UTF-8
 CASES = [
     ('HELLO WORLD', 'M', 4),
     ('a', 'H', 0),
@@ -33,21 +34,28 @@ CASES = [
     ('y' * 1000, 'L', 7),
     ('0123456789' * 40, 'Q', 2),
     ('z' * 2900, 'L', 1),
+    (PAGE, 'M', 2, '0123456789' * 40),
+    (PAGE, 'L', 5, '81910042' * 100 + '7'),
+    (PAGE, 'L', 0, '4095' * 300 + '12'),
 ]
 
 
 def make():
     import qrcode
-    from qrcode.util import QRData, MODE_8BIT_BYTE
+    from qrcode.util import QRData, MODE_8BIT_BYTE, MODE_NUMBER
     levels = {'L': qrcode.constants.ERROR_CORRECT_L, 'M': qrcode.constants.ERROR_CORRECT_M,
               'Q': qrcode.constants.ERROR_CORRECT_Q, 'H': qrcode.constants.ERROR_CORRECT_H}
     out = []
-    for text, ecl, mask in CASES:
+    for case in CASES:
+        text, ecl, mask = case[:3]
+        digits = case[3] if len(case) > 3 else ''
         q = qrcode.QRCode(version=None, error_correction=levels[ecl], border=0, mask_pattern=mask)
         q.add_data(QRData(text.encode('utf-8'), mode=MODE_8BIT_BYTE), optimize=0)
+        if digits:
+            q.add_data(QRData(digits.encode('ascii'), mode=MODE_NUMBER), optimize=0)
         q.make(fit=True)
         rows = [''.join('1' if v else '0' for v in r) for r in q.get_matrix()]
-        out.append({'text': text, 'ecl': ecl, 'mask': mask, 'version': q.version, 'rows': rows})
+        out.append({'text': text, 'ecl': ecl, 'mask': mask, 'version': q.version, 'rows': rows, **({'digits': digits} if digits else {})})
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as f:
         json.dump({'made_by': 'python qrcode %s, tools/qr_reference.py' % version_of('qrcode'), 'cases': out}, f, separators=(',', ':'))

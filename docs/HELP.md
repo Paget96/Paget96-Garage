@@ -95,7 +95,8 @@ Settings, Preferred connections. (apps #79, #94; Store #320, #331, #349)
 - **Take it before you restart the car.** The head unit clears its logs at every start: on iDrive 7 there is no log
   of an earlier start, and the renderer's log is in `/run`, which is emptied at every start. (Store #387)
 - **No laptop:** in the app, Settings, **Send a report**. A screen first shows every line that goes in, then a QR code:
-  scan it with the phone camera, check the text on GitHub and press Submit. Nothing is sent before that.
+  scan it with the phone camera, tap Open GitHub on the page that opens, write what happened and send it. Nothing is
+  sent before that.
 - **The Store's own QR log:** take photos of the codes and send the photos: a phone app that turns a code into text
   can lose part of it. (Store #142, #147)
 - **With a computer, when an app does not open or the Store is gone:** `python tools/support_zip.py root@<the head

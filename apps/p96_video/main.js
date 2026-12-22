@@ -428,7 +428,13 @@ mgu.run({
             UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);
         }
-        const report = Report.forApp(ctx);
+        const report = Report.forApp(ctx, { details: () => {
+            // how long the slow things took on this car (owner 2026-12-22): never a word searched, a link or a name
+            const came = thumbs.said();
+            return [yt.said.search && 'Search: ' + yt.said.search, yt.said.address && 'Address: ' + yt.said.address,
+                wait.last && 'Last play: ' + wait.last + ' from the press to the picture', came && 'Pictures: ' + came,
+                'Now: ' + (finding ? 'finding a video' : pl.id ? 'player ' + pl.state : 'nothing plays')].filter(Boolean);
+        } });
         ctx.loop('MAIN', 60, render);
         process.on('exit', safe('exit', () => { stopPlayer(); route.stop(); phone.stop(); save(); }));
         log.info('Video started, ' + links.list.length + ' link(s)');
