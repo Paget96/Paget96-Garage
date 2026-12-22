@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * xdview.js - the xDrive page's reads (owner 2026-12-10: an xDrive screen, shown only on a car with xDrive). Reads only:
  * nothing here writes (the one xDrive write stays in xdrive.js, behind its own switch and warning).
  *
  * Whether the car has xDrive: its transfer case (VTG, unit 0x19) is asked who it is (22 F1 50), once a start, a while
  * after the start. A positive answer is xDrive, and that is kept (xdview.json), so the page is there from the next
- * start on at once. NO_ANSWERS reads without an answer, a minute apart, are a car without one for this start (a rear
- * wheel drive car: the page stays hidden); a car that once answered is never taken back to "no" by a missed read.
+ * start on at once. NO_ANSWERS reads without an answer, a minute apart, are a car without one (a rear wheel
+ * drive car: the page stays hidden, asked again every SELDOM_MS); a car that once answered is never taken back to "no" by a missed read.
  *
  * While the page is on the screen, every POLL_MS: the DSC's xDrive state (22 DB E1 to 0x29: 01 normal, 00 off) and,
  * once, the DSC's identity (22 F1 50). Nothing is read while the page is not shown, apart from the one check above.
@@ -25,7 +26,8 @@
 const VTG = 0x19, DSC = 0x29, DID_ID = 0xF150, DID_LMV = 0xDBE1;
 const FIRST_MS = 20000;          // the first check this long after the start: the car's units are up by then
 const AGAIN_MS = 60000;          // a check without an answer is asked again this much later
-const NO_ANSWERS = 3;            // this many checks without an answer: no xDrive on this start
+const NO_ANSWERS = 3;            // this many checks without an answer: no xDrive, asked again only every SELDOM_MS
+const SELDOM_MS = 600000;
 const POLL_MS = 2000;
 const DID_FRONT = 0xDB32;        // the transfer case's front axle torque (T318), asked only when the car sends no split
 const FRONT_MISSES = 3;          // this many reads in a row without a usable answer: not asked again this start
@@ -126,7 +128,7 @@ class XDriveView {
     constructor(opts) {
         this.linkFn = opts.link;
         this.record = opts.record || { get: () => null, set: () => {} };
-        this.now = opts.now || (() => Date.now());
+        this.now = opts.now || (() => Steady.now());
         this.log = opts.log || { info() {}, warn() {} };
         this.link = null;
         this.busy = false;
@@ -178,7 +180,7 @@ class XDriveView {
             }
             this.misses++;
             if (this.misses >= NO_ANSWERS) {
-                this.settled = true;
+                this.nextCheck = this.now() + SELDOM_MS;       // (a transfer case that slept is still found)
                 if (this.has !== true) { this.has = false; this.log.info('xdrive page: no transfer case answered, the page stays hidden'); }
                 return;
             }
@@ -313,6 +315,6 @@ function rearShare(raw, qual) {
     return null;
 }
 
-module.exports = { XDriveView, axles, splitEstimate, RATIOS_8HP, SPLIT_MIN_NM, sgbdIndex, lmvState, rearShare, mSystem, MODE_NAMES, MODE_POLL_MS, MODE_FRESH_MS, frontTorque, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS,
+module.exports = { XDriveView, axles, splitEstimate, RATIOS_8HP, SPLIT_MIN_NM, sgbdIndex, lmvState, rearShare, mSystem, MODE_NAMES, MODE_POLL_MS, MODE_FRESH_MS, frontTorque, SPLIT_FRESH_MS, VTG, DSC, POLL_MS, FIRST_MS, AGAIN_MS, NO_ANSWERS, SELDOM_MS,
     FRONT_MISSES, FRONT_HOLD_MS, CLUTCH_OPEN_NM, brakeWheels, brakePress, selfBraking, spinning, BRAKE_VARIANTS, DID_WHEELS, DID_PRESS,
     WHEEL_MISSES, WHEEL_HOLD_MS };

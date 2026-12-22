@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * The Drift page: the live scene (driftscene.js) with the numbers (slide.js) round it, the list of slides, and a slide
  * played again from any side, slowly if wanted.
@@ -220,13 +221,13 @@ function dscButtons(cv, m, B, now) {
         cv.text(text, B.cx, y - 17, 16, v.bad ? C.amber : C.soft, { font: 'label', align: 'center', literal: true });
     }
     let x = B.cx - (DSC.reduce((s, q) => s + wide(q[1]), 0) + 2 * gap) / 2;
-    DSC.forEach((q) => { x += UI.button(cv, x, y, q[1], () => ds.press(q[0], Date.now()), { key: 'dlddsc' + q[0], filled: v.mode === q[0], disabled: !v.can[q[0]] && v.mode !== q[0] }) + gap; });
+    DSC.forEach((q) => { x += UI.button(cv, x, y, q[1], () => ds.press(q[0], Steady.now()), { key: 'dlddsc' + q[0], filled: v.mode === q[0], disabled: !v.can[q[0]] && v.mode !== q[0] }) + gap; });
 }
 
 /* ---------- live ---------- */
 
 function pageLive(cv, m, o) {
-    const B = boxOf(), s = m.slide(), now = Date.now(), sc = live.scene, st = stage(B);
+    const B = boxOf(), s = m.slide(), now = Steady.now(), sc = live.scene, st = stage(B);
     events(s, now);
     sc.step(now, dataOf(m));
     sc.draw(cv, B.cx, B.cy, st);
@@ -294,7 +295,7 @@ function pagePlay(cv, m, o) {
     const s = m.slide(), tape = s.tape(m.ui.drift), q = s.list.filter((x) => x.at === m.ui.drift)[0];
     if (!tape || !q) { m.ui.drift = 'list'; pageList(cv, m, o); return; }
     if (play.at !== m.ui.drift) open(m, m.ui.drift);
-    const B = boxOf(), now = Date.now(), first = tape.rows[0][0], end = tape.rows[tape.rows.length - 1][0], sc = play.scene;
+    const B = boxOf(), now = Steady.now(), first = tape.rows[0][0], end = tape.rows[tape.rows.length - 1][0], sc = play.scene;
     const real = play.last ? clamp(now - play.last, 0, 100) : 0, dt = play.run ? real * play.speed : 0;
     play.last = now;
     if (dt > 0) {

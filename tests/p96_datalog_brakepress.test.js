@@ -72,7 +72,12 @@ test('DB E5 refused: DB 29 asked and kept; both refused: not asked again', async
     assert.deepStrictEqual(n.asked, ['dbe5', 'db29']);
     const q = rig({});
     for (let i = 0; i < BP.MISSES + 3; i++) await q.step();
-    assert.strictEqual(q.asked.length, BP.MISSES * 2, 'a DSC that never answers: five tries');
+    assert.strictEqual(q.asked.length, BP.MISSES * 2, 'a DSC that never answers: five tries, then seldom');
+    q.p.next = 0; await q.step();
+    assert.strictEqual(q.asked.length, BP.MISSES * 2 + 2, 'asked again later');
+    const w = rig({ 0xDBE5: [0x7F, 0x22, 0x21], 0xDB29: [0x7F, 0x22, 0x21] });
+    await w.step(); await w.step();
+    assert.strictEqual(w.p.off, false, 'busy is no refusal');
 });
 
 test('a stop keeps the highest brake pressure given during it', () => {

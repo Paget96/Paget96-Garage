@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * Datalog runs: times a run from a standstill with the kit's RunTimer, records what the air, the boost and the
  * temperatures did during it, and keeps the saved runs.
@@ -180,13 +181,13 @@ class RunLog {
         this.atLaunch = { intake: a.intake, charge: a.charge, outside: a.outside, kPa: a.kPa, boostTarget: a.boostTarget };
         // the start lights, when they were used: the seconds from the green to the car moving (startlights.js)
         this.resp = this.o.onLaunch ? this.o.onLaunch(this.timer.tLaunch) : null;
-        this.react = this.reaction.launch(this.tLast != null ? this.tLast : Date.now());
+        this.react = this.reaction.launch(this.tLast != null ? this.tLast : Steady.now());
         this.trace = [this._row(0, 0)];
         this.raw = [[0, 0]];
         this.shifts = new M.Shifts();
-        this.spin.start(this.tLast != null ? this.tLast : Date.now(), this.vLast);
+        this.spin.start(this.tLast != null ? this.tLast : Steady.now(), this.vLast);
         this.slope = new M.SlopeMeter();
-        this.slope.start(this.tLast != null ? this.tLast : Date.now(), typeof this.vLast === 'number' ? this.vLast : 0);
+        this.slope.start(this.tLast != null ? this.tLast : Steady.now(), typeof this.vLast === 'number' ? this.vLast : 0);
     }
 
     _done(r) {
@@ -198,7 +199,7 @@ class RunLog {
         if (this.path && this.timer.prev) this.path.push([this.timer.prev.t, this.timer.dist]);
         const strip = this._strip(r), v0 = typeof this.v0 === 'number' ? this.v0 : null;
         const run = {
-            at: this.tLast != null ? Math.round(this.tLast) : r.at, length: this.len, result: r.result, trap: strip.trap, line: strip.line, pm: strip.pm,
+            at: this.tLast != null ? Steady.date(this.tLast) : r.at, length: this.len, result: r.result, trap: strip.trap, line: strip.line, pm: strip.pm,
             v0: v0 === null ? null : Math.round(v0 * 10) / 10,
             short: v0 !== null && v0 >= 1 && this.gapL != null && v0 / 3.6 > SHORT_G * (this.gapL / 1000),
             vmax: Math.round(r.vmax * 10) / 10,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * Datalog's reads from the engine unit (DME, address 0x12): intake air, charge air, manifold pressure, outside
  * pressure, the boost target, the engine torque, the accelerator pedal, the exhaust gas model and the electric wastegate
@@ -146,7 +147,7 @@ const ok = (name, v) => typeof v === 'number' && isFinite(v) && v >= RANGE[name]
  * with values, refused (a negative reply), of those busy (7F xx 21, asked again later) and none (no reply in time).
  * Only counts: no identifier, no value and nothing of the car's.
  */
-function newStats() { return { sent: 0, answered: 0, refused: 0, busy: 0, none: 0, since: Date.now() }; }
+function newStats() { return { sent: 0, answered: 0, refused: 0, busy: 0, none: 0, since: Steady.now() }; }
 function countReply(s, r) {
     s.sent++;
     if (!Array.isArray(r) || !r.length) s.none++;
@@ -180,7 +181,7 @@ class DmeReader {
      * OBD PID when the value came from there. Kept in memory only, never saved or sent.
      */
     note(keys, uds, got, raws, via) {
-        const at = Date.now();
+        const at = Steady.now();
         keys.forEach((k) => {
             const name = DIDS[k].name, e = { at: at, via: via || null };
             if (raws && raws[k]) { e.raw = raws[k]; e.value = ok(name, got[k]) ? got[k] : null; e.why = e.value == null ? 'out of range' : null; }
@@ -206,7 +207,7 @@ class DmeReader {
     /** One request to the engine unit, its answer noted (null when none came). */
     async ask(fn) {
         let r = null;
-        try { r = await fn(); } finally { this.units.asked(ECU, Date.now(), r); countReply(this.stats, r); }
+        try { r = await fn(); } finally { this.units.asked(ECU, Steady.now(), r); countReply(this.stats, r); }
         return r;
     }
 
@@ -228,7 +229,7 @@ class DmeReader {
         const keys = Object.keys(DIDS);
         while (this.on && gen === this.gen) {
             // a unit that went quiet is asked again with one probe every few seconds, not with every round
-            if (!this.units.due(ECU, Date.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
+            if (!this.units.due(ECU, Steady.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
             let got = {}, asked = keys;
             if (this.multi !== false) {
                 // the next request of the three; one whose own values this car never gave is left out
@@ -267,52 +268,52 @@ class DmeReader {
             const v = {};
             asked.forEach((k) => {
                 const name = DIDS[k].name;
-                if (ok(name, got[k])) { v[name] = got[k]; delete this.missing[name]; this.seen[name] = true; this.didAt[name] = Date.now(); } else this.missing[name] = true;
+                if (ok(name, got[k])) { v[name] = got[k]; delete this.missing[name]; this.seen[name] = true; this.didAt[name] = Steady.now(); } else this.missing[name] = true;
             });
             // a value the reply left out: on its own (its DID, then its OBD PID) every 3 s
             // (one this car never gave, SINGLE_TRIES times in a row: not asked on its own any more, so it costs no time)
             // (and only while the unit answers: a quiet one would only make every single read wait for its timeout)
             const ask = Object.keys(this.missing).filter((name) => !this.givenUp(name));
-            if (Date.now() >= this.nextSingle && ask.length && this.units.answering(ECU, Date.now())) {
-                this.nextSingle = Date.now() + 3000;
+            if (Steady.now() >= this.nextSingle && ask.length && this.units.answering(ECU, Steady.now())) {
+                this.nextSingle = Steady.now() + 3000;
                 for (const name of ask) {
                     if (!this.on || gen !== this.gen) return;
                     const one = await this.single(name);
                     // a try counts only when its own read was answered (not busy, not timed out) while the unit answers (T723)
-                    if (ok(name, one)) { v[name] = one; this.seen[name] = true; } else if (!this.seen[name] && this.singleAnswered && this.units.answering(ECU, Date.now())) this.tries[name] = (this.tries[name] || 0) + 1;
+                    if (ok(name, one)) { v[name] = one; this.seen[name] = true; } else if (!this.seen[name] && this.singleAnswered && this.units.answering(ECU, Steady.now())) this.tries[name] = (this.tries[name] || 0) + 1;
                 }
             }
             // the ethanol share every 10 s, only from a unit that lists it (fuelmix.js); never guessed
-            if (this.ethanol !== false && Date.now() >= (this.nextEth || 0) && this.link.physical && this.units.answering(ECU, Date.now())) {
-                this.nextEth = Date.now() + 10000;
+            if (this.ethanol !== false && Steady.now() >= (this.nextEth || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
+                this.nextEth = Steady.now() + 10000;
                 const e = await this.readEthanol();
                 if (!this.on || gen !== this.gen) return;
                 if (e != null) v.ethanol = e;
             }
             // the cooling every 2 s, petrol engines only (COOL)
-            if (this.cooling !== false && this.o.petrol && this.o.petrol() && Date.now() >= (this.nextCool || 0) && this.units.answering(ECU, Date.now())) {
-                this.nextCool = Date.now() + COOL_MS;
+            if (this.cooling !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextCool || 0) && this.units.answering(ECU, Steady.now())) {
+                this.nextCool = Steady.now() + COOL_MS;
                 const c = await this.readCooling();
                 if (!this.on || gen !== this.gen) return;
                 Object.assign(v, c);
             }
             // the fuel rate (T107, T225) once a second, from a unit that lists OBD PID 5E; never guessed
-            if (this.rate !== false && Date.now() >= (this.nextRate || 0) && this.link.physical && this.units.answering(ECU, Date.now())) {
-                this.nextRate = Date.now() + RATE_MS;
+            if (this.rate !== false && Steady.now() >= (this.nextRate || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
+                this.nextRate = Steady.now() + RATE_MS;
                 const fr = await this.readFuelRate();
                 if (!this.on || gen !== this.gen) return;
                 if (fr != null) v.fuelRate = fr;
             }
             // the low side fuel pressure and the ignition timing (T119) once a second, only the ones the unit lists
-            if (this.extra !== false && Date.now() >= (this.nextExtra || 0) && this.link.physical && this.units.answering(ECU, Date.now())) {
-                this.nextExtra = Date.now() + EXTRA_MS;
+            if (this.extra !== false && Steady.now() >= (this.nextExtra || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
+                this.nextExtra = Steady.now() + EXTRA_MS;
                 const x = await this.readExtra();
                 if (!this.on || gen !== this.gen) return;
                 Object.assign(v, x);
             }
             // the fuel quality (T190, T607) once a minute, petrol engines only: it changes only at a fill
-            if (this.quality !== false && this.o.petrol && this.o.petrol() && Date.now() >= (this.nextQ || 0) && this.units.answering(ECU, Date.now())) {
-                this.nextQ = Date.now() + QUALITY_MS;
+            if (this.quality !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextQ || 0) && this.units.answering(ECU, Steady.now())) {
+                this.nextQ = Steady.now() + QUALITY_MS;
                 const q = await this.readQuality();
                 if (!this.on || gen !== this.gen) return;
                 Object.assign(v, q);
@@ -334,7 +335,7 @@ class DmeReader {
         const byDid = async () => {
             const r = await this.link.read(ECU, 0x550D, 1500), e = FM.parseEthanolDid(r);
             if (e != null) { this.didTries = 0; this.ethSeen = true; return e; }
-            if (r && r[0] === 0x62) this.nextEth = Date.now() + 60000;
+            if (r && r[0] === 0x62) this.nextEth = Steady.now() + 60000;
             // a unit that gave the share before is not given up for missed answers on the road, only for a refusal
             else if ((!this.ethSeen || (r && r[0] === 0x7F)) && (this.didTries = (this.didTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false;
             return null;
@@ -378,7 +379,7 @@ class DmeReader {
                 }
             }
         } catch (e) { /* no answer: nothing this time */ }
-        const v = {}, answering = this.units.answering(ECU, Date.now());
+        const v = {}, answering = this.units.answering(ECU, Steady.now());
         keys.forEach((k) => {
             const name = COOL[k].name;
             if (ok(name, got[k])) { v[name] = got[k]; this.coolSeen[k] = true; this.coolMiss[k] = 0; }
@@ -449,7 +450,7 @@ class DmeReader {
             const x = QUALITY[k].parse(r);
             if (x != null) { v[QUALITY[k].name] = x; this.qSeen[k] = true; this.qMiss[k] = 0; continue; }
             const refused = r && r[0] === 0x7F && r[2] !== 0x21 && r[2] !== 0x78;
-            if (!this.qSeen[k] && (refused || this.units.answering(ECU, Date.now())) && (this.qMiss[k] = (this.qMiss[k] || 0) + 1) >= SINGLE_TRIES) this.qGone[k] = true;
+            if (!this.qSeen[k] && (refused || this.units.answering(ECU, Steady.now())) && (this.qMiss[k] = (this.qMiss[k] || 0) + 1) >= SINGLE_TRIES) this.qGone[k] = true;
         }
         if (Object.keys(QUALITY).every((k) => this.qGone[k])) this.quality = false;
         return v;
@@ -468,11 +469,11 @@ class DmeReader {
             this.singleAnswered = !!(uds && uds.length && !(uds[0] === 0x7F && (uds[2] === 0x21 || uds[2] === 0x78)));
             const raws = {}, got = M.parseMulti(uds, { [k]: DIDS[k] }, raws), one = got[k];
             this.note([k], uds, got, raws);
-            if (ok(name, one)) { this.didAt[name] = Date.now(); return one; }
+            if (ok(name, one)) { this.didAt[name] = Steady.now(); return one; }
             const o = OBD[name];
             if (!o || !this.link.physical) return null;
             // its identifier answered a moment ago: this miss stays a miss, not a value of the other source (F223)
-            if (this.didAt[name] != null && Date.now() - this.didAt[name] < PIN_MS) return null;
+            if (this.didAt[name] != null && Steady.now() - this.didAt[name] < PIN_MS) return null;
             const r = await this.ask(() => this.link.physical(ECU, 0x01, [parseInt(o.obd, 16)], 1500, (u) => (u[0] === 0x41 && u[1] === parseInt(o.obd, 16)) || (u[0] === 0x7F && u[1] === 0x01)));
             const x = obdValue(o, r);
             // the OBD value stands in for the identifier on the Engine page, with its own bytes (T321)
@@ -506,13 +507,13 @@ class Bank2Reader {
     stop() { if (!this.on) return; this.on = false; this.gen++; if (this.link && this.link.cancel) this.link.cancel(); }
     async ask(fn) {
         let r = null;
-        try { r = await fn(); } catch (e) { r = null; } finally { this.units.asked(ECU2, Date.now(), r); countReply(this.stats, r); }
+        try { r = await fn(); } catch (e) { r = null; } finally { this.units.asked(ECU2, Steady.now(), r); countReply(this.stats, r); }
         return r;
     }
     async loop(gen) {
         const keys = Object.keys(BANK2);
         while (this.on && gen === this.gen) {
-            if (!this.units.due(ECU2, Date.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
+            if (!this.units.due(ECU2, Steady.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
             let got = {};
             if (this.multi !== false) {
                 const uds = await this.ask(() => this.link.readMany(ECU2, keys.map((k) => parseInt(k, 16)), 1500));

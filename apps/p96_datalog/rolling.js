@@ -21,6 +21,7 @@
  * Node 8. Only numbers, no car and no screen in here. No position is kept.
  */
 const fs = require('fs');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const SV = require('./saver');   // never written while a measurement runs (T700)
 const M = require('./maths');
 
@@ -74,7 +75,7 @@ class RollLog {
                 // on a flat road with the grade as it changed along the pull where it is known (T283), else its mean grade
                 const time = (t1 - tr.t0) / 1000, grade = tr.slope.grade(), along = flat(from, to, time, grade) === null ? null : tr.slope.flatAlong(from, to);
                 const fl = along !== null ? along : flat(from, to, time, grade);
-                if (time > 0) this._done({ at: Math.round(t1), from: from, to: to, time: Math.round(time * 100) / 100, pedal: tr.read,
+                if (time > 0) this._done({ at: Steady.date(t1), from: from, to: to, time: Math.round(time * 100) / 100, pedal: tr.read,
                     grade: grade, flatTime: fl === null ? null : Math.round(fl * 100) / 100 });
                 delete this.tries[key];
             }

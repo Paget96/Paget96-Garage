@@ -9,6 +9,7 @@
  *   lightsCard(cv, m, x, y, w, h, o)         the five lights with what to do, the response after the start
  *   slipCar(cv, cx, cy, k, angle, steer)     a car from above turned by angle (degrees, + nose left), front wheels too
  */
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 function lib() { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } }
 function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
 const UI = lib(), C = UI.C, RAD = Math.PI / 180;
@@ -107,7 +108,7 @@ function powerTile(cv, m, x, y, w, h, max) {
 const RED = '#e8322c', GREEN = '#25c765', AMBER = '#f2a51a';
 const LIGHT_WORDS = { count: 'Wait for green', hold: 'Wait for green', go: 'GO', early: 'Too early', missed: 'The lights went out' };
 function lightsCard(cv, m, x, y, w, h, o) {
-    const l = m.lights, now = Date.now();
+    const l = m.lights, now = Steady.now();
     if (l.phase === 'go') l.drawn(now);
     UI.card(cv, x, y, w, h, 'Start lights', { info: o.info });
     const r = Math.min(48, w / 14, h * 0.13), step = r * 2.6, cx = x + w / 2, ly = y + 64 + r;
@@ -132,7 +133,7 @@ function lightsCard(cv, m, x, y, w, h, o) {
     }
     const by = y + h - 60, ready = m.log().state === 'ready';
     if (l.busy) { UI.button(cv, x + 20, by, 'Cancel', () => l.cancel(), { key: 'dllcancel' }); return; }
-    const bw = UI.button(cv, x + 20, by, 'Again', () => l.arm(Date.now(), m.setting('lightsKind')), { key: 'dllagain', filled: true, disabled: !ready || (!m.isDemo() && !!SL.armWhy(m.v)) });
+    const bw = UI.button(cv, x + 20, by, 'Again', () => l.arm(Steady.now(), m.setting('lightsKind')), { key: 'dllagain', filled: true, disabled: !ready || (!m.isDemo() && !!SL.armWhy(m.v)) });
     UI.button(cv, x + 34 + bw, by, 'Close', () => l.cancel(), { key: 'dllclose' });
 }
 

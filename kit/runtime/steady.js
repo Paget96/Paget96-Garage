@@ -9,6 +9,7 @@
  * retries and animations stand still until the clock is there again, and an old value counts as a new one for as long.
  *
  *   Steady.now()    reads like Date.now(), but never goes back: a clock set back is made up for, from then on
+ *   Steady.date(t) a time of now() as the date to save or show, with a clock set back taken out again
  *   Steady.mono()   the time since the head unit started: neither step is in it, and it is no date
  *
  * Date.now() stays for what is a date: a time that is saved, shown, or compared with another app's or a file's.
@@ -29,4 +30,6 @@ function now() {
     return t;
 }
 
-module.exports = { now, mono };
+function date(t) { return Math.round(t - off); }
+
+module.exports = { now, date, mono };

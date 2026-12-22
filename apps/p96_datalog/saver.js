@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * saver.js - Datalog's own files are never written while a measurement runs or may begin (T700, I364). A run timed or
  * waiting at a standstill, a dyno pull, a lap, a braking or a rolling pull: a write to the head unit's flash can stall
@@ -26,7 +27,7 @@ class Saver {
     write(file, text, opts) {
         if (!file) return;
         const o = opts || {};
-        if (!this.busy) { put(file, text, o); this.at[file] = Date.now(); return; }
+        if (!this.busy) { put(file, text, o); this.at[file] = Steady.now(); return; }
         this.q.set(file, { text: text, o: o });
     }
 
@@ -43,7 +44,7 @@ class Saver {
     }
 
     /** Everything that waits, now (the app's end). */
-    flush() { return this._out(() => true, Date.now()); }
+    flush() { return this._out(() => true, Steady.now()); }
 
     _out(due, now) {
         let n = 0;

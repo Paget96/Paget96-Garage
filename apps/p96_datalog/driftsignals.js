@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /*
  * Extra drift signals, only looked at (T417, I363). Four values one M8 catalogue lists and no car of ours has sent
  * yet: the front wheels' own steering angle (right even with a variable steering ratio), the handbrake, and the
@@ -29,7 +30,7 @@ function text(v) {
 
 // One logger per signal: the first value at once, a changed value once GAP_MS has passed since the last line.
 class RawLog {
-    constructor(log, now) { this.log = log; this.now = now || Date.now; this.last = {}; }
+    constructor(log, now) { this.log = log; this.now = now || Steady.now; this.last = {}; }
     put(name, v) {
         const s = text(v), t = this.now(), l = this.last[name];
         if (l && (l.s === s || t - l.t < GAP_MS)) { if (l.s !== s) l.pending = s; else delete l.pending; return false; }

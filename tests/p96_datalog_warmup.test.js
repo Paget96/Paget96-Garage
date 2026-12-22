@@ -61,16 +61,19 @@ console.log('ok   after hard use the Warm-up page asks to let it idle for the se
 // back to Now once warm (T356): only after the page was watched cold, 5 s later, a tap on the ring stays
 {
     const c = new Model({ settings: { get: (k) => vals[k], set() {} }, demo: () => false, live: () => true });
+    // the clock stays where the last draw put it, and goes on from there (the steady clock never goes back)
+    const dn = Date.now;
+    let u = dn() + 3600000;
+    Date.now = () => u;
     const k = (v, u) => { Object.assign(c.live, v); c.tick(u); };
     // the page drawn at a given clock: the jump follows Date.now()
     const drawC = (now) => {
-        const r = new Recorder(1920, 720), out = [], text = r.text, dn = Date.now;
+        const r = new Recorder(1920, 720), out = [], text = r.text;
         r.text = function (s) { out.push(String(s)); return text.apply(this, arguments); };
         Date.now = () => now;
-        try { P.draw(r, c, 1); } finally { Date.now = dn; }
+        P.draw(r, c, 1);
         return { out, r };
     };
-    let u = 9000000;
     // warm when opened: never jumps
     k({ oil: 95, coolant: 85, gearbox: 65, rpm: 900 }, u);
     c.ui.page = 'Warm-up';
@@ -96,6 +99,7 @@ console.log('ok   after hard use the Warm-up page asks to let it idle for the se
     stay.run();
     for (let i = 2; i < 10; i++) drawC(u + i * 1000);
     assert.strictEqual(c.ui.page, 'Warm-up', 'a tap stays');
+    Date.now = dn;
     console.log('ok   Warm-up goes back to Now 5 s after it warmed while watched, a tap on the ring stays (T356)');
 }
 

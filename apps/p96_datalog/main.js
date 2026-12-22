@@ -19,6 +19,7 @@
  * dme.js; demo data: demo.js. Node 8.
  */
 const mgu = require('./kit/mgu');
+const Steady = require('./kit/steady');
 const Car = require('./kit/car');
 const CarMap = require('./carmap');   // the car's broadcast fields to values, each tested against a known value (F230)
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
@@ -61,13 +62,13 @@ mgu.run({
         // Demo data is On or Off, Off by default; it never turns on by itself (owner, 2026-11-26 20:20, D26). The kit's
         // car.js would start its demo drive when no car answers within 5 s ("auto"): it sees only 'on' or 'off'.
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };       // the lap timer's clock
-        const m = new Model({ mono, clockSet: clockWatch(Date.now, mono), settings, dataDir: ctx.dataDir, log, demo: () => UI.demoOn(settings.get('demo')),
+        const m = new Model({ mono, clockSet: clockWatch(Steady.now, mono), settings, dataDir: ctx.dataDir, log, demo: () => UI.demoOn(settings.get('demo')),
             live: () => !!(car && car.carPresent()),
             facts: () => (detector ? detector.facts : engineStore.get() || {}) });
         // Settings, Send a report (lib/report.js), with the engine as found on this car
         // and a short self-test (selftest.js, T246): the engine unit's requests and answers, how long ago each signal came
         m.report = Report.forApp(ctx, { engineFacts: () => (detector ? detector.facts : engineStore.get()),
-            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, now: Date.now() }) });
+            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, now: Steady.now() }) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -76,11 +77,11 @@ mgu.run({
             // (the steering wheel's angle and the sport display's boost come from lib/bus.js, one watch each, F111)
             // how fast the car turns, 0.005 degrees a second a step from -163.84, 65535 = no value
             'de.bmw.infotainment.vehicle.CDS2': {
-                statusYawVelocityVehicle: (v) => { const y = CarMap.yaw(v); if (y !== null) { L.yaw = y; L.yawT = Date.now(); } },
+                statusYawVelocityVehicle: (v) => { const y = CarMap.yaw(v); if (y !== null) { L.yaw = y; L.yawT = Steady.now(); } },
             },
             // each wheel's speed as a raw number; its scale is learned against the car's speed (slide.js)
             'de.bmw.powertrain.Powertrain': {
-                ActualValueRPMWheel: (v) => { L.wheelsRaw = CarMap.wheels(v); L.wheelsT = Date.now(); },
+                ActualValueRPMWheel: (v) => { L.wheelsRaw = CarMap.wheels(v); L.wheelsT = Steady.now(); },
             },
             'de.bmw.infrastructure.EnvironmentalInformation': {
                 // the mirror sensor: 0.5 °C a step from -40, 255 = no value (as Drag Timer reads it)
@@ -92,10 +93,10 @@ mgu.run({
                 // answer (asked while the screen is shown); a car that never fills the broadcast stays at one number
                 basicDataSet: (v) => {
                     gearOil.broadcast(v && v.valueTemperatureTransmissionOil, L.oil);
-                    L.gearbox = gearOil.sure(Date.now());
+                    L.gearbox = gearOil.sure(Steady.now());
                     // the car's own torque split to the rear, only when its qualifier says valid (xdview.js, T121)
                     const rs = require('./xdview').rearShare(v && v.valueDistributionLongitudinalTorqueRearAxisFrontAxis, v && v.qualifierValueDistributionLongitudinalTorqueRearAxisFrontAxis);
-                    if (rs !== null) { L.rearShare = rs; L.rearShareT = Date.now(); }
+                    if (rs !== null) { L.rearShare = rs; L.rearShareT = Steady.now(); }
                 },
             },
         };
@@ -107,23 +108,23 @@ mgu.run({
         const bus = Bus.start(ctx, log, ['pedal', 'boost', 'steer']);
         // the car's boost is read before the throttle: its spike when the throttle snaps shut is held off (maths.js BoostGate, T241)
         const boostGate = new BoostGate();
-        const busBoost = (x) => { const now = Date.now(); L.busBoost = boostGate.boost(now, x); L.busBoostT = now; };
-        bus.onChange(safe('bus', (id, x) => { if (id === 'steer') { L.steer = x; L.steerT = Date.now(); } else if (id === 'boost') busBoost(x); }));
-        const fresh = (t) => typeof t === 'number' && Date.now() - t < 1500;
+        const busBoost = (x) => { const now = Steady.now(); L.busBoost = boostGate.boost(now, x); L.busBoostT = now; };
+        bus.onChange(safe('bus', (id, x) => { if (id === 'steer') { L.steer = x; L.steerT = Steady.now(); } else if (id === 'boost') busBoost(x); }));
+        const fresh = (t) => typeof t === 'number' && Steady.now() - t < 1500;
         // the speed by its own time in the kit (car.at.speed, as xdrive.js takes it, F260): older than 1.5 s is no speed,
         // so Capture, Incline and the brake pressure never act on a speed the car stopped sending (T758)
         const speedNow = () => (car && car.at && fresh(car.at.speed) && typeof L.speed === 'number' && isFinite(L.speed) ? L.speed : null);
         // the kit catches a sample listener too; through the guard its error is counted and named like ours (T686)
         car.onSample(safe('sample', (d, t) => {
             if (d.demo) return;
-            L.speedT = Date.now();
+            L.speedT = Steady.now();
             m.lapSpeed(d.speed);
             // the engine starting: units that slept with it off are asked again at once (kit readonly-diag engine(), T419)
             if (link) link.engine(d.rpm);
             L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.gearGuessed = !!d.gearGuessed; L.stage = d.stage; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat; L.gLatT = car.at.gLat;
             // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
             const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
-            if (num(b('steer'))) { L.steer = b('steer'); L.steerT = Date.now() - (bus.age('steer') || 0); }
+            if (num(b('steer'))) { L.steer = b('steer'); L.steerT = Steady.now() - (bus.age('steer') || 0); }
             if (!fresh(L.dmeT) || !num(L.pedal)) { const pd = b('pedal'); if (num(pd)) L.pedal = pd; }
             if (num(d.torque) && car.at.torque) boostGate.torque(car.at.torque, d.torque);
             if (num(b('boost'))) busBoost(b('boost'));
@@ -152,7 +153,7 @@ mgu.run({
         // never a log, a clip or a measurement, so their re-reads pause while Datalog is hidden (kit signals.js hiddenPoll),
         // one read when it shows again; what the car sends by itself still comes
         // the car's own shift recommendation (T398, shiftarrow.js): read only, asked every 500 ms so a steady value stays fresh
-        ctx.signals.watch('de.bmw.infotainment.vehicle.CDS', '1', { statusGearIndicator: (v) => m.shiftArrow.put(Date.now(), v) }, log, { pollMs: 500, hiddenPoll: false })
+        ctx.signals.watch('de.bmw.infotainment.vehicle.CDS', '1', { statusGearIndicator: (v) => m.shiftArrow.put(Steady.now(), v) }, log, { pollMs: 500, hiddenPoll: false })
             .then((s) => log.info('signal shift indicator ' + (s.error ? 'error: ' + s.error : 'subscribed')));
 
         /* ---------- DSC and DTC from the Drift page (T138, stability.js): only its buttons send, nothing by itself ---------- */
@@ -166,18 +167,18 @@ mgu.run({
         // car's values are asked for once a second, so a car that stands still stays known as standing (F275)
         let dsAsked = 0;
         setInterval(safe('stability ask', () => {
-            const t = Date.now();
+            const t = Steady.now();
             if (car && car.refresh && !m.isDemo() && shown && m.ui.view === 'main' && m.ui.page === 'Drift' &&
                 m.setting(DS.SETTING) === true && t - dsAsked >= 1000) { dsAsked = t; car.refresh(); }
         }), 500);
         // the driving mode, for the Kickdown table of the Shifts page (T200): only listened to
-        ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusDSCSwitchHMI: (v) => ds.state(v, Date.now()),
+        ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusDSCSwitchHMI: (v) => ds.state(v, Steady.now()),
             statusFESVehicleDynamicSwitchHMI: (v) => { const raw = v && typeof v === 'object' ? v.actualValueModeDrivingExperience : v; if (raw !== undefined && raw !== null && raw !== '' && raw !== 'SIGNAL_UNBEFUELLT') L.mode = raw; } }, log)
             .then((s) => log.info('signal DSC state ' + (s.error ? 'error: ' + s.error : 'subscribed')));
-        setInterval(safe('stability', () => ds.tick(Date.now())), 500);
+        setInterval(safe('stability', () => ds.tick(Steady.now())), 500);
         // xDrive's mode and a derated xDrive as the car sends them (T121, xdview.js mSystem): only listened to
         const XVM = require('./xdview');
-        ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', { statusMSystem: (v) => { const s = XVM.mSystem(v); if (s) { L.awd = s; L.awdT = Date.now(); } } }, log, { pollMs: XVM.MODE_POLL_MS, hiddenPoll: false })
+        ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', { statusMSystem: (v) => { const s = XVM.mSystem(v); if (s) { L.awd = s; L.awdT = Steady.now(); } } }, log, { pollMs: XVM.MODE_POLL_MS, hiddenPoll: false })
             .then((s) => log.info('signal xDrive mode ' + (s.error ? 'error: ' + s.error : 'subscribed')));
         // extra drift signals (T417, driftsignals.js): only written to the log as they come, to see if a car sends them
         const driftRaw = require('./driftsignals').watch(ctx.signals, log);
@@ -232,7 +233,7 @@ mgu.run({
             m.oldKeys = keys;
         }
         const onValues = (v) => {
-            L.dmeT = Date.now();
+            L.dmeT = Steady.now();
             // the ethanol share changes only at a fill: kept as read (every 10 s), not aged like the live values
             if (typeof v.ethanol === 'number') L.ethanol = v.ethanol;
             // so does the fuel quality (T190, T607): kept as last read, read once a minute
@@ -242,7 +243,7 @@ mgu.run({
             applyDme(L.dmeT);
         };
         const onBank2 = (v) => {
-            const now = Date.now();
+            const now = Steady.now();
             Object.keys(v).forEach((k) => dmeVals.put(k, v[k], now));
             applyDme(now);
         };
@@ -252,7 +253,7 @@ mgu.run({
             if (!shown || m.isDemo()) return;
             if (!dme) {
                 if (!opening) {
-                    openSince = Date.now();
+                    openSince = Steady.now();
                     opening = (async () => {
                         // a busy link is asked again after 50, 100, 150, 200 ms, counted, not logged one by one (F224);
                         // two requests at once to two different units, the kit's guarded trial that ends itself for good
@@ -263,7 +264,7 @@ mgu.run({
                         detector = new E.Detector(link, engineStore, log);
                         openFail = 0;
                         log.info('engine unit: read only link ready');
-                    })().catch((e) => { log.warn('engine unit: ' + (e && e.message ? e.message : e)); opening = null; openFail = Date.now(); });
+                    })().catch((e) => { log.warn('engine unit: ' + (e && e.message ? e.message : e)); opening = null; openFail = Steady.now(); });
                 }
                 await opening;
             }
@@ -274,17 +275,17 @@ mgu.run({
         // the gearbox oil from its own unit, only until the car's broadcast proves itself (lib/gearoil.js says when)
         setInterval(safe('gearbox oil', () => {
             if (!shown || !dme || m.isDemo()) return;
-            return gearOil.poll((unit, did) => link.read(unit, did, 1500), Date.now())
+            return gearOil.poll((unit, did) => link.read(unit, did, 1500), Steady.now())
                 .catch((e) => log.warn('gearbox oil: ' + (e && e.message ? e.message : e)))
-                .then(() => { L.gearbox = gearOil.sure(Date.now()); });
+                .then(() => { L.gearbox = gearOil.sure(Steady.now()); });
         }), 1000);
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         // the Engine page (T321): each value with its bytes or why none came, and the link's state; never saved
         m.engineView = () => {
             if (m.isDemo()) return { state: 'DEMO', rows: [] };
             // the link that failed to open, or is still opening after OPEN_MS, says so instead of WAITING for ever (T758)
-            if (!dme) return { state: P.engineLinkState(openFail, opening ? openSince : 0, Date.now()), rows: [] };
-            const rows = dme.details(), now = Date.now();
+            if (!dme) return { state: P.engineLinkState(openFail, opening ? openSince : 0, Steady.now()), rows: [] };
+            const rows = dme.details(), now = Steady.now();
             return { state: dmeUnits.answering(DME_ECU, now) ? 'LIVE' : rows.some((r) => r.why !== 'reading') ? 'NO ANSWER' : 'WAITING', rows: rows };
         };
         // Capture on the Engine page (T353): 30 s of every value the car sent, from the kit's last raw value per field
@@ -295,16 +296,16 @@ mgu.run({
         let capTimer = null;
         m.capture = {
             start: () => {
-                if (m.isDemo() || !cap.start(Date.now(), speedNow())) return;
-                if (!capTimer) capTimer = setInterval(safe('capture', () => { cap.tick(Date.now(), speedNow()); if (cap.state !== 'running') { clearInterval(capTimer); capTimer = null; } UI.frameWake(); }), 200);
+                if (m.isDemo() || !cap.start(Steady.now(), speedNow())) return;
+                if (!capTimer) capTimer = setInterval(safe('capture', () => { cap.tick(Steady.now(), speedNow()); if (cap.state !== 'running') { clearInterval(capTimer); capTimer = null; } UI.frameWake(); }), 200);
             },
             stop: () => { cap.stop(); if (capTimer) { clearInterval(capTimer); capTimer = null; } },
-            view: () => cap.view(Date.now()),
+            view: () => cap.view(Steady.now()),
         };
         /* ---------- Datalog's files (saver.js, T700, I364): never written while a measurement runs or may begin ---------- */
         const SV = require('./saver');
         SV.saver.hold(() => m.busy() || cap.state === 'running', log);
-        setInterval(safe('save', () => { SV.saver.tick(Date.now()); }), 1000);
+        setInterval(safe('save', () => { SV.saver.tick(Steady.now()); }), 1000);
         // at the end (a stop from the kit or SIGTERM both end in process 'exit'): what waits is written then
         process.on('exit', safe('save at end', () => { SV.saver.flush(); }));
         ui.onVisible(safe('screen', (name, v) => {
@@ -352,7 +353,7 @@ mgu.run({
         let xdAsked = 0;
         setInterval(safe('xDrive hold', () => {
             if (!xd.active) { xd.reset(); return; }
-            const t = Date.now();
+            const t = Steady.now();
             if (car && car.refresh && !m.isDemo() && t - xdAsked >= 1000) { xdAsked = t; car.refresh(); }
             return xd.poll();
         }), XD.POLL_MS);
@@ -438,19 +439,19 @@ mgu.run({
 
         /* ---------- the model's clock: runs, demo, history ---------- */
         setInterval(safe('clock', () => {
-            m.tick(Date.now());
+            m.tick(Steady.now());
             // values the units stopped sending turn old, then go (also while nothing new comes)
-            if (!m.isDemo()) applyDme(Date.now());
+            if (!m.isDemo()) applyDme(Steady.now());
             // the demo came or went (Settings, or the car answered): reads follow it
             if (dme) { if (m.isDemo() && dme.on) dmeOff(); else if (!m.isDemo() && shown && !dme.on) dmeOn(); }
             else if (shown && !m.isDemo() && !opening) dmeOn();
         }), 50);
 
         /* ---------- drawing: every screen refresh, at the frame rate set ---------- */
-        const t0 = Date.now(), glide = new (require('./glide').Glide)();
+        const t0 = Steady.now(), glide = new (require('./glide').Glide)();
         let last = 0;
         let render = async function () {
-            const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
+            const now = Steady.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now >= last && now - last < 1000 / fps - 4) return null;      // (before last: the clock was set back)
             last = now;
             // draw only what changed (D36): the page's state; moving values show within the rest and then every frame
@@ -489,13 +490,13 @@ mgu.run({
         let press = null;
         const holdCheck = () => {
             // held long enough on a name: the sets open to arrange, while the finger is still down
-            if (press && press.kind === 'tab' && !press.fired && Date.now() - press.t > 550) {
+            if (press && press.kind === 'tab' && !press.fired && Steady.now() - press.t > 550) {
                 press.fired = true; P.sets(m).select(press.i); m.ui.carr = true;
             }
         };
         if (ctx.onTouch) ctx.onTouch(safe('touch', (phase, x, y) => {
             UI.frameWake();      // a finger on the screen: draw at once (D36)
-            const CK = P.CK, now = Date.now(), inR = (r) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+            const CK = P.CK, now = Steady.now(), inR = (r) => r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
             if (m.ui.view !== 'main' || m.ui.page !== 'Cockpit' || m.ui.carr || m.ui.cname) { press = null; CK.drag = null; return false; }
             const overIdx = () => {
                 const g = CK.grid.find(inR);
@@ -561,7 +562,7 @@ mgu.run({
             if (!st || !st.cold || !(st.rpm > 0)) { revsOver = false; return; }
             if (!revsOver && rpm > st.rpm + 100) {
                 revsOver = true;
-                if (Date.now() - chimedAt > 10000) { chimedAt = Date.now(); log.info('chime: ' + Math.round(rpm) + ' rpm over the safe ' + st.rpm); snd.chime(); }
+                if (Steady.now() - chimedAt > 10000) { chimedAt = Steady.now(); log.info('chime: ' + Math.round(rpm) + ' rpm over the safe ' + st.rpm); snd.chime(); }
             } else if (revsOver && rpm < st.rpm - 300) revsOver = false;
         }), 250);
 

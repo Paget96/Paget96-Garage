@@ -24,6 +24,7 @@
  * Before (owner 2026-12-08: the animation lags): each new angle was made and sent in full size in the frame that needed it,
  * 30 MB a second in a slide, and the 270 pictures it came to were more than the 64 the renderer holds.
  */
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const fs = require('fs');
 const path = require('path');
 const REC = (function () { try { return require('./kit/record'); } catch (e) { return require('../../kit/runtime/record'); } })();
@@ -206,7 +207,7 @@ function warm(w) {
         if (soft.has(keyOf(w.i + d, w.paint))) continue;
         askSoft(w.i + d, w.paint, false, () => {
             if (!C3.bake.live()) return;
-            if (warming === w && Date.now() - w.at < 2000) warm(w); else if (warming === w) warming = null;
+            if (warming === w && Steady.now() - w.at < 2000) warm(w); else if (warming === w) warming = null;
         });
         return;
     }
@@ -313,7 +314,7 @@ function nearest(i, paint) {
     return null;
 }
 function drawCar(cv, cx, cy, yaw, o) {
-    const ix = pack().ix, k = cv.__zk || 1, want = Math.round(yaw / ix.step), paint = o.paint, t = Date.now(), half = ix.frames.length - 1;
+    const ix = pack().ix, k = cv.__zk || 1, want = Math.round(yaw / ix.step), paint = o.paint, t = Steady.now(), half = ix.frames.length - 1;
     // on whole screen pixels: the renderer draws a full size picture pixel for pixel
     const zy = cv.__zy || 0, left = Math.round(cx * k - ix.w / 2), top = Math.round(zy + (cy - zy) * k - ix.h / 2);
     const put = (it) => cv.image(it.id, (left + it.x) / k, zy + (top + it.y - zy) / k, it.dw / k, it.dh / k);

@@ -27,6 +27,7 @@
  *
  * Node 8. Only times, no car and no screen in here.
  */
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 // the lights go out (missed) 30 s after the green without a start (I418)
 const N = 5, FIRST_MS = 700, STEP_MS = 800, HOLD_MIN = 900, HOLD_MAX = 2800, WAIT_MS = 30000;
 const TREE = { sport: { step: 500, green: 500 }, pro: { step: 0, green: 400 } }, AMBERS = 3;
@@ -110,7 +111,7 @@ class StartLights {
         const r = this.rec;
         this.rec = null;
         if (this.o.keep && !this.o.keep()) return;
-        this.starts.push({ at: Math.round(this.t0), kind: this.kind, green: Math.round((this.greenAt === null ? this.green : this.greenAt) - this.t0),
+        this.starts.push({ at: Steady.date(this.t0), kind: this.kind, green: Math.round((this.greenAt === null ? this.green : this.greenAt) - this.t0),
             result: this.result, rows: r.rows });
         if (this.starts.length > LOG_KEEP) this.starts.splice(0, this.starts.length - LOG_KEEP);
         if (this.o.save) this.o.save(this.starts);

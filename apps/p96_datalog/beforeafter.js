@@ -23,6 +23,7 @@
  * Node 8. Only times and numbers, no car and no screen in here.
  */
 const fs = require('fs');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const SV = require('./saver');   // never written while a measurement runs (T700)
 
 const START_KMH = 5, RUN_RPM = 300, OFF_MS = 120000, MIN_MOVE_MS = 180000, KEEP = 30, MARKS = 10;
@@ -100,7 +101,7 @@ class DriveLog {
     /** The drive going on as it would be kept (null: too short, or none). */
     _record(d) {
         if (!d || d.moveMs < MIN_MOVE_MS) return null;
-        const r = { start: d.start, end: d.end, min: round(d.moveMs / 60000, 1), km: round(d.km, 1), peak: {} };
+        const r = { start: Steady.date(d.start), end: Steady.date(d.end), min: round(d.moveMs / 60000, 1), km: round(d.km, 1), peak: {} };
         Object.keys(d.peak).forEach((k) => { r.peak[k] = round(d.peak[k], k === 'boost' ? 3 : 1); });
         const h = (d.end - d.start) / 3600000;
         if (h > 0) r.speed = round(d.km / h, 1);
@@ -128,7 +129,7 @@ class DriveLog {
     }
     armed(t) { return this.armAt !== null && t >= this.armAt && t - this.armAt <= PRESS_MS; }
     mark(t) {
-        this.marks.push(t);
+        this.marks.push(Steady.date(t));
         while (this.marks.length > MARKS) this.marks.shift();
         this._save();
     }

@@ -8,6 +8,7 @@
  *   pageLaps(cv, m, { U, info }), pageTimes(cv, m, { U, info })      U: the units, info: INFO
  *   newSession(m)                                                    the question before the laps are cleared
  */
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 function lib() { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } }
 const UI = lib(), C = UI.C, N = require('./laps').N;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
@@ -70,7 +71,7 @@ function heading(pts) {
     return 0;
 }
 function drawRoad(cv, l, car, x, y, w, h) {
-    const pts = l.path.map((q) => [q.x, q.y]), now = Date.now(), at = car || pts[pts.length - 1], dir = heading(car ? pts.concat([car]) : pts);
+    const pts = l.path.map((q) => [q.x, q.y]), now = Steady.now(), at = car || pts[pts.length - 1], dir = heading(car ? pts.concat([car]) : pts);
     // between two positions the road glides on
     const f = cam.of === l && now - cam.t < 1000 ? 1 - Math.exp(-(now - cam.t) / 250) : 1, turn = Math.atan2(Math.sin(dir - cam.a), Math.cos(dir - cam.a));
     cam.x += (at[0] - cam.x) * f; cam.y += (at[1] - cam.y) * f; cam.a += turn * f; cam.t = now; cam.of = l;

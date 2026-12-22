@@ -20,6 +20,7 @@
  * Node 8. Only numbers, no car and no screen in here. No position is kept.
  */
 const fs = require('fs');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const SV = require('./saver');   // never written while a measurement runs (T700)
 const M = require('./maths');
 
@@ -66,7 +67,7 @@ class BrakeLog {
                 // the standstill between the samples, at STILL_KMH
                 const f = p.v > kmh ? (p.v - STILL_KMH) / (p.v - kmh) : 1, t1 = p.t + Math.max(0, Math.min(1, f)) * (t - p.t);
                 const time = (t1 - tr.t0) / 1000, grade = tr.slope.grade(), fl = flat(s, time, tr.dist, grade);
-                this._done({ at: Math.round(t1), from: s, time: Math.round(time * 100) / 100, dist: Math.round(tr.dist * 10) / 10,
+                this._done({ at: Steady.date(t1), from: s, time: Math.round(time * 100) / 100, dist: Math.round(tr.dist * 10) / 10,
                     peakG: tr.peakG === null ? null : Math.round(tr.peakG * 100) / 100,
                     peakBar: typeof tr.peakBar === 'number' ? Math.round(tr.peakBar) : null,
                     grade: grade, flatTime: fl ? Math.round(fl.time * 100) / 100 : null, flatDist: fl ? Math.round(fl.dist * 10) / 10 : null });

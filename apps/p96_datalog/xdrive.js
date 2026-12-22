@@ -3,6 +3,7 @@
 // The DSC variants, their conditions, the xDrive request (2E DB E1) and its read (22 DB E1) are adapted from
 // idrive7-apps apps/live_adjustments/xdrive.js, MIT, Copyright (c) 2026 cauliflowermossgrape (the MIT text is in NOTICE).
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * xDrive off and back on by holding the cruise control's Cancel key 4 s (I50, T60). Ships Off.
  *
@@ -123,7 +124,7 @@ class XDriveHold {
         this.linkFn = opts.link;
         this.carFn = opts.car || (() => null);
         this.record = opts.record || { get: () => null, set: () => {} };
-        this.now = opts.now || (() => Date.now());
+        this.now = opts.now || (() => Steady.now());
         this.onFire = opts.onFire || (() => {});
         this.onChange = opts.onChange || (() => {});
         this.log = opts.log || { info() {}, warn() {} };

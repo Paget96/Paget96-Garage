@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * DSC on, DTC and DSC off from the Drift page (T138). Off until the driver turns the buttons on and confirms the warning.
  *
@@ -101,7 +102,7 @@ class Stability {
         this._changed();
         const failed = (result, e) => {
             this.o.log.warn(line(n, result, e && e.message ? e.message : String(e)));
-            if (this.ask === ask) { this.ask = null; this._say(NAME[to] + ': this car does not take it from an app. Use the DSC button.', true, Date.now()); }
+            if (this.ask === ask) { this.ask = null; this._say(NAME[to] + ': this car does not take it from an app. Use the DSC button.', true, Steady.now()); }
         };
         let p;
         try { p = this.o.write(request(to)); } catch (e) { failed('refused', e); return; }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * Datalog demo data: a believable evening at the strip, so every page works in the emulator, the PC preview
  * and a car that sends nothing (Settings, Demo data).
@@ -68,7 +69,7 @@ class Demo {
         this.tqK = c.torque / 400; this.boostTo = c.boost || 1.42;
         this.shift = c.redline ? c.redline - (this.diesel ? 300 : 0) : SHIFT;
         this.rand = rng(seed || 7);
-        this.t0 = t0 == null ? Date.now() : t0;
+        this.t0 = t0 == null ? Steady.now() : t0;
         this.last = null;
         this.v = 0; this.d = 0; this.phase = 'idle'; this.phaseT = 0; this.runNo = 0;
         this.air = air || { intake: 20.5, kPa: 97.9 };
@@ -99,7 +100,7 @@ class Demo {
 
     /** Step the simulation to tMs and return the values. */
     sample(t) {
-        t = t == null ? Date.now() : t;
+        t = t == null ? Steady.now() : t;
         const dt = this.last == null ? 0.05 : Math.max(0, Math.min(0.25, (t - this.last) / 1000));
         this.last = t;
         this.phaseT += dt;
@@ -256,7 +257,7 @@ class Demo {
  * simulated through the real timer, so Runs, Log, Compare and Bottleneck have something to show from the first second.
  */
 function seedRuns(log, length, now, pulls, car, limits) {
-    now = now == null ? Date.now() : now;
+    now = now == null ? Steady.now() : now;
     // [start, runs, seed, weather]: a cold dense evening, a warm one, today
     const plan = [[now - 9 * 86400000, 3, 11, { intake: 9, kPa: 101.6 }], [now - 2 * 86400000, 4, 23, { intake: 27, kPa: 99.2 }],
         [now - 25 * 60000, 3, 5, null]];

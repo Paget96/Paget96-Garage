@@ -16,7 +16,7 @@
  *   wastegateStory(pairs, target) when the wastegate opened and closed, from [boost, position] samples
  *   wastegateWords(story, fmt)   that in one plain sentence
  *   zone(kind, value)            ok / warm / bad for a temperature
- *   tyreNote(p)                  the plain words under the tyres
+ *   tyreNote(p, fmt)             the plain words under the tyres; fmt(bar) writes a difference in the unit shown
  *   clockWatch(wall, steady)     () => true when the wall clock was set since the last call
  *
  * Node 8: no optional chaining, no object spread.
@@ -361,7 +361,8 @@ const WHEEL_NAME = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: '
  * The plain words about the four pressures { FL, FR, RL, RR } (bar): the tyre furthest from the other three when
  * it is 0.08 bar or more off, else that they are even. { text, odd (the wheel), diff (bar, signed) }.
  */
-function tyreNote(p) {
+function tyreNote(p, fmt) {
+    fmt = fmt || ((d) => d.toFixed(2) + ' bar');
     const ks = WHEELS.filter((k) => p && typeof p[k] === 'number' && isFinite(p[k]));
     if (ks.length < 4) return { text: 'Waiting for the tyre sensors.', odd: null, diff: 0 };
     let odd = null, diff = 0;
@@ -370,8 +371,8 @@ function tyreNote(p) {
         const d = p[k] - mean;
         if (Math.abs(d) > Math.abs(diff)) { diff = d; odd = k; }
     });
-    if (Math.abs(diff) < 0.08) return { text: 'All four tyres are within 0.08 bar of each other.', odd: null, diff: diff };
-    return { text: WHEEL_NAME[odd] + ' is ' + Math.abs(diff).toFixed(2) + ' bar ' + (diff < 0 ? 'below' : 'above') + ' the others.', odd: odd, diff: diff };
+    if (Math.abs(diff) < 0.08) return { text: 'All four tyres are within ' + fmt(0.08) + ' of each other.', odd: null, diff: diff };
+    return { text: WHEEL_NAME[odd] + ' is ' + fmt(Math.abs(diff)) + ' ' + (diff < 0 ? 'below' : 'above') + ' the others.', odd: odd, diff: diff };
 }
 
 /**

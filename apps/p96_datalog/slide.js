@@ -32,6 +32,7 @@
  * Nor is their form: most cars count from 0, one with the curved display reads 65407 on every wheel while it stands,
  * which is a count from the middle (32767) with its two bytes swapped. Each form is tried, the one that follows the speed stays.
  */
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const G0 = 9.80665, RAD = Math.PI / 180;
 // a mid size BMW: wheelbase and the centre of gravity's distance to the axles (m), steering ratio, slip of a gripping axle per m/s²
 const BASE = 2.85, FRONT = 1.42, REAR = BASE - FRONT, RATIO = 15.5, REAR_SLIP = 0.0046, FRONT_SLIP = 0.0062, UNDER = 0.0022;
@@ -356,7 +357,7 @@ class Slide {
         const secs = Math.max(0, (s.inT - s.at) / 1000);
         if (secs < MIN_S && !s.spin) return;
         const r = (x, k) => Math.round(x * k) / k, points = s.spin ? 0 : Math.round(s.points);
-        const done = { v: SCORE_V, at: Math.round(s.at), secs: r(secs, 10), peak: Math.round(s.peak), left: s.left, kmh: Math.round(s.kmh), metres: Math.round(s.metres),
+        const done = { v: SCORE_V, at: Steady.date(s.at), secs: r(secs, 10), peak: Math.round(s.peak), left: s.left, kmh: Math.round(s.kmh), metres: Math.round(s.metres),
             points: points, links: s.links, spin: s.spin, top: s.top };
         // the turn rates from the slide's start to its last sample (t), the one at its start included: fewer than
         // MIN_RATE a second, and fewer than 70 % of what this car usually sends (a car that always sends fewer is not

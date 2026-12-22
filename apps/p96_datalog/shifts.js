@@ -30,6 +30,7 @@
  * Node 8. Only numbers, no car and no screen in here. No position is kept.
  */
 const fs = require('fs');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const SV = require('./saver');   // never written while a measurement runs (T700)
 const { modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 
@@ -167,7 +168,7 @@ class ShiftLog {
         this.up = null;
         if (s < UP_MIN || s > UP_MAX) return;
         const k = u.from + '>' + u.to, list = this.ups[k] || (this.ups[k] = []);
-        list.push([Math.round(hit[0]), r2(s), num(this.oilNow) ? Math.round(this.oilNow) : null]);
+        list.push([Steady.date(hit[0]), r2(s), num(this.oilNow) ? Math.round(this.oilNow) : null]);
         while (list.length > KEEP) list.shift();
         this._save(t);
     }

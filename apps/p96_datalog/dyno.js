@@ -21,6 +21,7 @@
  *   sheet(pull) -> { rpm, torque, power (corrected), peakPower: { v, rpm }, peakTorque: { v, rpm } }
  */
 const fs = require('fs');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const SV = require('./saver');   // never written while a measurement runs (T700)
 const M = require('./maths');
 
@@ -209,7 +210,7 @@ class PullLog {
         this.cur = null;
         if (!p || p.rpm.length < 10 || p.top - p.rpm[0] < MIN_SPAN) return;
         const cf = M.sae(p.intake, p.kPa);
-        const pull = { at: Math.round(t), gear: p.gear, cf: cf === null ? null : Math.round(cf * 10000) / 10000, from: p.rpm[0], to: p.top, rpm: p.rpm, torque: p.torque,
+        const pull = { at: Steady.date(t), gear: p.gear, cf: cf === null ? null : Math.round(cf * 10000) / 10000, from: p.rpm[0], to: p.top, rpm: p.rpm, torque: p.torque,
             // for the curve from the car's motion (T125, T548): times (ms from the start), speeds, the grade before, the air
             // the grade from the cruise before; a pull straight after another (a shift) has none, then the pull's own
             t: p.t, v: p.v, grade: p.grade !== null ? p.grade : p.slope.grade(), gradeFrom: p.grade !== null ? 'before' : p.slope.grade() !== null ? 'pull' : null, outside: typeof p.outside === 'number' ? p.outside : null, kPa: typeof p.kPa === 'number' ? p.kPa : null };

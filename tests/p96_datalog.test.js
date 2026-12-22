@@ -539,24 +539,25 @@ test('clip channels (T244): four always, the ticked ones in order, at most 16, a
     assert.strictEqual(m.clipRec, same, 'no change, no new recorder');
 });
 test('steering and sideways g that stopped coming are no value once quiet through a turn, a wheel held still is kept (F302)', () => {
+    const Steady = require('../kit/runtime/steady');
     const { Model } = require(path.join(APP, 'model'));
     const vals = { demo: 'off' }, settings = { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } };
     const m = new Model({ settings, demo: () => false }), L = m.live;
-    const old = Date.now() - 3000;
-    Object.assign(L, { speed: 60, steer: 40, steerT: old, gLat: 0.2, gLatT: old, yaw: 12, yawT: Date.now() });
-    m.tick(1000); L.yawT = Date.now(); m.tick(1100);
+    const old = Steady.now() - 3000;
+    Object.assign(L, { speed: 60, steer: 40, steerT: old, gLat: 0.2, gLatT: old, yaw: 12, yawT: Steady.now() });
+    m.tick(1000); L.yawT = Steady.now(); m.tick(1100);
     assert.strictEqual(m.v.steer, 40, 'a steady corner with the wheel held: quiet is not old');
     assert.strictEqual(m.v.gLat, 0.2);
-    L.yaw = 1; L.yawT = Date.now(); m.tick(1200);
+    L.yaw = 1; L.yawT = Steady.now(); m.tick(1200);
     assert.strictEqual(m.v.steer, undefined, 'quiet from the corner out onto the straight: gone');
     assert.strictEqual(m.v.gLat, undefined);
-    L.yaw = 12; L.yawT = Date.now(); m.tick(1300);
+    L.yaw = 12; L.yawT = Steady.now(); m.tick(1300);
     assert.strictEqual(m.v.steer, undefined, 'stays gone until it comes again');
-    L.steer = 5; L.steerT = Date.now(); m.tick(1400);
+    L.steer = 5; L.steerT = Steady.now(); m.tick(1400);
     assert.strictEqual(m.v.steer, 5, 'back with the next value'); assert.strictEqual(m.v.gLat, undefined);
     const n = new Model({ settings, demo: () => false });
-    Object.assign(n.live, { speed: 60, steer: 40, gLat: 0.2, yaw: 1, yawT: Date.now() });
-    n.tick(1000); n.live.yaw = 15; n.live.yawT = Date.now(); n.tick(1100);
+    Object.assign(n.live, { speed: 60, steer: 40, gLat: 0.2, yaw: 1, yawT: Steady.now() });
+    n.tick(1000); n.live.yaw = 15; n.live.yawT = Steady.now(); n.tick(1100);
     assert.strictEqual(n.v.steer, 40, 'no arrival time known: as before');
 });
 
@@ -718,6 +719,7 @@ test('dyno: a pull in one gear, binned, corrected, peaks and power', () => {
 
 test('tyres: the one that stands out', () => {
     assert.strictEqual(M.tyreNote({ FL: 2.42, FR: 2.44, RL: 2.31, RR: 2.4 }).text, 'Rear left is 0.11 bar below the others.');
+    assert.strictEqual(M.tyreNote({ FL: 2.42, FR: 2.44, RL: 2.31, RR: 2.4 }, (d) => (d * 14.5038).toFixed(1) + ' psi').text, 'Rear left is 1.6 psi below the others.');
     assert.strictEqual(M.tyreNote({ FL: 2.4, FR: 2.42, RL: 2.38, RR: 2.41 }).odd, null);
     assert.strictEqual(M.tyreNote({ FL: 2.4 }).text, 'Waiting for the tyre sensors.');
 });

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * incline.js - the Incline page's reads (T447, I394): how steeply the car stands, pitch and roll in degrees, from the
  * airbag unit's own acceleration sensor. Reads only (the kit's readonly-diag.js through xdlink.js): nothing is written.
  *
  * Which car: the airbag unit (ACSM, 0x01) is asked who it is (22 F1 50), once a start, a while after the start. Only
  * the one variant this read is known on (0F2040) gets the page; that is kept (incline.json), so the page is there from
- * the next start on at once. Any other answer, or NO_ANSWERS reads without one, and the page stays hidden.
+ * the next start on at once. Any other answer and the page stays hidden;
+ * NO_ANSWERS reads without one (a unit asleep) and it is hidden until one of the reads every SELDOM_MS is answered.
  *
  * While the page is on the screen, every POLL_MS: 22 41 01. The reply's data is exactly 30 bytes: six blocks of a u32
  * big endian and one qualifier byte, accX, accY, accZ (m/s2), rateX, rateY, rateZ (deg/s); value = raw x scale +
@@ -31,7 +33,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const ACSM = 0x01, DID_ID = 0xF150, DID_ACC = 0x4101, VARIANT = '0F2040';
-const FIRST_MS = 20000, AGAIN_MS = 60000, NO_ANSWERS = 3;
+const FIRST_MS = 20000, AGAIN_MS = 60000, NO_ANSWERS = 3, SELDOM_MS = 600000;
 const POLL_MS = 200;
 const SCALE = [0.02, 0.02, 0.02, 0.01, 0.05, 0.005], OFFSET = [-41, -41, -20.92, -328, -102.5, -163.84];
 const G_MIN = 7.5, G_MAX = 12;
@@ -72,7 +74,7 @@ class Incline {
     constructor(opts) {
         this.linkFn = opts.link;
         this.record = opts.record || { get: () => null, set: () => {} };
-        this.now = opts.now || (() => Date.now());
+        this.now = opts.now || (() => Steady.now());
         this.log = opts.log || { info() {}, warn() {} };
         this.link = null;
         this.busy = false;
@@ -107,7 +109,7 @@ class Incline {
             if (!l) { this.nextCheck = this.now() + AGAIN_MS; return; }
             const r = await l.read(ACSM, DID_ID);
             const idx = sgbdIndex(r);
-            if (idx || (r && r[0] === 0x7F)) {
+            if (idx || (r && r[0] === 0x7F && r[2] !== 0x21 && r[2] !== 0x78)) {       // (busy is no answer)
                 this.settled = true;
                 const yes = idx === VARIANT;
                 if (yes && this.has !== true) { this.has = true; this.log.info('incline: airbag unit ' + idx + ', the Incline page is on'); this._keep(); }
@@ -117,7 +119,7 @@ class Incline {
                 }
                 return;
             }
-            if (++this.misses >= NO_ANSWERS) { this.settled = true; if (this.has !== true) this.has = false; return; }
+            if (++this.misses >= NO_ANSWERS) { this.nextCheck = this.now() + SELDOM_MS; if (this.has !== true) this.has = false; return; }
             this.nextCheck = this.now() + AGAIN_MS;
         } catch (e) {
             this.nextCheck = this.now() + AGAIN_MS;

@@ -36,12 +36,19 @@ const reply = (deg, rate, st) => {
     assert.strictEqual(e.view().deg, null, 'an old angle is none');
     console.log('ok   asked only while shown, the EPS only, held 3 s');
 
-    // a unit that never gives one: three tries, then not asked again this start
+    // a unit that never gives one: refused three times, it is not asked again this start; silent, only seldom
     now = 1000; asked = []; next = [0x7F, 0x22, 0x31];
     const g = new E.EpsSteer({ link: async () => link, now: () => now });
     for (let i = 0; i < 5; i++) { await g.poll(true); now += E.POLL_MS; }
     assert.strictEqual(asked.length, E.MISSES);
     assert.strictEqual(g.view().gaveUp, true);
+    now = 1000; asked = []; next = null;
+    const z = new E.EpsSteer({ link: async () => link, now: () => now });
+    for (let i = 0; i < 6; i++) { await z.poll(true); now += E.POLL_MS; }
+    assert.strictEqual(asked.length, E.MISSES, 'a sleeping unit: not every half second');
+    now += E.AGAIN_MS; next = reply(12, 0, 3);
+    await z.poll(true);
+    assert.strictEqual(z.view().deg, 12, 'found once it wakes');
     // one that once gave a value keeps being asked through misses
     next = reply(10, 0, 3);
     const k = new E.EpsSteer({ link: async () => link, now: () => now });

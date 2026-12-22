@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * Datalog pages, drawn with the Paget96 Garage UI (lib/ui.js, layout B): Now, Runs, Correction, Boost, Tyres,
  * Temps, Log and Compare, then How to use and Settings. draw(cv, model, t) draws one frame of whatever the model's
@@ -249,7 +250,7 @@ function oldMark(m) {
     return (c) => (c[0] && old[c[0]] ? Object.assign({ old: true }, c[1]) : c[1]);
 }
 function pageNow(cv, m, t) {
-    const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Date.now();
+    const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Steady.now();
     const target = m.boostTarget(), boost = m.has('boost'), ring = boost || m.has('speed');
     // the ring with room for its scale labels on both sides, so it touches neither the menu nor the cards
     const RP = 48, rr = Math.min(150, Math.round(UI.hh() * 0.3)), RING = { r: rr, cx: L + RP + rr - 22, right: L + 2 * (RP + rr) };   // the ring the same distance from the menu's line as from the cards (owner 2026-12-01 23:20)
@@ -670,7 +671,7 @@ function renameDialog(cv, m, t, S) {
             const fy = y - 30;
             ctlFace(c, x, fy, w, 52, 'field');
             const tw = c.text(e.text || ' ', x + 18, fy + 35, 24, C.text, { font: 'label', literal: true });
-            if (Math.floor(Date.now() / 500) % 2) c.fillRect(x + 20 + (typeof tw === 'number' ? tw : c.textWidth(e.text, 24, { font: 'label' })), fy + 12, 2, 28, C.accent);
+            if (Math.floor(Steady.now() / 500) % 2) c.fillRect(x + 20 + (typeof tw === 'number' ? tw : c.textWidth(e.text, 24, { font: 'label' })), fy + 12, 2, 28, C.accent);
             c.text(e.text.length + ' / ' + CKS.NAME_MAX, x + w - 16, fy + 33, 16, C.dim, { font: 'label', align: 'right', literal: true });
             const kw = Math.floor((w - 9 * 6) / 10), kh = 44;
             KEYS.forEach((row, r) => {
@@ -745,7 +746,7 @@ function splitRows(run, U, fit) {
 /** The big card of one run: its time, the corrected time and the splits. live: the run going on now. */
 function runCard(cv, m, x, y, w, h, run, opts) {
     opts = opts || {};
-    const U = units(m), log = m.log(), now = m.lastT || Date.now(), running = opts.live && log.state === 'run';
+    const U = units(m), log = m.log(), now = m.lastT || Steady.now(), running = opts.live && log.state === 'run';
     const len = run ? run.length : m.setting('runLength');
     UI.card(cv, x, y, w, h, (opts.label || ('Last run, ' + U.dist(len))) + (run && run.rollout ? ', rollout' : ''), { info: INFO.lastRun });
     cv.strokeRoundRect(x, y, w, h, 22, 1.5, opts.outline || C.orange);
@@ -837,7 +838,7 @@ function pageRuns(cv, m) {
     if (log.state === 'ready' && lt.phase === 'off') {
         const why = m.isDemo() ? null : SLW(m.v), lab = why ? 'Lights: ' + why : 'Start lights';
         const bw = Math.ceil(cv.textWidth(lab, 17, { font: 'label' })) + 48;
-        UI.button(cv, L + UI.pw(560) - 20 - bw, T + 84, lab, () => lt.arm(Date.now(), m.setting('lightsKind')), { key: 'dllights', disabled: !!why });
+        UI.button(cv, L + UI.pw(560) - 20 - bw, T + 84, lab, () => lt.arm(Steady.now(), m.setting('lightsKind')), { key: 'dllights', disabled: !!why });
     }
     if (lt.phase !== 'off') { DR.lightsCard(cv, m, x, T, w, UI.hh(), { info: INFO.startLights }); return; }
     // the right card shows the runs, the brake tests (T116) or the rolling times (T117); a button above the card's
@@ -866,7 +867,7 @@ function pageRuns(cv, m) {
 
 /** The right card of the Runs page in its Brakes view: the last stop, the best from each start speed, the newest five. */
 function brakesCard(cv, m, x, y, w, h) {
-    const U = units(m), b = m.brakes(), st = BR.starts(U.mph), now = m.lastT || Date.now();
+    const U = units(m), b = m.brakes(), st = BR.starts(U.mph), now = m.date();
     const kmh = (s) => Math.round(U.speed(s)) + ' ' + U.speedU;
     const dist = (d) => (U.mph ? (d * 3.28084).toFixed(0) + ' ft' : d.toFixed(1) + ' m');
     const last = b.stops[b.stops.length - 1] || null;
@@ -908,7 +909,7 @@ function brakesCard(cv, m, x, y, w, h) {
 
 /** The right card of the Runs page in its Rolling view: the last pull, the best through each window, the newest few. */
 function rollingCard(cv, m, x, y, w, h) {
-    const U = units(m), r = m.rolls(), ws = RL.windows(U.mph), now = m.lastT || Date.now();
+    const U = units(m), r = m.rolls(), ws = RL.windows(U.mph), now = m.date();
     const span = (s) => Math.round(U.speed(s.from)) + ' to ' + Math.round(U.speed(s.to)) + ' ' + U.speedU;
     const last = r.times[r.times.length - 1] || null;
     UI.card(cv, x, y, w, h, 'Rolling', { info: INFO.rolling });
@@ -954,7 +955,7 @@ function pageLapTimes(cv, m, t) {
 /* ---------- Drift (T75): drifthud.js ---------- */
 
 function pageDrift(cv, m) {
-    const now = m.lastT || Date.now();
+    const now = m.date();
     DH.pageDrift(cv, m, { U: units(m), info: INFO, when: (ms) => (dayName(ms, now) === 'Today' ? clock(ms) : dayName(ms, now)) });
 }
 
@@ -1053,7 +1054,7 @@ const ORD = (g) => g + (g === 1 ? 'st' : g === 2 ? 'nd' : g === 3 ? 'rd' : 'th')
 /** "5 000": rpm with a thin space every three digits, as on a dyno sheet. */
 const rpmText = (r) => String(Math.round(r / 50) * 50).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 function pageDyno(cv, m) {
-    const U = units(m), pull = m.shownPull(), now = m.lastT || Date.now();
+    const U = units(m), pull = m.shownPull(), now = m.date();
     // the engine unit's curve, or the one from the car's motion (T125) once the Peak power card was tapped to it
     const eng = sheet(pull), mo = m.motionSheet ? m.motionSheet(pull) : null, hasMo = !!(mo && !mo.why && eng);
     const useMo = hasMo && m.ui.dynoSrc === 'motion', sh = useMo ? mo : eng;
@@ -1321,7 +1322,7 @@ function pageTyres(cv, m) {
     // right bottom: the note
     const ny = T + ch + 14;
     UI.card(cv, x, ny, w, UI.bottom() - ny, 'Note', { info: INFO.tyreNote });
-    const note = M.tyreNote(p);
+    const note = M.tyreNote(p, U.pressU === 'bar' ? null : (d) => U.press(d).toFixed(1) + ' ' + U.pressU);
     ltext(cv, note.text, x + 20, ny + 72, 21, note.odd ? C.amber : C.green);
     UI.wrap(cv, 'Target from your Settings: ' + fix(U.press(target), U.pressD) + ' ' + U.pressU + ' hot. The car sends ' + (m.has('tyreTemp') ? 'pressure and temperature' : 'the pressure') + ' from its tyre sensors (TPMS), about once a minute.', 17, w - 40)
         .forEach((ln, i) => ltext(cv, ln, x + 20, ny + 112 + i * 25, 17, C.dim));
@@ -1674,14 +1675,14 @@ function pageTemps(cv, m) {
  * Result. A change counts only above the spread of the drives before; what depends on traffic says Changed or Same.
  */
 function beforeAfterCard(cv, m, x, y, w, h, backW) {
-    const U = units(m), d = m.drives(), now = m.lastT || Date.now(), c = d.compare();
+    const U = units(m), d = m.drives(), now = m.date(), c = d.compare();
     UI.card(cv, x, y, w, h, 'Before and after', { info: INFO.beforeAfter });
     // Mark a change beside Back above the card's corner, the state under the card's label
     const mw = Math.ceil(cv.textWidth('Mark a change', 17, { font: 'label' })) + 48;
-    UI.button(cv, x + w - cornerOff(cv) - backW - 12 - mw, y + 14, 'Mark a change', () => d.press(m.lastT || Date.now()), { key: 'dlbamark' });
+    UI.button(cv, x + w - cornerOff(cv) - backW - 12 - mw, y + 14, 'Mark a change', () => d.press(m.lastT || Steady.now()), { key: 'dlbamark' });
     let yy = y + 92;
     const sw = w - 40;
-    if (d.armed(now)) ltext(cv, 'Tap again within 5 s to mark', x + 20, yy, 17, C.amber, 'bold', sw);
+    if (d.armed(m.lastT || Steady.now())) ltext(cv, 'Tap again within 5 s to mark', x + 20, yy, 17, C.amber, 'bold', sw);
     else if (c.mark !== null) ltext(cv, 'Change marked ' + dayName(c.mark, now) + ' ' + clock(c.mark) + ': ' + c.before + ' drives before, ' + c.after + ' after', x + 20, yy, 16, C.soft, null, sw);
     else ltext(cv, 'Fit a part, a map or new oil, then mark the change before you drive off.', x + 20, yy, 16, C.soft, null, sw);
     yy += 40;
@@ -1751,7 +1752,7 @@ function warmJump(m, st, now) {
 }
 function pageWarmup(cv, m, t) {
     const U = units(m), st = m.warmup(), W = M.W, eta = st.eta || {}, parts = st.parts;
-    const back = warmJump(m, st, Date.now());
+    const back = warmJump(m, st, Steady.now());
     const hh = UI.hh(), RP = 48, rr = Math.min(150, Math.round(hh * 0.3)), cx = L + RP + rr - 22, cy = T + Math.round(hh / 2), x0 = L + 2 * (RP + rr);
     /* the ring: the safe limit now, the red part up to the redline not allowed yet. It ends at the redline, so "full
        revs allowed" is the whole ring (owner 2026-12-03 20:23: allowed now, yet the ring stopped at 6 500 of 8 000) */
@@ -1782,7 +1783,7 @@ function pageWarmup(cv, m, t) {
     line('shift ' + rpmText(sh.rpm) + ' rpm' + (sh.cold && sh.word && !(why && st.by) ? '  ' + sh.word : ''), sy, 16, sh.cold ? C.amber : C.soft);
     cv.text(back !== null ? 'Back to Now in ' + back + ' s, tap to stay' : 'redline ' + rpmText(st.redline) + ' rpm', cx,
         Math.min(cy + rr + 46, T + hh - 6), 15, back !== null ? C.green : C.dim, { align: 'center', literal: true });
-    if (back !== null && cv.target) cv.target(cx - rr, cy - rr, 2 * rr, 2 * rr + 50, () => { m.ui.warmJump = { stay: true, seen: Date.now() }; }, 'go|warmstay', rr);
+    if (back !== null && cv.target) cv.target(cx - rr, cy - rr, 2 * rr, 2 * rr + 50, () => { m.ui.warmJump = { stay: true, seen: Steady.now() }; }, 'go|warmstay', rr);
     /* one card for each part this car reports */
     const gap = 18, ks = ['oil', 'coolant', 'gearbox'].filter((k) => parts[k]), th = Math.floor((hh - 14) * 0.56), bh = hh - 14 - th;
     const cw = ks.length ? Math.floor((R - x0 - (ks.length - 1) * gap) / ks.length) : 0;
@@ -1841,7 +1842,7 @@ function pageWarmup(cv, m, t) {
 /* ---------- Log ---------- */
 
 function pageLog(cv, m) {
-    const U = units(m), log = m.log(), ses = M.sessions(log.runs), ui = m.ui, now = m.lastT || Date.now();
+    const U = units(m), log = m.log(), ses = M.sessions(log.runs), ui = m.ui, now = m.date();
     if (ui.logCompare) { pageCompare(cv, m); return; }      // the whole page, with Back to the log
     const lw = UI.pw(560);
     UI.card(cv, L, T, lw, UI.hh(), 'Sessions', { info: INFO.logSessions, infoIcon: true });
@@ -1930,7 +1931,7 @@ function runDetail(cv, m, x, y, w, h, run, s) {
 /* ---------- Compare ---------- */
 
 function pageCompare(cv, m) {
-    const U = units(m), pair = m.comparePair(), a = pair[0], b = pair[1], now = m.lastT || Date.now();
+    const U = units(m), pair = m.comparePair(), a = pair[0], b = pair[1], now = m.date();
     const lw = UI.pw(560);
     UI.card(cv, L, T, lw, UI.hh(), 'Run A vs run B', { info: INFO.compare });
     if (!a || !b || a === b) {
@@ -2108,7 +2109,7 @@ function pageFuel(cv, m) {
 
 const CLIP_WHY = { 'hard brake': 'Hard brake', 'high g': 'Large g' };
 function pageClips(cv, m, t) {
-    const U = units(m), ui = m.ui, clips = m.clips().slice().reverse(), now = m.lastT || Date.now(), lw = UI.pw(520);
+    const U = units(m), ui = m.ui, clips = m.clips().slice().reverse(), now = m.date(), lw = UI.pw(520);
     const rec = m.clipRecorder(), on = m.setting('clipRec') === 'on';
     UI.card(cv, L, T, lw, UI.hh(), 'Clips', { info: INFO.clips, infoIcon: true });
     const state = !on ? 'Recording is off (Settings).' : rec.pending ? 'Saving: ' + (CLIP_WHY[rec.pending.reason] || rec.pending.reason).toLowerCase() + '...' : 'Recording the last minute.';
@@ -2133,7 +2134,7 @@ function pageClips(cv, m, t) {
     const x = L + lw + 14, w = R - x, c = clips.filter((k) => k.at === ui.clipAt)[0], H = UI.hh();
     UI.card(cv, x, T, w, 236, c ? 'Replay, ' + clock(c.at) : 'Replay', { info: INFO.replay, infoIcon: true });
     if (!c) { ltext(cv, 'Pick a clip on the left.', x + 22, T + 104, 18, C.dim); return; }
-    const len = Clip.length(c), pl = ui.clipPlay, wall = Date.now();
+    const len = Clip.length(c), pl = ui.clipPlay, wall = Steady.now();
     let s = pl ? (pl.run ? pl.from + (wall - pl.t) / 1000 : pl.from) : len;
     if (pl && pl.run && s >= len) { s = len; ui.clipPlay = { run: false, from: len, t: wall }; }
     s = Math.max(0, Math.min(len, s));
@@ -2154,8 +2155,8 @@ function pageClips(cv, m, t) {
     ltext(cv, fix(s - ev, 1) + ' s from the event', bx, by + 42, 15, C.dim, null, bw);
     const playing = !!(pl && pl.run);
     UI.button(cv, x + w - 22 - 130, by - 16, playing ? 'Pause' : 'Play', () => {
-        if (playing) ui.clipPlay = { run: false, from: s, t: Date.now() };
-        else ui.clipPlay = { run: true, from: s >= len ? 0 : s, t: Date.now() };
+        if (playing) ui.clipPlay = { run: false, from: s, t: Steady.now() };
+        else ui.clipPlay = { run: true, from: s >= len ? 0 : s, t: Steady.now() };
     }, { key: 'dlclipplay', filled: !playing, w: 130 });
     if (playing) UI.motion();
     // the whole clip: speed and the g forces

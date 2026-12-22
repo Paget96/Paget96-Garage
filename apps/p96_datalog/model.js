@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * Datalog model: the values now (from the car or the demo), their recent history, the run logs and what the
  * screen shows. main.js feeds it from the car; the PC preview (tools/datalog_preview.js) runs it on demo data.
@@ -136,10 +137,10 @@ class Model {
         const clipOn = (demo) => () => this.setting('clipRec') === 'on' && this.isDemo() === demo;
         this.clipStore = new Clip.Store({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_clips.json') : null, log: this.o.log });
         // its channels (T244, I179): the four always kept and the ones ticked in Settings, Clip channels, at most CLIP_MAX
-        this._clipRec = () => new Clip.Recorder({ store: this.clipStore, on: clipOn(false), channels: this.clipChannels() });
+        this._clipRec = () => new Clip.Recorder({ date: Steady.date, store: this.clipStore, on: clipOn(false), channels: this.clipChannels() });
         this.clipRec = this._clipRec();
         this.demoClipStore = new Clip.Store({});
-        this._demoClipRec = () => new Clip.Recorder({ store: this.demoClipStore, on: clipOn(true), channels: this.clipChannels() });
+        this._demoClipRec = () => new Clip.Recorder({ date: Steady.date, store: this.demoClipStore, on: clipOn(true), channels: this.clipChannels() });
         this.demoClipRec = this._demoClipRec();
         this.clipSetAt = 0;
         this.demoLog = null;
@@ -178,7 +179,7 @@ class Model {
         this.slideKept = JSON.stringify(this.realSlide.learned()); this.slideLast = this.realSlide.list[this.realSlide.list.length - 1];
         this.demoSlide = null;
         // the lap timer (T96): its own clock, which never jumps when the head unit sets its time
-        this.mono = this.o.mono || Date.now;
+        this.mono = this.o.mono || Steady.now;
         this.realLaps = new Laps({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_laps.json') : null, log: this.o.log });
         this.demoLaps = null; this.lapDemo = null;
         // the roads under the track (lapmap.js): a map pack in Datalog's maps/ or the HUD's (its speed limit pack)
@@ -205,7 +206,7 @@ class Model {
     /** The engine the pages draw: the demo car of Settings, else what the car answered (lib/engine.js, engine.json). */
     car() {
         if (this.isDemo()) return E.demoCar(this.setting('demoCar'));
-        const now = Date.now();
+        const now = Steady.now();
         if (!this._car || now - this._carAt > 5000) { this._car = E.profile(this.o.facts ? this.o.facts() : {}); this._carAt = now; }
         return this._car;
     }
@@ -352,7 +353,7 @@ class Model {
      * last one ever.
      */
     shownPull() {
-        const ps = this.dyno().pulls, now = this.lastT || Date.now();
+        const ps = this.dyno().pulls, now = this.date();
         let best = null;
         ps.forEach((p) => { if (now - p.at < 2 * 3600 * 1000 && (!best || p.to - p.from >= best.to - best.from - 100)) best = p; });
         return best || this.dyno().last;
@@ -396,8 +397,11 @@ class Model {
         this.t1 = this.t10 = this.tW = 0;
     }
 
+    /** The last tick as a date, to hold against the dates saved with runs, pulls and clips. */
+    date() { return Steady.date(this.lastT || Steady.now()); }
+
     tick(t) {
-        t = t == null ? Date.now() : t;
+        t = t == null ? Steady.now() : t;
         this._clock();
         this.lastT = t;
         const demo = this.isDemo();
@@ -430,19 +434,19 @@ class Model {
             if (v.manifold != null && v.ambient != null) v.boost = M.boost(v.manifold, v.ambient);
             // the car's own boost on the bus (FES displayBoostPressure, as upstream Redline reads it) when the engine
             // unit's reads have none: pushed by the car, no read needed (F109)
-            else if (typeof L.busBoost === 'number' && Date.now() - (L.busBoostT || 0) < 2000) v.boost = L.busBoost;
-            if (!(Date.now() - (L.yawT || 0) < 1000)) v.yaw = undefined;
-            const now = Date.now();
+            else if (typeof L.busBoost === 'number' && Steady.now() - (L.busBoostT || 0) < 2000) v.boost = L.busBoost;
+            if (!(Steady.now() - (L.yawT || 0) < 1000)) v.yaw = undefined;
+            const now = Steady.now();
             ['steer', 'gLat'].forEach((k) => {
                 const q = this.quiet[k];
                 q.seen(L[k + 'T']); q.yaw(v.yaw);
                 if (q.gone(now)) v[k] = undefined;
             });
-            v.wheelsRaw = Date.now() - (L.wheelsT || 0) < 1500 ? L.wheelsRaw : null;
+            v.wheelsRaw = Steady.now() - (L.wheelsT || 0) < 1500 ? L.wheelsRaw : null;
             // the car's own torque split to the rear in % (xdview.js rearShare), stale after 10 s
-            v.rearShare = typeof L.rearShare === 'number' && Date.now() - (L.rearShareT || 0) < 10000 ? L.rearShare : null;
+            v.rearShare = typeof L.rearShare === 'number' && Steady.now() - (L.rearShareT || 0) < 10000 ? L.rearShare : null;
             // xDrive's mode as the car sends it (xdview.js mSystem, T121), while fresh
-            v.awd = L.awd && Date.now() - (L.awdT || 0) < 15000 ? L.awd : null;
+            v.awd = L.awd && Steady.now() - (L.awdT || 0) < 15000 ? L.awd : null;
             this.v = v;
             this._derive(t);
             this._see(v);
@@ -578,12 +582,12 @@ class Model {
     gPeakReset() { this.gPeak = { long: null, lat: null, total: null }; }
 
     /** The newest graded upshift of the last 3 s (T282): { word, rpm, gear } or null. */
-    upshift() { const g = this[this.isDemo() ? 'upDemo' : 'upReal']; return g ? g.shown(this.lastT || Date.now(), 3000) : null; }
+    upshift() { const g = this[this.isDemo() ? 'upDemo' : 'upReal']; return g ? g.shown(this.lastT || Steady.now(), 3000) : null; }
 
     /** The turbo cool-down prompt now (T92, cooldown.js): null, or { left: s, done, peak: bar }. Engines only. */
     coolDown() {
         const c = this[this.isDemo() ? 'coolDemo' : 'coolReal'];
-        return c && (this.has('boost') || this.has('rpm')) && this.car().engine !== false ? c.state(this.lastT || Date.now()) : null;
+        return c && (this.has('boost') || this.has('rpm')) && this.car().engine !== false ? c.state(this.lastT || Steady.now()) : null;
     }
 
     /** The drives before and after a marked change of the car or the demo (T546, beforeafter.js). */
@@ -597,7 +601,7 @@ class Model {
     shifts() { return this.isDemo() ? SH.demoView() : this.realShifts.view(this.v ? this.v.gearbox : null); }
 
     /** The car's own shift arrow now (T398): 'up', 'down' or null; never with the demo. */
-    shift() { return this.isDemo() ? null : this.shiftArrow.state(Date.now(), num(this.v.gear)); }
+    shift() { return this.isDemo() ? null : this.shiftArrow.state(Steady.now(), num(this.v.gear)); }
 
     /** The driver's own warnings on now (T590): [{ key, label, v, limit, below, muted, temp, press }]. */
     warnings() { const w = this[this.isDemo() ? 'warnDemo' : 'warnReal']; return w ? w.active() : []; }
@@ -631,7 +635,7 @@ class Model {
     sessionRuns() {
         const runs = this.log().runs, s = M.sessions(runs)[0];
         if (!s) return [];
-        const now = this.lastT || Date.now();
+        const now = this.date();
         return now - s.end < 2 * 3600 * 1000 ? s.runs : [];
     }
 

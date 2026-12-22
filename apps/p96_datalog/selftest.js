@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * selftest.js - what Datalog adds to Send a report (lib/report.js details, T246, I181): a short self-test a driver can
  * send with a bug report, so a page that stays empty can be told apart from a car that does not answer.
@@ -42,7 +43,7 @@ function twoText(tr) {
 
 function lines(o) {
     o = o || {};
-    const now = typeof o.now === 'number' ? o.now : Date.now(), L = [];
+    const now = typeof o.now === 'number' ? o.now : Steady.now(), L = [];
     if (o.demo) return ['Demo data on: nothing is read from the car'];
     const d = o.dme;
     if (!d || !d.stats) L.push('Engine unit: not asked yet (only while Datalog is on screen)');
