@@ -99,8 +99,8 @@ mgu.run({
                 try { Durable.writeWhole(FILE, JSON.stringify(P), { fs }); } catch (e) { log.warn('save: ' + e); }   // flushed before the rename (T580)
             }), 2000);
         };
-        let version = 0, loop = null;
-        const changed = () => { version++; if (loop && loop.kick) loop.kick(); };
+        let loop = null;
+        const changed = () => { if (loop && loop.kick) loop.kick(); };
         const found = (k, yes) => { if (M.found(caps(), k, yes)) { save(); changed(); } };
         /*
          * F111: a value was noted as "not on this car" from one refusal, which may be another app's (every app sees every

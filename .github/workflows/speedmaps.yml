@@ -48,7 +48,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
       - run: pip install osmium
       - name: Extract and default limits
         run: |
@@ -62,7 +62,7 @@ jobs:
           gzip -9 -k "out/${{ matrix.region.id }}.p96l"
           node tools/speedmaps_index.js entry "out/${{ matrix.region.id }}.p96l" "${{ matrix.region.id }}" "${{ matrix.region.name }}" > "out/${{ matrix.region.id }}.json"
           rm "out/${{ matrix.region.id }}.p96l"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pack-${{ matrix.region.id }}
           path: out/
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: packs
           pattern: pack-*

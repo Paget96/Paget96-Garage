@@ -10,7 +10,7 @@
  */
 function lib() { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } }
 const REC = (function () { try { return require('./kit/record'); } catch (e) { return require('../../kit/runtime/record'); } })();
-const UI = lib(), C = UI.C;
+const UI = lib();
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const isLight = () => UI.look.theme === 'light';
 

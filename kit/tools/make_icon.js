@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { Canvas } = require(path.join(__dirname, '..', 'runtime', 'canvas'));
 
-const W = '#ffffff', A = '#e1001a', B = '#2a8cff';
+const W = '#ffffff', A = '#e1001a';
 const glyph = process.argv[2] || 'gauge';
 const out = process.argv[3] || 'icon.png';
 const c = new Canvas(140, 140);
