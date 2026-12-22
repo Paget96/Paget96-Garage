@@ -54,7 +54,7 @@ console.log('ok   position');
 
 // main.js takes all three from here, none inline, and asks the gearbox at each use
 const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
-['CarMap.outside(v)', 'CarMap.gearboxRaw(v)', 'CarMap.location(v)', 'get gearbox() { return gearOil.sure(Date.now()); }'].forEach((s) => assert(src.indexOf(s) >= 0, s));
+['CarMap.outside(v)', 'CarMap.gearboxRaw(v)', 'CarMap.location(v)', 'get gearbox() { return gearOil.sure(Steady.now()); }'].forEach((s) => assert(src.indexOf(s) >= 0, s));
 assert(!/raw \* 0\.5 - 40|outer\.gearbox = /.test(src), 'no inline scale or kept gearbox value left in main.js');
 // T669: every interface in the manifest is optional, so one missing getter on one firmware never refuses the install
 const app = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));

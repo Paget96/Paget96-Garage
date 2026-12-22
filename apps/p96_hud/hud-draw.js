@@ -66,6 +66,15 @@ function drawable(s, size) {
 }
 
 // the gear white; an estimate from revs and speed (a manual whose cluster sends none) in the second colour
+/** The road's name so it ends before x + w: smaller first (down to min), then cut with dots. -> { s, size } */
+function fitName(cv, s, size, min, w) {
+    let t = String(s), z = size;
+    while (z > min && cv.textWidth(t, z, lit()) > w) z -= 2;
+    if (cv.textWidth(t, z, lit()) <= w) return { s: t, size: z };
+    while (t.length > 1 && cv.textWidth(t + '...', z, lit()) > w) t = t.slice(0, -1).replace(/\s+$/, '');
+    return { s: t + '...', size: z };
+}
+
 const gearCol = (f) => (f.gearGuessed ? P.sub : P.text);
 
 /** OS X's tab underline: a cyan line with a soft glow. */
@@ -297,12 +306,13 @@ function turn(cv, f) {
     let rx = cx - 130;
     (t.plates || []).forEach((p) => {
         const c = p.kind === 'europe' ? P.good : PLATE_C[p.color] || P.text, w = cv.textWidth(p.num, 22, lit({ font: 'bold' })) + 16;
+        if (rx + w > cx + 222) return;
         cv.strokeRoundRect(rx, 138, w, 30, 6, 2, c);
         T(cv, p.num, rx + w / 2, 160, 22, c, { font: 'bold', align: 'center' });
         rx += w + 8;
     });
     const name = t.plates && t.plates.length ? t.name : t.road;
-    if (name && drawable(name, 24)) T(cv, name, rx, 160, 24, P.sub);
+    if (name && drawable(name, 24) && cx + 218 - rx > 40) { const n = fitName(cv, name, 24, 20, cx + 218 - rx); T(cv, n.s, rx, 160, n.size, P.sub); }
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
     if (hasSign(f)) sign(cv, cx + 300, 112, 40, f.limit);
     gearText(cv, cx - 270, 266, 64, f, 0);    // too small for the downshift arrows
@@ -461,4 +471,4 @@ function draw(canvas, f) {
     return canvas;
 }
 
-module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), layoutOf, segCol, bandOf, drawable, arrow, P, LETTER, STAGE_RPM, GREEN_RPM };
+module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), layoutOf, segCol, bandOf, drawable, fitName, arrow, P, LETTER, STAGE_RPM, GREEN_RPM };

@@ -10,6 +10,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const mgu = require('./kit/mgu');
+const Steady = require('./kit/steady');
 const fs = require('fs');
 const path = require('path');
 const Car = require('./kit/car');
@@ -66,7 +67,7 @@ mgu.run({
         if (killFile) log.info('hud: kill file ' + killFile + ' (create it to keep the HUD and the cluster picture off)');
         UI.attach(ctx);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
-        const now = () => Date.now(), t0 = now();
+        const now = () => Steady.now(), t0 = now();
         const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear', 'accel', 'torque', 'pedal', 'program', 'paddle']);
         const usingDemo = () => UI.demoOn(val('demo'));
         // the timers below, guarded (F286): an error in one would end the app, and a crash wipes its data folder
@@ -165,7 +166,7 @@ mgu.run({
             shiftPoint.feed(tMs, { pedal: d.pedal, gear: d.gear, rpm: d.rpm, speed: d.speed, torque: d.torque, warm: warmNow });
             downshift.feed(tMs, { gear: d.gear, rpm: d.rpm, speed: d.speed });
             warm.feed(tMs, { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, rpm: d.rpm, torque: d.torque });
-            if (typeof d.oil === 'number' && isFinite(d.oil)) { oilAt = Date.now(); coldOil.feed(d.oil); }
+            if (typeof d.oil === 'number' && isFinite(d.oil)) { oilAt = Steady.now(); coldOil.feed(d.oil); }
             if (typeof d.gear === 'number' && d.gear > topGear && d.gear <= 10) topGear = d.gear;     // an 8-speed's shift drops less (T265)
             if (val('launchTime') !== false) launch.feed(tMs, d.speed, launchTarget());
             const pr = E.revScale(detector ? detector.profile() : E.profile(engineStore.get())).redline;
@@ -205,7 +206,7 @@ mgu.run({
 
         // the turn signal (indicator.js, T213, T771): listened to only; its raw values logged so one drive confirms them.
         // On a clock that only goes forward: the head unit sets its own clock during a drive
-        const steady = () => { const h = process.hrtime(); return h[0] * 1e3 + h[1] / 1e6; };
+        const steady = () => Steady.mono();
         const indicator = new Ind.Indicator(log, { file: ctx.dataDir ? path.join(ctx.dataDir, 'turnpace.json') : null });
         ctx.signals.watch('de.bmw.body.Light', '1', {
             StatusFunctionsIndicators: (v) => indicator.feed('side', v, steady()),
@@ -245,7 +246,7 @@ mgu.run({
         /** A tyre off its pressure (T197) in the driver's unit, or null. */
         function tyreOf() {
             if (val('hudTyre') === false) return null;
-            const lo = LowTyre.low(outer.tyres, Date.now());
+            const lo = LowTyre.low(outer.tyres, Steady.now());
             if (!lo) return null;
             const U = P.unitsOf(val), v = U.press(lo.bar);
             return { wheels: lo.wheels, value: typeof v === 'number' && isFinite(v) ? v.toFixed(U.pressU === 'bar' ? 1 : 0) : null, unit: U.pressU, tone: lo.tone };
@@ -279,7 +280,7 @@ mgu.run({
                 rpm: n(d.rpm), rpmDigits: rpmHold.of(n(d.rpm), t), speed: kmh, shift: shift, redline: redline, max: r.max, cold: g.cold, ready: readyFlash.step(!!g.cold, t), peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
                 // the cue earlier by the driver's own reaction, and the gears to drop to, only with hand shifting (T118)
                 cue: shiftCue.cue(n(d.rpm), shift - 1500, shift, redline, topGear, d.handShift === true),
-                down: downshift.view(Date.now(), { gear: d.gear, rpm: d.rpm, hand: d.handShift === true, shiftOf: (x) => Math.min(shiftPoint.at(x, g.shift), redline) }),
+                down: downshift.view(Steady.now(), { gear: d.gear, rpm: d.rpm, hand: d.handShift === true, shiftOf: (x) => Math.min(shiftPoint.at(x, g.shift), redline) }),
                 readouts: temps.readouts(val('hudTemps'), { oil: d.oil, coolant: d.coolant, outside: outer.outside, oilCold: !!g.cold })
                     .concat([Cold.coolReadout(warm.coolLeft(), n(d.speed))].filter(Boolean))
                     .concat([{ label: 'Speed', value: kmh == null ? null : String(Math.round(kmh)), unit: 'km/h' }]),
@@ -369,7 +370,7 @@ mgu.run({
         // shows no gearbox tile (the gearbox unit is not asked from here: the cluster is a glance, not Datalog)
         const gearOil = new GearOil();
         // the gearbox asked at each use (F275): a broadcast that stopped is no value after a minute, never the last number kept
-        const driveMode = new DriveMode(), outer = { outside: null, get gearbox() { return gearOil.sure(Date.now()); }, tyres: { p: null, target: null, t: null, at: null } };
+        const driveMode = new DriveMode(), outer = { outside: null, get gearbox() { return gearOil.sure(Steady.now()); }, tyres: { p: null, target: null, t: null, at: null } };
         ctx.signals.watch('de.bmw.infrastructure.analytics.BasicDataSet', '1', {
             basicDataSet: (v) => gearOil.broadcast(CarMap.gearboxRaw(v), (car.data() || {}).oil),
         }, log).catch((e) => log.warn('gearbox oil: ' + (e && e.message || e)));
@@ -382,7 +383,7 @@ mgu.run({
         Bus.units(ctx, log);   // the car's own pressure and temperature units for the tyres (F223)
         // a null or missing struct from the car is skipped, the last tyre values stay (F439)
         ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
-            statusTyrePressure: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.at = Date.now(); outer.tyres.p = { FL: Bus.tyreBar(v.actualValuePressureTyreFLH), FR: Bus.tyreBar(v.actualValuePressureTyreFRH), RL: Bus.tyreBar(v.actualValuePressureTyreRLH), RR: Bus.tyreBar(v.actualValuePressureTyreRRH) }; },
+            statusTyrePressure: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.at = Steady.now(); outer.tyres.p = { FL: Bus.tyreBar(v.actualValuePressureTyreFLH), FR: Bus.tyreBar(v.actualValuePressureTyreFRH), RL: Bus.tyreBar(v.actualValuePressureTyreRLH), RR: Bus.tyreBar(v.actualValuePressureTyreRRH) }; },
             statusTyreTemperature: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.t = { FL: Bus.tyreTemp(v.actualValueTemperatureTyreFLH), FR: Bus.tyreTemp(v.actualValueTemperatureTyreFRH), RL: Bus.tyreTemp(v.actualValueTemperatureTyreRLH), RR: Bus.tyreTemp(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.target = { FL: Bus.tyreBar(v.targetPressureTyreFLH), FR: Bus.tyreBar(v.targetPressureTyreFRH), RL: Bus.tyreBar(v.targetPressureTyreRLH), RR: Bus.tyreBar(v.targetPressureTyreRRH) }; },
         }, log, { pollMs: 10000 }).catch((e) => log.warn('tyres: ' + (e && e.message || e)));
@@ -405,7 +406,7 @@ mgu.run({
         }
         function panelFrame(t) {
             const f = frame(t), d = car.data() || {}, n = (x) => (typeof x === 'number' && isFinite(x) ? x : null), U = P.unitsOf(val);
-            const mode = driveMode.now(), cls = modeClass(mode), ty = freshTyres(outer.tyres, Date.now()), tyresIn = (q) => ({ FL: U.press(q.FL), FR: U.press(q.FR), RL: U.press(q.RL), RR: U.press(q.RR) });
+            const mode = driveMode.now(), cls = modeClass(mode), ty = freshTyres(outer.tyres, Steady.now()), tyresIn = (q) => ({ FL: U.press(q.FL), FR: U.press(q.FR), RL: U.press(q.RL), RR: U.press(q.RR) });
             const tiles = tilesOf(d, U);
             return {
                 look: val('clusterLook') === 'tiles' ? 'tiles' : 'theme', accent: accentOf(val('clusterColour'), cls),
@@ -442,7 +443,7 @@ mgu.run({
             else if (hudShownSeen || coldMark.says() === 'shown') coldMark.hudLost();
             const on = registered && !guard.tripped() && !usingDemo() && CM.wanted({
                 setting: val('clusterCold') === true, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState),
-                rpm: d.rpm, oil: d.oil, oilFresh: Date.now() - oilAt < CM.OIL_FRESH_MS, cold: coldOil.cold,
+                rpm: d.rpm, oil: d.oil, oilFresh: Steady.now() - oilAt < CM.OIL_FRESH_MS, cold: coldOil.cold,
             });
             coldMark.show(on, on ? { oil: U.temp(d.oil), unit: U.tempU } : null);
             // the next turn on BMW's cluster (T437): the same rules, the HUD comes first
@@ -466,7 +467,7 @@ mgu.run({
             let cells = null;
             if (cn > 0 && registered && !guard.tripped() && !usingDemo() && car.carPresent()) {
                 const tiles = tilesOf(d, U);
-                tiles.forEach((x) => centreTrend.feed(x.label, x.value, Date.now()));
+                tiles.forEach((x) => centreTrend.feed(x.label, x.value, Steady.now()));
                 cells = CE.cellsOf(tiles, cn, centreTrend);
             }
             const cOn = !!cells && CE.wanted({ setting: cn, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), cells: cells });

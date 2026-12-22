@@ -58,7 +58,7 @@ function draw(cv, t) {
         rx += w + 10;
     });
     const name = t.plates && t.plates.length ? t.name : t.road;
-    if (name && H.drawable(name, 26)) cv.text(String(name), rx, 100, 26, SUB, lit());
+    if (name && H.drawable(name, 26) && CARD.w - 16 - rx > 40) { const n = H.fitName(cv, name, 26, 24, CARD.w - 16 - rx); cv.text(n.s, rx, 100, n.size, SUB, lit()); }
     return cv;
 }
 

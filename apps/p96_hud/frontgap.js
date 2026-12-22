@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * frontgap.js - the gap to the car ahead and how fast it closes, from the car's two gap messages (T339, F147).
  * Read only: it only turns readings an app already has into metres and a closing speed, and keeps nothing.
@@ -31,10 +32,10 @@ function metres(raw, stepM) {
     return n * stepM;
 }
 
-/** o: { now (ms clock, Date.now), staleMs, pinMs, maxKmh, jumpKmh }. Returns { feed(source, metres, object), state(), reset() }. */
+/** o: { now (ms clock, Steady.now), staleMs, pinMs, maxKmh, jumpKmh }. Returns { feed(source, metres, object), state(), reset() }. */
 function create(o) {
     o = o || {};
-    const now = o.now || Date.now, stale = o.staleMs || STALE_MS, pin = o.pinMs || PIN_MS, maxKmh = o.maxKmh || MAX_KMH, jump = o.jumpKmh || JUMP_KMH;
+    const now = o.now || Steady.now, stale = o.staleMs || STALE_MS, pin = o.pinMs || PIN_MS, maxKmh = o.maxKmh || MAX_KMH, jump = o.jumpKmh || JUMP_KMH;
     let source = null, lastT = 0, gaveT = null, object, gap = null, base = null, rate = null, rateT = 0;
 
     function restart(t, m) { base = m === null ? null : { t: t, m: m }; rate = null; rateT = 0; }

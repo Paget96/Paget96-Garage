@@ -720,7 +720,7 @@ console.log('ok   p96_hud glass');
     const m = /'de\.bmw\.infotainment\.vehicle\.TPMS', '1', \{([\s\S]*?)\}, log, \{ pollMs/.exec(src);
     assert.ok(m, 'TPMS watch not found');
     const outer = { tyres: {} };
-    const h = new Function('outer', 'Bus', 'return {' + m[1] + '};')(outer, require('../lib/bus'));
+    const h = new Function('outer', 'Bus', 'Steady', 'return {' + m[1] + '};')(outer, require('../lib/bus'), require('../kit/runtime/steady'));
     for (const k of ['statusTyrePressure', 'statusTyreTemperature', 'statusTargetTyrePressure']) {
         assert.strictEqual(typeof h[k], 'function', k + ' missing');
         for (const bad of [null, undefined, 'x', 0]) h[k](bad);

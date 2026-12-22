@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * mapget.js - the speed limit map of the region the car is in, fetched once over the MGU Store's Internet uplink
  * (T303): only while Speed limit is on and the car is in a region it has no map for. The list (maps.json) and the packs
@@ -143,7 +144,8 @@ class MapGet {
         this.o = o || {};
         this.dir = path.join(this.o.dataDir, 'maps');
         this.log = this.o.log || { info() {}, warn() {} };
-        this.now = this.o.now || (() => Date.now());
+        this.now = this.o.now || (() => Date.now());         // the dates of the map files
+        this.tick = this.o.now || Steady.now;                // the wait after a failure
         this.get = this.o.get || get;
         this.busy = false;
         this.state = { step: 'idle', text: null, pct: null };
@@ -159,7 +161,7 @@ class MapGet {
      * written, or null. One at a time; after a failure not again for 10 minutes.
      */
     async need(lat, lon) {
-        if (this.busy || (this.failT !== null && this.now() - this.failT < AGAIN_MS)) return null;
+        if (this.busy || (this.failT !== null && this.tick() - this.failT < AGAIN_MS)) return null;
         const l = this.o.lease ? this.o.lease() : lease(this.o.dataDir);
         if (!l) { this._set('offline', 'The map for this region needs the internet once: connect a phone (How to use).'); return null; }
         this.busy = true;
@@ -172,13 +174,13 @@ class MapGet {
                 this.list = packsOf(Buffer.concat(parts).toString('utf8'));
             }
             p = packsAt(this.list, lat, lon).filter((x) => !this.tried[x.id])[0];
-            if (!p) { this._set('none', 'No map for this region yet.'); this.failT = this.now(); return null; }
+            if (!p) { this._set('none', 'No map for this region yet.'); this.failT = this.tick(); return null; }
             this.tried[p.id] = true;
             return await this._fetch(p, l);
         } catch (e) {
             // a pack that failed is the one tried again in 10 minutes, not skipped for a larger one or "no map" (F347)
             if (p) delete this.tried[p.id];
-            this.failT = this.now();
+            this.failT = this.tick();
             this.log.warn('speed limit map: ' + (e && e.message || e));
             this._set('error', 'The map could not be fetched: ' + failWords(e) + '. It tries again in 10 minutes.');
             return null;

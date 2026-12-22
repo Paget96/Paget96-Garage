@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 /**
  * limit.js - the speed limit sign on the HUD (T303, I228, I286): the road's limit from an OpenStreetMap map pack in
  * the car (lib/speedlimit.js), off until the driver turns it on (setting Speed limit). No speed cameras. Reads only:
@@ -61,7 +62,7 @@ class Limit {
         this.dirs = o.dirs || [];
         this.log = o.log || { info() {}, warn() {} };
         this.onMissing = o.onMissing || null;   // (lat, lon): the car is where no pack in the car reaches (mapget.js)
-        this.now = o.now || (() => Date.now());
+        this.now = o.now || (() => Steady.now());
         this.packs = null;        // headers of every pack found
         this.packFile = null;     // the loaded one
         this.matcher = null;

@@ -146,6 +146,14 @@ const HB = require('../apps/p96_hud/holdblind');
     assert.strictEqual(m.view(200, 4).blind, null); assert.strictEqual(m.view(100 + HB.BLIND_MS + 1, 90).blind, null);
     m.blind(W(0, 0), 300); assert.strictEqual(m.view(400, 90).blind, null); m.blind(null, 300); assert.strictEqual(m.view(400, 90).blind, null);
 }
+// a long road name ends before the edge of the card (smaller, then cut), a short one is left alone
+{
+    const HD = require('../apps/p96_hud/hud-draw'), { Canvas } = require('../kit/runtime/canvas'), c = new Canvas(560, 240);
+    const W = (n) => c.textWidth(n.s, n.size, { literal: true });
+    assert.deepStrictEqual(HD.fitName(c, 'Main St', 24, 20, 340), { s: 'Main St', size: 24 });
+    const long = HD.fitName(c, 'Bulevar oslobodjenja Zrenjanina i svih okolnih mesta', 24, 20, 340);
+    assert.ok(/\.\.\.$/.test(long.s) && long.size === 20 && W(long) <= 340);
+}
 ind.feed('side', { s: 'OFF' }, 5000);
 assert.strictEqual(ind.view(5000), null);
 ind.feed('side', { control: 77 }, 6000);
