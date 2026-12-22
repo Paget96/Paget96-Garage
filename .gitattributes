@@ -1,0 +1,2 @@
+# shell scripts run in Linux containers and on the head unit: LF in every checkout, also on Windows (core.autocrlf)
+*.sh text eol=lf

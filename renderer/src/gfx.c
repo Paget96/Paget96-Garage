@@ -24,7 +24,7 @@
 #include "log.h"
 #include "proto.h"
 
-enum { K_BOX = 0, K_RRECT = 1, K_ARC = 3, K_LINE = 4, K_GLYPH = 5, K_TEX = 6, K_VCOL = 7, K_RAMPRECT = 8, K_QUAD = 9, K_IMG = 10, K_YUV = 11, K_POLY = 12 };
+enum { K_BOX = 0, K_RRECT = 1, K_ARC = 3, K_LINE = 4, K_GLYPH = 5, K_TEX = 6, K_VCOL = 7, K_RAMPRECT = 8, K_QUAD = 9, K_IMG = 10, K_YUV = 11, K_POLY = 12, K_CAR = 13 };
 
 /* vertex: pos(2) kind(1) pad(1) | a(4) | b(4) | c(4) | d(4) | col(4) = 24 floats */
 #define VF 24
@@ -144,6 +144,19 @@ static const char *FS =
     /* P9 polyline segment a.xy..a.zw, half width b.x, round caps; b.y / b.z: how many neighbours before / after
        (0..2) in c.xy, d.xy (before: nearest first) and c.zw, d.zw (after). A pixel belongs to the nearest of them
        (ties, within 0.002 px of interpolation noise, to the later), so joins are round and a see-through line is not darker where segments meet. */
+    /* the car with its paint coloured here (OP_P9_CARPAINT): as a picture, u_tex2 its paint mask (alpha), d.rgb the paint */
+    "  else if (k > 12.5) {\n"
+    "    float ic = clamp(0.5 - rrdist(p, v_a, v_b.x), 0.0, 1.0) * v_col.a * clipcov(p);\n"
+    "    if (ic <= 0.0) discard;\n"
+    "    vec4 t = texture2D(u_tex, v_c.xy); float f = texture2D(u_tex2, v_c.xy).a;\n"
+    "    if (f > 0.0 && t.a > 0.0) {\n"
+    "      float lum = dot(t.rgb, vec3(0.299, 0.587, 0.114));\n"
+    "      float hl = pow(clamp((lum / t.a - 0.55) / 0.45, 0.0, 1.0), 1.3);\n"
+    "      vec3 tc = min(vec3(t.a), lum * v_d.rgb);\n"
+    "      t.rgb += (tc * (1.0 - hl) + lum * hl - t.rgb) * f;\n"
+    "    }\n"
+    "    gl_FragColor = t * ic; return;\n"
+    "  }\n"
     "  else if (k > 11.5) {\n"
     "    float d = segd(p, v_a.xy, v_a.zw);\n"
     "    if (v_b.y > 0.5 && segd(p, v_c.xy, v_a.xy) < d - 0.002) discard;\n"
@@ -974,6 +987,26 @@ static void draw_video(gfx_video *m, float x, float y, float w, float h, float r
     flush();
 }
 
+/* the car (OP_P9_CARPAINT): picture m over the device rect, its paint where mask mk says, coloured pr pg pb */
+static void draw_carpaint(gfx_image *m, gfx_image *mk, float x, float y, float w, float h, float pr, float pg, float pb) {
+    if (!(w > 0 && h > 0 && w < 65536 && h < 65536 && isfinite(x) && isfinite(y))) return;
+    if (!(pr >= 0 && pr < 64)) pr = 0;
+    if (!(pg >= 0 && pg < 64)) pg = 0;
+    if (!(pb >= 0 && pb < 64)) pb = 0;
+    flush();
+    cur_tex = m->tex; cur_tex2 = mk->tex;
+    float x0 = floorf(x) - 1, y0 = floorf(y) - 1, x1 = ceilf(x + w) + 1, y1 = ceilf(y + h) + 1;
+    vert *v = quad(x0, y0, x1, y1, K_CAR);
+    set4(v, 4, x + w / 2, y + h / 2, w / 2, h / 2);
+    set4(v, 8, 0, 0, 0, 0);
+    set4(v, 16, pr, pg, pb, 0);
+    float u0 = (x0 - x) / w, u1 = (x1 - x) / w, v0 = (y0 - y) / h, v1 = (y1 - y) / h;
+    v[0].v[12] = u0; v[0].v[13] = v0; v[1].v[12] = u1; v[1].v[13] = v0;
+    v[2].v[12] = u1; v[2].v[13] = v1; v[3].v[12] = u0; v[3].v[13] = v1;
+    setcol(v, 0xffffffff);
+    flush();
+}
+
 /* upstream: pixel image into device rect x0,y0..x1,y1 (top row of the image at the top), nearest pixel */
 static void draw_image_upstream(gfx_image *m, float x0, float y0, float x1, float y1) {
     flush();
@@ -1156,6 +1189,14 @@ static void run(gfx_client *c, const gfx_xf *xf0, const uint32_t *cmd, size_t n,
             for (uint32_t q = 0; q < k; q++) { pp[q * 2] = X(F(i + q * 2)); pp[q * 2 + 1] = Y(F(i + q * 2 + 1)); }
             prim_poly(pp, (int)k, lw, col);
             i += (size_t)k * 2;
+            break;
+        }
+        case OP_P9_CARPAINT: {
+            NEED(9);
+            gfx_image *m = find_image(c, U(i + 4)), *mk = find_image(c, U(i + 5));
+            if (m && mk) draw_carpaint(m, mk, X(F(i)), Y(F(i + 1)), L(F(i + 2)), L(F(i + 3)), F(i + 6), F(i + 7), F(i + 8));
+            else if (m) draw_image(m, X(F(i)), Y(F(i + 1)), L(F(i + 2)), L(F(i + 3)), 0);
+            i += 9;
             break;
         }
         case OP_P9_RCLIP: {

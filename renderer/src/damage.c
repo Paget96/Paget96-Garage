@@ -278,6 +278,14 @@ void dmg_scan(dmg_map *m, int fbw, int fbh, float s, float ox, float oy, const u
             i += (size_t)k * 2; ITEM(0);
             break;
         }
+        case OP_P9_CARPAINT: {
+            NEED(9);
+            /* both pictures' versions: either one replaced redraws the car */
+            uint32_t vb = env && env->image ? env->image(env->u, U(i + 4)) : 1, vm = env && env->image ? env->image(env->u, U(i + 5)) : 1;
+            if (vb) box_rect(&w, X(F(i)), Y(F(i + 1)), X(F(i)) + L(F(i + 2)), Y(F(i + 1)) + L(F(i + 3)), PAD);
+            i += 9; ITEM(vb * 2654435761u + vm);
+            break;
+        }
         case OP_P9_RCLIP: {
             NEED(5);
             float x = X(F(i)), y = Y(F(i + 1)), ww = L(F(i + 2)), hh = L(F(i + 3));

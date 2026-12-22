@@ -5,7 +5,8 @@
  *   - glyph texture pages are given back with the apps that used them (F44): apps with big fonts come and go
  *     many times, and text still draws;
  *   - OP_P9_POLY: a see-through polyline is not darker where its segments meet, and its joins are round;
- *   - OP_P9_RCLIP: what follows is clipped to a rounded rect until OP_NOCLIP.
+ *   - OP_P9_RCLIP: what follows is clipped to a rounded rect until OP_NOCLIP;
+ *   - OP_P9_CARPAINT: the car's paint coloured on the GPU, the same sums as lib/car3d.js paintPiece.
  *   EGL_PLATFORM=surfaceless build/host/test_p9
  */
 #include <EGL/egl.h>
@@ -126,6 +127,27 @@ int main(void) {
         draw(&c, next, sizeof next / 4);
         px(1, 1, p);
         CHECK(p[3] > 250, "a new frame starts without the last frame's clip");
+    }
+    /* ---- OP_P9_CARPAINT: four pixels, drawn 16 px wide each (sampled away from their neighbours: the picture is filtered): grey paint, a white
+       highlight on the paint, grey that is not paint, nothing ---- */
+    {
+        uint8_t base[16] = { 77, 77, 77, 255,  240, 240, 240, 255,  77, 77, 77, 255,  0, 0, 0, 0 };
+        uint8_t mask[16] = { 255, 255, 255, 255,  255, 255, 255, 255,  0, 0, 0, 0,  255, 255, 255, 255 };
+        CHECK(gfx_image_def(&c, 71, 4, 1, base) == 0 && gfx_image_def(&c, 72, 4, 1, mask) == 0, "the car's picture and its paint mask taken");
+        uint32_t ops[] = { OP_P9_CARPAINT, fw(0), fw(24), fw(64), fw(16), 71, 72, fw(1.0f), fw(2.0f), fw(0.5f) };
+        draw(&c, ops, sizeof ops / 4);
+        px(7, 32, p);
+        CHECK(abs(p[0] - 77) < 4 && abs(p[1] - 154) < 5 && abs(p[2] - 38) < 4 && p[3] > 250, "paint: its brightness times the colour");
+        px(24, 32, p);
+        CHECK(p[0] > 215 && p[1] > 215 && p[2] > 200, "a highlight on the paint stays white");
+        px(40, 32, p);
+        CHECK(abs(p[0] - 77) < 4 && abs(p[1] - 77) < 4 && abs(p[2] - 77) < 4, "what is not paint keeps its own colour");
+        px(56, 32, p);
+        CHECK(p[3] < 5, "nothing stays nothing");
+        uint32_t nomask[] = { OP_P9_CARPAINT, fw(0), fw(24), fw(64), fw(16), 71, 99, fw(1.0f), fw(2.0f), fw(0.5f) };
+        draw(&c, nomask, sizeof nomask / 4);
+        px(7, 32, p);
+        CHECK(abs(p[0] - 77) < 4 && abs(p[1] - 77) < 4, "without its mask the picture is drawn as it is");
     }
     gfx_client_free(&c);
     printf("%s\n", fails ? "FAILURES" : "p9: all ok");

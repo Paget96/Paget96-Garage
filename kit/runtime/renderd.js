@@ -77,6 +77,7 @@ function nativeOps(w) {
         // renderer read as no picture (the 3D car gone on p96-renderd, owner 2026-12-04)
         else if (op === 0x50390011) i += 3 + w[i + 2] * 2;
         else if (op === 0x50390012) i += 5;
+        else if (op === 0x50390013) i += 9;
         else break;
     }
     return out || w;

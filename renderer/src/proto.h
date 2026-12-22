@@ -194,10 +194,15 @@ enum {
     P9CAP_RCLIP = 2,        /* OP_P9_RCLIP */
     P9CAP_SAME_FRAME = 4,   /* a frame that repeats the one on screen is not drawn again (its TICK still comes) */
     P9CAP_PICTURES = 8,     /* P9_READY says how many pictures an app may hold (without it: 64) */
+    P9CAP_CARPAINT = 16,    /* OP_P9_CARPAINT */
 };
 enum {
     OP_P9_POLY = 0x50390011,  /* width c n (x y)*n  polyline, round caps and joins, see-through without darker joins */
     OP_P9_RCLIP = 0x50390012, /* x y w h r  what follows is clipped to this rounded rect, until OP_NOCLIP */
+    /* x y w h base mask pr pg pb  picture `base` (premultiplied, the rendered car with grey paint) over the rect, its paint
+       (where picture `mask` is white, its alpha) coloured on the GPU: brightness times (pr, pg, pb), the highlights staying
+       white (lib/car3d.js paintPiece, the same sums). The app sends each angle once and any paint costs nothing. */
+    OP_P9_CARPAINT = 0x50390013,
 };
 
 #endif

@@ -1420,7 +1420,7 @@ static void geom_update(void) {
 
 static void send_ready(client *c) {
     if (c->p96) {
-        uint32_t x[4] = { P96_VERSION, P9CAP_POLY | P9CAP_RCLIP | P9CAP_SAME_FRAME | P9CAP_PICTURES, GFX_IMG_MAX, GFX_IMG_BYTES };
+        uint32_t x[4] = { P96_VERSION, P9CAP_POLY | P9CAP_RCLIP | P9CAP_SAME_FRAME | P9CAP_PICTURES | P9CAP_CARPAINT, GFX_IMG_MAX, GFX_IMG_BYTES };
         send_msg(c, P9_READY, x, sizeof x);
     }
     if (c->dialect == DIALECT_NATIVE) {

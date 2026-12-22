@@ -8,6 +8,9 @@
  * round with the finger. Here Lights' own pages are drawn while a finger turns the car, the pictures made beside the
  * frames as on the car (a few ms between two frames), and every frame the lamps must sit on the picture on show.
  *
+ * Then the same where the renderer colours the paint itself (OP_P9_CARPAINT): the turning car is drawn with that op, each
+ * angle's picture made once whatever is lit, and the lamps still stay on it.
+ *
  *   node tests/lamps_on_car.test.js
  */
 const assert = require('assert');
@@ -24,25 +27,29 @@ const draw0 = car3d.drawCar;
 car3d.drawCar = function () { last = draw0.apply(this, arguments); return last; };
 const act = new Proxy({}, { get: () => () => {} });
 
-async function turn(tab, name) {
+async function turn(tab, name, gpu) {
     const st = { page: 'main', tab: tab, topic: 0, settings: Object.assign({}, P.DEFAULTS), status: 'LIVE', statusColor: 'ok', demo: false, now: Date.now() };
     const v = { armed: true, moving: false, presets: PF.inGroup('Party', { mine: [] }), preset: 0, group: 'Party', mineCount: 0, view: { yaw: 100, pitch: 0, roll: 0 },
         outView: { yaw: 100, pitch: 72 }, beat: 0, flash: { pattern: 'both', rate: 'normal' },
         ambient: { scene: { kind: 'solid', upper: { rgb: P.COLOURS[5][1], bright: 80 }, lower: { rgb: P.COLOURS[5][1], bright: 80 } } }, lamps: { running: null } };
-    let apart = 0, cars = 0;
+    let apart = 0, cars = 0, gpuOps = 0;
     for (let i = 0; i < 700; i++) {
         // still for a second, then round one way, then fast back the other
         const dy = i < 60 ? 0 : i < 400 ? 3 : i < 600 ? -5 : 0;
         v.view.yaw = (v.view.yaw + dy + 360) % 360; v.outView = { yaw: v.view.yaw, pitch: 72 };
         v.beat = Math.floor(i / 10) % 16; v.beatF = (i / 10) % 16;
         last = null;
-        P.draw(UI.zoom(new REC.Recorder(UI.RW, UI.RH)), v, st, i / 60, act);
+        const rec = new REC.Recorder(UI.RW, UI.RH);
+        if (gpu) rec.p96 = 1 | 2 | 4 | 8 | 16;
+        P.draw(UI.zoom(rec), v, st, i / 60, act);
+        if (gpu) for (let k = 0; k < rec.n; k++) if (rec.u[k] === 0x50390013) { gpuOps++; break; }
         if (last) { cars++; if (last.picFr && last.lampFr && last.picFr !== last.lampFr) apart++; }
         await rest(2);
     }
     assert(cars > 600, name + ': the car was drawn ' + cars + ' times');
     assert.strictEqual(apart, 0, name + ': ' + apart + ' frames the lamps were on another angle than the car');
-    console.log('ok   ' + name + ': the lamps stay on the car while a finger turns it');
+    if (gpu) assert(gpuOps > 300, name + ': the renderer coloured the car in ' + gpuOps + ' frames');
+    console.log('ok   ' + name + ': the lamps stay on the car while a finger turns it' + (gpu ? ' (paint on the GPU, ' + gpuOps + ' frames)' : ''));
 }
 
 (async function () {
@@ -51,5 +58,7 @@ async function turn(tab, name) {
     await turn(1, 'Shows');
     await turn(0, 'Ambient');
     await turn(2, 'Outside');
+    await turn(1, 'Shows', true);
+    await turn(2, 'Outside', true);
     process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
