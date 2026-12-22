@@ -27,6 +27,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Faults: the car, each unit that answered where it sits | ![](../../docs/media/p96_health/faults-car.png) |
 | Clear faults: the confirmation (the engine unit not ticked) | ![](../../docs/media/p96_health/clear.png) |
 | Clear faults: the engine unit ticked, with its warning | ![](../../docs/media/p96_health/clear-engine.png) |
+| PIN lock: the pad over Clear faults | ![](../../docs/media/p96_health/clear-pin.png) |
 | Clear faults: what came back | ![](../../docs/media/p96_health/cleared.png) |
 | Battery: resting voltage, start dip, charge, 14 nights | ![](../../docs/media/p96_health/battery.png) |
 | Charging: the voltage with what it says, battery and alternator current, battery temperature, standing and driving per mode, tips and problems | ![](../../docs/media/p96_health/charging.png) |
@@ -71,7 +72,7 @@ electronics temperatures, the gear and the lever, the shaft speeds, the converte
 E has learned to fill, and the oil's whole life in the unit's 23 temperature bands, every 2 s while shown (the slow
 ones every 30 s). Read only, 22 reads and nothing else; the identifiers are those of the zf8hp page of
 cauliflowermossgrape/idrive7-apps (MIT), not yet checked on one of our cars.
-The This car page lists every unit and identifier it will ask before it asks anything, and reads only after a tap on
+The Comfort page lists every unit and identifier it will ask before it asks anything, and reads only after a tap on
 Read: the seat modules' heating level, cushion and backrest temperatures and power (22 D714), the climate unit's seat
 heating and ventilation levels (22 D8DB), the steering wheel heating record shown raw (22 D074; D071 is never read),
 the engine unit's odometer at its last five DPF regenerations (22 44D1 to 44D5, a diesel only), and whether the car
@@ -197,6 +198,10 @@ never by themselves:
 - Readiness is read only, and never lowers the score: not ready after a clear is normal. It is read only while the
   Faults page is shown, so History notes a monitor ready again when Health next sees it, not the moment it finished.
 - Air filter, gearbox oil and coolant are counted from when you mark them done on the Service page.
+- **PIN lock** (Settings, off by default): a 4 digit PIN, typed twice when it is switched on. Clear faults, Clear info and
+  a service item's reset then ask for it after their confirmation, once until you leave the app; reading never asks. Five
+  wrong tries, then a minute's wait. Forgot the PIN switches the lock off after 30 minutes with Health running. The PIN
+  is kept only as a salted hash on the head unit (`lib/pin.js`).
 - Health cannot put up a notification on the screen: reminders show on its home-screen widget and once when you
   open the app.
 - If the engine unit stops answering, the Engine page says so in amber and keeps its last values; Health asks it

@@ -234,7 +234,7 @@ const INFO = {
         note: 'Nothing here is changed by Health.' },
     zfSays: { label: 'What it says', title: 'The gearbox in words', art: 'fluids',
         text: 'The bars are the time the gearbox oil spent in each of the unit\'s 23 temperature bands over its whole life, amber over 125 C. Under them the reading in words, the problems first, and when the unit checks the oil level.', note: '' },
-    comfort: { label: 'This car', title: 'Read only, on a tap', art: 'cc',
+    comfort: { label: 'Comfort', title: 'Read only, on a tap', art: 'cc',
         text: 'The list shows every unit and value Health will ask before it asks anything. Tap Read: it reads them all once, then the seat and wheel heating every 5 s while this page is shown.\n\nA unit the car does not have simply does not answer. The layouts come from public descriptions of G-series units and are not yet confirmed on every car.',
         note: 'Reads only: Health never switches the heating or starts the engine.' },
     comfortHeat: { label: 'Seat and wheel heating', title: 'As the units see it', art: 'warm',

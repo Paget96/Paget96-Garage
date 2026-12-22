@@ -103,7 +103,7 @@ t('page: listed only with the diagnostic link; nothing asked before Read; the de
     const S = { demo: true, caps: M.ALL_CAPS, comfort: CF.demo(), values: {}, cards: [], score: {} };
     VIEW.draw(cv, S, { page: M.COMFORT_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0);
     ['Seat module, left 0x6D', '22 D714', 'Left seat', 'Steering wheel', '84 210 km', 'ADVERTISED', 'Level 2', 'Off'].forEach((w) => assert.ok(texts.indexOf(w) >= 0, w + ' in ' + texts.join(' | ')));
-    assert.strictEqual(VIEW.TABS[M.COMFORT_PAGE], 'This car');
+    assert.strictEqual(VIEW.TABS[M.COMFORT_PAGE], 'Comfort');
 });
 
 t('a seat module that refuses is unknown, not missing (T729, F268)', () => {

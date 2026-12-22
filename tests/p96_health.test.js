@@ -121,6 +121,18 @@ test('F229: every timer body is wrapped, so a throw or a rejected read is logged
     assert.strictEqual(wrapped.length, all.length, 'a setInterval body is not wrapped in safe()');
 });
 
+test('T264: every write to the car waits for the PIN lock, and leaving Health locks it again', () => {
+    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    // the three writes are reached from one place each, through lock.run
+    assert.strictEqual((src.match(/\b(doClear|doClearInfo|doReset)\b/g) || []).length, 6, 'a new way to a write: put it behind lock.run');
+    assert.ok(/run: \(\) => lock\.run\(\(\) => \(mem === 'info' \? doClearInfo : doClear\)\(/.test(src));
+    assert.ok(/run: \(\) => lock\.run\(\(\) => doReset\(it\)\)/.test(src));
+    assert.strictEqual((src.match(/link\.(clearFaults|cbsReset)\(/g) || []).length, 3, 'a new write');
+    assert.ok(/V\.dialog = null; lock\.hidden\(\)/.test(src));
+    const row = require(path.join(APP, 'view')).APP_ROWS.find((r) => r.key === 'pinLock');
+    assert.strictEqual(row.default, 'off');
+});
+
 test('fault replies: a status bit outside the availability mask means nothing (F346)', () => {
     // the unit supports only bits 2 and 3 (0x0C): bit 0 set on a stored fault is not "failing now"
     const r = M.parseDtcReply([0x59, 0x02, 0x0C, 1, 2, 3, 0x09, 1, 2, 4, 0x01], [0x02, 0x0D], 'fault');

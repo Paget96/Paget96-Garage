@@ -43,11 +43,13 @@ const out = gifDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p9
 fs.mkdirSync(out, { recursive: true });
 
 const demo = DEMO.state(clock, CAR);
+let pinLock = null;      // the PIN lock's pad, for its one picture
 function state() {
     const S = M.derive(Object.assign({}, demo, { at: clock, demo: true, live: false, engine: CAR || E.demoCar('b48'), eng: DEMO.engineValues(clock, CAR || E.demoCar('b48')), dc: DEMO.driveCheck(clock, CAR || E.demoCar('b48')), misfires: DEMO.misfires(clock, CAR || E.demoCar('b48')), events: DEMO.events(clock, CAR || E.demoCar('b48')) }), Object.assign({}, UI.DISPLAY_DEFAULTS,
         { batteryWarn: 12.4, tyreWarn: 0.1, nightly: 'on', units: 'metric', intervals: 'strict' }), (c) => T.faultShort(c, true));
     S.checkedText = 'checked 2 min ago';
     S.downBecause = 'the rear left tyre and the stored charge air fault.';
+    S.lock = pinLock;
     S.tyreSets = TYRE_SETS;   // the driver's own sets (main.js puts them in with the demo on too)
     return S;
 }
@@ -129,6 +131,9 @@ if (CAR) {
     shot('diagnose-test', () => { V.page = M.DIAG_PAGE; V.diagSetup = true; });
     // the clear dialog: its two buttons, "All but the engine" and one tick per unit stay pressable
     shot('clear', () => { V.page = 1; dlg(clearDlg()); }, onlyDialogButtons(2 + 1 + clearUnits.length));
+    // the PIN lock over the confirmation it was asked from (T264)
+    { const { Pin } = require('../lib/pin'); pinLock = new Pin({ now: () => 0, load: () => ({ salt: 'a', hash: 'b' }), save() {} }); pinLock.ask('open'); pinLock.key('1'); pinLock.key('2');
+        shot('clear-pin', () => { V.page = 1; dlg(clearDlg()); }); pinLock = null; }
     shot('clear-engine', () => { V.page = 1; dlg(clearDlg(clearUnits.map((u) => u.addr))); }, onlyDialogButtons(2 + 1 + clearUnits.length));
     shot('cleared', () => {
         V.page = 1;

@@ -78,6 +78,7 @@ const MDIFF = require('./mdiff');          // the rear M differential's lock (T4
 const CHG = require('./charging');         // how the 12 V battery is charged (owner 2026-12-10)
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();   // Comfort, Sport, Eco Pro
 const SC = require('./selfcheck');        // twelve rows to photograph instead of SSH (T497)
+const PIN = (function () { try { return require('./garage_pin'); } catch (e) { return require('../../lib/pin'); } })();   // a PIN before Health changes anything in the car (T264)
 const { Guard } = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();   // its own timers, guarded (T656)
 
 const PT = 'de.bmw.powertrain.Powertrain', VI = 'de.bmw.infrastructure.VehicleInformation', DDS = ClusterGear.DISPLAY_IFACE;
@@ -1212,6 +1213,7 @@ mgu.run({
             const o = {};
             VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { o[r.key] = settings.get(r.key); });
             M.OURS.forEach((r) => { o[r.setting] = settings.get(r.setting); });
+            o[PIN.ROW.key] = lock.on ? 'on' : 'off';
             return o;
         };
         // the gearbox oil for the car from above (T499): a value only while it is real, -- once it went quiet, nothing
@@ -1369,6 +1371,13 @@ mgu.run({
             details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1)
                 .concat(diag.lines(), RC.lines(recorder.list), IDS.missing(caps()), IDS.lines(caps().idents))) });
         let S = null;
+        /*
+         * The PIN lock (lib/pin.js, T264): off until the driver sets a PIN in Settings. Locked, the three things Health
+         * sends that change the car (clear faults, clear info, reset a service item) ask for it after their own
+         * confirmation; Cancel on the pad goes back to that. Everything Health reads, and its own lists, stay free.
+         */
+        const lock = PIN.fileLock(path.join(ctx.dataDir, 'pin.json'), Steady.now, log);
+        setInterval(safe('pin', () => lock.tick()), 1000);
         const openDialog = (d) => { V.dialog = { d: d, open: true }; changed(); };
         const closeDialog = () => { if (V.dialog) V.dialog.open = false; changed(); };
         const okDialog = (label, title, text, color) => openDialog({ label: label, labelColor: color || 'dim', title: title, text: text, h: text && text.length > 260 ? 420 : 330,
@@ -1436,7 +1445,7 @@ mgu.run({
             help: () => { V.mode = V.mode === 'help' ? 'main' : 'help'; changed(); },
             settings: () => { V.mode = V.mode === 'settings' ? 'main' : 'settings'; changed(); },
             helpTopic: (i) => { V.helpSel = i; changed(); },
-            setting: (k, v) => { settings.set(k, v, 'user'); changed(); },
+            setting: (k, v) => { if (k === PIN.ROW.key) { lock.set(v); return changed(); } settings.set(k, v, 'user'); changed(); },
             // the DEMO pill in the header: tapped (or pressed with the knob), the demo goes off at once
             demoOff: () => { settings.set('demo', 'off', 'user'); changed(); },
             save: () => {
@@ -1468,7 +1477,7 @@ mgu.run({
                     // again with everything ticked, it goes back to all but the engine
                     all: () => { const every = M.clearAll(units, mem); ticked = every.every((a) => ticked.indexOf(a) >= 0) && every.some(M.isEngine) ? M.clearDefaults(units, mem) : every; show(); },
                     cancel: closeDialog,
-                    run: () => (mem === 'info' ? doClearInfo : doClear)(units.filter((u) => ticked.indexOf(u.addr) >= 0)),
+                    run: () => lock.run(() => (mem === 'info' ? doClearInfo : doClear)(units.filter((u) => ticked.indexOf(u.addr) >= 0))),
                 };
                 const show = () => {
                     const d = VIEW.clearDialog(units, ticked, h, mem);
@@ -1632,7 +1641,7 @@ mgu.run({
             openDialog({ label: 'Reset service item', labelColor: 'warm', h: 360, title: 'Reset ' + it.name.toLowerCase() + '?',
                 text: 'Only after the work was done. The car then counts this item down again from today, as after a workshop service.\n\nNow: ' + (it.left || 'not known') + '.',
                 note: 'Only with the engine off and the ignition on.',
-                buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Yes, reset', kind: 'bad', run: () => doReset(it) }] });
+                buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Yes, reset', kind: 'bad', run: () => lock.run(() => doReset(it)) }] });
         }
         async function doReset(it) {
             if (useDemo()) {
@@ -1831,10 +1840,10 @@ mgu.run({
             if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
             lastFrame = now;
             // draw only what changed (D36): the page's state (V without its values) and the model's version
-            const sig = UI.frameSig([V, version], ['values']);
+            const sig = UI.frameSig([V, version, lock.sig()], ['values']);
             if (S && !UI.frameDue(sig, now)) return;
             S = build();
-            V.values = S.values;
+            V.values = S.values; S.lock = lock;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // only the pages this car has, as the page's own tab bar (a hidden page in the menu sent a tap back to Overview)
             const pages = M.pagesFor(S.caps, S);
@@ -1882,7 +1891,7 @@ mgu.run({
                     clearInterval(engineTimer);        // shown, hidden and shown again before the link was up: one timer
                     engineTimer = setInterval(safe('engine read', () => { if (shown && !reading) return readEngine(); }), 60000);
                 });
-            } else { V.dialog = null; save(); }
+            } else { V.dialog = null; lock.hidden(); save(); }
             changed();
         }
         ui.onVisible((name, on) => { if (name === 'MAIN') setShown(on); });

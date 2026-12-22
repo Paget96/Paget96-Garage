@@ -30,6 +30,7 @@ const DG = require('./diagnose');
 const NetIp = require('./netip');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
+const PIN = need('./garage_pin', '../../lib/pin');
 /** The driver's units from the settings values: Units, Power, Pressure, Torque and Mixture (T719, T245). A plain Units
  *  string (an older caller) still works. */
 const unitsOf = (v) => (v && typeof v === 'object' ? UNITS.fromSettings({ get: (k) => v[k] }) : UNITS.of(v));
@@ -37,7 +38,7 @@ const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging', 'Head unit', 'Self check', 'Gearbox', 'This car', 'Compare', 'Rules', 'Diagnose', 'Recorder'];
+const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging', 'Head unit', 'Self check', 'Gearbox', 'Comfort', 'Compare', 'Rules', 'Diagnose', 'Recorder'];
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
@@ -1538,6 +1539,7 @@ const APP_ROWS = [
     UNITS.PRESS_ROW, UNITS.TORQUE_ROW, UNITS.MIX_ROW,
     { key: 'devPage', label: 'Developer page', hint: 'Compare: what a switch in the car changes, read only', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     { key: 'intervals', label: 'Our intervals', hint: 'Oil, plugs, air filter, gearbox oil, coolant', type: 'choice', default: 'strict', options: [['strict', 'Strict'], ['car', 'As the car']] },
+    Object.assign({}, PIN.ROW, { help: 'On: Clear faults, Clear info and a service reset ask for your 4 digit PIN, once until you leave the app. Reading never asks' }),
 ];
 
 /** Health's settings rows this car has a use for. */
@@ -1967,6 +1969,7 @@ function draw(cv, S, V, A, t) {
         PAGES[V.page || 0](cv, S, V, A, t);
     }
     if (V.dialog) UI.dialog(cv, V.dialog.d, t, { a: V.dialog.a == null ? 1 : V.dialog.a });
+    UI.dialogHold(cv, 'hpin', S.lock ? S.lock.dialog(UI) : null, t);      // over the confirmation it was asked from
     UI.overlay(cv, t);
 }
 
