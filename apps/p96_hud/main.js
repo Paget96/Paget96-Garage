@@ -32,6 +32,7 @@ const CM = require('./coldmark');
 const TM = require('./turnmark');
 const MC = require('./mapscard');
 const RM = require('./regenmark');
+const FL = require('./flapmark');       // what the exhaust flap did after its wheel key
 const CE = require('./centre');
 const { ShownSpeed } = require('./shownspeed');
 const { CarSign } = require('./carsign');
@@ -262,6 +263,8 @@ mgu.run({
         const ARROW_KEYS = ['turnArrows', 'arrowColor', 'arrowOther', 'arrowY', 'arrowGap', 'arrowSize', 'arrowBright'];
         let arrowPreview = 0;
         const arrowSettings = () => { const o = {}; ARROW_KEYS.forEach((k) => { o[k] = val(k); }); return o; };
+        // what the exhaust flap did after its wheel key, for its 3 seconds (flapmark.js, the timer below)
+        let flapSign = null;
         /** The frame the HUD shows now, with the yellow shift band where the setting and a warm engine give one (I451). */
         function frame(t) {
             const f = frameOf(t);
@@ -279,6 +282,7 @@ mgu.run({
             f.blind = val('blindMark') === false ? null : mk.blind || (placing ? { left: 'warn', right: 'warn' } : null);
             f.hazard = live && val('hazardMark') !== false && !f.hold ? hazards.view(steady(), kmh) : null;
             f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap };
+            f.flap = live ? flapSign : null;
             return f;
         }
         // the temperatures when they matter (T196, T367), the gear held through a shift with its letter (T397)
@@ -491,6 +495,8 @@ mgu.run({
             const d = car.data() || {}, U = P.unitsOf(val);
             if (!car.carPresent()) { coldMark.reset(); hudShownSeen = false; }
             const hudState = String(glass.says() || '');
+            // the revs are asked for too, at most 25 times a second, only while our picture shows them (T227, Car.fastRpm)
+            car.fastRpm(registered && !guard.tripped() && !usingDemo() && car.carPresent() && (/^shown/.test(hudState) || panelOn()));
             if (glass.mode === 'off') hudShownSeen = false;
             else if (/^shown/.test(hudState)) hudShownSeen = true;
             else if (hudShownSeen || coldMark.says() === 'shown') coldMark.hudLost();
@@ -531,6 +537,20 @@ mgu.run({
             const cOn = !!cells && CE.wanted({ setting: cn, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), cells: cells });
             centre.show(cOn, cOn ? { cells: cells } : null);
         }, true), 1000);
+
+        // the exhaust flap's sign (flapmark.js): looked for only while Exhaust has its key on; the card's connection is kept
+        // ready on the cluster while no HUD picture is up, the glass and our own cluster picture take the words from frame()
+        const flapMark = new FL.FlapMark(log);
+        let flapAsk = null, flapTurn = 0, flapSaid = null;
+        setInterval(guard.wrap('flap sign', () => {
+            const live = registered && !guard.tripped() && !usingDemo() && car.carPresent();
+            if (flapTurn++ % 4 === 0) flapAsk = live ? FL.asked() : null;
+            const want = live && !!flapAsk && flapAsk.show, n = want ? FL.take() : null, w = n ? FL.words(n) : null;
+            const at = FL.place(String(glass.says() || ''), glass.mode), own = panelOn();
+            flapSign = w;
+            if (!want || own || at !== 'cluster') flapMark.show(false); else if (w) flapMark.show(true, w); else flapMark.warm();
+            if (n && n.t !== flapSaid) { flapSaid = n.t; log.info('flap sign: ' + n.state + ' on ' + (own ? 'our cluster picture' : at === 'cluster' ? 'the cluster (' + (flapMark.says() || 'not ready') + ')' : at || 'nothing: the HUD is ' + glass.says())); }
+        }, true), 250);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
         st.report = Report.forApp(ctx);

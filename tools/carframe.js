@@ -15,6 +15,9 @@
  */
 const path = require('path');
 if (process.env.GARAGE_FRAME !== 'off') {
+    // the shot tools ask for a 1600 x 670 picture (lib/ui.js SHOT_EXTRA); the frame gives that room itself, so they ask for
+    // the bare 520 here. Without this no page was framed and tools/fits.js checked another layout than the car's (F456)
+    process.env.GARAGE_EXTRA = '0';
     const RT = path.join(__dirname, '..', 'kit', 'runtime');
     const REC = require(path.join(RT, 'record')), CAN = require(path.join(RT, 'canvas'));
     const DISP = require(path.join(RT, 'display'));
@@ -130,6 +133,7 @@ if (process.env.GARAGE_FRAME !== 'off') {
         // the HMI around the page: its status strip (the clock), on iDrive 7 the back arrow column (home), on iDrive 8
         // the climate bar under the app area
         const o = new BaseRec(SW, SH);
+        o.hmi = true;      // BMW's own part, not our page: tools/fits.js passes it by
         o.fillRect(0, 0, SW, STRIP, '#000000');
         o.fillRect(0, STRIP - 2, SW, 2, '#2a2d33');
         if (!ID8 && !WHOLE) {

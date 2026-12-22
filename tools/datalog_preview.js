@@ -6,7 +6,7 @@
  * into canvas.js), on a clock of its own, so the pages, the popups and the motion come out the same every time:
  *
  *   <out>/<page>.png                       every page, the info popups, How to use, Settings (default .stage/datalog-preview)
- *   <frames>/<gif>/NNNN.png               the frames of the GIFs (tools/make_gif.py turns them into GIFs)
+ *   <frames>/<gif>/NNNN.png               the frames of the GIFs (tools/frames_to_gif.py turns them into GIFs)
  *
  *   node tools/datalog_preview.js [media dir] [frames dir]
  *   node tools/datalog_preview.js --gifs [frames dir]      only the frames of drift.gif and laps.gif (a minute, not five)

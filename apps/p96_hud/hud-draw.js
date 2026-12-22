@@ -438,6 +438,12 @@ function warnCard(cv, f) {
     T(cv, w.advice, cx, 262, 26, P.sub, { align: 'center' });
 }
 
+/** What the exhaust flap did after its wheel key (flapmark.js), over every layout for its 3 seconds; the car stands. */
+function flapCard(cv, f) {
+    T(cv, f.flap.title, 400, 150, 52, f.flap.bad ? P.mid : P.good, { font: 'bold', align: 'center' });
+    T(cv, f.flap.sub, 400, 206, 30, P.text, { align: 'center' });
+}
+
 const LAYOUTS = { drive, track, turn, minimal };
 /** The layout to draw for a saved choice: one this app no longer has (Map, until 0.1.147) shows as Minimal. */
 const layoutOf = (chosen) => (LAYOUTS[chosen] ? chosen : 'minimal');
@@ -468,6 +474,12 @@ function draw(canvas, f) {
     if (f.warn && f.warn.title) {
         canvas.clear(BLACK);
         warnCard(scaled(canvas), f);
+        fade(canvas);
+        return canvas;
+    }
+    if (f.flap && f.flap.title) {
+        canvas.clear(BLACK);
+        flapCard(scaled(canvas), f);
         fade(canvas);
         return canvas;
     }

@@ -30,7 +30,7 @@ owner.card = function (x, y, w, h) { (this.__fc || (this.__fc = [])).push({ x: x
 // a layer's texts and cards count where the layer is put
 let made = null;
 const set = REC.layerById.set.bind(REC.layerById), baseBlit = owner.blit;
-owner.words = function () { made = this; if (this.__ft && this.w >= 1500) last = this; return baseWords.call(this); };
+owner.words = function () { made = this; if (this.__ft && this.w >= 1500 && !this.hmi) last = this; return baseWords.call(this); };
 REC.layerById.set = (id, L) => { L.__fr = made; return set(id, L); };
 owner.blit = function (L, x, y) {
     const r = L && L.__fr, al = this.__fa == null ? 1 : this.__fa;

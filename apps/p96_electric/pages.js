@@ -267,10 +267,12 @@ function chargeCard(cv, S, x, y, w, h) {
     cv.text(line, x + w / 2, y + h - 52, 16, S.kind === 'phev' ? C.amber : C.dim, { align: 'center', literal: true });
     if (S.has('mode')) {
         const m = v.mode, tw = Math.ceil(cv.textWidth(m.name, 15, { font: 'bold' })) + 28;
-        UI.pill(cv, x + (w - tw) / 2, y + h - 40, m.name, m.electric ? 'ok' : m.sport ? 'warm' : 'info');
-        // set by Electric, not by the driver: said next to it
-        if (v.modeBy === 'control' && m.name === 'Battery Control' || v.modeBy === 'sport' && m.sport) cv.text('by Electric', x + (w + tw) / 2 + 10, y + h - 20, 13, C.dim, lit);
-        if (cv.target) UI.infoTarget(cv, x + (w - tw) / 2, y + h - 40, tw, 30, INFO.mode);
+        // set by Electric, not by the driver: said next to it (both in the middle of the card, so the words stay on it)
+        const by = v.modeBy === 'control' && m.name === 'Battery Control' || v.modeBy === 'sport' && m.sport;
+        const px = x + (w - tw - (by ? 10 + Math.ceil(cv.textWidth('by Electric', 13)) : 0)) / 2;
+        UI.pill(cv, px, y + h - 40, m.name, m.electric ? 'ok' : m.sport ? 'warm' : 'info');
+        if (by) cv.text('by Electric', px + tw + 10, y + h - 20, 13, C.dim, lit);
+        if (cv.target) UI.infoTarget(cv, px, y + h - 40, tw, 30, INFO.mode);
     }
 }
 function pageRange(cv, S) {

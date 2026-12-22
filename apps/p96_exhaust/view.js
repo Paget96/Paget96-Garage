@@ -640,6 +640,15 @@ function noticeStrip(cv, S, A) {
     if (cv.target) cv.target(x, y, w, h, A.noticeOff, 'ex|notice', 10);
 }
 
+/** What the flap did after the wheel key, over whatever page is open, as long as the sign on the cluster (S.sign). */
+function signDialog(n) {
+    return !n ? null : { w: 620, h: 210, label: 'Flap by a wheel key', body: (c, x, y, w) => {
+        c.roundRect(x, y - 2, 8, 86, 4, n.bad ? C.amber : C.green);
+        UI.fitText(c, n.title, x + 30, y + 34, 38, n.bad ? C.amber : C.green, { font: 'bold', literal: true }, w - 30);
+        UI.fitText(c, n.sub, x + 30, y + 74, 22, C.text, { literal: true }, w - 30);
+    } };
+}
+
 /* ---------- Filter care ---------- */
 /*
  * Care (owner 2026-12-10 01:36: "strasno kako prosto izgleda ... vise informacija, sve sto je jako bitno za care"): the
@@ -853,9 +862,13 @@ const APP_ROWS = [
     // a favourite button (or anything that opens the app) as the flap's own button (owner 2026-11-27 22:20)
     { key: 'openAction', group: 'When the app opens', label: 'When the app opens', hint: 'Put Exhaust on a favourite button: one press does this', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
-    // the wheel's Cancel key as the flap's button while standing (I505, cancelkey.js): off until turned on
-    { key: 'cancelFlap', group: 'Flap control', label: 'Flap by Cancel hold', hint: 'Standing still: hold the cruise control\'s Cancel for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off',
+    // a held wheel key as the flap's button while standing (I505, cancelkey.js): off until turned on; Cancel, or the one
+    // the driver picked (lib/keypage.js), and the sign after it (lib/flapshare.js)
+    { key: 'cancelFlap', group: 'Flap by a wheel key', label: 'Flap by a held key', hint: 'Standing still: hold the key for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['toggle', 'Open / auto'], ['openclose', 'Open / close']] },
+    { key: 'flapKey', group: 'Flap by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
+    { key: 'flapSign', group: 'Flap by a wheel key', label: 'Sign after the hold', hint: '3 s on the head-up display, or on the cluster with the HUD off. Needs our HUD app; the tone our Datalog', type: 'choice', default: 'on',
+        options: [['off', 'Off'], ['on', 'Shown'], ['sound', 'Shown + tone']] },
     { key: 'leftIs', group: 'Flap control', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
     Object.assign({}, PIN.ROW, { group: 'PIN lock' }),
     // the one Units choice of every Garage app (lib/units.js, T52)
@@ -866,11 +879,18 @@ const APP_ROWS = [
     // bar, psi or kPa for the pressures it shows, shared with the other Garage apps; saved data stays in bar (T245, T721)
 ].concat(UNITS.PRESS_ROW ? [UNITS.PRESS_ROW] : []);
 // the settings that change what the flap does, behind the PIN lock
-const OWN_KEYS = ['arm', 'hold', 'mhdFlap', 'closeLimit', 'openAction', 'cancelFlap', 'leftIs', 'demo', 'demoCar'];
+const OWN_KEYS = ['arm', 'hold', 'mhdFlap', 'closeLimit', 'openAction', 'cancelFlap', 'flapKey', 'leftIs', 'demo', 'demoCar'];
 /** A pressure is shown: the diesel engine page's rail and boost, the filter page's pressure across it (T721). */
 const showsPressure = (S) => has(S, 'rail') || has(S, 'boost') || has(S, 'dp1');
+const NO_LIST = 'This car does not list its wheel keys. Put Exhaust on a favourite button instead: When the app opens';
+/** The wheel key's rows as this car has them: the key's own name, and plain words where the car lists no keys. */
+function keyRow(r, S) {
+    if (r.key === 'cancelFlap' && S.keyList === false) return Object.assign({}, r, { hint: NO_LIST });
+    if (r.key === 'flapKey') return Object.assign({}, r, { options: [['try', S.keyName || 'Cancel key'], ['pick', 'Choose']] });
+    return r;
+}
 function appRowsFor(S) {
-    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === UNITS.PRESS_KEY ? showsPressure(S) : r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' || r.key === 'cancelFlap' || r.key === PIN.ROW.key ? has(S, 'flap') : true)));
+    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === UNITS.PRESS_KEY ? showsPressure(S) : r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' || r.key === 'cancelFlap' || r.key === 'flapKey' || r.key === 'flapSign' || r.key === PIN.ROW.key ? has(S, 'flap') : true)).map((r) => keyRow(r, S)));
 }
 
 /* ---------- one frame ---------- */
@@ -898,9 +918,12 @@ function draw(cv, S, V, A, t) {
         if (!V.dialog) noticeStrip(cv, S, A);
     }
     if (V.dialog) UI.dialog(cv, V.dialog.d, t, { a: V.dialog.a == null ? 1 : V.dialog.a });
+    UI.dialogHold(cv, 'exkey', V.keys ? V.keys.dialog(UI) : null, t);
+    UI.dialogHold(cv, 'exsign', signDialog(S.sign), t);
+    if (S.sign && cv.target) cv.target(0, 0, UI.RW, UI.RH, A.signOff, 'ex|sign', 10);
     UI.dialogHold(cv, 'expin', V.lock ? V.lock.dialog(UI) : null, t);
     UI.overlay(cv, t);
 }
 
 const carBox = { box: null };
-module.exports = { flapShown, flapSays, carBox, draw, OWN_KEYS, APP_ROWS, appRowsFor, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };
+module.exports = { flapShown, flapSays, carBox, draw, OWN_KEYS, APP_ROWS, appRowsFor, NO_LIST, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };

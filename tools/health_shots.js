@@ -7,7 +7,7 @@
  * glide and animation moves as it does at 60 fps:
  *
  *   node tools/health_shots.js [out-dir]          every page, dialog and info popup as PNG (docs/media/p96_health/)
- *   node tools/health_shots.js --gif <frames-dir>  the frames of the demo GIF (tools/make_gif.py makes the GIF)
+ *   node tools/health_shots.js --gif <frames-dir>  the frames of the demo GIF (tools/frames_to_gif.py makes the GIF)
  *
  * It also checks what it draws: a dialog or popup leaves only its own buttons pressable, every card has an (i)
  * target, and it times a frame of each page.

@@ -382,6 +382,13 @@ mgu.run({
         // while the hold is armed, the car's values asked for once a second: a standing car with the engine off sends
         // nothing new, and an old speed or rpm is no value (F275, F260)
         let xdAsked = 0;
+        // the other apps learn that Cancel, held 4 s, is taken while the switch is on (lib/wheelkey.js: one hold, one job)
+        const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();
+        let keySaid = null;
+        setInterval(safe('wheel key table', () => {
+            const on = XD.switchOn(settings);
+            if (on !== keySaid && WK.publish('p96_datalog', 'Datalog', on ? [{ key: WK.CANCEL, from: XD.HOLD_MS }] : [])) keySaid = on;
+        }), 1000);
         setInterval(safe('xDrive hold', () => {
             if (!xd.active) { xd.reset(); return; }
             const t = Steady.now();
@@ -589,9 +596,24 @@ mgu.run({
          */
         const SND = (function () { try { return require('./garage_sound'); } catch (e) { return require('../../lib/sound'); } })();
         let snd = null, revsOver = false, chimedAt = 0;
+        const needSound = () => { if (!snd) { snd = new SND.Sound({ signals: ctx.signals, log, dir: ctx.dataDir }); snd.start(); } return snd; };
+        /*
+         * The exhaust flap's tone after its wheel key (lib/flapshare.js): Exhaust sets the flap and says what it did; it has no
+         * way to the speakers of its own, this app has. Only while Exhaust asks for it (its setting Sign after the hold).
+         */
+        const FLAP = (function () { try { return require('./garage_flapshare'); } catch (e) { return require('../../lib/flapshare'); } })();
+        let flapAsk = null, flapTurn = 0, flapAt = null;
+        setInterval(safe('flap tone', () => {
+            if (flapTurn++ % 8 === 0) { flapAsk = FLAP.asked(); if (flapAsk && flapAsk.sound) needSound(); }
+            if (!flapAsk || !flapAsk.sound) return;
+            const n = FLAP.take({ ms: 2000 });
+            if (!n || n.t === flapAt) return;
+            flapAt = n.t;
+            snd.chime(n.state === 'practice' || n.why === 'other' ? 'failed' : n.state);
+        }), 250);
         setInterval(safe('chime', () => {
             if (settings.get('warmChime') !== 'on' || UI.demoOn(settings.get('demo'))) { revsOver = false; return; }
-            if (!snd) { snd = new SND.Sound({ signals: ctx.signals, log, dir: ctx.dataDir }); snd.start(); }
+            needSound();
             const rpm = m.v && m.v.rpm, st = typeof rpm === 'number' ? m.warmup() : null;
             if (!st || !st.cold || !(st.rpm > 0)) { revsOver = false; return; }
             if (!revsOver && rpm > st.rpm + 100) {

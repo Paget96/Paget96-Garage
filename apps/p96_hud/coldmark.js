@@ -100,6 +100,16 @@ class Mark {
     reset() { this.held = false; }
     says() { if (this.held) return 'held: HUD'; if (!this.cr) return 'off'; if (this.may && this.may !== 'ok') return this.may; return this.layer ? 'shown' : 'off'; }
 
+    /** Ready for a picture that may come any moment (flapmark.js): connected and the display waited for, nothing shown. */
+    warm(now) {
+        if (now === undefined) now = clock();
+        this.now = now;
+        this._connect();
+        this._drop();
+        if (!this.cr.ready) { this.may = ''; return; }
+        if (this.ready.due(now)) this.cr.status();
+        this.may = this.ready.state(now);
+    }
     show(on, m, now) {
         if (now === undefined) now = clock();
         this.now = now;
@@ -112,7 +122,7 @@ class Mark {
         if (may !== 'ok') { this._drop(); return; }
         const b = this.opt.box;
         if (!this.layer) {
-            this.layer = this.cr.image({ target: 'panel', klass: 'content', z: 5, x: b.x, y: b.y, w: b.w, h: b.h, iw: b.w, ih: b.h, fps: 1 });
+            this.layer = this.cr.image({ target: 'panel', klass: 'content', z: this.opt.z || 5, x: b.x, y: b.y, w: b.w, h: b.h, iw: b.w, ih: b.h, fps: 1 });
             this.key = null;
             if (!this.layer) return;
         }

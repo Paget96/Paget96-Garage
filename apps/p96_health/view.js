@@ -644,9 +644,11 @@ function chargingPage(cv, S, V, A, t) {
     tiles.forEach((tl, i) => {
         const y = TOP + i * (th + gap);
         UI.card(cv, x2, y, w2, th, tl[0], { info: info(tl[5]) });
-        const vw = cv.text(tl[1], x2 + 20, y + th - 22, Math.min(40, th - 44), tl[4], { font: 'num', literal: true });
-        cv.text(tl[2], x2 + 28 + vw, y + th - 24, 16, C.dim, { literal: true });
-        UI.fitText(cv, tl[3], x2 + w2 - 20, y + th - 24, 14, C.dim, { align: 'right', literal: true }, w2 - 60 - vw);
+        // (four of them on iDrive 8's lower page: the value on the card's last line, clear of a name of two lines)
+        const low = th < 100 ? 10 : 22, vw = cv.text(tl[1], x2 + 20, y + th - low, Math.min(40, th < 100 ? 34 : th - 44), tl[4], { font: 'num', literal: true });
+        cv.text(tl[2], x2 + 28 + vw, y + th - low - 2, 16, C.dim, { literal: true });
+        const sL = UI.fitLines(cv, tl[3], 14, { literal: true }, w2 - 60 - vw);
+        UI.fitText(cv, tl[3], x2 + w2 - 20, y + th - low - 2 - (th < 100 ? (sL.lines.length - 1) * sL.pitch : 0), 14, C.dim, { align: 'right', literal: true }, w2 - 60 - vw);
     });
     // standing and driving, per mode
     const x3 = x2 + (w2 ? w2 + gap : 0), w3 = X1 - x3, h3 = 176;
@@ -991,7 +993,8 @@ function tyres(cv, S, V, A, t) {
         if (under(w)) cv.text(u.press(-dev[w]).toFixed(u.pressD) + ' ' + u.pressU + ' under target', ax, ty0 + 50, 16, C.amber, { align: al, literal: true });
         // what is left of the sensor's own battery, where the brake unit says it
         const life = (S.tyreLife || {})[w];
-        if (life != null) cv.text('Sensor battery ' + life + ' %', ax, ty0 + (under(w) ? 72 : 50), 14, life <= M.SENSOR_LOW ? C.amber : C.dim, { align: al });
+        // (no wider than the room beside the car: a longer language ran over the next card)
+        if (life != null) UI.fitText(cv, 'Sensor battery ' + life + ' %', ax, ty0 + (under(w) ? 72 : 50), 14, life <= M.SENSOR_LOW ? C.amber : C.dim, { align: al }, al === 'right' ? ax - X0 : X0 + lw - ax);
     });
     carTemps(cv, S, cx, cy, ck, u);
     // the trend of the wheel that matters (the leaking or low one, else rear left), with the others' mean
@@ -1030,7 +1033,7 @@ function carTemps(cv, S, cx, cy, k, u) {
     if ('gearboxTemp' in fl && fl.gearboxTemp !== null) tags.push(['gearbox', 'Gearbox', fl.gearboxTemp, 0.37]);
     tags.forEach((g) => {
         const y = cy - 152.5 * k + g[3] * 305 * k, v = typeof g[2] === 'number' ? g[2] : null, st = M.tempState(g[0], v);
-        const tx = g[1] + ' ' + (v == null ? '--' : Math.round(u.temp(v)) + ' ' + u.tempU);
+        const tx = UI.litText(g[1]) + ' ' + (v == null ? '--' : Math.round(u.temp(v)) + ' ' + u.tempU);
         const w = cv.textWidth(tx, 15, { font: 'bold', literal: true }) + 20;
         cv.roundRect(cx - w / 2, y - 13, w, 26, 13, [11, 15, 22, 215]);
         cv.strokeRoundRect(cx - w / 2, y - 13, w, 26, 13, 1.5, UI.withAlpha(col(st), 0.8));
@@ -1568,7 +1571,18 @@ function comfortPage(cv, S, V, A) {
     cv.text(label, bx + bw / 2, by + 29, 18, c.busy || S.demo ? C.dim : C.accent, { font: 'bold', align: 'center', literal: true });
     if (cv.target && !c.busy && !S.demo && A.comfortRead) cv.target(bx, by, bw, 44, A.comfortRead, 'comfortread', 24);
     let y = TOP + 92;
+    // too long for a lower page (iDrive 8): what is asked goes on the unit's own line, right of it, where it fits
+    const lp = UI.fitLines(cv, 'x', 13, { literal: true }, 0).pitch, dids = (p) => '22 ' + p.dids.map(hexDid).join(', ');
+    const long = CF.PLAN.reduce((a, p) => a + 62 + (UI.fitLines(cv, dids(p), 13, { literal: true }, w1 - 40).lines.length + UI.fitLines(cv, p.what, 13, { literal: true }, w1 - 40).lines.length - 2) * lp, y) > TOP + hh - 60;
     CF.PLAN.forEach((p) => {
+        if (long) {
+            const nw = cv.text(p.unit + ' ' + hexAddr(p.addr), X0 + 20, y, 16, C.text, { font: 'bold', literal: true });
+            const one = cv.textWidth(dids(p), 13) <= w1 - 52 - nw, k1 = one ? 0 : UI.fitText(cv, dids(p), X0 + 20, y + 18, 13, C.soft, { literal: true }, w1 - 40);
+            if (one) cv.text(dids(p), X0 + w1 - 20, y, 13, C.soft, { align: 'right', literal: true });
+            y += 18 + k1 * lp;
+            y += (UI.fitText(cv, p.what, X0 + 20, y, 13, C.dim, { literal: true }, w1 - 40) - 1) * lp + 22;
+            return;
+        }
         cv.text(p.unit + ' ' + hexAddr(p.addr), X0 + 20, y, 16, C.text, { font: 'bold', literal: true });
         // each line under the one before, as many as it takes (2026-12-18: a two line "what" lay on the next unit)
         const n1 = UI.fitText(cv, '22 ' + p.dids.map(hexDid).join(', '), X0 + 20, y + 20, 13, C.soft, { literal: true }, w1 - 40);
@@ -1806,7 +1820,9 @@ function diagTimeline(cv, c, w, hh, U, A) {
 function diagSetup(cv, S, w, hh, live, A) {
     const p = DG.testOf(S.diagTest), nameOf = (id) => (id === 'none' ? 'Nothing' : DG.CH[id].name);
     UI.card(cv, X0, TOP, w, hh, 'Garage test', { info: info('diagTest') });
-    let y = TOP + 70;
+    // a chip row and the room between the three choices are lower where the page is (iDrive 8: the last row lay on Start)
+    const low = hh < 460, CH = low ? 30 : 34, CP = low ? 34 : 42;
+    let y = TOP + (low ? 60 : 70);
     [['x', 'You change', DG.TEST_X], ['y', 'What answers', DG.TEST_Y], ['hold', 'Must stay the same', Object.keys(DG.TEST_HOLD)]].forEach((q) => {
         cv.text(q[1], X0 + 20, y, 15, C.dim, { font: 'label', literal: true });
         let x = X0 + 20;
@@ -1815,13 +1831,13 @@ function diagSetup(cv, S, w, hh, live, A) {
             const on = p[q[0]] === id, no = q[0] === 'hold' ? id === p.x || id === p.y : q[0] === 'y' && id === p.x;
             if (no) return;                                       // a value cannot answer itself, nor be held while it changes
             const label = nameOf(id), bw = Math.ceil(cv.textWidth(label, 15, { font: 'bold' })) + 26;
-            if (x + bw > X0 + w - 20) { x = X0 + 20; y += 42; }
-            ctlFace(cv, x, y, bw, 34, on ? 'primary' : 'ctl');
-            cv.text(label, x + bw / 2, y + 23, 15, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
-            if (cv.target && A.diagPick) cv.target(x, y, bw, 34, () => A.diagPick(q[0], id), 'diagp|' + q[0] + '|' + id, 14);
+            if (x + bw > X0 + w - 20) { x = X0 + 20; y += CP; }
+            ctlFace(cv, x, y, bw, CH, on ? 'primary' : 'ctl');
+            cv.text(label, x + bw / 2, y + CH / 2 + 6, 15, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
+            if (cv.target && A.diagPick) cv.target(x, y, bw, CH, () => A.diagPick(q[0], id), 'diagp|' + q[0] + '|' + id, 14);
             x += bw + 8;
         });
-        y += 57;
+        y += low ? 47 : 57;
     });
     const by = TOP + hh - 54;
     const bw = diagBtn(cv, X0 + 20, by, 'Start', live && A.diagStart ? A.diagStart : null, 'diag|start');

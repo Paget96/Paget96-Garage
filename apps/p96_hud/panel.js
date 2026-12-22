@@ -113,8 +113,8 @@ class PanelRender extends ClusterRender {
 function keyOf(n, f) {
     if (n === 'left') return JSON.stringify([f.speed === null || f.speed === undefined ? null : Math.round(f.speed), f.speedUnit, f.limit && f.limit.value, f.accent]);
     if (n === 'right') return JSON.stringify([typeof f.rpm === 'number' ? Math.round(f.rpm / 50) : null, f.max, f.redline, f.cold && f.cold.rpm, !!f.attack, !!f.slam, f.accent]);
-    if (f.window) return JSON.stringify(['map', f.accent, D.mapLine(f)]);
-    return JSON.stringify([f.look, f.accent, f.mode, f.modeClass, f.oil, f.coolant, f.outside, f.tempUnit, !!f.cold, f.tiles, f.tyres]);
+    if (f.window) return JSON.stringify(['map', f.accent, D.mapLine(f), f.flap]);
+    return JSON.stringify([f.look, f.accent, f.mode, f.modeClass, f.oil, f.coolant, f.outside, f.tempUnit, !!f.cold, f.tiles, f.tyres, f.flap]);
 }
 
 class Panel {

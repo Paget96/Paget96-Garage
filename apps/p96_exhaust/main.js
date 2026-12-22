@@ -21,7 +21,7 @@
  *
  * The one write (D21): the exhaust flap, 2F 60 FD on the engine unit (exlink.js check() lets nothing else through),
  * only when the flap control is armed in Settings (Simulated by default), on a button press, a change of what the
- * rules decide or the car coming up. Opening the app sends nothing by itself. With Flap by Cancel hold on (Off by
+ * rules decide or the car coming up. Opening the app sends nothing by itself. With Flap by a held key on (Off by
  * default) a hold of the cruise control's Cancel key is a button press too (cancelkey.js).
  */
 const fs = require('fs');
@@ -38,6 +38,9 @@ const VIEW = require('./view');
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
 const CK = require('./cancelkey');       // the flap on the cruise control's Cancel key (I505)
+const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();      // the wheel key the driver picked
+const { KeyPage } = (function () { try { return require('./garage_keypage'); } catch (e) { return require('../../lib/keypage'); } })();
+const FS = (function () { try { return require('./garage_flapshare'); } catch (e) { return require('../../lib/flapshare'); } })();    // what the flap did, for the cluster, the HUD and the tone
 const RS = (function () { try { return require('./garage_regenshare'); } catch (e) { return require('../../lib/regenshare'); } })();      // the regeneration state for the HUD and the cluster (T755)
 const { RpmWatch } = require('./rpmwatch');
 const ClusterGear = (function () { try { return require('./kit/cluster-gear'); } catch (e) { return require('../../kit/runtime/cluster-gear'); } })();
@@ -657,6 +660,7 @@ mgu.run({
                     warm: P.warm, warmWhen: P.warmWhen, warmOutside: P.warmOutside, lightOffs: P.lightOffs, starts: P.starts,
                     flapLog: P.flapLog.filter((c) => !c.off && !c.quiet).slice(0, 5), flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
             }
+            S.keyList = cancelKey.supported; S.keyName = WK.nameOf(flapKey()); S.sign = sign && Steady.now() - signAt < FS.SHOW_MS ? sign : null;
             if (!S.engine) S.engine = M.engineFor(engineFacts(), S.caps, S.setup);
             S.fig = E.filterFigures(S.engine);
             S.until = M.untilNext(S.v.load, S.loadsKm, S.fig.mark);
@@ -706,9 +710,11 @@ mgu.run({
             back: () => { V.mode = 'main'; changed(); },
             // the DEMO pill in the header: tapped (or pressed with the knob), the demo goes off at once
             demoOff: () => { settings.set('demo', 'off', 'user'); changed(); },
+            signOff: () => { sign = null; changed(); },
             helpTopic: (i) => { V.helpSel = i; changed(); },
             setting: (k, x) => {
                 if (k === PIN.ROW.key) { lock.set(x); return changed(); }
+                if (k === 'flapKey') { if (x === 'pick') lock.run(() => { keyPage.open('pick'); changed(); }); else keyPage.open('try'); return changed(); }
                 // disarming hands the flap back, and the shared rows (units, theme, language) change nothing on the car: no PIN
                 if (VIEW.OWN_KEYS.indexOf(k) < 0 || (k === 'arm' && x === 'off')) return A.settingNow(k, x);
                 lock.run(() => A.settingNow(k, x));
@@ -812,12 +818,12 @@ mgu.run({
             lastFrame = now;
             S = build();
             V.values = values();
-            V.values[PIN.ROW.key] = lock.on ? 'on' : 'off';
+            V.values[PIN.ROW.key] = lock.on ? 'on' : 'off'; V.values.flapKey = 'try';
             // draw only what changed (D36): the page's state (V without its values); moving values and animations keep drawing
             // the moving numbers in the signature, rounded: a new value draws on the next frame, not after the 200 ms rest
             const vv = S.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
             const live = Object.keys(vv).sort().map((k) => r1(vv[k]));
-            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView, lock.sig()], ['values', 'lock']);
+            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView, lock.sig(), keyPage.sig(), S.sign, S.keyList], ['values', 'lock', 'keys']);
             if (!UI.frameDue(sig, now)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             const pages = M.pagesFor(S.caps, S.engine), names = M.tabsFor(S.engine);
@@ -856,7 +862,7 @@ mgu.run({
                 // back after a minute or more: Home, the flap's buttons in reach (owner 2026-11-27 22:20, proposed (claude))
                 if (hiddenAt && Steady.now() - hiddenAt > 60000 && V.mode === 'main' && !V.dialog) V.page = M.HOME;
                 openAction();
-            } else { V.dialog = null; lock.hidden(); save(); hiddenAt = Steady.now(); }
+            } else { V.dialog = null; keyPage.close(); lock.hidden(); save(); hiddenAt = Steady.now(); }
             changed();
         }
         /** The app opened: what the settings say a press on its favourite button does to the flap. */
@@ -869,17 +875,44 @@ mgu.run({
             log.info('opened: the flap set to ' + m + ' (' + act + ')');
             flapMode(m);
         }
-        /** The flap on the Cancel key: read only while the setting is on, the car stands and its flap is known. */
-        const cancelKey = new CK.CancelKey({ log: log,
+        /** The flap on a held wheel key: read only while the setting is on, the car stands and its flap is known. */
+        const flapKey = () => WK.keyOf(P.wheelKey);
+        const share = new FS.FlapShare();
+        let sign = null, signAt = 0, keySaid = null;
+        /** The other apps learn which key is taken, and that a sign may come, so the HUD app is ready for it. */
+        const tellKey = () => {
+            const on = !useDemo() && !!CK.actionOf(settings.get('cancelFlap')) && caps().flap === true, how = settings.get('flapSign') || 'on';
+            const use = on ? [{ key: flapKey(), from: WK.HOLD_MS, to: WK.LONG_MS }] : [], said = JSON.stringify(use);
+            if (said !== keySaid && WK.publish('p96_exhaust', 'Exhaust', use)) keySaid = said;
+            share.ready(on && how !== 'off' ? { show: true, sound: how === 'sound' } : null);
+        };
+        setInterval(safe('wheel key table', tellKey), 1000);
+        /** After a hold: once every flap's command is over and read back, what the car says, on the page and for the others. */
+        const tellFlap = async (m) => {
+            const sides = control.sides(), there = !armed() || link.available;
+            if (there) await Promise.all(sides.map((s) => control.flaps[s].flight));
+            const r = FS.result(m, sides.map((s) => control.view(s)), there);
+            // (notNow is not in the view: a "not now" is held and sent again)
+            if (r.why === 'refused' && sides.some((s) => control.flaps[s].notNow)) r.why = 'busy';
+            log.info('wheel key: flap ' + r.state + (r.why ? ' (' + r.why + ')' : ''));
+            if ((settings.get('flapSign') || 'on') === 'off') return;
+            sign = FS.words(r); signAt = Steady.now(); share.put(r); changed();
+            setTimeout(safe('flap sign', changed), FS.SHOW_MS + 100);
+        };
+        const cancelKey = new CK.CancelKey({ log: log, key: flapKey,
             action: () => (!useDemo() && caps().flap && link.available ? settings.get('cancelFlap') : null),
             car: () => ({ speed: fresh('speed', 2500), cond: carState.state, awake: awake() }),
             read: () => link.readKey(),
             onHold: (action) => {
                 const mo = modes(), m = CK.nextMode(action, mo.both || mo[control.sides()[0]] || 'AUTO');
-                log.info('Cancel held: the flap set to ' + m);
+                log.info('wheel key held: the flap set to ' + m);
                 flapMode(m, true);
+                tellFlap(m).catch((e) => log.warn('flap sign: ' + (e && e.message || e)));
             } });
-        setInterval(safe('cancel key', () => cancelKey.tick()), CK.TICK_MS);
+        const keyPage = V.keys = new KeyPage({ hold: cancelKey, app: 'p96_exhaust', key: flapKey, live: () => link.available, now: () => Steady.now(),
+            save: (k) => { P.wheelKey = k; save(); log.info('wheel key: ' + WK.nameOf(k)); tellKey(); changed(); },
+            other: 'Put Exhaust on one of the car\'s favourite buttons instead. With Settings, When the app opens, one press sets the flap and shows it.' });
+        setInterval(safe('wheel key', () => { const r = cancelKey.tick(); if (keyPage.mode) changed(); return r; }), CK.TICK_MS);
         ui.onVisible(safe('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
         if (ui.isVisible && ui.isVisible('MAIN')) setShown(true);
         settings.onChange(safe('setting', (k) => { if (k === 'arm' || k === 'hold') control.settingsChanged(); if (k === 'arm' && armed()) probe(); changed(); }));

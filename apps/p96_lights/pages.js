@@ -326,27 +326,38 @@ function pageAmbient(cv, v, st, t, act) {
     const regs = withStrips(regionsOf(shown).filter((r) => r[0] !== 'roof' || roofReal || !rf), v.strips, rc2, shown).concat(rf ? [['roofmenu', roofReal ? 'Roof console' : 'Roof']] : []), reg = v.region || 'all';
     // as many rows as the chips need (a car with every region takes two)
     let cx0 = x + 20, cy0 = T + 46;
+    const fadeCs = s.kind === 'fade' && !s.own && reg === 'all' && Array.isArray(s.colours) && s.colours.length >= 2 ? s.colours : null;
+    // three rows of chips on iDrive 8's lower page leave no room for the rows under them (Brightness lay on the bottom
+    // buttons): then every row of the card a little closer to the next
+    let rows = 1, wx = x + 20;
+    regs.forEach((r) => {
+        const own = r[0] === 'roofmenu' ? rf.on && rf.slot && rf.colours && rf.colours[rf.slot - 1] : chipOwn(r[0], rc2, shown), ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0);
+        if (wx + ww > x + w - 20) { wx = x + 20; rows++; }
+        wx += ww + 8;
+    });
+    const spare = UI.hh() - 182 - 46 - (rows - 1) * 38 - 46 - (listed ? 0 : 18), TIGHT = spare < 90;
+    const CP = TIGHT ? 32 : 38, CH = TIGHT ? 28 : 30, BOT = TIGHT ? 54 : 64, BR = TIGHT ? 44 : 48;
     regs.forEach((r) => {
         const menu = r[0] === 'roofmenu', shows = menu && rf.on && rf.slot && rf.colours ? rf.colours[rf.slot - 1] : null;
         const own = menu ? (shows ? { rgb: shows } : null) : chipOwn(r[0], rc2, shown), ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
-        if (cx0 + ww > x + w - 20) { cx0 = x + 20; cy0 += 38; }
-        ctlFace(cv, cx0, cy0, ww, 30, on ? 'primary' : 'ctl');
-        if (own) cv.circle(cx0 + 15, cy0 + 15, 5, own.rgb.concat([255]));
-        cv.text(r[1], cx0 + ww / 2 + (own ? 8 : 0), cy0 + 20, 14, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
-        if (cv.target) cv.target(cx0, cy0 - 6, ww, 42, () => (menu ? act.roofOpen(true) : act.region(r[0])), 'lreg|' + r[0], 15);
+        if (cx0 + ww > x + w - 20) { cx0 = x + 20; cy0 += CP; }
+        ctlFace(cv, cx0, cy0, ww, CH, on ? 'primary' : 'ctl');
+        if (own) cv.circle(cx0 + 15, cy0 + CH / 2, 5, own.rgb.concat([255]));
+        cv.text(r[1], cx0 + ww / 2 + (own ? 8 : 0), cy0 + CH / 2 + 5, 14, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
+        if (cv.target) cv.target(cx0, cy0 - (CP + 4 - CH) / 2, ww, CP + 4, () => (menu ? act.roofOpen(true) : act.region(r[0])), 'lreg|' + r[0], 15);
         cx0 += ww + 8;
     });
     // (the line about BMW's set its own row: it ran over the colours on iDrive 8, 2026-12-12)
-    const gy = cy0 + 46 + (listed ? 0 : 18);
+    const gy = cy0 + (TIGHT ? 38 : 46) + (listed ? 0 : 18);
     if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy - 14, 12, C.dim, { align: 'right', literal: true });
     // the room down to Effect: the colours as round lenses in one row (as the car's own colour choice), or the palette
     // with Fade on the whole cabin two rows more (its colours and the speed): the colours above get smaller, with no names
-    const fadeCs = s.kind === 'fade' && !s.own && reg === 'all' && Array.isArray(s.colours) && s.colours.length >= 2 ? s.colours : null;
     // with three rows of chips (Russian, 2026-12-15) the two Fade rows pushed Brightness under the bottom buttons:
     // then the speed goes on the colours' row, right of them
-    const ROOM = T + UI.hh() - 74 - 74 - 34 - gy, oneRow = !!fadeCs && ROOM - 92 < 52;
-    const EXTRA = fadeCs ? (oneRow ? 46 : 92) : 0;
-    const AH = Math.max(fadeCs ? 52 : 90, ROOM - EXTRA);
+    const RG = fadeCs ? (TIGHT ? 24 : 26) : TIGHT ? 30 : 34;
+    const ROOM = TIGHT ? T + UI.hh() - BOT - 6 - 22 - BR - RG - gy : T + UI.hh() - 74 - 74 - 34 - gy, oneRow = !!fadeCs && (TIGHT || ROOM - 92 < 52);
+    const EXTRA = fadeCs ? (TIGHT ? 42 : oneRow ? 46 : 92) : 0;
+    const AH = Math.max(TIGHT ? (fadeCs ? 44 : 76) : fadeCs ? 52 : 90, ROOM - EXTRA);
     const fsel = fadeCs ? Math.max(0, Math.min(fadeCs.length - 1, v.fadeSel || 0)) : 0;
     // what the chip picked shows: its own colour (a group's when its regions share one), All the scene's
     const regOwn = reg === 'all' ? null : chipOwn(reg, rc2, shown);
@@ -364,13 +375,13 @@ function pageAmbient(cv, v, st, t, act) {
             if (cv.target) cv.target(cx - cw / 2, cy - r - 8, cw, 2 * r + (fadeCs ? 16 : 40), c[2] ? act.customOpen : () => act.colour(c[1]), 'lcol|' + i, 12);
         });
     }
-    const ry = gy + AH + (fadeCs ? 26 : 34);
+    const ry = gy + AH + RG;
     const field = UI.segmented(cv, x + w - 20, ry, v.power ? EFFECTS : EFFECTS.filter((e) => e[0] !== 'power'), s.kind || 'solid', act.effect, 'leffect');
     // (six effects in a longer language take the whole row: the names say it without the label)
     if (field.x - 8 >= x + 20 + cv.textWidth('Effect', 16, { font: 'label' })) cv.text('Effect', x + 20, ry + 6, 16, C.dim, lit);
-    if (fadeCs) fadeRows(cv, x, w, ry + 46, fadeCs, fsel, s.speed || 2, act, oneRow);
-    cv.text('Brightness', x + 20, ry + EXTRA + 54, 16, C.dim, lit);
-    UI.stepper(cv, x + w - 20, ry + EXTRA + 48, (regOwn || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
+    if (fadeCs) fadeRows(cv, x, w, ry + (TIGHT ? 42 : 46), fadeCs, fsel, s.speed || 2, act, oneRow);
+    cv.text('Brightness', x + 20, ry + EXTRA + BR + 6, 16, C.dim, lit);
+    UI.stepper(cv, x + w - 20, ry + EXTRA + BR, (regOwn || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
     // the bottom row: as many buttons as there are, the gaps narrower when they would pass the card's edge
     const row = [['The car\'s own colour', act.carOwn, 'lown', !!s.own], ['By drive mode', () => act.modesOpen(true), 'lmodes', !!(v.modes && v.modes.on)]];
     if (act.bmwOpen) row.push(['BMW colours', () => act.bmwOpen(true), 'lbmw', false]);
@@ -383,9 +394,9 @@ function pageAmbient(cv, v, st, t, act) {
     const need = needAt(bs);
     const gap = Math.max(4, Math.min(12, Math.floor((w - 40 - need) / Math.max(1, row.length - 1))));
     let rx = x + 20;
-    row.forEach((b) => { rx += UI.button(cv, rx, T + UI.hh() - 64, b[0], b[1], { key: b[2], filled: b[3], size: bs }) + gap; });
+    row.forEach((b) => { rx += UI.button(cv, rx, T + UI.hh() - BOT, b[0], b[1], { key: b[2], filled: b[3], size: bs }) + gap; });
     // a region's own colour back to All's: on the Brightness row, left of its stepper (the bottom row is full)
-    if (reg !== 'all' && membersOf(reg, shown).some((k) => rc2[k])) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + EXTRA + 48 - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+    if (reg !== 'all' && membersOf(reg, shown).some((k) => rc2[k])) UI.button(cv, x + w - 20 - 160 - 16 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'label' })) - 48, ry + EXTRA + BR - 22, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
 }
 
 /**

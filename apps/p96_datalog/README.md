@@ -359,6 +359,8 @@ and Units (metric or imperial).
 
 **Chime over the safe revs** (Settings, off by default): while the oils warm, one chime from the car's speakers when the revs pass the safe limit Warm-up shows, over the music and without stopping it; again only after they came back under it. The app never sets a volume: the chime's loudness is in its sound, and the volume knob moves it while it plays.
 
+**The exhaust flap's tone** (Exhaust: Settings, Sign after the hold, Shown + tone): Datalog plays it, since it is the app with a way to the speakers. One high note: the flap opened; two the same: auto; two falling: closed; three low: not switched. The same rules as the chime: no volume is set and nothing plays during a call. Not tried on a car yet.
+
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
 with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
 Datalog adds a short self-test to it: how many requests the engine unit got and how it answered (answered, refused,

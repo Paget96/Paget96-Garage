@@ -43,7 +43,7 @@ const MAP_FADE = 26, MAP_ROUND = 34;      // the map fades into the black round 
 const MIN_TEXT = 24, MIN_LINE = 3;
 
 const BLACK = [0, 0, 0, 255], ICE = [232, 241, 255, 255], DIM = [127, 147, 174, 255], FAINT = [42, 54, 72, 255];
-const GLAC = [108, 203, 255, 255], EMB = [255, 154, 60, 255], RED = [255, 59, 48, 255], CARD = [11, 20, 32, 255];
+const GLAC = [108, 203, 255, 255], EMB = [255, 154, 60, 255], RED = [255, 59, 48, 255], GREEN = [96, 220, 150, 255], AMBER = [255, 200, 90, 255], CARD = [11, 20, 32, 255];
 const A = (c, a) => [c[0], c[1], c[2], Math.round(a * 255)];
 const P = (cx, cy, r, a) => { const t = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
 const num = (x) => typeof x === 'number' && isFinite(x);
@@ -273,8 +273,16 @@ function centre(cv, f) {
 // F243 (T323): the cluster draws its own boxes and the warning strip low on the panel; nothing of ours, not even the faint
 // glow behind a dial, goes below y 636 (text ends by 650 that way too)
 const FLOOR_Y = 636;
+/** What the exhaust flap did after its wheel key (flapmark.js), over the middle for its 3 seconds. */
+function flapCard(cv, w) {
+    const c = w.bad ? AMBER : GREEN, x = 76, y = 168, cw = cv.w - 2 * x;
+    cv.fillRect(x, y, cw, 120, CARD);
+    cv.fillRect(x, y, 6, 120, c);
+    T(cv, w.title, x + 24, y + 52, 32, c, { font: 'bold' });
+    T(cv, w.sub, x + 24, y + 92, 24, ICE);
+}
 function draw(name, cv, f) {
-    if (name === 'left') left(cv, f); else if (name === 'right') right(cv, f); else centre(cv, f);
+    if (name === 'left') left(cv, f); else if (name === 'right') right(cv, f); else { centre(cv, f); if (f.flap) flapCard(cv, f.flap); }
     const r = REGIONS[name] || REGIONS.centre, from = Math.max(0, FLOOR_Y - r.y);
     if (from < cv.h) cv.fillRect(0, from, cv.w, cv.h - from, BLACK);
     return cv;

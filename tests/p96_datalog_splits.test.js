@@ -57,12 +57,13 @@ for (let t = 0; t <= 17.001; t += 0.2) trace.push([Math.round(t * 100) / 100, Ma
     button('dlsplits')();
     r = draw(1920, 720);
     assert(/Worked out from the speed kept every 0\.2 s/.test(r.all), r.all);
-    assert(/0 - 10 km\/h 0\.56 s/.test(r.all), r.all);
-    assert(/100 - 200 km\/h 5\.56 s/.test(r.all) && /200 - 300 km\/h 5\.56 s/.test(r.all), r.all);
+    // three columns: the unit stands once in the card's name, and no row carries it (it ran into the row below)
+    assert(/0 - 10 0\.56 s/.test(r.all), r.all);
+    assert(/100 - 200 5\.56 s/.test(r.all) && /200 - 300 5\.56 s/.test(r.all), r.all);
     draw(1440, 540);
     vals.units = 'imperial';
     r = draw(1920, 720);
-    assert(/0 - 10 mph/.test(r.all) && /60 - 130 mph/.test(r.all), r.all);
+    assert(/0 - 10 0\.89 s/.test(r.all) && /60 - 130 6\.26 s/.test(r.all), r.all);
     button('dlback')();
     assert.strictEqual(m.ui.logSplits, false, 'Back closes the splits');
     console.log('ok   the opened run shows its splits from the trace and fits (T247)');

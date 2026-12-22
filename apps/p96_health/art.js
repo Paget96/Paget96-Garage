@@ -215,17 +215,21 @@ function ready(cv, x, y, w, h, t) {
     cv.circle(cx - 9, ry + 8, 5, '#141414'); cv.circle(cx + 9, ry + 8, 5, '#141414');
     // the monitors
     mons.forEach((m, i) => {
-        const col = i % 2, row = Math.floor(i / 2), mx = x + 40 + col * (w - 80) / 2, my = y + 120 + row * 54;
-        const on = !cleared && drive >= m[1];
-        cv.roundRect(mx, my, (w - 80) / 2 - 16, 42, 14, on ? '#1e3a2a' : '#2a2620');
-        cv.circle(mx + 22, my + 21, 7, on ? C.green : C.amber);
-        const room = (w - 80) / 2 - 16;
-        cv.text(m[0], mx + 40, my + 27, 15, on || room >= 230 ? C.text : C.amber, { literal: true });
+        const col = i % 2, row = Math.floor(i / 2), room = (w - 80) / 2 - 16, mx = x + 40 + col * (w - 80) / 2;
+        const on = !cleared && drive >= m[1], word = on ? 'READY' : 'NOT READY';
+        // its word beside the name, or under it where a longer language has no room for both (all six the same)
+        const wide = (s2, z, o) => cv.textWidth(UI.litText(s2), z, o);
+        const under = room >= 230 && mons.some((q) => 40 + wide(q[0], 15, { literal: true }) + 12 + wide('NOT READY', 13, { font: 'bold', literal: true }) + 16 > room);
+        const ph = under ? 58 : 42, my = y + (under ? 112 : 120) + row * (ph + 12);
+        cv.roundRect(mx, my, room, ph, 14, on ? '#1e3a2a' : '#2a2620');
+        cv.circle(mx + 22, my + ph / 2, 7, on ? C.green : C.amber);
+        UI.fitText(cv, m[0], mx + 40, my + (under ? 24 : 27), 15, on || room >= 230 ? C.text : C.amber, { literal: true, up: 8 }, room - 48);
         if (room < 230) return;          // no room for the word: the colour says it
-        cv.text(on ? 'READY' : 'NOT READY', mx + (w - 80) / 2 - 32, my + 27, 13, on ? C.green : C.amber, { font: 'bold', align: 'right', literal: true });
+        if (under) cv.text(word, mx + 40, my + 46, 13, on ? C.green : C.amber, { font: 'bold', literal: true });
+        else cv.text(word, mx + room - 16, my + 27, 13, on ? C.green : C.amber, { font: 'bold', align: 'right', literal: true });
     });
-    cv.text(cleared ? 'engine unit cleared: all back to not ready' : drive >= 0.8 ? 'all ready' : 'driving: each self-test runs when its conditions come',
-        x + w / 2, y + h - 22, 14, cleared ? C.amber : drive >= 0.8 ? C.green : K.DIM, { align: 'center', literal: true });
+    UI.fitText(cv, cleared ? 'engine unit cleared: all back to not ready' : drive >= 0.8 ? 'all ready' : 'driving: each self-test runs when its conditions come',
+        x + w / 2, y + h - 22, 14, cleared ? C.amber : drive >= 0.8 ? C.green : K.DIM, { align: 'center', literal: true, up: 12 }, w - 40);
 }
 
 /** The head unit: a chip whose pins pulse as tasks come, the memory beside it filling and being given back. */

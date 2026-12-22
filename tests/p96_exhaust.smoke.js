@@ -20,6 +20,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 process.env.MGU_LINK_CLAIMS = require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'mgu-link-'));      // not the claims of a test beside it
+const TMP = process.env.P96_TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'p96-share-'));                                          // nor its shared notes
 const ROOT = path.join(__dirname, '..');
 const RT = path.join(ROOT, 'kit', 'runtime');
 const { Recorder } = require(path.join(RT, 'record'));
@@ -46,7 +47,7 @@ fs.writeFileSync(path.join(dir, 'garage_drivemode.js'), fs.readFileSync(path.joi
 fs.writeFileSync(path.join(dir, 'garage_ambient.js'), fs.readFileSync(path.join(ROOT, 'lib', 'ambient.js')));
 fs.writeFileSync(path.join(dir, 'garage_guard.js'), fs.readFileSync(path.join(ROOT, 'lib', 'guard.js')));
 fs.writeFileSync(path.join(dir, 'garage_regenshare.js'), fs.readFileSync(path.join(ROOT, 'lib', 'regenshare.js')));
-fs.writeFileSync(path.join(dir, 'garage_pin.js'), fs.readFileSync(path.join(ROOT, 'lib', 'pin.js')));
+['pin', 'wheelkey', 'keypage', 'flapshare'].forEach((n) => fs.writeFileSync(path.join(dir, 'garage_' + n + '.js'), fs.readFileSync(path.join(ROOT, 'lib', n + '.js'))));
 // every string drawn, so a test can look at the words on the page
 const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
@@ -311,7 +312,7 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
         assert.ok(!(await frame()).targets.some((q) => /^p96pin/.test(q.key)), 'off: OPEN asked for the PIN');
         visible('MAIN', false); await sleep(300);
     }
-    // the flap by Cancel hold (I505), the app closed: nothing read while it is Off or the car moves; standing, 2 s and let go
+    // the flap by a held key (I505), the app closed: nothing read while it is Off or the car moves; standing, 2 s and let go
     {
         const keyReads = () => sent.filter((s) => s === '40 22 E4 B4').length;
         const stand = (kmh) => broadcast('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh / 0.015625 });
@@ -335,9 +336,18 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
             }
             return flapSent()[n];
         };
+        // the other apps are told: the key is taken, a sign may come
+        const FS = require('../lib/flapshare'), WK = require('../lib/wheelkey'), at = { tmp: TMP };
+        assert.deepStrictEqual(WK.uses(at).map((u) => u.app + ' ' + WK.nameOf(u.key)), ['p96_exhaust Cancel key'], 'the key is not in the shared table');
+        assert.deepStrictEqual(FS.asked(at), { show: true, sound: false });
         assert.strictEqual(await hold(), '12 2F 60 FD 03 23 28', 'Cancel held 2 s did not close the open flap');
+        await go(300, 0);
+        const note = FS.take({ tmp: TMP, ms: 60000 });
+        assert.ok(note && note.state === 'closed', 'no sign for the other apps after the hold: ' + JSON.stringify(note));
         assert.strictEqual(await hold(), '12 2F 60 FD 03 03 E8', 'the next hold did not open it');
         settings.set('cancelFlap', 'off');
+        await go(1200, 0);
+        assert.deepStrictEqual([WK.uses(at).length, FS.asked(at)], [0, null], 'still told to the other apps with the setting Off');
     }
     // the engine off, the screen closed: the engine unit is not asked, so the car can sleep (F82)
     for (let i = 0; i < 12; i++) { drive(0); await sleep(100); }

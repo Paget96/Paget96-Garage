@@ -51,6 +51,7 @@ const modes = {};
 let regenNow = false, caps = CAR ? M.capsForCar(CAR) : M.ALL_CAPS;
 function state() {
     const S = DEMO.state(clock, CAR);
+    S.sign = SIGN; Object.assign(S, KEYS);
     S.v = DEMO.values(clock, CAR);
     if (CAR) { S.engine = CAR; S.setup = DEMO.setupFor(CAR); }
     const vals = Object.assign({ minutes: 18 * 60 + 42 }, S.v);
@@ -93,6 +94,7 @@ function png(rec, file) {
 /** Let everything glide to rest, then draw one more. */
 function settle(ms) { for (let i = 0; i < (ms || 2000) / 16; i++) { clock += 16; frame(); } return frame(); }
 
+let SIGN = null, KEYS = null;                   // the flap's sign after its wheel key
 const shots = [];
 function reset() {
     Object.assign(V, { page: M.HOME, mode: 'main', side: 'both', ruleFirst: 0, dialog: null, helpSel: 0, edit: null, editPart: 'when' });
@@ -160,6 +162,46 @@ if (CAR) {
     { const { Pin } = require('../lib/pin'); V.lock = new Pin({ now: () => 0, load: () => ({ salt: 'a', hash: 'b' }), save() {} }); V.lock.ask('open'); V.lock.key('1'); V.lock.key('2');
     shot('pin', () => {}); V.lock = null; }
     shot('settings', () => { V.mode = 'settings'; });
+    // the flap's wheel key: every state of its page, and the sign after a hold
+    {
+        const { KeyPage } = require('../lib/keypage'), WK = require('../lib/wheelkey');
+        let t = 0, table = [];
+        const hold = { supported: true, up: true, ready() { return this.up; }, watch() {} };
+        const kp = new KeyPage({ hold, app: 'p96_exhaust', key: () => WK.CANCEL, save() {}, now: () => t,
+            other: 'Put Exhaust on one of the car\'s favourite buttons instead. With Settings, When the app opens, one press sets the flap and shows it.' });
+        const REST = [0, 0, 0, 0, 0, 0, 0, 0, 0], key = (i, b) => REST.map((x, k) => (k === i ? b || 1 : x));
+        const feed = (list, ms) => { for (let q = 0; q < (ms || 750); q += 250) { t += 250; kp.w.feed(list); } };
+        const page = (n, mode, go) => shot('key_' + n, () => { V.mode = 'settings'; V.keys = kp; hold.supported = true; hold.up = true; table = []; kp.o.table = null; kp.open(mode); go(); });
+        page('try', 'try', () => feed(REST));
+        page('trydown', 'try', () => feed(key(5)));
+        page('tryseen', 'try', () => { feed(key(5)); feed(REST); });
+        page('nolist', 'try', () => { hold.supported = false; });
+        page('moving', 'try', () => { hold.up = false; });
+        page('silent', 'try', () => { t += 7000; });
+        page('rest', 'pick', () => feed(REST, 250));
+        page('wait', 'pick', () => feed(REST));
+        page('short', 'pick', () => { feed(REST); feed(key(7), 500); feed(REST, 250); });
+        page('seen', 'pick', () => { feed(REST); feed(key(7), 500); });
+        page('held', 'pick', () => { feed(REST); feed(key(7), 2000); });
+        page('done', 'pick', () => { feed(REST); feed(key(7), 2000); feed(REST, 250); });
+        page('cancel', 'pick', () => { feed(REST); feed(key(5), 2000); feed(REST, 250); });
+        page('resume', 'pick', () => { feed(REST); feed(key(2), 2000); feed(REST, 250); });
+        page('two', 'pick', () => { feed(REST); feed(key(7).map((x, i) => (i === 3 ? 1 : x)), 250); });
+        page('stuck', 'pick', () => { feed(REST); feed(key(7), 9000); });
+        page('none', 'pick', () => feed(REST, 11000));
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'keys-'));
+        WK.publish('p96_datalog', 'Datalog', [{ key: { at: 7, down: [1], rest: 0 }, from: 4000 }], { tmp: dir });
+        page('used', 'pick', () => { kp.o.table = { tmp: dir }; feed(REST); feed(key(7), 2000); feed(REST, 250); });
+        V.keys = null;
+        const rows = (n, list, name) => shot('settings_key' + n, () => { UI.settingsShow('Flap by a wheel key'); V.mode = 'settings'; KEYS = { keyList: list, keyName: name }; });
+        rows('', true, 'Cancel key'); rows('_picked', true, 'Wheel key 12-4'); rows('_nolist', false, 'Cancel key'); KEYS = null;
+        const FS = require('../lib/flapshare');
+        [['open', 'read'], ['closed', 'taken'], ['auto', 'taken'], ['auto', 'rule'], ['closed', 'other'], ['failed', 'answer'], ['practice', null]].forEach((x) => {
+            SIGN = FS.words({ state: x[0], why: x[1], mode: 'closed' });
+            shot('sign_' + x[0] + '_' + (x[1] || 'none'), () => { V.page = 0; });
+        });
+        SIGN = null;
+    }
     // every info popup, from the page its card is on
     const PAGE_OF = { path: 0, egt: 0, opfLoad: 0, flapCard: 0, engine: 0, flap: 1, rules: 1, week: 2, changes: 2, opf: 3, regen: 3, regens: 3,
         drives: 4, ash: 4, warmup: 5, ready: 5, coldstarts: 5, sound: 6, tips: 7, score: 7, hist: 8, regenList: 8, setup: 9 };

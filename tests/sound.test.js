@@ -140,3 +140,15 @@ test('an app that uses the chime declares its signals', () => {
     Object.keys(SIGNALS).forEach((k) => assert.deepStrictEqual(app.signals[k]._methods, SIGNALS[k]._methods, k));
     assert.strictEqual(app.settings.filter((s) => s.key === 'warmChime')[0].default, 'off');
 });
+test('the exhaust flap\'s tones: open, auto, closed and not switched all sound different, none louder than the chime', () => {
+    const { NOTES } = require(path.join(__dirname, '..', 'lib', 'sound')), seen = {};
+    const peak = (b) => { let m = 0; for (let i = 44; i < b.length; i += 2) m = Math.max(m, Math.abs(b.readInt16LE(i))); return m; };
+    const top = peak(chimeWav(1));
+    ['open', 'auto', 'closed', 'failed'].forEach((k) => {
+        assert.ok(NOTES[k], k);
+        const b = chimeWav(1, k), id = b.toString('base64');
+        assert.ok(!seen[id], k + ' sounds like another'); seen[id] = 1;
+        assert.ok(peak(b) <= top * 1.02, k + ' is louder');
+    });
+    assert.deepStrictEqual(chimeWav(1, 'nonsense'), chimeWav(1), 'an unknown kind is the chime');
+});

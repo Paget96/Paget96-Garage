@@ -1994,7 +1994,6 @@ function pageLog(cv, m) {
  * windows the timer does not take (60 to 130 mph; 100 to 200 and 200 to 300 km/h), as many as fit (the windows first).
  */
 function runSplits(cv, U, x, y, w, h, run) {
-    UI.card(cv, x, y, w, h, 'Splits from the trace', { info: INFO.runSplits });
     // every speed the car sent when the run kept them (T247), else the trace every 0.2 s
     const sp = M.runSpeeds(run), tr = sp.rows, step = U.mph ? 16.09344 : 10;
     const wins = U.mph ? [[60, 130]] : [[100, 200], [200, 300]];
@@ -2005,14 +2004,17 @@ function runSplits(cv, U, x, y, w, h, run) {
         if (t !== null) rows.push([p[0] + ' - ' + p[1] + ' ' + U.speedU, t]);
     });
     M.speedSplits(tr, step).forEach((q) => rows.push(['0 - ' + Math.round(U.speed(q.v)) + ' ' + U.speedU, q.t]));
-    if (!rows.length) { ltext(cv, 'This run kept no speeds to read.', x + 20, y + 90, 17, C.dim, 'label', w - 40); return; }
+    if (!rows.length) { UI.card(cv, x, y, w, h, 'Splits from the trace', { info: INFO.runSplits }); ltext(cv, 'This run kept no speeds to read.', x + 20, y + 90, 17, C.dim, 'label', w - 40); return; }
     const from = sp.raw ? 'every speed the car sent' + (sp.rate ? ', ' + sp.rate + ' a second' : '') : 'the speed kept every 0.2 s';
     const note = UI.wrap(cv, 'Worked out from ' + from + '.', 14, w - 40).slice(0, 2);
     const top = y + 64, rh = 26, foot = 12 + note.length * 18, per = Math.max(1, Math.floor((h - (top - y) - foot) / rh));
     const cols = Math.min(3, Math.ceil(rows.length / per)), colW = (w - 40) / cols;
+    // narrow columns (iDrive 8's lower page has three): the unit once in the card's name, not under every row
+    const inName = rows.some((r) => cv.textWidth(r[0], 16, { font: 'label' }) > colW - 70);
+    UI.card(cv, x, y, w, h, 'Splits from the trace' + (inName ? ', ' + U.speedU : ''), { info: INFO.runSplits });
     rows.slice(0, per * cols).forEach((r, i) => {
         const c = Math.floor(i / per), cx = x + 20 + c * colW, ry = top + (i % per) * rh;
-        ltext(cv, r[0], cx, ry, 16, C.soft, 'label', colW - 70);
+        ltext(cv, inName ? r[0].slice(0, -U.speedU.length - 1) : r[0], cx, ry, 16, C.soft, 'label', colW - 70);
         rtext(cv, secs(r[1]) + ' s', cx + colW - 12, ry, 16, C.text, 'bold');
     });
     note.forEach((ln, i) => ltext(cv, ln, x + 20, y + h - 14 - (note.length - 1 - i) * 18, 14, C.dim, 'label'));

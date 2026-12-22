@@ -35,6 +35,9 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Info popup (every card has an (i)) | ![](../../docs/media/p96_exhaust/popup.png) |
 | How to use | ![](../../docs/media/p96_exhaust/help.png) |
 | PIN lock: the pad OPEN brings up while it is locked | ![](../../docs/media/p96_exhaust/pin.png) |
+| Settings: the flap by a held wheel key | ![](../../docs/media/p96_exhaust/settings-key.png) |
+| Choose a key: hold it, the app shows which one it saw | ![](../../docs/media/p96_exhaust/key.png) |
+| What the flap did after the hold | ![](../../docs/media/p96_exhaust/key-sign.png) |
 | Settings | ![](../../docs/media/p96_exhaust/settings.png) |
 
 Every card's info popup is in [docs/media/p96_exhaust/popups/](../../docs/media/p96_exhaust/popups/).
@@ -160,12 +163,12 @@ Hold OPEN and CLOSE (sent again every 15 s), Through an MHD map (Off by default:
 is set through MHD's own control, which holds while driving; a car without MHD refuses it once and goes the car's own
 way, as before. Its last command hands the flap back to the tune (2F 02 00); one MHD user's flap stopped opening in Sport
 after that, not proven: if yours does, switch the setting off), Keep CLOSED up to (3 000, 4 000, 5 000 rpm or never), Flap by
-Cancel hold (off by default), on a car with two flaps, Left flap is
+a held key (off by default) with The key (Cancel, or one you choose) and Sign after the hold (Shown, Shown + tone or Off), on a car with two flaps, Left flap is
 (bank 1 or 2), PIN lock (off by default), and on a diesel, Regeneration ends near (3, 6, 9 or 12 g of soot, 6 by default: a regeneration's
 progress and time left are counted down to it).
 
 **PIN lock:** a 4 digit PIN, typed twice when it is switched on. OPEN, CLOSE, the rules and the flap's settings then ask for
-it, once, until the app leaves the screen. Looking around and AUTO never ask. Rules, a favourite button and the Cancel key
+it, once, until the app leaves the screen. Looking around and AUTO never ask. Rules, a favourite button and the wheel key
 that you set before go on as set. Five wrong tries, then a minute's wait, also over a restart. Forgot the PIN switches the
 lock off after the app ran for 30 minutes. Only a salted hash is kept on the head unit, never in the log or a report. It
 stops a passenger's fingers, not a thief.
@@ -180,10 +183,23 @@ page. The menu holds five groups (Home, Flap, the filter, Sound, More); the grou
 Settings, When the app opens: Open, Open / auto or Close; save Exhaust on a favourite button of the car and one press
 opens the app and sets the flap. After a minute away the app comes back on Home.
 
-Settings, Flap by Cancel hold (off by default): Open / auto or Open / close. With the car standing and the ignition on, hold
+Settings, Flap by a held key (off by default): Open / auto or Open / close. With the car standing and the ignition on, hold
 the cruise control's Cancel button for about 2 seconds and let go, and the flap switches, with the app closed too. A press
-under a second stays the cruise control's own; a hold over 3 seconds does nothing here, since 4 seconds is Datalog's xDrive
-switch. While it is on, the body unit's list of the wheel's keys (22 E4 B4, a read) is asked twice a second while standing,
+under a second stays the key's own; a hold over 3 seconds does nothing here, since 4 seconds is Datalog's xDrive switch.
+
+**Another key.** The key, Choose: hold the wheel key you want, the app shows which one it saw, OK keeps it and Cancel leaves
+the old one. Only Cancel has a name: which place in the car's list belongs to which other key is not known, so those are
+called Wheel key and a number, with a lamp that lights while you press. Resume is refused, and so is a key that another
+Garage app already uses. Tap the key's name to try it. A car whose body unit does not list the keys says so there; put
+Exhaust on a favourite button instead (When the app opens).
+
+**What the flap did.** After the hold a sign stays for 3 seconds: open, closed or auto, and whether the car confirmed it, or
+that the flap was not switched and why. With our HUD app it is on the head-up display, and on the instrument cluster while
+the HUD is off or the car has none (iDrive 7; on iDrive 8 apps have no place on the cluster). Shown + tone plays a short tone
+too, through our Datalog: one high for open, two the same for auto, two falling for closed, three low for not switched. On
+Exhaust's own page the sign shows at once.
+
+While it is on, the body unit's list of the wheel's keys (22 E4 B4, a read) is asked twice a second while standing,
 never while driving. A body unit that does not have the list is not asked again. Not tried on a car yet.
 
 <!-- howto -->
@@ -202,7 +218,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-from-the-steering-wheel.gif" width="400" alt="The flap from the steering wheel"></td>
-<td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by Cancel hold: Open / auto or Open / close. Standing still with the ignition on, hold the cruise control's Cancel button for about 2 seconds and let go: the flap switches. It works with the app closed too.<br><br>While you drive it does nothing, and a short press stays the cruise control's own.<br><br><b>Off by default. A hold of 4 seconds is Datalog's xDrive switch, where you turned that on: the flap stays as it was.</b></td>
+<td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by a held key: Open / auto or Open / close. Standing still with the ignition on, hold the cruise control's Cancel button for about 2 seconds and let go: the flap switches, with the app closed too. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).<br><br>Another button: The key, Choose, hold the one you want, OK. While you drive it does nothing.<br><br><b>Off by default. A short press keeps the button's own job. A car that does not list its keys: use a favourite button, When the app opens.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-and-its-rules.gif" width="400" alt="The flap and its rules"></td>
