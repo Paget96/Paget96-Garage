@@ -395,7 +395,7 @@ mgu.run({
             const layout = nv ? 'turn' : H.layoutOf(ml || val('hudLayout'));
             const f = Object.assign(P.shown(frame(t), P.unitsOf(val)), { layout: layout });
             const pl = place();
-            glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: val('navTurn') !== false }, f);
+            glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: val('navTurn') !== false, safe: val('hudFailSafe') === true }, f);
         }, true), 33);
 
         // the demo ends by itself when the car drives (F209): the windscreen then shows the car's own values again

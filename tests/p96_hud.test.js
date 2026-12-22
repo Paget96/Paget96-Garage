@@ -771,3 +771,47 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(g2.lm, null);
     console.log('ok   p96_hud the last minute on a lost display, a refusal or a stalled frame (T587)');
 }
+// T458, I406: the fail safe, a setting, off by default: the layer's hold-then-shrink animation is started again every
+// 600 ms while the app draws, never without the setting, stopped when the setting goes off, and a renderer that refuses
+// it is asked no more and does not count as a reason the picture is not drawn
+{
+    const EventEmitter = require('events');
+    const said = [];
+    const g = new G.Glass({ info(t) { said.push(t); }, warn(t) { said.push(t); } }), cr = new EventEmitter();
+    let ref = 0, anim = 0;
+    const calls = [];
+    Object.assign(cr, { ready: false, targets: '', connect() {}, close() {}, set() {}, status() {}, pixels: () => true,
+        image() { return ++ref; }, drop() {},
+        animate(r, o) { calls.push(['animate', r, o.property, o.keys, o.loop]); return ++anim; },
+        stop(r, a) { calls.push(['stop', r, a]); } });
+    g._client = () => cr;
+    const f = Object.assign(D.frameAt(1000), { layout: 'drive' });
+    g.show('on', {}, f, 1000);
+    cr.targets = 'panel:1920x720 hud:800x480'; cr.ready = true; cr.emit('ready'); cr.emit('status', 'targets: 2');
+    for (let t = 2000; t < 5000; t += 100) g.show('on', {}, f, t);
+    assert.strictEqual(calls.length, 0, 'nothing without the setting');
+    for (let t = 5000; t < 8000; t += 100) g.show('on', { safe: true }, f, t);
+    const an = calls.filter((c) => c[0] === 'animate'), st = calls.filter((c) => c[0] === 'stop');
+    assert.strictEqual(an.length, 5, 'started again every 600 ms: ' + an.length);
+    assert.strictEqual(st.length, 4, 'each older one stopped');
+    assert.deepStrictEqual(an[0].slice(2), ['scale', '0:1,1,1 3000:1,1,1 3300:0,0,0', false], 'holds 3 s, then shrinks to nothing, once');
+    assert.strictEqual(said.filter((m) => /^hud: fail safe on/.test(m)).length, 1, 'said once');
+    // the app stood for 4 s: said in the log, the animation starts again
+    g.show('on', { safe: true }, f, 12000);
+    assert.ok(said.some((m) => /^hud: fail safe: this app stood for 4\.\d s/.test(m)), 'a long gap is logged');
+    // the setting goes off: the running one is stopped, none is started
+    const n0 = calls.length;
+    g.show('on', {}, f, 12100); g.show('on', {}, f, 13000);
+    assert.deepStrictEqual(calls.slice(n0).map((c) => c[0]), ['stop'], 'stopped once');
+    // refused by the renderer: off for this run, and the page gives no refusal for the picture
+    g.show('on', { safe: true }, f, 14000);
+    cr.emit('refused', 'animate', ref, 'unknown property');
+    const n1 = calls.length;
+    for (let t = 14100; t < 17000; t += 100) g.show('on', { safe: true }, f, t);
+    assert.strictEqual(calls.slice(n1).filter((c) => c[0] === 'animate').length, 0, 'not asked again');
+    assert.ok(!/^refused/.test(g.says()), 'not a reason the picture is not drawn: ' + g.says());
+    assert.strictEqual(said.filter((m) => /fail safe: the renderer refused animate \(unknown property\)/.test(m)).length, 1);
+    const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'p96_hud', 'app.json'), 'utf8');
+    assert.ok(/"key": "hudFailSafe", "label": "Remove a frozen HUD", "type": "bool", "default": false/.test(app), 'app.json: off');
+    console.log('ok   p96_hud a frozen picture removes itself, as a setting (T458)');
+}

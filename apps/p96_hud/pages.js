@@ -51,6 +51,8 @@ const APP_ROWS = [
     { key: 'clusterTurn', label: 'Turn on cluster', hint: 'The next turn, its distance and the road on a card low in the middle of BMW\'s cluster while a route runs. Shown while the HUD is off or on the glass', type: 'bool', default: false },
     // T400: the diesel filter's regeneration on a card low in BMW's cluster, from what Exhaust reads; the HUD comes first
     { key: 'clusterRegen', label: 'Filter cleaning on cluster', hint: 'A diesel\'s particulate filter: while it cleans itself, when the car asks for it, and when the next one is near, on a card low in the middle of BMW\'s cluster. Needs Exhaust running. Shown while the HUD is off or on the glass', type: 'bool', default: false },
+    // T458: the picture on the glass removes itself when this app hangs; not tried in a car, so off by default
+    { key: 'hudFailSafe', label: 'Remove a frozen HUD', hint: 'If this app ever hangs, its last picture leaves the glass by itself after 3 seconds, so old numbers never stay there. Not tried in a car yet: if the HUD flickers or goes away with this on, switch it off and send a report', type: 'bool', default: false },
     // T280: temperatures with their last two minutes in the middle of BMW's cluster; the HUD comes first (F214)
     { key: 'clusterCentre', label: 'Cluster Centre', hint: 'Oil, coolant, gearbox oil and outside temperature with a line of their last two minutes, in the middle of BMW\'s cluster (set it to Map view). Shown while the HUD is off or on the glass', type: 'choice', default: 0, options: [[0, 'Off'], [2, 'Two values'], [4, 'Four values']] },
     // the M cars' yellow band on the revs once the engine is warm (I451): from the shift point, or this far before it

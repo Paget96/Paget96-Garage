@@ -5148,6 +5148,8 @@
  "Dial colour": "Цвет циферблатов",
  "Filter cleaning": "Чистка фильтра",
  "Filter cleaning on cluster": "Чистка фильтра на приборах",
+ "Remove a frozen HUD": "Убирать зависший HUD",
+ "If this app ever hangs, its last picture leaves the glass by itself after 3 seconds, so old numbers never stay there. Not tried in a car yet: if the HUD flickers or goes away with this on, switch it off and send a report": "Если приложение зависнет, его последняя картинка сама уйдёт со стекла через 3 секунды, и старые цифры не останутся. В машине ещё не проверено: если с этой настройкой HUD мигает или пропадает, выключите её и отправьте отчёт",
  "Fitted today": "Установлено сегодня",
  "NO ANSWER": "НЕТ ОТВЕТА",
  "NO LINK": "НЕТ СВЯЗИ",

@@ -51,6 +51,12 @@ const SILENT_MS = 180000;
 const TEST_WAIT_MS = 10000;
 // a changed picture not sent for this long is a stalled frame (T587): said once, the last minute dumped into the log
 const STALL_MS = 3000;
+// the fail safe (T458, I406), a setting, off by default and not tried in a car: the layer runs a renderer animation that
+// holds its size for SAFE_HOLD_MS and then shrinks to nothing in SAFE_SHRINK_MS, started again every SAFE_EVERY_MS while
+// this app draws. An app that hangs stops starting it again, so its last picture leaves the glass by itself instead of
+// standing there with old numbers. Other projects measured their longest stall at 2.1 s, so the hold is 3 s.
+const SAFE_EVERY_MS = 600, SAFE_HOLD_MS = 3000, SAFE_SHRINK_MS = 300;
+const SAFE_KEYS = '0:1,1,1 ' + SAFE_HOLD_MS + ':1,1,1 ' + (SAFE_HOLD_MS + SAFE_SHRINK_MS) + ':0,0,0';
 
 /** The HUD's size in cluster-render's list of targets ("panel:1920x720 hud:480x240"), or the usual 800 x 480. */
 function sceneOf(targets) {
@@ -159,6 +165,7 @@ class Glass {
         this.dcsm = false; this.noSlotAt = null; this.noSlotSaid = false;
         this.openAt = null; this.heard = false; this.silentSaid = false;
         this.testAt = null; this.own = false; this.testSaid = false;
+        this.safeAnim = 0; this.safeAt = null; this.safeNo = false; this.safeSaid = false;
         this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
     }
     _client() { return new ClusterRender('p96_hud'); }
@@ -183,6 +190,12 @@ class Glass {
         // why it will not draw (F350): a car the service cannot identify answers the hello with an error and its reason and
         // never says hello, and a layer can end in error; the page shows that reason, not "waiting for cluster-render"
         this.cr.on('refused', (op, ref, reason) => {
+            // the fail safe's animation refused (T458): said once, never asked again in this run, and not a reason the
+            // picture itself is not drawn
+            if (op === 'animate' || op === 'stop') {
+                if (!this.safeNo) { this.safeNo = true; this.safeAnim = 0; this.log.warn('hud: fail safe: the renderer refused ' + op + ' (' + reason + '): off for this run'); }
+                return;
+            }
             this.log.warn('hud: refused ' + op + ': ' + reason);
             this._dump('renderer refused ' + op);
             if (op === 'hello' || !this.cr.ready || (ref && ref === this.layer)) this.why = String(reason || op || 'no reason given');
@@ -210,7 +223,7 @@ class Glass {
     askStatus() { if (this.cr && this.cr.ready) this.cr.status(); }
     /** The last minute into the log (lib/lastminute.js, T587), at most once a minute per reason. */
     _dump(reason) { if (this.lm) this.lm.dump(reason); }
-    _drop() { this.pendAt = null; if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; this.own = false; }
+    _drop() { this.safeAnim = 0; this.safeAt = null; this.pendAt = null; if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; this.own = false; }
     _seen(state) {
         if (state === 'shown') { if (this.shownAt === null) this.shownAt = this.now; } else {
             // it stayed for a while: the next time it goes is a new story
@@ -319,6 +332,7 @@ class Glass {
             this.rect = rk; this.keep = keep;
         } else if (this.rect !== rk) { this.cr.set(this.layer, r); this.rect = rk; }
         if (this.layer && this.keep !== keep) { this.cr.set(this.layer, { contend: keep }); this.keep = keep; }
+        this._safe(now, !!(place && place.safe));
         if (!this.layer || now - this.lastAt < 1000 / FPS - 2) return;
         const key = JSON.stringify(f);
         if (key === this.sentKey) { this.pendAt = null; return; }
@@ -336,6 +350,27 @@ class Glass {
             if (this.stallSaid) this.log.info('hud: frames flow again');
             this.pendAt = null; this.stallSaid = false;
         } else this._stalled(now);
+    }
+
+    /**
+     * The fail safe (T458): while on, the layer's hold-then-shrink animation is started again every SAFE_EVERY_MS, so it
+     * only ever ends when this app stopped calling. Off, or refused by the renderer: the animation is stopped (always
+     * within its hold, so the picture keeps its size).
+     */
+    _safe(now, on) {
+        if (!this.layer || !this.cr || !this.cr.ready) return;
+        if (!on || this.safeNo) {
+            if (this.safeAnim) { this.cr.stop(this.layer, this.safeAnim); this.safeAnim = 0; this.safeAt = null; this.log.info('hud: fail safe off'); }
+            return;
+        }
+        if (this.safeAt !== null && now - this.safeAt < SAFE_EVERY_MS) return;
+        const old = this.safeAnim;
+        this.safeAnim = this.cr.animate(this.layer, { property: 'scale', keys: SAFE_KEYS, loop: false });
+        if (old) this.cr.stop(this.layer, old);
+        // a gap far over the hold: this app stood that long, the picture was gone meanwhile (the log answers T458 on a drive)
+        if (this.safeAt !== null && now - this.safeAt >= SAFE_HOLD_MS) this.log.warn('hud: fail safe: this app stood for ' + Math.round((now - this.safeAt) / 100) / 10 + ' s, the picture left the glass and is back');
+        if (!this.safeSaid) { this.safeSaid = true; this.log.info('hud: fail safe on: the picture removes itself ' + SAFE_HOLD_MS / 1000 + ' s after this app stops'); }
+        this.safeAt = now;
     }
 
     /** A changed picture not sent for STALL_MS (the socket full, over the budget): said once, the last minute dumped (T587). */
