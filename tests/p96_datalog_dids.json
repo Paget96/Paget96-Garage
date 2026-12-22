@@ -149,6 +149,11 @@
       }
     }
   },
+  "toLearn": {
+    "about": "Asked for the log and the report only, their scale not known (tolearn.js, T119, T268); shown nowhere.",
+    "unit": "0x12",
+    "dids": ["480C", "5813", "F40B", "F433", "F470", "F487"]
+  },
   "reads": [
     {
       "file": "brakepress.js",

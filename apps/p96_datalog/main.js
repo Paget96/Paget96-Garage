@@ -59,6 +59,8 @@ mgu.run({
         /* the engine (lib/engine.js): asked once, kept in engine.json; a V8's second engine unit gives bank 2 */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
         let detector = null, bank2 = null;
+        // raw values still to be understood and the speed signal's rate, for the log and Send a report (tolearn.js)
+        const TL = require('./tolearn'), toLearn = new TL.ToLearn({ log }), speedRate = new TL.SpeedRate();
         // Demo data is On or Off, Off by default; it never turns on by itself (owner, 2026-11-26 20:20, D26). The kit's
         // car.js would start its demo drive when no car answers within 5 s ("auto"): it sees only 'on' or 'off'.
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };       // the lap timer's clock
@@ -68,7 +70,7 @@ mgu.run({
         // Settings, Send a report (lib/report.js), with the engine as found on this car
         // and a short self-test (selftest.js, T246): the engine unit's requests and answers, how long ago each signal came
         m.report = Report.forApp(ctx, { engineFacts: () => (detector ? detector.facts : engineStore.get()),
-            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, now: Steady.now() }) });
+            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, now: Steady.now() }) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -120,6 +122,7 @@ mgu.run({
         car.onSample(safe('sample', (d, t) => {
             if (d.demo) return;
             L.speedT = Steady.now();
+            speedRate.feed(car.at.speed, d.speed);
             m.lapSpeed(d.speed);
             // the engine starting: units that slept with it off are asked again at once (kit readonly-diag engine(), T419)
             if (link) link.engine(d.rpm);
@@ -286,7 +289,7 @@ mgu.run({
                         // on the first sign of trouble and is in the report's self-test (T451, I398)
                         const ro = await readLink();
                         // the cooling reads (T102) only on an engine known to burn petrol (lib/engine.js)
-                        dme = new DmeReader(keepQueue(ro), { log, onValues: safe('engine values', onValues), onError: (e) => appGuard.fail('engine unit loop', e), units: dmeUnits, petrol: () => { const p = m.car(); return !!(p && p.engine !== false && p.petrol); },
+                        dme = new DmeReader(keepQueue(ro), { log, toLearn: toLearn, rpm: () => (fresh(L.speedT) ? L.rpm : null), onValues: safe('engine values', onValues), onError: (e) => appGuard.fail('engine unit loop', e), units: dmeUnits, petrol: () => { const p = m.car(); return !!(p && p.engine !== false && p.petrol); },
                             // the knock sensors only while the Pull check view shows them (T787)
                             cylinders: () => { const p = m.car(); return (p && p.cylinders) || 0; }, knockShown: () => m.ui.view === 'main' && m.ui.page === 'Bottleneck' && m.ui.bnView === 'pull' });
                         detector = new E.Detector(link, engineStore, log);

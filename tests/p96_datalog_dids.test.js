@@ -52,6 +52,13 @@ t('every table identifier is in the contract with the same unit and decoding', (
     });
 });
 
+t('the values still to be understood are in the contract and none of them is shown', () => {
+    const TL = require(path.join(APP, 'tolearn'));
+    assert.deepStrictEqual(Object.keys(TL.TO_LEARN).sort(), C.toLearn.dids);
+    assert.strictEqual(C.toLearn.unit, '0x' + D.ECU.toString(16));
+    Object.keys(TL.TO_LEARN).forEach((k) => assert(!D.DIDS[k] && !D.COOL[k], k));
+});
+
 t('every identifier the files ask is in the contract, and every one there is still asked', () => {
     const got = asked(), want = {};
     C.reads.forEach((r) => { (want[r.file] = want[r.file] || {})[r.did] = true; });

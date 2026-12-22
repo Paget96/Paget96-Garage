@@ -3,10 +3,10 @@
 # Build image for p96-player: Ubuntu 18.04 has glibc 2.27, the same as the head unit. FFmpeg and OpenSSL are built here
 # from their own release archives, checked against the sums below (ffmpeg's signature was checked too when it was pinned),
 # static and cut down to what the player needs: no encoders, no programs, no devices, nothing GPL-only or nonfree.
-# udp is in because the TLS part of 8.1.4 does not link without it; the player allows no address to use it.
+# udp is in because the TLS part of 8.1.4 and 9.1 does not link without it; the player allows no address to use it.
 FROM ubuntu:18.04
-ARG FFMPEG=8.1.4
-ARG FFMPEG_SHA=8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac
+ARG FFMPEG=9.1
+ARG FFMPEG_SHA=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 ARG NASM=2.16.03
 ARG NASM_SHA=1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148
 ARG OPENSSL=3.5.10
@@ -14,8 +14,8 @@ ARG OPENSSL_SHA=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       gcc-8 make libc6-dev perl pkg-config file xz-utils curl ca-certificates zlib1g-dev \
     && ln -sf gcc-8 /usr/bin/gcc && ln -sf gcc-8 /usr/bin/cc && rm -rf /var/lib/apt/lists/*
-# the one change to FFmpeg: a server's certificate is always checked, as its next major version does. An option given at
-# the open does not reach the parts of an HLS stream, the default does.
+# FFmpeg is unchanged. A server's certificate must always be checked, also for the parts of an HLS stream, which an option
+# given at the open does not reach: since 9.0 that is the default, and the build stops if it ever is not.
 WORKDIR /deps
 # the nasm of 18.04 is too old for FFmpeg's assembly
 RUN curl -sSfLo n.txz https://www.nasm.us/pub/nasm/releasebuilds/$NASM/nasm-$NASM.tar.xz \
@@ -28,7 +28,7 @@ RUN curl -sSfLo ssl.tgz https://github.com/openssl/openssl/releases/download/ope
     && make -j"$(nproc)" >/dev/null && make install_sw >/dev/null && cd .. && rm -rf openssl-$OPENSSL ssl.tgz
 RUN curl -sSfLo ff.txz https://ffmpeg.org/releases/ffmpeg-$FFMPEG.tar.xz \
     && echo "$FFMPEG_SHA  ff.txz" | sha256sum -c && tar xJf ff.txz && cd ffmpeg-$FFMPEG \
-    && sed -i 's/#define TLS_VERIFY_DEFAULT 0/#define TLS_VERIFY_DEFAULT 1/' libavformat/tls.h && ! grep -q 'TLS_VERIFY_DEFAULT 0' libavformat/tls.h \
+    && test "$(grep -c 'verify),.*{ .i64 = 1 }' libavformat/tls.h)" = 2 \
     && PKG_CONFIG_PATH=/opt/p96/lib/pkgconfig ./configure --prefix=/opt/p96 --pkg-config-flags=--static \
        --disable-autodetect --disable-everything --disable-programs --disable-doc --disable-debug --disable-avdevice --disable-avfilter \
        --enable-version3 --enable-openssl --enable-zlib --enable-network --enable-pthreads \

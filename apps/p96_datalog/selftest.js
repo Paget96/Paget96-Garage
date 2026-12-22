@@ -14,7 +14,9 @@ const Steady = (function () { try { return require('./kit/steady'); } catch (e) 
  *   tyres  true once the tyre pressure signal subscribed, false when it failed, null not yet
  *   link   the engine unit's ReadOnlyDiag: its two lane trial (T451), whether it runs, works or ended and why
  *
- * Counts and ages only: no value, no identifier of the car, no VIN and never a position (the lap timer's place is
+ *   toLearn, speedRate   tolearn.js: a few raw engine unit answers whose scale is not known yet, and how often the speed comes
+ *
+ * Otherwise counts and ages only: no other value, no identifier of the car, no VIN and never a position (the lap timer's place is
  * not looked at). The engine unit's software index is already in the report's engine line (lib/report.js engineOf).
  */
 const { ECU } = require('./dme');
@@ -62,6 +64,9 @@ function lines(o) {
     L.push('Signals, last came: ' + sig(SIGNALS.slice(0, 3)));
     L.push('Signals, last came: ' + sig(SIGNALS.slice(3)));
     L.push('Tyre pressures: ' + (o.tyres === true ? 'subscribed' : o.tyres === false ? 'not available' : 'not subscribed yet'));
+    const sr = o.speedRate && o.speedRate.text();
+    if (sr) L.push(sr);
+    if (o.toLearn) o.toLearn.lines().forEach((x) => L.push(x));
     return L;
 }
 

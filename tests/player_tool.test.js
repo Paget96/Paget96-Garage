@@ -56,7 +56,10 @@ check('the sound service: on recmgr\'s list, gives up with success, no core dump
 check('the licenses of what it carries are in it', () => {
     const l = fs.readFileSync(path.join(PRE, 'LICENSE.third-party'), 'utf8'), n = fs.readFileSync(path.join(PRE, 'NOTICE'), 'utf8');
     ['GNU LESSER GENERAL PUBLIC LICENSE', 'Apache License', 'Fabrice Bellard', 'Jean-loup Gailly', 'yt-dlp', 'Mozilla'].forEach((w) => assert.ok(l.indexOf(w) >= 0, w));
-    assert.ok(/FFmpeg 8\.1\.4/.test(n) && /quickjs-ng/.test(n));
+    // the versions the build names
+    const d = fs.readFileSync(path.join(ROOT, 'player', 'docker', 'Dockerfile'), 'utf8'), arg = (k) => new RegExp('^ARG ' + k + '=(\\S+)$', 'm').exec(d)[1];
+    assert.ok(n.indexOf('FFmpeg ' + arg('FFMPEG') + ' ') > 0 && n.indexOf('OpenSSL ' + arg('OPENSSL')) > 0 && /quickjs-ng/.test(n));
+    assert.ok(l.indexOf('FFmpeg ' + arg('FFMPEG') + ' ') > 0);
 });
 console.log(failed ? failed + ' failed' : 'all passed');
 process.exit(failed ? 1 : 0);

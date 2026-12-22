@@ -499,7 +499,7 @@ class Model {
             // the superknock counter, and since Datalog first read it this start; the knock sensors while they come (T787)
             v.superknock = typeof L.superknock === 'number' ? L.superknock : null;
             v.superSince = v.superknock !== null && typeof L.superFrom === 'number' ? Math.max(0, L.superknock - L.superFrom) : null;
-            v.knockCyl = L.knockCyl && Date.now() - (L.knockCylT || 0) < 6000 ? L.knockCyl : null;
+            v.knockCyl = L.knockCyl && Steady.now() - (L.knockCylT || 0) < 6000 ? L.knockCyl : null;
             if (v.manifold != null && v.ambient != null) v.boost = M.boost(v.manifold, v.ambient);
             // the car's own boost on the bus (FES displayBoostPressure, as upstream Redline reads it) when the engine
             // unit's reads have none: pushed by the car, no read needed (F109)

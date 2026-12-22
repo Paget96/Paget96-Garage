@@ -190,6 +190,7 @@ class DmeReader {
         // every request and its answer (lib/live.js): a value is given up only while the unit answers others, so a
         // unit that sleeps when Datalog opens (ignition on, engine off) is asked again until it wakes, never given up
         this.units = this.o.units || new Live.Units();
+        this.toLearn = this.o.toLearn || null;   // tolearn.js, petrol or diesel alike
         this.stats = newStats();     // the requests sent and what came back, for Send a report (selftest.js)
         this.detail = {};            // DID -> the last request's word on it, for the Engine page (T321, note)
     }
@@ -338,17 +339,21 @@ class DmeReader {
                 Object.assign(v, q);
             }
             // the superknock counter once a minute, the knock sensors every 2 s while they are shown (T787), petrol only
-            if (this.superk !== false && this.o.petrol && this.o.petrol() && Date.now() >= (this.nextSuper || 0) && this.units.answering(ECU, Date.now())) {
-                this.nextSuper = Date.now() + SUPER_MS;
+            if (this.superk !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextSuper || 0) && this.units.answering(ECU, Steady.now())) {
+                this.nextSuper = Steady.now() + SUPER_MS;
                 const n = await this.readSuper();
                 if (!this.on || gen !== this.gen) return;
                 if (n != null) v.superknock = n;
             }
-            if (this.superk === true && this.levels !== false && this.o.knockShown && this.o.knockShown() && Date.now() >= (this.nextLevels || 0) && this.units.answering(ECU, Date.now())) {
-                this.nextLevels = Date.now() + LEVEL_MS;
+            if (this.superk === true && this.levels !== false && this.o.knockShown && this.o.knockShown() && Steady.now() >= (this.nextLevels || 0) && this.units.answering(ECU, Steady.now())) {
+                this.nextLevels = Steady.now() + LEVEL_MS;
                 const k = await this.readLevels();
                 if (!this.on || gen !== this.gen) return;
                 if (k) v.knockCyl = k;
+            }
+            // a few raw answers of values whose scale is not known, for the log and the report (tolearn.js); shown nowhere
+            if (this.toLearn && this.units.answering(ECU, Steady.now())) {
+                await this.toLearn.step((did) => this.link.read(ECU, did, 1500), Object.assign({}, this.values, v, { rpm: this.o.rpm ? this.o.rpm() : null }), Steady.now());
             }
             if (!this.on || gen !== this.gen) return;
             Object.assign(this.values, v);

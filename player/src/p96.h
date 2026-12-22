@@ -4,7 +4,7 @@
 #define P96_H
 #include <stdint.h>
 
-#define P96_VERSION "0.1.0"
+#define P96_VERSION "0.1.1"
 #define RATE 48000          /* the one format between the player and the sound service: 48 kHz, stereo, 16 bit */
 #define FRAME_BYTES 4
 #define SOUND_SOCKET "/run/p96-player/sound.sock"

@@ -2,7 +2,7 @@
   "id": "p96_video",
   "title": "Video",
   "description": "Your video links kept in the car: video files, live streams (m3u8), whole lists (m3u) and YouTube, added from your phone by a QR code. The picture only while parked, the sound goes on while driving. Protected services such as Netflix do not play",
-  "version": "0.0.64",
+  "version": "0.0.65",
   "draft": true,
   "vendor": "custom",
   "loggingId": "PGM1",
@@ -10,7 +10,7 @@
   "internet": true,
   "_internet": "only for what the user plays, searches or has saved: the links, YouTube's answers, their pictures and their video, through the MGU Store uplink",
   "mguHmi": ["ID7"],
-  "requires": {"p96-renderd": "0.3.12", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1", "p96-player": "0.1.0"},
+  "requires": {"p96-renderd": "0.3.12", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1", "p96-player": "0.1.1"},
   "signals": {
     "org.genivi.am.commandinterface.CommandControl": {
       "_optional": "the video's sound (route.js): our audio source to the speakers while it plays",
