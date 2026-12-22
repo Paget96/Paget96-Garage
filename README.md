@@ -740,7 +740,7 @@ The car's own lights. **Ambient:** any colour on the ambient light, solid, breat
 through 2 to 5 colours you pick, how bright, and a colour per region (dash, doors, door pockets, console, seat backs,
 roof ...), shown on a see-through cabin that turns slowly by itself and that you turn with a finger. Lines (door lines,
 dash and decor) and Backlight (door pockets and handles) take a colour in one tap. Saved looks keeps up to 8 whole-cabin
-looks, each back with one tap. A colour per drive mode can fade into the new one over 1.5 s at a change of mode. An open
+looks, each back with one tap. Night turns the ambient light off with one press, from a favourite button too. A colour per drive mode can fade into the new one over 1.5 s at a change of mode. An open
 door can blink red, and with a door open the footwells keep the car's own entry light. **Shows:** light
 shows over the outside lamps (high beam, cornering, fog, indicators, parking lights, brake, reverse, rear fog) and
 the cabin's colour, played on a turning 3D G20: ready made ones in Flash, Party, Rear and Strobe (among them
@@ -759,6 +759,7 @@ the car's own light settings and the lamp outputs read live.
 | Ambient, BMW colours only: the car's own menu on its colour 4 | ![](docs/media/p96_lights/ambient-bmw.png) |
 | Ambient, Fade through three colours | ![](docs/media/p96_lights/ambient-fade.png) |
 | Ambient, Backlight: door pockets and handles in one colour | ![](docs/media/p96_lights/ambient-backlight.png) |
+| Ambient, Night: the ambient light off with one press | ![](docs/media/p96_lights/ambient-night.png) |
 | Ambient, Saved looks | ![](docs/media/p96_lights/ambient-looks.png) |
 | Shows | ![](docs/media/p96_lights/party.png) |
 | Shows on a car that flashes the high beam only (BCP_SP21) | ![](docs/media/p96_lights/shows-high-beam.png) |

@@ -21,7 +21,8 @@
  *
  * The one write (D21): the exhaust flap, 2F 60 FD on the engine unit (exlink.js check() lets nothing else through),
  * only when the flap control is armed in Settings (Simulated by default), on a button press, a change of what the
- * rules decide or the car coming up. Opening the app sends nothing by itself.
+ * rules decide or the car coming up. Opening the app sends nothing by itself. With Flap by Cancel hold on (Off by
+ * default) a hold of the cruise control's Cancel key is a button press too (cancelkey.js).
  */
 const fs = require('fs');
 const path = require('path');
@@ -36,6 +37,7 @@ const F = require('./flap');
 const VIEW = require('./view');
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
+const CK = require('./cancelkey');       // the flap on the cruise control's Cancel key (I505)
 const RS = require('./regenshare');      // the regeneration state for the HUD and the cluster (T755)
 const ClusterGear = (function () { try { return require('./kit/cluster-gear'); } catch (e) { return require('../../kit/runtime/cluster-gear'); } })();
 const Sleep = (function () { try { return require('./kit/sleep'); } catch (e) { return require('../../kit/runtime/sleep'); } })();
@@ -692,9 +694,9 @@ mgu.run({
                 changed();
             },
             flapSide: (s) => { V.side = s; changed(); },
-            flapMode: (m) => {
+            flapMode: (m, all) => {      // all: both flaps, whichever side the page has picked
                 const ctl = useDemo() ? demoControl : control;
-                const sides = V.side && V.side !== 'both' && ctl.flaps[V.side] ? [V.side] : ctl.sides();
+                const sides = !all && V.side && V.side !== 'both' && ctl.flaps[V.side] ? [V.side] : ctl.sides();
                 const mo = modes();
                 sides.forEach((s) => { mo[s] = m; });
                 if (ctl.flaps.both) mo.both = m;
@@ -827,6 +829,17 @@ mgu.run({
             log.info('opened: the flap set to ' + m + ' (' + act + ')');
             A.flapMode(m);
         }
+        /** The flap on the Cancel key: read only while the setting is on, the car stands and its flap is known. */
+        const cancelKey = new CK.CancelKey({ log: log,
+            action: () => (!useDemo() && caps().flap && link.available ? settings.get('cancelFlap') : null),
+            car: () => ({ speed: fresh('speed', 2500), cond: carState.state, awake: awake() }),
+            read: () => link.readKey(),
+            onHold: (action) => {
+                const mo = modes(), m = CK.nextMode(action, mo.both || mo[control.sides()[0]] || 'AUTO');
+                log.info('Cancel held: the flap set to ' + m);
+                A.flapMode(m, true);
+            } });
+        setInterval(safe('cancel key', () => cancelKey.tick()), CK.TICK_MS);
         ui.onVisible(safe('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
         if (ui.isVisible && ui.isVisible('MAIN')) setShown(true);
         settings.onChange(safe('setting', (k) => { if (k === 'arm' || k === 'hold') control.settingsChanged(); if (k === 'arm' && armed()) probe(); changed(); }));

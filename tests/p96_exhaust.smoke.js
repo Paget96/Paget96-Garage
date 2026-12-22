@@ -19,6 +19,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+process.env.MGU_LINK_CLAIMS = require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'mgu-link-'));      // not the claims of a test beside it
 const ROOT = path.join(__dirname, '..');
 const RT = path.join(ROOT, 'kit', 'runtime');
 const { Recorder } = require(path.join(RT, 'record'));
@@ -69,7 +70,9 @@ const DME_VALUES = {
     0x5896: () => s16((640 + 273.14) / 0.1), 0x452C: () => s16(125), 0x5813: () => [loadRaw], 0x5433: () => s16(4000),
     0xF150: () => [0x0F, 0x26, 0xE8], 0x62FD: () => s16(flapPct * 100), 0x64FD: () => [0x01],
 };
+let cancelDown = false;       // the wheel's Cancel key, from the body unit
 function reply(target, sid, data) {
+    if (target === 0x40 && sid === 0x22 && data[0] === 0xE4 && data[1] === 0xB4) return [0x62, 0xE4, 0xB4, 0, 0, 0, 0, 0, cancelDown ? 1 : 0, 0, 0];
     if (target !== 0x12) return null;
     if (sid === 0x22) {
         // one or several identifiers, as the engine units answer them: 62 <did> <data> <did> <data> ...
@@ -269,6 +272,34 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
     settings.set('openAction', 'none');
     visible('MAIN', false);
     await sleep(300);
+    // the flap by Cancel hold (I505), the app closed: nothing read while it is Off or the car moves; standing, 2 s and let go
+    {
+        const keyReads = () => sent.filter((s) => s === '40 22 E4 B4').length;
+        const stand = (kmh) => broadcast('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh / 0.015625 });
+        const go = async (ms, kmh) => { for (let i = 0; i < ms; i += 100) { drive(800); stand(kmh); await sleep(100); } };
+        await go(1000, 0);
+        assert.strictEqual(keyReads(), 0, 'the wheel\'s keys read with the setting Off');
+        settings.set('cancelFlap', 'openclose');
+        await go(200, 40);
+        const moving = keyReads();
+        await go(1500, 40);
+        assert.strictEqual(keyReads(), moving, 'the wheel\'s keys read while driving');
+        await go(1000, 0);
+        assert.ok(keyReads() > moving, 'the wheel\'s keys not read while standing');
+        // a busy computer can lose a read, and a hold with a lost one sets nothing on purpose: held again, up to 4 times
+        const hold = async () => {
+            const n = flapSent().length;
+            for (let i = 0; i < 4 && flapSent().length === n; i++) {
+                cancelDown = true; await go(1800, 0);
+                assert.strictEqual(flapSent().length, n, 'the flap moved before the key was let go');
+                cancelDown = false; await go(1500, 0);
+            }
+            return flapSent()[n];
+        };
+        assert.strictEqual(await hold(), '12 2F 60 FD 03 23 28', 'Cancel held 2 s did not close the open flap');
+        assert.strictEqual(await hold(), '12 2F 60 FD 03 03 E8', 'the next hold did not open it');
+        settings.set('cancelFlap', 'off');
+    }
     // the engine off, the screen closed: the engine unit is not asked, so the car can sleep (F82)
     for (let i = 0; i < 12; i++) { drive(0); await sleep(100); }
     {

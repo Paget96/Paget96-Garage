@@ -325,6 +325,30 @@ const ok = (s) => console.log('ok   ' + s);
     delete store.doorNative; delete store.doorRed; delete store.doorChecked;
     ok('Open door red: the car\'s own warning is found with ours on too, and the switch goes');
 
+    // Night (I510): one press and every light is off, the next and the colour is back; a drive mode changes what comes back
+    const dark = () => vals().every((c) => c && c.bright === 0);
+    await tap('p96tab0'); await tap('p96button|lnight');
+    await until('Night: every light off', dark);
+    await frame(); assert.ok(/the ambient light is off/.test(drawn.join(' | ')), 'the page says so');
+    drive('SPORT_DYNAMIC'); await until('the drive mode taken', () => tail.some((s) => /lights: sport, its colour/.test(s)), 30000);
+    await sleep(2500); assert.ok(dark(), 'a change of drive mode keeps it dark');
+    await tap('p96button|lnight');
+    await until('the next press: the colour of the mode', () => vals().every((c) => is(c, M.sport) && c.bright > 0));
+    // a favourite button: opening the app switches it, only with the setting on
+    visible('MAIN', false); await sleep(100); visible('MAIN', true); await sleep(1500);
+    assert.ok(vals().every((c) => c.bright > 0), 'opening the app does nothing by default');
+    store.openAction = 'night';
+    visible('MAIN', false); await sleep(100); visible('MAIN', true);
+    await until('opened: off', dark);
+    // locked and left ends it: the colour is there once someone is back
+    vehicle(1); await sleep(2500); vehicle(8);
+    await until('back in the car: the colour again', () => vals().every((c) => is(c, M.sport) && c.bright > 0), 30000);
+    delete store.openAction;
+    await tap('p96button|lnight'); await until('off again', dark);
+    await tap('lcol|2'); await until('a colour picked ends it', () => vals().every((c) => is(c, B) && c.bright > 0));
+    drive('COMFORT'); await until('Comfort again', () => vals().every((c) => is(c, M.comfort) && c.bright > 0));
+    ok('Night: off with one press, back with the next, a favourite button too');
+
     // Saved looks: the cabin saved, another colour picked, the look put on again
     await tap('p96button|llooks'); await tap('p96button|llookssave');
     assert.ok(store.looks && store.looks[0] && store.looks[0].name === 'Look 1' && store.looks[0].modes.on === true, 'saved into the first place');

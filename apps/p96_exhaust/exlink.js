@@ -12,7 +12,8 @@
  *   5 s, for the regenerations) and the values a switched-on flap rule needs (load, exhaust temperature), about once a
  *   second, while a flap is in AUTO (setBackground, D25, F34);
  *   the flap probe (22 F1 50, 62 FD, 64 FD, 63 1E) and the flap read-back (22 62 FD; the controlled flap's own position 22 65 1E), when the screen is shown or
- *   the flap control is armed.
+ *   the flap control is armed;
+ *   the wheel's keys from the body unit (0x40, 22 E4 B4), while the car stands and Flap by Cancel hold is on (cancelkey.js).
  *
  * The one write the owner approved (D21): the exhaust flap, BMW's own InputOutputControl on the engine unit, the
  * same bytes upstream's Engine Config sends, and nothing else:
@@ -120,6 +121,8 @@ class ExLink {
         const ro = PRIVATE.get(this).ro;
         return { physical: (addr, sid, data, ms, ok) => (this.shown ? ro.physical(addr, sid, data, ms, ok) : Promise.resolve(null)) };
     }
+    /** The body unit's list of the wheel's keys (22 E4 B4, a read), for the flap by Cancel hold (cancelkey.js), only while that is on. */
+    readKey() { return PRIVATE.get(this).ro.read(0x40, 0xE4B4, 1600); }
     /** A flap read (the probe or the read-back): reads only, allowed when shown or armed. */
     _flapRead(addr, did) { return PRIVATE.get(this).ro.read(addr, did, 2000); }
 

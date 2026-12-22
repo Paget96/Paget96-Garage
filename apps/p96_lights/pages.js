@@ -49,6 +49,9 @@ const APP_ROWS = [
         options: [['car', 'Car\'s own'], ['on', 'Ours'], ['off', 'Off']] },
     { key: 'doorTwo', label: 'Open door red, second strip', hint: 'For a door line in two parts: both blink, about half as fast', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
+    // a favourite button (or anything that opens the app) as the night button (I510): off by default
+    { key: 'openAction', label: 'When the app opens', hint: 'Put Lights on a favourite button: one press does this', help: 'Night: opening Lights turns the ambient light off, opening it again turns it back on. Nothing in the first 20 seconds after the head unit starts', type: 'choice', default: 'none',
+        options: [['none', 'Nothing'], ['night', 'Night']] },
     // the charge light (charge.js, D43): off by default
     { key: 'chargeLight', label: 'Charge light', hint: 'The cabin shows a charging car\'s level', help: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
@@ -131,7 +134,7 @@ const INFO = {
         text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\n' +
             'Lines colours the door lines, the dash and the decor in one tap, Backlight the door pockets and handles; each region can still take its own colour after. A light the car lists without a name we know has a chip of its own, Other with its number.\n\n' +
             'A single strip: tap it on the cabin without turning it. It gets a chip of its own, picked, and takes the next colour alone; a second tap on it gives it back to its region.\n\n' +
-            'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
+            'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nNight turns the ambient light off with one press; the next one brings the colour back. The interior lamps, the ambient light in the roof and the outside lights are not touched.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
@@ -246,6 +249,7 @@ function pageAmbient(cv, v, st, t, act) {
     const shown = v.ambient && v.ambient.lights && v.ambient.lights.length ? v.ambient.lights : LIN.sample();
     const rc = v.regionColours || {};
     const colourOf = (light) => {
+        if (v.night) return null;
         const own = ownOf(light, rc);
         if (own) return { rgb: own.rgb, bright: own.bright };
         if (s.own) return null;
@@ -275,7 +279,7 @@ function pageAmbient(cv, v, st, t, act) {
         const slant = car3d().hasSet('cab45'), f = cabinFrame(slant, slant ? cabinView(v.view) : null, slant ? null : cabinSpin(v.view));
         car3d().drawCar(cv, f.box, f.view, Object.assign({ lit: lit }, f.opts));
         // a single strip with its own colour (T572): the render lights whole groups, so the strip is drawn over it in its colour
-        if (car3d().cabinPoint) stripMarks(cv, f, shown, rc);
+        if (car3d().cabinPoint && !v.night) stripMarks(cv, f, shown, rc);
     } else {
         drawCarView(cv, t, viewBox(), shown, colourOf, Object.assign({ rhd: UI.rhd() }, view));
         // why the rendered cabin is missing, on the screen until it is found (owner 2026-12-03 00:12: no 3D model on the car)
@@ -287,7 +291,8 @@ function pageAmbient(cv, v, st, t, act) {
     if (g) UI.fitText(cv, g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit, lw - 40);
     // what the car's own menu says now, and which lights the body controller has (read from the car)
     const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.blind ? 'Lights not listed by the car: one colour for the whole cabin' : v.ambient && v.ambient.n ? v.ambient.n + (v.ambient.n === 1 ? ' light found' : ' lights found') : null;
-    if (carSet || found) UI.fitText(cv, [carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit, lw - 40);
+    if (v.night) UI.fitText(cv, 'Night: the ambient light is off', L + 20, T + 58, 15, C.text, lit, lw - 40);
+    else if (carSet || found) UI.fitText(cv, [carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit, lw - 40);
     const am = v.ambient || {};
     let bx = L + 20;
     if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) bx += UI.button(cv, bx, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' }) + 12;
@@ -367,6 +372,7 @@ function pageAmbient(cv, v, st, t, act) {
     const row = [['The car\'s own colour', act.carOwn, 'lown', !!s.own], ['By drive mode', () => act.modesOpen(true), 'lmodes', !!(v.modes && v.modes.on)]];
     if (act.bmwOpen) row.push(['BMW colours', () => act.bmwOpen(true), 'lbmw', false]);
     if (act.looksOpen) row.push(['Saved looks', () => act.looksOpen(true), 'llooks', false]);
+    if (act.night && (v.nightMay || v.night)) row.push(['Night', act.night, 'lnight', !!v.night]);
     // the letters a size smaller until the row fits (the Russian labels ran past the card, 2026-12-15)
     const needAt = (sz) => row.reduce((a, b) => a + Math.ceil(cv.textWidth(b[0], sz, { font: 'label' })) + 48, 0);
     let bs = 17;
@@ -1062,6 +1068,18 @@ const TOPICS = [
         cv.text('a tap puts the whole cabin on', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'On the Ambient page, Saved looks keeps up to 8 looks: every region\'s colour, the effect, how bright and the drive mode colours. Set the cabin as you like it, then Save the cabin. A tap on a look puts it all on again.\n\nPick a look to save over it, rename it or delete it. Looks stay on this head unit.' },
+    { title: 'Night', draw: (cv, x, y, w, h, t) => {
+        // the cabin in its colour, a press of Night, dark, the next press, its colour again
+        const C3 = car3d(), p = (t % 6) / 6, off = p > 0.3 && p < 0.8, k = off ? 0 : 1, lit = {};
+        if (k) ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars'].forEach((g) => { lit[g] = [30, 80, 255, 1.2]; });
+        if (C3.hasSet && C3.hasSet('cabin')) C3.drawCar(cv, helpBox(x, y, w, h), C3.hasSet('cab45') ? { yaw: 35, elev: 45 } : { yaw: 0, pitch: 0 }, { cabin: true, lit, floor: false, fit: true });
+        const bw = 110, bx = x + (w - bw) / 2, by = y + h - 82;
+        ctlFace(cv, bx, by, bw, 40, off ? 'primary' : 'ctl');
+        cv.text('Night', bx + bw / 2, by + 26, 17, off ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
+        cv.text(off ? 'the ambient light is off' : 'the colour you chose', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
+        text: 'On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on a favourite button. Opening Lights then switches it.',
+        note: 'An open door still lights the footwells as the car does. The interior lamps, the ambient light in the roof and the outside lights are not touched.' },
     { title: 'Light shows', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d(), p = PF.READY[0], now = PF.at(p, (t * 4) % PF.BEATS, false), on = {};
         Object.keys(now.lamps).forEach((fn) => { on[fn] = (LAMP_COL[fn] || [255, 255, 240]).concat([now.lamps[fn]]); });

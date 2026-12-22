@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.202",
+  "version": "0.6.203",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -158,6 +158,7 @@
       ]
     },
     {"key": "doorTwo", "label": "Open door red, second strip", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "openAction", "label": "When the app opens", "type": "choice", "default": "none", "options": [["none", "Nothing"], ["night", "Night"]]},
     {"key": "chargeLight", "label": "Charge light", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {"key": "stalkFlash", "label": "Flashes from the stalk", "type": "choice", "default": "off", "options": [["off", "Off"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]]},
     {"key": "stalkHold", "label": "Hold the stalk to stop", "type": "choice", "default": "2", "options": [["0.5", "0.5 s"], ["1", "1 s"], ["2", "2 s"]]},

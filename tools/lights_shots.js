@@ -52,6 +52,8 @@ v.bmw = { on: true, open: true, slot: 4, before: 7 }; shot('ambient-bmw', { tab:
 // the Backlight chip picked (door pockets and handles), its regions in their own colour
 v.region = 'backlight'; v.regionColours = { pockets: { rgb: [255, 140, 20], bright: 90 }, handles: { rgb: [255, 140, 20], bright: 90 } };
 shot('ambient-backlight', { tab: 0 }); v.region = null; v.regionColours = {};
+// Night: the ambient light off, the button on
+v.night = true; shot('ambient-night', { tab: 0 }); v.night = false;
 // Saved looks (looks.js): three looks, the first on, the second picked
 { const LK = require('../apps/p96_lights/looks'), lt = (rgb) => ({ rgb: rgb, bright: 80 });
     const list = LK.clean([

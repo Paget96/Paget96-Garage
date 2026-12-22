@@ -337,6 +337,8 @@ class Lights extends EventEmitter {
         if (this._flash && now < this._flash.until) return { rgb: this._flash.rgb, bright: 100 };
         // the overlay set last wins
         const ov = this._overs ? Array.from(this._overs.values()).reverse().find((o) => o.test(light)) : null;
+        // dark: over the scene and the regions' own colours; an open door's blink still shows
+        if (this._dark && !(ov && !ov.still)) return { rgb: [0, 0, 0], bright: 0 };
         // (an overlay, a turn signal's glow or an open door, still shows while the lights are off by day)
         if (ov) { const v = ov.at(now - ov.t0, !!this._phase); return { rgb: v.rgb, bright: Math.round(v.bright * (this._dim || 1)) }; }
         const sc = scene || this.scene;
@@ -385,7 +387,7 @@ class Lights extends EventEmitter {
         this._kick();
         setTimeout(this._guard.wrap('flash end', () => {
             // with no colour of ours on, the lights go back to the car's
-            if (!this.scene) this._giveBack();
+            if (!this.scene && !this._dark) this._giveBack();
             this._kick();
         }), (ms || 600) + 20);
     }
@@ -401,13 +403,27 @@ class Lights extends EventEmitter {
             const gone = this._overs.get(key);
             if (!this._overs.delete(key)) return;
             // with no colour of ours on, those lights go back to the car's
-            if (!this.scene && !this._overs.size) this._giveBack();
+            if (!this.scene && !this._dark && !this._overs.size) this._giveBack();
             else if (!this.scene) this._letGo((l) => gone.test(l));
         } else {
             this._overs.delete(key);
             this._overs.set(key, { test, at, t0: this.now(), still: !!still });
             if (still) { this._checks = 1; this._checkAt = 0; this._checkOff = false; }
         }
+        this._frame = null;
+        this._kick();
+    }
+    /**
+     * Garage: every ambient light off (brightness 0, the frame a show's dark beat sends), over whatever colour is on, which
+     * goes on underneath; held and renewed as a still colour is. false: that colour again, or the car's own with none.
+     */
+    dark(on) {
+        if (!!on === !!this._dark) return;
+        this._dark = !!on;
+        // (nothing of ours on the lights yet: every bus given back first, as show() does)
+        if (on && !this._last.size) this._primeBuses();
+        if (!on && !this.scene) { if (this._overs && this._overs.size) this._letGo(() => true); else this._giveBack(); }
+        if (on || this.scene) { this._checks = 1; this._checkAt = 0; this._checkOff = false; this._sentNow.clear(); }
         this._frame = null;
         this._kick();
     }
@@ -419,7 +435,7 @@ class Lights extends EventEmitter {
     }
     /** Garage: whether what is on moves (an effect, a flash, a blinking door), a still overlay does not. */
     _moving(flashPad) {
-        if (S.moves(this.scene) || (this._flash && this.now() < this._flash.until + (flashPad || 0))) return true;
+        if ((!this._dark && S.moves(this.scene)) || (this._flash && this.now() < this._flash.until + (flashPad || 0))) return true;
         return !!this._overs && Array.from(this._overs.values()).some((o) => !o.still);
     }
 
@@ -453,7 +469,7 @@ class Lights extends EventEmitter {
     }
     /** Garage: the show is over: every light back to the colour it had, ours or the car's. */
     stepsDone() {
-        if (!this.scene && !(this._overs && this._overs.size)) this._giveBack();
+        if (!this.scene && !this._dark && !(this._overs && this._overs.size)) this._giveBack();
         else this._letGo(() => true);
         this._frame = null;
         this._kick();
@@ -547,7 +563,7 @@ class Lights extends EventEmitter {
                 : { r, lights: this.lights.filter((l) => l.bus === r.bus), frame: releaseFrame(r.bus, ALL), off: true };
         }
         const now = this.now(), flashing = !!(this._flash && now < this._flash.until + 50), over = !!(this._overs && this._overs.size);
-        if (!this.scene && !flashing && !over) return null;
+        if (!this.scene && !flashing && !over && !this._dark) return null;
         const moving = this._moving(50), renew = moving ? MOVE_RENEW_MS : RENEW_MS, hold = moving ? MOVE_HOLD_S : HOLD_S;
         for (let tries = 0; tries < 2; tries++) {
             if (!this._frame || !this._frame.todo.length) {
@@ -669,7 +685,7 @@ class Lights extends EventEmitter {
                     // region's own colour ran out after 5 s)
                     const moving = this._moving(0), over = !!(this._overs && this._overs.size);
                     const next = moving ? 40 : this._checkAt ? Math.max(20, this._checkAt - this.now()) : 1000;
-                    if (this.scene || moving || over || this._checkAt) this._timer = setTimeout(this._guard.wrap('write', () => this._kick()), next);
+                    if (this.scene || moving || over || this._dark || this._checkAt) this._timer = setTimeout(this._guard.wrap('write', () => this._kick()), next);
                     return;
                 }
                 let reply = null;

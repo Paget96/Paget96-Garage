@@ -3,7 +3,7 @@
   "title": "Exhaust",
   "name": "Exhaust",
   "description": "Paget96 Garage: the exhaust from the engine to the tail pipe. The exhaust flap with your own rules, the particulate filter and its regenerations, short drives and ash, the catalyst warm-up, how the sound is made and a better sound without changing anything",
-  "version": "1.2.185",
+  "version": "1.2.186",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "PGE1",
@@ -95,6 +95,8 @@
     {"key": "hold", "label": "Hold OPEN and CLOSE", "type": "bool", "default": true},
     {"key": "mhdFlap", "label": "Through an MHD map", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
     {"key": "closeLimit", "label": "Keep CLOSED up to", "type": "choice", "default": "4000", "options": [["3000", "3 000 rpm"], ["4000", "4 000 rpm"], ["5000", "5 000 rpm"], ["0", "Never"]]},
+    {"key": "openAction", "label": "When the app opens", "type": "choice", "default": "none", "options": [["none", "Nothing"], ["open", "Open"], ["toggle", "Open / auto"], ["close", "Close"]]},
+    {"key": "cancelFlap", "label": "Flap by Cancel hold", "type": "choice", "default": "off", "options": [["off", "Off"], ["toggle", "Open / auto"], ["openclose", "Open / close"]]},
     {"key": "leftIs", "label": "Left flap is", "type": "choice", "default": "1", "options": [["1", "Bank 1 (engine unit 0x12)"], ["2", "Bank 2 (engine unit 0x13)"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ]

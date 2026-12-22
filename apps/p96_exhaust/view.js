@@ -850,6 +850,9 @@ const APP_ROWS = [
     // a favourite button (or anything that opens the app) as the flap's own button (owner 2026-11-27 22:20)
     { key: 'openAction', group: 'When the app opens', label: 'When the app opens', hint: 'Put Exhaust on a favourite button: one press does this', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
+    // the wheel's Cancel key as the flap's button while standing (I505, cancelkey.js): off until turned on
+    { key: 'cancelFlap', group: 'Flap control', label: 'Flap by Cancel hold', hint: 'Standing still: hold the cruise control\'s Cancel for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['toggle', 'Open / auto'], ['openclose', 'Open / close']] },
     { key: 'leftIs', group: 'Flap control', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     // a diesel's regeneration: the soot it is taken to end near, for its progress and time left (I131; 6 g from one upstream app)
@@ -861,7 +864,7 @@ const APP_ROWS = [
 /** A pressure is shown: the diesel engine page's rail and boost, the filter page's pressure across it (T721). */
 const showsPressure = (S) => has(S, 'rail') || has(S, 'boost') || has(S, 'dp1');
 function appRowsFor(S) {
-    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === UNITS.PRESS_KEY ? showsPressure(S) : r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));
+    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === UNITS.PRESS_KEY ? showsPressure(S) : r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' || r.key === 'cancelFlap' ? has(S, 'flap') : true)));
 }
 
 /* ---------- one frame ---------- */
