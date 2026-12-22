@@ -41,8 +41,8 @@ const TABS = ['Clock', 'Glance', 'Last drive', 'Trips', 'Valet', PLAYING_TAB];
 const distWord = (m) => (m >= 1000 ? m / 1000 + ' km' : m + ' m');
 
 const APP_ROWS = [
-    { key: 'clock', label: 'Clock', hint: '24 hours, or 12 with AM and PM', type: 'choice', default: '24',
-        options: [['24', '24 h'], ['12', '12 h']] },
+    { key: 'clock', label: 'Clock', hint: 'As iDrive shows the time, or your own choice', type: 'choice', default: 'car',
+        options: [['car', 'As the car'], ['24', '24 h'], ['12', '12 h']] },
     { key: 'night', label: 'Night dimming', hint: 'Auto: the car\'s day and night, else 20:00 to 07:00', type: 'choice', default: 'auto',
         options: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] },
     { key: 'nightLook', label: 'Clock at night', hint: 'Quiet: only the time, large and dim on black', type: 'choice', default: 'quiet',
@@ -345,7 +345,7 @@ function noteFit(cv, text, w, h) {
     return { size: size, lh: Math.round(size * 1.25), lines: lines };
 }
 
-/** The cards this car can fill, in a fixed order. act: the Parked here card's Write button; clock: '24' or '12'. */
+/** The cards this car can fill, in a fixed order. act: the Parked here card's Write button; clock: 'car', '24' or '12'. */
 function glanceCards(v, act, clock) {
     const out = [];
     if (v.has('outside')) {
@@ -409,8 +409,8 @@ function glanceCards(v, act, clock) {
             } });
     }
     if (v.parked) {
-        const pk = v.parked, empty = !pk.text, label = empty ? 'Write' : 'Edit';
-        out.push({ kind: 'word', label: 'Parked here', big: '', sub: M.shortTime(pk.at, clock || '24') + ', after ' + dist(pk.km, 1), color: 'dim', info: INFO.parked,
+        const pk = v.parked, empty = !pk.text, label = empty ? 'Write' : 'Edit', when = M.shortTime(pk.at, clock || 'car');
+        out.push({ kind: 'word', label: 'Parked here', big: '', sub: when + (/M$/.test(when) ? ', ' : ', after ') + dist(pk.km, 1), color: 'dim', info: INFO.parked,
             extra: (cv, x, y, w, h) => {
                 h = h || 180;
                 // the blue P sign, then the whole note (smaller when long, never cut) or the question; Write or Edit under it
@@ -444,7 +444,7 @@ function glanceCards(v, act, clock) {
 }
 
 function pageGlance(cv, v, st, act) {
-    const cards = glanceCards(v, act, st && st.settings ? st.settings.clock : '24');
+    const cards = glanceCards(v, act, st && st.settings ? st.settings.clock : 'car');
     if (!cards.length) {
         UI.card(cv, L, T, CW, UI.hh());
         cv.text('Waiting for the car', UI.W / 2, T + 190, 30, C.dim, { font: 'bold', align: 'center', literal: true });

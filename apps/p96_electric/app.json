@@ -2,7 +2,7 @@
   "id": "p96_electric",
   "title": "Electric",
   "description": "The high-voltage battery of a plug-in hybrid or an electric car: real electric range that learns your driving, electric and engine km per drive, where the power goes, regen, cells, temperature and health, charging with the time to your target, and every charge with its cost; on a 48 V mild hybrid its 48 V battery",
-  "version": "0.1.149",
+  "version": "0.1.150",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGV1",
@@ -14,8 +14,9 @@
   },
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
-      "_optional": "the car's day or night, for the Sunrise / sunset theme",
-      "statusDayNightChangeOver": "rs"
+      "_optional": "the car's day or night, for the Sunrise / sunset theme; 12 or 24 hours, for the times",
+      "statusDayNightChangeOver": "rs",
+      "statusNewCurrentUnitsStatusExt": "rs"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the accent colour",
@@ -581,11 +582,12 @@
             "bytes": 4,
             "factor": 0.01,
             "signed": true,
+            "low16": true,
             "min": -800,
             "max": 800
           }
         },
-        "note": "fully electric (iX3 G08, iX): the same layout and direction as DD69 (negative = the battery gives power)"
+        "note": "fully electric (iX3 G08, iX): the same layout and direction as DD69 (negative = the battery gives power). low16: on the i4 and the iX only the last two bytes can be the current (model.js low16)"
       }
     ],
     "cellV": [

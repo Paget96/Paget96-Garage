@@ -32,6 +32,7 @@
  *   nav.giveWay()   -> a route with no readable turns for a while: leave the HUD to BMW's card
  *   nav.stop()
  */
+const CT = (function () { try { return require('./garage_time'); } catch (e) { return require('../../lib/cartime'); } })();   // times in 12 or 24 h, as iDrive
 const STALE_MS = 3000;       // a turn or lanes older than this aren't shown
 const NEAR_M = 1000;         // "Near turns": under this ("1 km" is not yet; lanes always)
 
@@ -323,8 +324,7 @@ function decodeArrival(v) {
  */
 function arrivalOf(a, localS) {
     if (!a || a.at === null || typeof localS !== 'number' || !isFinite(localS)) return null;
-    const two = (n) => (n < 10 ? '0' : '') + n;
-    const hm = (s) => { s = ((Math.floor(s / 60) % 1440) + 1440) % 1440; return two(Math.floor(s / 60)) + ':' + two(s % 60); };
+    const hm = (s) => { s = ((Math.floor(s / 60) % 1440) + 1440) % 1440; return CT.timeOf(Math.floor(s / 60), s % 60); };   // 12 or 24 h, as iDrive
     const expected = (Math.floor(localS) + a.travel) % DAY_S;
     let d = (a.at - expected) % DAY_S;
     if (d > DAY_S / 2) d -= DAY_S; else if (d <= -DAY_S / 2) d += DAY_S;

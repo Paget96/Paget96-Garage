@@ -17,6 +17,7 @@
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
+const CT = (function () { try { return require('./garage_time'); } catch (e) { return require('../../lib/cartime'); } })();   // times in 12 or 24 h, as iDrive
 
 /** The conditions, their units, the stepper (min, max, step) and the hysteresis each number gets. */
 const KINDS = {
@@ -84,7 +85,7 @@ function amountText(kind, v, delta) {
     const k = KINDS[kind], u = unitOf(k);
     return thousands(delta ? deltaShown(k, v) : toShown(k, v)) + (u ? ' ' + u : '');
 }
-const hhmm = (m) => ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+const hhmm = (m) => CT.timeOf(Math.floor(m / 60) % 24, m % 60);   // 12 or 24 h, as iDrive
 /** A condition's value in words: "3 000 rpm", "50 °C", "22:00 to 06:00", "Sport". */
 function valueText(c) {
     if (c.kind === 'mode') return MODE_NAME[c.value] || String(c.value);

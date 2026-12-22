@@ -286,6 +286,17 @@ test('watchCluster: subscribes KombiIF statusShowTimeDate, survives a missing si
     ]).then(() => { assert.strictEqual(warns.length, 3); clear(); });
 });
 
+test('12 or 24 hours as iDrive is set: 1 is 12 h, 2 is 24 h, anything else keeps what was known', () => {
+    assert.strictEqual(T.hour12(), false, '24 h until the car says');
+    assert.strictEqual(T.timeOf(20, 5), '20:05');
+    assert.strictEqual(T.units({ unitOfMeasurementTime: 1 }), true);
+    assert.deepStrictEqual([[0, 0], [7, 5], [12, 0], [20, 12]].map((x) => T.timeOf(x[0], x[1])), ['12:00 AM', '7:05 AM', '12:00 PM', '8:12 PM']);
+    [{ unitOfMeasurementTime: 0 }, { unitOfMeasurementTime: 15 }, {}, null].forEach((v) => assert.strictEqual(T.units(v), false));
+    assert.strictEqual(T.hour12(), true);
+    assert.strictEqual(T.units({ unitOfMeasurementTime: 2 }), true);
+    assert.strictEqual(T.timeOf(0, 9), '00:09');
+});
+
 let failed = 0;
 // one after another, a test that returns a promise is waited for (watchCluster)
 tests.reduce((p, t) => p.then(() => t[1]()).then(() => console.log('ok   ' + t[0]),

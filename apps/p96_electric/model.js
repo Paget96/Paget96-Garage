@@ -541,7 +541,26 @@ function dataOf(reply, did) {
     return reply.slice(3);
 }
 /**
- * A candidate { did, fields: { name: { at, bytes, factor, offset, signed, min, max, long } } } on one reply: { name: value or
+ * A 4 byte current of which some cars fill only the last two bytes (E561: one 32 bit value on the iX3, the last two bytes
+ * on the i4 and the iX in the public tables, F514). There a small current out of the battery, FF38, comes as 0000 FF38
+ * and would read as +653 A. A car with the whole value shows it the first time power leaves the battery: FFFF in front.
+ * So 0000 in front of a negative half is the half alone until this car has shown FFFF there; anything else in front
+ * that puts the whole value out of range is not part of it. f.wide keeps what this car has shown.
+ */
+function low16(raw, f) {
+    const hi = Math.floor(raw / 65536), lo = raw - hi * 65536, half = lo >= 0x8000 ? lo - 0x10000 : lo;
+    if (hi === -1 && lo >= 0x8000) f.wide = true;
+    const v = raw * f.factor;
+    if (hi === 0 && lo >= 0x8000 && !f.wide) return half;
+    return (f.min != null && v < f.min) || (f.max != null && v > f.max) ? half : raw;
+}
+/** The usable charge in percent of a fully electric car, as the cluster shows it (F513): stored / usable kWh of one reply, or null. */
+function usableSoc(e) {
+    const s = e && isNum(e.stored) && isNum(e.cap) && e.cap > 0 ? e.stored / e.cap * 100 : null;
+    return s === null || s > 102 || s < -2 ? null : clamp(s, 0, 100);
+}
+/**
+ * A candidate { did, fields: { name: { at, bytes, factor, offset, signed, min, max, long, low16 } } } on one reply: { name: value or
  * null }. long { from, at }: a reply of at least `from` data bytes carries the value at `at` instead (F344: 6335's four
  * byte answer has the health in its fourth byte).
  */
@@ -551,8 +570,11 @@ function decodeFields(reply, c) {
     const out = {};
     let any = false;
     Object.keys(c.fields || {}).forEach((k) => {
+        let raw;
         const f = c.fields[k], at = f.long && data.length >= f.long.from ? f.long.at : f.at || 0;
-        const n = f.bytes || 1, raw = rawAt(data, at, n, f.signed);
+        const n = f.bytes || 1;
+        raw = rawAt(data, at, n, f.signed);
+        if (raw !== null && f.low16) raw = low16(raw, f);
         // an unsigned FF, FFFF or FFFFFFFF is the unit's no value code, never a number (F280)
         const v = raw === null || (!f.signed && raw === Math.pow(2, 8 * n) - 1) ? null : raw * (f.factor == null ? 1 : f.factor) + (f.offset || 0);
         out[k] = v === null || (f.min != null && v < f.min) || (f.max != null && v > f.max) ? null : v;
@@ -936,7 +958,7 @@ module.exports = { clampKw,
     isNum, clamp, KINDS, kindOf, hasHv, Detect, BEV_MIN_KWH, RESERVE, HOLD_TOP, reserveOf, engineStart, RANGE_CURVE, BEV_USE, curveRange, estimate,
     SEAT_KW, WHEEL_KW, comfortKw, comfortRead, sohOf, kwhPerPct, holdsKwh, storedKwh, powerKw, PowerSign, SIGN_VOTES, FastKw, FK_LAG_MS, FK_FRESH_MS, FK_MIN_FIT, IDLE_KW, flowOf,
     CHARGE_MIN, ASLEEP_MS, Charges, chargeCost, LOSS, logTotals, DriveEnergy, NEW_DRIVE_MS, cellsOf, spreadLevel,
-    readsAllowed, Backoff, notSupported, PIN_MS, readOrder, Car, rawAt, dataOf, decodeFields, decodeArray, outcomeOf, DC_MODES, dcMode, Demo,
+    readsAllowed, Backoff, notSupported, PIN_MS, readOrder, Car, rawAt, dataOf, low16, usableSoc, decodeFields, decodeArray, outcomeOf, DC_MODES, dcMode, Demo,
     driveModeOf, Drives, fuelOf, efficiency, effDays, Tank, FUEL_OLD_DAYS, COLD_C, shareOf, kwhKnown, driveCost, chargeEta, regenKm, sohMonth,
     HV_GROUPS, HV_FRESH_MS, hvShared, hvReadings, carSocPct, CAR_SOC_MS, socShown,
     RangeModel: R.RangeModel, SPEED_BANDS: R.SPEED_BANDS, speedBandOf: R.speedBandOf,

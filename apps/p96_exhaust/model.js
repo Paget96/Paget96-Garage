@@ -722,7 +722,7 @@ function ago(t, now) {
     return Math.round(d / 7) + ' weeks ago';
 }
 /** "18:42". */
-const clock = (t) => { const d = CT.carTime(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+const clock = (t) => CT.hhmm(t);
 const fmtThousands = R.thousands;
 
 /** The load of the last 8 weeks for the History chart: one value a day (the highest), null where none. */

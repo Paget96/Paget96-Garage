@@ -30,6 +30,7 @@ const Limiter = require('./limiter');
 const Cold = require('./cold');
 const CM = require('./coldmark');
 const TM = require('./turnmark');
+const MC = require('./mapscard');
 const RM = require('./regenmark');
 const CE = require('./centre');
 const { ShownSpeed } = require('./shownspeed');
@@ -432,7 +433,7 @@ mgu.run({
             panel.show(on, on ? panelFrame(now()) : null);
         }, true), 1000 / 15);
         // the cold engine mark (T215): BMW's cluster, our oil, only while the HUD is off or shown (F214: the HUD wins)
-        const coldMark = new CM.ColdMark(log), turnMark = new TM.TurnMark(log), regenMark = new RM.RegenMark(log), centre = new CE.Centre(log), centreTrend = new CE.Trend();
+        const coldMark = new CM.ColdMark(log), turnMark = new TM.TurnMark(log), mapsCard = new MC.MapsCard(log), regenMark = new RM.RegenMark(log), centre = new CE.Centre(log), centreTrend = new CE.Trend();
         let hudShownSeen = false;
         setInterval(guard.wrap('coldmark', () => {
             const d = car.data() || {}, U = P.unitsOf(val);
@@ -451,7 +452,12 @@ mgu.run({
             if (glass.mode !== 'off' && !/^shown/.test(hudState) && (hudShownSeen || turnMark.says() === 'shown')) turnMark.hudLost();
             const turnSet = val('clusterTurn') === true;
             const t = turnSet && registered && !guard.tripped() && !usingDemo() && car.carPresent() ? turnNow() : null;
-            const tOn = !!t && TM.wanted({ setting: turnSet, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), turn: t });
+            const tReady = !!t && TM.wanted({ setting: turnSet, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), turn: t });
+            // Maps on cluster can draw the same turn over its map: then only its card (T778)
+            if (tReady) mapsCard.look(Steady.now()); else if (!t) mapsCard.close();
+            const theirs = tReady ? mapsCard.drawn(Steady.now()) : false;
+            st.turnTheirs = theirs === true;
+            const tOn = tReady && theirs === false;
             turnMark.show(tOn, tOn ? t : null);
             // the diesel filter's regeneration on BMW's cluster (T400): Exhaust's shared state, the same rules
             if (!car.carPresent()) regenMark.reset();

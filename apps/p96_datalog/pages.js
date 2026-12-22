@@ -158,7 +158,7 @@ function dayName(ms, now) {
     if (d.toDateString() === n.toDateString()) return 'Today';
     return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 }
-const clock = (ms) => { const d = UI.T.carTime(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
+const clock = (ms) => UI.T.hhmm(ms);
 /** At most n values of a list, evenly picked (a chart's per-frame cost stays low). */
 function thin(a, n) {
     if (!a || a.length <= n) return a || [];

@@ -32,12 +32,12 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /**
- * The time as the big clock shows it: { text, ampm }. fmt '24' gives '07:05'; fmt '12' gives ' 7:05' with
+ * The time as the big clock shows it: { text, ampm }. fmt 'car': as iDrive is set. fmt '24' gives '07:05'; fmt '12' gives ' 7:05' with
  * 'AM' or 'PM' (the hour's first slot stays, blank, so the colon never moves between 9:59 and 10:00).
  */
 function timeText(d, fmt) {
     const h = d.getHours(), m = d.getMinutes();
-    if (String(fmt) !== '12') return { text: pad2(h) + ':' + pad2(m), ampm: '' };
+    if (fmt === 'car' ? !CT.hour12() : String(fmt) !== '12') return { text: pad2(h) + ':' + pad2(m), ampm: '' };
     const h12 = h % 12 === 0 ? 12 : h % 12;
     return { text: (h12 < 10 ? ' ' : '') + h12 + ':' + pad2(m), ampm: h < 12 ? 'AM' : 'PM' };
 }

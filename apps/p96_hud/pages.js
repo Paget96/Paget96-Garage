@@ -259,6 +259,7 @@ function pageHud(cv, f, st, act) {
             : m === 'blocked' ? ['Turn on cluster: the renderer turned pictures off. Update Cluster renderer in the Store', C.red]
             : m === 'wait' ? ['Turn on cluster: waiting for the car\'s display (two minutes after it is up)', C.amber]
             : m === 'shown' ? ['Turn on cluster: the next turn is on the cluster', C.green]
+            : st.turnTheirs ? ['Turn on cluster: Maps on cluster shows the turn on its map', C.dim]
             : ['Turn on cluster: shown while a route runs', C.dim];
         UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
     } else if (Number(s.clusterCentre) > 0 && s.clusterCold !== true) {

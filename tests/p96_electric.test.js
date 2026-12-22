@@ -418,6 +418,29 @@ test('decode: battery health from 6335 takes the fourth byte of a long reply (F3
     const dd7b = soh.filter((x) => x.did === 'DD7B')[0];
     assert.strictEqual(M.decodeFields([0x62, 0xDD, 0x7B, 0x5C, 0, 0, 0x14], { did: dd7b.did, fields: { v: dd7b } }).v, 92, 'DD7B keeps its first byte');
 });
+test('decode: the current of the iX3 in four bytes, of the i4 and the iX in the last two (F514)', () => {
+    const cfg = require(path.join(APP, 'app.json')).config.hvI.filter((x) => x.did === 'E561')[0];
+    const car = () => { const c = JSON.parse(JSON.stringify(cfg)); return (b) => { const x = M.decodeFields([0x62, 0xE5, 0x61].concat(b), c); return x ? Math.round(x.a * 100) / 100 : null; }; };
+    const i4 = car();
+    assert.strictEqual(i4([0, 0, 0xFF, 0x38]), -2, 'not 653 A');
+    assert.strictEqual(i4([0, 0, 0x03, 0xE8]), 10);
+    assert.strictEqual(i4([0x12, 0x34, 0xF8, 0x30]), -20, 'something else in front');
+    assert.strictEqual(i4([0, 0, 0xFF, 0x38]), -2);
+    const ix3 = car();
+    assert.strictEqual(ix3([0xFF, 0xFF, 0xFF, 0x38]), -2);
+    assert.strictEqual(ix3([0, 0, 0x9C, 0x40]), 400, 'a fast charge, once the whole value was seen');
+    assert.strictEqual(ix3([0xFF, 0xFE, 0xEE, 0x90]), -700);
+    assert.strictEqual(car()([0, 0, 0x61, 0xA8]), 250);
+});
+test('charge of a fully electric car: stored over usable energy of one reply (F513)', () => {
+    const c = require(path.join(APP, 'app.json')).config.energy[0];
+    const e = M.decodeFields([0x62, 0xE5, 0xC7, 0x2B, 0x73, 0x33, 0x0E], c);          // 61.23 of 80.70 kWh
+    near(M.usableSoc(e), 75.87, 0.01);
+    assert.strictEqual(M.usableSoc({ stored: 81, cap: 80.7 }), 100);
+    assert.strictEqual(M.usableSoc({ stored: -0.5, cap: 80.7 }), 0);
+    assert.strictEqual(M.usableSoc({ stored: 90, cap: 80 }), null, 'more than it holds is no charge');
+    [null, {}, { stored: 40 }, { stored: null, cap: 80 }, { stored: 40, cap: null }].forEach((x) => assert.strictEqual(M.usableSoc(x), null));
+});
 test('decode: an array of cells ends at 7FFF', () => {
     const c = { did: 'E554', array: { bytes: 2, factor: 0.001, min: 2.5, max: 4.4 } };
     const r = M.decodeArray([0x62, 0xE5, 0x54, 0x0E, 0x88, 0x0E, 0x92, 0x7F, 0xFF, 0, 0], c);

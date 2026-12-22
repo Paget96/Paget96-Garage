@@ -68,7 +68,7 @@ mgu.run({
         let saved = {};
         try { saved = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch (e) { /* first start */ }
         const st = { range: saved.range || {}, charges: saved.charges || {}, drives: saved.drives || {}, starts: saved.starts || [],
-            tank: saved.tank || {}, soh: saved.soh, sohT: saved.sohT || 0, sohHist: saved.sohHist || [], cap: saved.cap, pick: saved.pick || {}, sign: saved.sign || {} };
+            tank: saved.tank || {}, soh: saved.soh, sohT: saved.sohT || 0, sohHist: saved.sohHist || [], cap: saved.cap, usable: saved.usable === true, pick: saved.pick || {}, sign: saved.sign || {} };
         const detect = new M.Detect({ get: () => saved.facts || null, set: () => { dirty = true; } });
         const model = new M.RangeModel(st.range), charges = new M.Charges(st.charges), drives = new M.Drives(st.drives), tank = new M.Tank(st.tank);
         // the power's sign: app.json's until the charge level has shown which way this car counts the current (F427)
@@ -80,7 +80,7 @@ mgu.run({
             try {
                 // flushed to the disk before the swap: the car sends no stop when it switches off (kit/durable.js, F215)
                 durable.writeWhole(FILE, JSON.stringify({ v: 1, facts: detect.facts, range: st.range, charges: st.charges, drives: st.drives, tank: st.tank, starts: st.starts,
-                    soh: st.soh, sohT: st.sohT, sohHist: st.sohHist, cap: st.cap, pick: st.pick, sign: st.sign }), { fs });
+                    soh: st.soh, sohT: st.sohT, sohHist: st.sohHist, cap: st.cap, usable: st.usable, pick: st.pick, sign: st.sign }), { fs });
             } catch (e) { log.warn('save: ' + e); }
         }
         const kind = () => M.kindOf(val('drive'), detect.facts, null);
@@ -330,6 +330,22 @@ mgu.run({
             }
             if (dirty && mono() - savedAt > 120000) save();
         }
+        /** An energy reply (stored and usable kWh): kept; on a fully electric car also the charge -> whether it gave one. */
+        function onEnergy(r) {
+            const e = r.value;
+            if (!e) return false;
+            live.usable = e.cap; live.stored = e.stored; detect.energy(e.cap);
+            if (M.isNum(e.cap)) st.cap = e.cap;
+            const soc = kind() === 'bev' ? M.usableSoc(e) : null;
+            if (soc === null) return false;
+            detect.hv('value', false);
+            // the first time on this scale (a few percent under the battery unit's own): no drive and no charge learns from the step
+            if (!st.usable) { st.usable = true; charges.st.lastSoc = null; charges.st.session = null; charges.rest = null; signer.run = null; }
+            live.socUsable = true;
+            onSoc(soc, now());
+            mine.hvSoc = soc; mine.hvSocT = date(); putMine();
+            return true;
+        }
         /* ---------- one reader of the battery's unit among our apps (lib/battshare.js, T711, I217) ---------- */
         const ME = 'p96_electric', share = new BS.BattShare({ app: ME }), mine = {};
         /** A group (model.js HV_GROUPS) another of our apps read in the last 3 s, or null. */
@@ -361,7 +377,9 @@ mgu.run({
                         const o = others('soc');
                         // (another of our apps read the high voltage battery's charge: this car has one)
                         if (o) { detect.hv('value', false); onSoc(o.values.hvSoc, now()); }
-                        else if (turn('soc')) {
+                        // a fully electric car: the usable charge, as the cluster shows it (F513). Once it came, a missed
+                        // read keeps the last one: the battery unit's own percent is another scale
+                        else if (turn('soc') && !(kind() === 'bev' && onEnergy(await read('energy', cfg.energy))) && !live.socUsable) {
                             const r = await read('soc', cfg.soc, 'first');
                             // silence says something only while the car is heard, and the sooner while it drives
                             if (r.outcome !== 'none' || heard(now())) detect.hv(r.outcome, moving(now()));
@@ -369,10 +387,7 @@ mgu.run({
                         }
                     }
                     if (M.hasHv(kind())) {
-                        if ((kind() === 'bev' || detect.facts.hybrid) && every('energy', 60000) && turn('energy')) {
-                            const r = await read('energy', cfg.energy);
-                            if (r.value) { live.usable = r.value.cap; live.stored = r.value.stored; detect.energy(r.value.cap); if (M.isNum(r.value.cap)) st.cap = r.value.cap; }
-                        }
+                        if ((kind() === 'bev' ? !live.socUsable : detect.facts.hybrid) && every('energy', 60000) && turn('energy')) onEnergy(await read('energy', cfg.energy));
                         const wantPower = shown && (name === 'Energy' || name === 'Range') ? 1000 : moving(now()) ? 5000 : 15000;
                         const o = every('power', wantPower) ? others('power') : undefined;
                         if (o !== undefined && (o || turn('power'))) {

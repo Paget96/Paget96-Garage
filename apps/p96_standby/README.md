@@ -107,7 +107,7 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Renderer, Frame rate, Follow ambient lighting, Demo data:** the same in every Paget96 Garage app. Demo data is
   Off or On, Off by default; while it is on the header says DEMO (tap it to turn it off) and Demo car shows here.
 - **Send a report** (Settings, About): see [Send a report](../../README.md#send-a-report).
-- **Clock:** 24 h or 12 h (with AM and PM).
+- **Clock:** as the car (12 or 24 h, as iDrive is set), or always 24 h or 12 h (with AM and PM).
 - **Night dimming:** Auto (the car's own day and night, else 20:00 to 07:00), On or Off.
 - **Clock at night:** Quiet (only the time, on black) or As by day (the date and the small values stay, dimmer).
 - **Brightness at night:** 15, 25, 40, 60 or 100 % of the quiet clock's figures. The screen's own backlight stays the car's.

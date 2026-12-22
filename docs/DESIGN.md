@@ -104,7 +104,7 @@ with a table of what each shows). Where this section and the one above differ, t
 |---|---|---|
 | Background | whole page | vertical gradient (16,18,22) to (6,7,9) |
 | App name | top left, x 28, caps centred at y 42 | bold 24, orange, soft orange glow |
-| Clock | under the name, x 28, centred at y 70 (owner, 18:26) | bold 17, dim, HH:MM 24 h; each digit in a fixed slot, so a new minute moves nothing (`title()` draws it, `clock()` alone) |
+| Clock | under the name, x 28, centred at y 70 (owner, 18:26) | bold 17, dim, in 12 or 24 h as iDrive is set (24 h until the car says); each digit in a fixed slot, so a new minute moves nothing (`title()` draws it, `clock()` alone) |
 | Tabs | glass bar x 270 to 1170, y 12, 56 high | pills; the selected one filled orange with a glow and dark text, the others dim. Many tabs scroll sideways: the ends fade out, round-ended arrows (left, right) show where there is more, position dots sit under the bar, the selected tab glides into view, and the iDrive knob goes through all tabs |
 | Status pill | glass pill 130 x 44, left of the two buttons (x 1250) | a dot and LIVE (green), WAIT (grey) or, while Demo data is On, DEMO (amber, an amber ring; tapping it turns the demo off and the pill glides back to LIVE) |
 | How to use, Settings | round glass buttons, r 30, flush right at the title's margin (28 px): Settings centred at x 1542, How to use at 1462; the Settings button's right edge is the content cards' right edge | "?" and a gear in the accent colour, no labels under them; on its own page a button is lit (filled, dark glyph). Both pages are mandatory in every app |
