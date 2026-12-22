@@ -12,7 +12,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Starts, KINDS, KEEP, runText } = require(path.join(__dirname, '..', 'kit', 'runtime', 'starts'));
+const { Starts, KINDS, KEEP, closedWhy, runText } = require(path.join(__dirname, '..', 'kit', 'runtime', 'starts'));
 const kitpages = require(path.join(__dirname, '..', 'kit', 'runtime', 'kitpages'));
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'p96-starts-'));
@@ -73,6 +73,24 @@ test('a RAM folder that cannot be made: "started", nothing thrown', () => {
     assert.strictEqual(s.mine.kind, KINDS.unknown);
     s.end('stopped by SIGTERM');
     assert.strictEqual(s.list()[0].end.why, 'stopped by SIGTERM');
+});
+
+test('why MainApp closed the app: the words and numbers its event carries, and nothing breaks without them', () => {
+    const why = function () { return closedWhy(arguments); };
+    assert.strictEqual(why(), 'stopped by MainApp');
+    assert.strictEqual(closedWhy(undefined), 'stopped by MainApp');
+    assert.strictEqual(why(null, undefined, {}, '', NaN, () => 1), 'stopped by MainApp');
+    assert.strictEqual(why({ reason: 'LOW_MEMORY', memoryLevel: 2 }), 'stopped by MainApp (reason LOW_MEMORY, memoryLevel 2)');
+    assert.strictEqual(why('LOW_MEMORY', 0), 'stopped by MainApp (LOW_MEMORY, 0)');
+    assert.strictEqual(why({ a: { deep: 1 }, reason: 'x\ny' }), 'stopped by MainApp (reason x y)', 'one level, one line');
+    const bad = { memoryLevel: 1 };
+    Object.defineProperty(bad, 'reason', { enumerable: true, get() { throw new Error('no'); } });
+    assert.strictEqual(why(bad), 'stopped by MainApp (memoryLevel 1)');
+    assert.ok(why('y'.repeat(5000), 1, 2, 3, 4, 5, 6, 7, 8).length < 120, 'short');
+    const s = Starts.begin('p96_x', data, opts());
+    s.end(why({ reason: 'LOW_MEMORY', memoryLevel: 2 }));
+    assert.ok(/LOW_MEMORY, memoryLevel 2/.test(kitpages.startsSheet(s).rows()[0].value), 'on the page');
+    assert.strictEqual(Starts.begin('p96_x', data, opts()).mine.kind, KINDS.again, 'a stop with a reason is no unexpected end');
 });
 
 test('runText and the Starts and stops page', () => {

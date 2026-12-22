@@ -854,7 +854,8 @@ async function runInner(impl) {
         .then(() => log.info('registered active (' + upMs() + ' ms)')).catch((e) => log.warn('registerActive: ' + e));
     app.on('appStatusProxyReady', active);
     // (a stop MainApp asked for is no failed start for safe boot: CONFIG_STATE starts and quick sleeps end this way)
-    app.on('shutdown', () => { log.info('shutdown requested by MainApp'); ended('stopped by MainApp'); if (safeBoot) safeBoot.stopped(); setTimeout(() => process.exit(0), 200); });
+    // the event's own words (why, the memory level) go to the log and to "Starts and stops" (starts.js closedWhy)
+    app.on('shutdown', function () { const why = require('./starts').closedWhy(arguments); log.info('shutdown requested by MainApp: ' + why); ended(why); if (safeBoot) safeBoot.stopped(); setTimeout(() => process.exit(0), 200); });
     // home-screen widget: MainApp hands it over (now or whenever one is placed)
     const widget = new Widget(SPEC.startWidget);
     if (SPEC.startWidget) {

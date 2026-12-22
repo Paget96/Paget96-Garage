@@ -20,6 +20,7 @@
  *   const s = Starts.begin(id, dataDir, opts)   opts: { ramDir, now(), uptime(), fs } for tests
  *   s.reason(r)                                 the SDK's start reason (ENTRY_POINT, AUTOSTART ...)
  *   s.end(why)                                  once per run: 'stopped by MainApp', 'stopped by SIGTERM', 'crash: ...'
+ *   closedWhy(args)                             the end's text for MainApp's shutdown event, with what it says about it
  *   s.mark(step)                                how far the start is, once each: 'sdk' (the platform's part), 'draw' (the
  *                                               app can draw), 'init' (ready for the HMI), 'pic' (the first picture)
  *   s.tap(), s.picture()                        a tap on the tile and the first picture after it: how long an open took
@@ -154,6 +155,26 @@ class Starts {
     }
 }
 
+/**
+ * "stopped by MainApp", with what its shutdown event carries: why, and how short of memory the head unit is (I512). What
+ * comes with it is not the same on every software and may be nothing, so each word or number is kept under its own name,
+ * one level into an object, at most six and short; anything else is left out.
+ */
+function closedWhy(args) {
+    const bits = [];
+    const add = (name, v) => {
+        const ok = (typeof v === 'string' && v.trim()) || (typeof v === 'number' && isFinite(v)) || typeof v === 'boolean';
+        if (ok && bits.length < 6) bits.push((name ? name + ' ' : '') + String(v).replace(/[^\x20-\x7e]+/g, ' ').trim().slice(0, 60));
+    };
+    try {
+        Array.prototype.slice.call(args || []).forEach((a) => {
+            if (a && typeof a === 'object') Object.keys(a).forEach((k) => { try { add(k.slice(0, 30), a[k]); } catch (e) { /* a getter that throws */ } });
+            else add('', a);
+        });
+    } catch (e) { /* never in the way of the stop */ }
+    return 'stopped by MainApp' + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+}
+
 /** A run's length in words: 45 s, 12 min, 3 h 05 min. */
 function runText(s) {
     if (!Number.isFinite(s)) return '';
@@ -163,4 +184,4 @@ function runText(s) {
     return Math.floor(m / 60) + ' h ' + (m % 60 < 10 ? '0' : '') + (m % 60) + ' min';
 }
 
-module.exports = { Starts, KINDS, KEEP, RAM_DIR, runText };
+module.exports = { Starts, KINDS, KEEP, RAM_DIR, closedWhy, runText };
