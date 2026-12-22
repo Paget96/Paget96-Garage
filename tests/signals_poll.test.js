@@ -56,6 +56,15 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
         assert.ok(proxy.asked >= 2, 'the next poll reads again');
         await w.shutdown();
     });
+    await test('every poll answered hands its value on, the same value each time', async () => {
+        proxy = provider();
+        const got = [];
+        const w = await signals.watch(IFACE, '1', { level: (v) => got.push(v) }, null, { pollMs: 20 });
+        for (let i = 0; i < 3; i++) { await tick(30); proxy.answer(0); }
+        await tick(10);
+        assert.deepStrictEqual(got, [0, 0, 0]);
+        await w.shutdown();
+    });
     await test('an answer from before the provider went away is dropped, and a new read goes when it is back', async () => {
         proxy = provider();
         const got = [];
@@ -267,6 +276,54 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
         assert.strictEqual(signals.shown(), true);
         await a.shutdown(); await b.shutdown();
     });
-    console.log('12 tests, ' + failed + ' failed');
+    await test('the speed for a BCP_SP21 strobe (still.js stopped()): an old 0 answered after a newer speed, after the provider went away or after the shutdown never counts; a re-read 0 does', async () => {
+        const ST = require(path.join(__dirname, '..', 'apps', 'p96_lights', 'still'));
+        let t = 1000, wall = 1000, event = null;
+        proxy = provider();
+        proxy.subscribe = (e) => { event = e.onReceive; };
+        const g = ST.gate(() => wall, () => t);
+        const w = await signals.watch(IFACE, '1', { level: (v) => g.take(v) }, null);
+        await tick(10);
+        event({ speedVehicleCentreOfGravity: 128 });
+        proxy.answer({ speedVehicleCentreOfGravity: 0 });       // the read from the start, answered after the 2 km/h
+        await tick(10);
+        assert.strictEqual(g.stopped(), false, 'old 0 after a newer speed');
+        w.refresh(); await tick(10);
+        proxy.answer({ speedVehicleCentreOfGravity: 0 });
+        await tick(10);
+        assert.strictEqual(g.stopped(), true, 'a 0 read after it');
+        event({ speedVehicleCentreOfGravity: 65535 });
+        w.refresh(); await tick(10);
+        proxy.avail(false);
+        proxy.answer({ speedVehicleCentreOfGravity: 0 });       // answered while the provider is gone
+        await tick(10);
+        assert.strictEqual(g.stopped(), false, 'old 0 answered while the provider is gone');
+        proxy.avail(true); await tick(10);
+        proxy.answer({ speedVehicleCentreOfGravity: 0 });       // asked after it came back
+        await tick(10);
+        assert.strictEqual(g.stopped(), true, 'a 0 read after it came back');
+        for (const [v, why] of [[{ speedVehicleCentreOfGravity: 65535 }, '65535 read'], [null, 'an empty read']]) {
+            w.refresh(); await tick(10); proxy.answer(v); await tick(10);
+            assert.strictEqual(g.stopped(), false, why);
+            w.refresh(); await tick(10); proxy.answer({ speedVehicleCentreOfGravity: 0 }); await tick(10);
+        }
+        w.refresh(); await tick(10); proxy.open.shift().rej(new Error('timeout')); await tick(10);
+        t += ST.STOP_MS + 1; wall += ST.STOP_MS + 1;
+        assert.strictEqual(g.stopped(), false, 'no answer: the last 0 goes stale');
+        w.refresh(); await tick(10); proxy.answer({ speedVehicleCentreOfGravity: 0 }); await tick(10);
+        wall -= 60000;
+        assert.strictEqual(g.stopped(), false, 'the wall clock set back a minute');
+        wall += 60000;
+        assert.strictEqual(g.stopped(), false, 'and set right again: that 0 stays gone');
+        w.refresh(); await tick(10); proxy.answer({ speedVehicleCentreOfGravity: 0 }); await tick(10);
+        assert.strictEqual(g.stopped(), true, 'back with the next 0');
+        event({ speedVehicleCentreOfGravity: 128 });
+        w.refresh(); await tick(10);
+        await w.shutdown();
+        proxy.answer({ speedVehicleCentreOfGravity: 0 });
+        await tick(10);
+        assert.strictEqual(g.stopped(), false, 'nothing after the shutdown');
+    });
+    console.log('14 tests, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 })();

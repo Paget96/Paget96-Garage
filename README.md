@@ -776,6 +776,7 @@ locked and left, nothing is written.
 - Not tried on a car yet.
 - A show runs slower on the car than in the picture when a beat has many lamps or a new cabin colour: the car takes one request at a time. Smooth fades the picture only; on the car a show steps.
 - Which lamps a car has is not read yet: every body controller of these cars has the same twelve light functions.
+- On a BCP_SP21 body controller only the high beam flashes (High beams and Police), and only while the car's last speed reading, at most 5 s old, is 0.
 - The Outside settings are kept, not written yet: writing waits for a read of the car's own coding first.
 
 **Works with.** BMWs with the MGU Store on iDrive 7 and a body controller of the G series (BDC); the ambient
