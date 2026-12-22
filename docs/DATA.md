@@ -47,17 +47,29 @@ Every interface each app asks for, with the app's own reason and whether it only
   sends nothing.
 - **Logs as QR codes** (Settings, in every app). The app's log, shown on screen as QR codes for you to photograph.
   Nothing is sent.
+- **The whole log to your phone** (Settings, Log, To the phone, in every app, on the Paget96 renderer). The app's log as
+  one text file, for a phone on the car's own Wi-Fi: its hotspot, or the network wireless CarPlay uses. Nothing goes to
+  the internet. The screen shows a QR code with an address that is random each time and works only from that network. The
+  file is made when you tap the button and is gone as soon as a phone has it, when you leave the page, when the app
+  closes, or after 10 minutes. It carries the lines of Send a report, the app's log and the renderer's log, and the VIN
+  is masked. The connection between the phone and the car is plain http inside the car's own Wi-Fi.
 - **Describe faults** (Health only). The words for fault codes, downloaded from our own pages on GitHub
   (paget96.github.io), only when you tap the button and only through the MGU Store's Internet uplink and your
   phone. Health downloads the whole list for a control unit; your codes, your VIN and anything else about the car
   are not sent.
+- **Weather** (Standby only, while Weather page is on in Settings; off until you turn it on). The forecast for a place you
+  pick comes from Open-Meteo.com through the MGU Store's Internet uplink and your phone, only while the page is open and
+  at most every 15 minutes, or when you tap Refresh. Sent are the letters you type in the search (to
+  geocoding-api.open-meteo.com) and the picked place's coordinates, to a hundredth of a degree (to api.open-meteo.com).
+  The car's position is not read for it and not sent. There is no account and no key. The place and the last forecast
+  stay on the head unit.
 - **Support the work** (About, in every app). A QR code to our donation page. Nothing is sent.
 
-For that download the name (paget96.github.io) is looked up through your phone's name servers,
-and through public ones (1.1.1.1 and 8.8.8.8) when the phone's refuse. Like any website, GitHub and those name
+For those two downloads the names (paget96.github.io, the two of open-meteo.com) are looked up through your phone's
+name servers, and through public ones (1.1.1.1 and 8.8.8.8) when the phone's refuse. Like any website, GitHub, Open-Meteo and those name
 servers see the internet address of the phone connection that asks, and nothing else about you or the car.
 
-No other Paget96 Garage app uses the internet at all; only Health declares it in its `app.json`. Video, still
+No other Paget96 Garage app uses the internet at all; only Health and Standby declare it in their `app.json`. Video, still
 in development and not in the Store, plays the video links you add to it. For YouTube it asks YouTube itself: the words
 you search for or the video you open go to youtubei.googleapis.com, the small pictures come from i.ytimg.com and the
 video from YouTube's own servers. Nobody is signed in, and the words are not kept in the car or written to the log.
@@ -82,5 +94,6 @@ GitHub. That download is the Store's own, under its own rules; the apps add noth
 ## Check it yourself
 
 All of this is open source. What each app reads is in its `apps/<id>/app.json`; what a report carries is in
-`lib/report.js`; the only internet use is `apps/p96_health/online.js`. Questions: open
+`lib/report.js`; the only internet use is `apps/p96_health/online.js` and
+`apps/p96_standby/weather.js`; the log to the phone is `lib/logshare.js` and `renderer/src/phonefile.c`. Questions: open
 an [issue](https://github.com/Paget96/Paget96-Garage/issues).

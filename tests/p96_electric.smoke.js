@@ -46,7 +46,7 @@ const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96el-')), 'p96_ele
 fs.mkdirSync(dir);
 const APP = path.join(ROOT, 'apps', 'p96_electric');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
-const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js',
+const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'logshare.js': 'garage_logshare.js',
     'cartime.js': 'garage_time.js', 'paints.js': 'garage_paints.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js',
     'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js', 'bus.js': 'garage_bus.js', 'reads.js': 'garage_reads.js', 'volts.js': 'garage_volts.js', 'gearoil.js': 'garage_gearoil.js',
     'drivemode.js': 'garage_drivemode.js', 'ambient.js': 'garage_ambient.js', 'guard.js': 'garage_guard.js', 'battshare.js': 'garage_battshare.js' };

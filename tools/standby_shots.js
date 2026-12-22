@@ -23,6 +23,7 @@ const M = require('../apps/p96_standby/model');
 const P = require('../apps/p96_standby/pages');
 const VL = require('../apps/p96_standby/valet');
 const CH = require('../apps/p96_standby/charge');
+const WX = require('../apps/p96_standby/weather');
 const EV = require('../lib/engine');
 
 // --car <id>: the Glance of one demo car of lib/engine.js (the compatibility gallery), nothing else
@@ -38,7 +39,9 @@ for (let k = 59; k >= 0; k--) { const d = M.Demo.values(T0 - k * 10000); hist.ou
 function values(t) {
     const v = M.Demo.values(t, st.car || CAR);
     if (v.electric) v.charging = CH.demo(t, v.electric);
-    st.tabs = P.tabsOf(!!v.electric);
+    // the Weather page: the app's own sample week, or what a shot says it is
+    v.weather = Object.assign(WX.demo(t, M.dayKey), st.wx);
+    st.tabs = P.tabsOf(!!v.electric, !!st.wx);
     v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.drives = drives; v.book = M.Demo.book(T0, CAR); v.has = (k) => v[k] !== undefined && v[k] !== null;
     // the Valet tab: the app's own demo log (valet.js demo, an afternoon at a garage)
     v.valet = VL.demo(T0).report();
@@ -53,8 +56,11 @@ const SET = st.settings;
 st.report = new (require('../lib/report').Flow)(() => ({ spec: require('../apps/p96_standby/app.json'), get: () => undefined }));
 const act = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, wake() {}, demoOff() {} };
 
+// what the search answers for "Zell" (names only; the page draws nothing else of them)
+const WX_PLACES = [['Zell am See', 'Salzburg, Austria'], ['Zell am Ziller', 'Tyrol, Austria'], ['Zell', 'Rheinland-Pfalz, Germany'], ['Zell im Wiesental', 'Baden-Wurttemberg, Germany'], ['Zella-Mehlis', 'Thuringia, Germany']]
+    .map((p) => ({ name: p[0], area: p[1], lat: 0, lon: 0 }));
 function frame(t, popup) {
-    if (global.CF) global.CF.tabs = () => [P.tabsOf(!!st.car), st.tab, st.page];
+    if (global.CF) global.CF.tabs = () => [P.tabsOf(!!st.car, !!st.wx), st.tab, st.page];
     const rec = UI.shotRec(Recorder);
     const v = values(st.now);
     P.draw(rec, v, st, t, act);
@@ -64,10 +70,14 @@ function frame(t, popup) {
     return { rec: rec, png: cv.png(9) };
 }
 const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* the springs jump to their target after 500 ms */ } };
+// SHOTS_ONLY=weather,help: only those pages, no GIF
+const ONLY = (process.env.SHOTS_ONLY || '').split(',').filter(Boolean);
 function shot(name, set, t, popup) {
+    if (ONLY.length && ONLY.indexOf(name) < 0) return null;
     settle();
-    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null }, set);
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null, wx: null, wxEdit: null, wxFind: null, wxNet: null, moving: false }, set);
     frame(t || 0, popup);     // one frame first: the page sets how far the side menu is in, the next frame draws it so
+    if (st.wxEdit || st.wxNet) settle();     // a dialog fades in
     const r = frame(t || 0, popup);
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
     if (!popup && st.page === 'main' && st.menuA > 0.5 && !r.rec.targets.some((q) => q.key === 'p96tab0' || q.key === 'p96rail|0' || q.key === 'sbwake')) console.warn(name + ': no tab targets (the side menu is drawn by the car frame here)');
@@ -90,10 +100,15 @@ const files = [
     shot('charging', { tab: 6, car: EV.demoCar('phev') }),
     shot('charging-ev', { tab: 6, car: EV.demoCar('ev') }),
     shot('popup-charging', { tab: 6, car: EV.demoCar('ev') }, 2.4, P.INFO.charging),
+    shot('weather', { tab: 6, wx: {} }),
+    shot('weather-place', { tab: 6, wx: {}, wxEdit: { text: 'Zell' }, wxFind: { found: WX_PLACES } }, 2),
+    shot('popup-weather', { tab: 6, wx: {} }, 2.4, P.INFO.weather),
     shot('help', { page: 'help' }, 2.2),
     shot('settings', { page: 'settings' }),
     shot('popup', { tab: 1 }, 2.4, P.INFO.outside),
 ];
+
+if (ONLY.length) { console.log(out + ': ' + ONLY.join(', ')); process.exit(0); }
 
 // the GIF: 8 frames a second
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sbshots-'));

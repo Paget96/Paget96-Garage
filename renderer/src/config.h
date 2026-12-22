@@ -54,6 +54,9 @@ struct cfg {
     uint32_t layer_base;        /* our ivi layer ids (base + slot; surfaces base + 0x100 + slot); 0: the built-in ones */
     char local_conf[256];       /* this unit's own settings, outside the version folder: read last, kept across updates
                                    (mgu-store PR 125); empty: none */
+    char phone_ifaces[256];     /* a file for the phone (phonefile.h): the car's own Wi-Fi, name patterns, the best first;
+                                   empty: not offered */
+    int phone_port;             /* its TCP port, the first of four tried */
     char record_dir[128];       /* debug: each connection's incoming bytes to <dir>/<app>-<pid>-<n>.bin */
     int verbose;
 };

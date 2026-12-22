@@ -590,7 +590,7 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
 test('pages: Settings and How to use draw', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     ['settings', 'help'].forEach((p) => { const rec = new Recorder(1600, 520); P.draw(rec, v, Object.assign({}, baseSt, { page: p }), 1, ACT); });
-    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'parkNote', 'chargeShow', 'openWheel', 'valetSpeed', 'valetRpm', 'valetDist', 'units']);
+    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'parkNote', 'weather', 'chargeShow', 'openWheel', 'valetSpeed', 'valetRpm', 'valetDist', 'units']);
 });
 
 /* ---------- the parking note (parked.js) ---------- */

@@ -272,4 +272,67 @@ function valetArt(cv, x, y, w, h, t) {
     cv.text('noted while the valet log is on, shown after your PIN', x + w / 2, y + h - 26, 15, C.dim, lit);
 }
 
-module.exports = { carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, climateArt, dayArt, driveArt, valetArt };
+/* ---------- the weather's pictures (weather.js sky()) ---------- */
+
+const SUN = '#ffc24b', MOON = '#dfe7f2', WET = '#5db4ff', FLAKE = '#eaf4ff', BOLT = '#ffd84a';
+/** A cloud s wide round (cx, cy), all of one colour: three rounds on a flat foot. */
+function cloud(cv, cx, cy, s, c) {
+    cv.circle(cx - 0.24 * s, cy + 0.04 * s, 0.17 * s, c);
+    cv.circle(cx - 0.02 * s, cy - 0.08 * s, 0.24 * s, c);
+    cv.circle(cx + 0.24 * s, cy + 0.02 * s, 0.19 * s, c);
+    cv.roundRect(cx - 0.41 * s, cy, 0.84 * s, 0.21 * s, 0.1 * s, c);
+}
+/** The sun, or at night the moon, of radius r. */
+function sunMoon(cv, cx, cy, r, night) {
+    if (night) {
+        // a crescent: the outer edge round, the inner one a flatter curve
+        const pts = [], a = (d) => d * Math.PI / 180;
+        for (let i = 0; i <= 20; i++) { const q = a(-60 + 240 * i / 20); pts.push([cx + r * Math.cos(q), cy + r * Math.sin(q)]); }
+        const p0 = pts[20], p1 = pts[0];
+        for (let i = 1; i < 14; i++) { const k = i / 14, b = Math.sin(k * Math.PI) * r * 0.42; pts.push([p0[0] + (p1[0] - p0[0]) * k - b * 0.5, p0[1] + (p1[1] - p0[1]) * k + b * 0.87]); }
+        cv.fill(pts, MOON);
+        return;
+    }
+    cv.circle(cx, cy, r, SUN);
+    for (let i = 0; i < 8; i++) {
+        const q = i * Math.PI / 4;
+        cv.line(cx + Math.cos(q) * r * 1.38, cy + Math.sin(q) * r * 1.38, cx + Math.cos(q) * r * 1.74, cy + Math.sin(q) * r * 1.74, Math.max(2, r * 0.18), SUN);
+    }
+}
+function flake(cv, cx, cy, r) {
+    for (let i = 0; i < 3; i++) { const q = i * Math.PI / 3 + Math.PI / 6; cv.line(cx - Math.cos(q) * r, cy - Math.sin(q) * r, cx + Math.cos(q) * r, cy + Math.sin(q) * r, Math.max(1.6, r * 0.34), FLAKE); }
+}
+/** One sky, s wide round (cx, cy): sun, partly, cloud, fog, drizzle, rain, sleet, snow, showers or storm. */
+function sky(cv, art, cx, cy, s, night) {
+    const body = art === 'storm' ? '#9fb0c8' : '#dbe5f1', wet = art !== 'cloud' && art !== 'partly' && art !== 'sun';
+    if (art === 'sun') return sunMoon(cv, cx, cy, s * (night ? 0.32 : 0.24), night);
+    if (art === 'partly' || art === 'showers') sunMoon(cv, cx + s * 0.2, cy - s * (wet ? 0.28 : 0.2), s * (night ? 0.2 : 0.16), night);
+    const y = cy - (wet ? 0.14 * s : -0.02 * s);
+    cloud(cv, cx, y, s, body);
+    const drop = (x, len) => cv.line(cx + x * s + 0.04 * s, cy + 0.16 * s, cx + (x - 0.02) * s - len * 0.2 * s, cy + (0.16 + len) * s, Math.max(2, s * 0.05), WET);
+    if (art === 'fog') [0.17, 0.28, 0.39].forEach((q, i) => cv.line(cx + (i === 1 ? -0.3 : -0.38) * s, cy + q * s, cx + (i === 1 ? 0.4 : 0.3) * s, cy + q * s, Math.max(2, s * 0.05), body));
+    else if (art === 'drizzle') [-0.2, 0.04, 0.28].forEach((x) => drop(x, 0.1));
+    else if (art === 'rain' || art === 'showers') [-0.24, -0.04, 0.16, 0.34].forEach((x, i) => drop(x, i % 2 ? 0.26 : 0.2));
+    else if (art === 'sleet') { drop(-0.2, 0.22); drop(0.32, 0.22); flake(cv, cx + 0.05 * s, cy + 0.29 * s, s * 0.09); }
+    else if (art === 'snow') [[-0.22, 0.24], [0.04, 0.34], [0.28, 0.24]].forEach((q) => flake(cv, cx + q[0] * s, cy + q[1] * s, s * 0.09));
+    else if (art === 'storm') {
+        cv.fill([[0.06, 0.1], [-0.12, 0.3], [-0.01, 0.3], [-0.08, 0.48], [0.16, 0.23], [0.04, 0.23], [0.16, 0.1]].map((q) => [cx + q[0] * s, cy + q[1] * s]), BOLT);
+        drop(-0.24, 0.2); drop(0.32, 0.2);
+    }
+    return undefined;
+}
+/** The popup's picture: a week going by, one sky after another over the days' high and low. */
+function weatherArt(cv, x, y, w, h, t) {
+    const list = ['sun', 'partly', 'rain', 'storm', 'snow'], hi = [21, 18, 13, 11, 2], lo = [12, 11, 8, 6, -3], n = list.length;
+    const k = Math.floor((t || 0) / 1.4) % n, cw = w / n, top = y + h * 0.34, bh = h * 0.3;
+    const at = (v) => top + h * 0.2 + bh * (22 - v) / 26;
+    list.forEach((a, i) => {
+        const cx = x + cw * (i + 0.5), on = i === k, s = Math.min(cw * 0.78, h * 0.34) * (on ? 1.12 : 0.9);
+        sky(cv, a, cx, y + h * 0.24, s, false);
+        cv.roundRect(cx - 5, at(hi[i]), 10, Math.max(12, at(lo[i]) - at(hi[i])), 5, on ? C.orange : K.DARK);
+        cv.text(String(hi[i]), cx, at(hi[i]) - 10, on ? 22 : 18, on ? C.text : C.dim, { font: 'bold', align: 'center', literal: true });
+        cv.text(String(lo[i]), cx, at(lo[i]) + 24, 16, C.dim, lit);
+    });
+}
+
+module.exports = { sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, climateArt, dayArt, driveArt, valetArt };

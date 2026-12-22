@@ -64,6 +64,7 @@
 #include "dialect.h"
 #include "embed.h"
 #include "pages.h"
+#include "phonefile.h"
 #include "embed_gl.h"
 #include "gate.h"
 #include "gfx.h"
@@ -1413,7 +1414,41 @@ static int unpark(client *c) {
 }
 
 /* ---------------- messages ---------------- */
+/* the app whose file the phone may take (phonefile.h), by its id: 0 none */
+static uint64_t phone_owner;
+static void phone_state(client *c, uint32_t st, const char *text) {
+    uint8_t b[4 + 256];
+    size_t n = strlen(text);
+    if (n > sizeof b - 4) n = sizeof b - 4;
+    memcpy(b, &st, 4); memcpy(b + 4, text, n);
+    send_msg(c, P9_PHONE_STATE, b, (uint32_t)(4 + n));
+}
+static client *phone_client(void) {
+    for (int i = 0; i < MAX_CLIENTS; i++) if (phone_owner && clients[i] && clients[i]->id == phone_owner) return clients[i];
+    return NULL;
+}
+static void phone_file(client *c, const uint8_t *p, uint32_t len) {
+    client *was = phone_client();
+    if (!len) { if (was == c) { phone_stop(); phone_owner = 0; log_info("%s: its file for the phone is taken back", c->app); } return; }
+    if (was && was != c) phone_state(was, PHONE_OVER, "");
+    phone_owner = 0;
+    if (phone_start(cfg.phone_ifaces, cfg.phone_port, p, len) < 0) { log_warn("%s: its file for the phone could not be offered", c->app); phone_state(c, PHONE_FAILED, ""); return; }
+    phone_owner = c->id;
+}
+/* (the address stays out of the log: it is the key to the file) */
+static void phone_answers(void) {
+    char text[256];
+    int st;
+    while ((st = phone_read(text, sizeof text)) != 0) {
+        client *c = phone_client();
+        if (st < 0) { if (c) phone_state(c, PHONE_FAILED, ""); phone_owner = 0; return; }
+        if (c) { log_info("%s: file for the phone: state %d", c->app, st); phone_state(c, (uint32_t)st, text); }
+        if (st >= PHONE_OVER) { phone_stop(); phone_owner = 0; return; }
+    }
+}
+
 static void client_free(client *c) {
+    if (phone_owner == c->id) { phone_stop(); phone_owner = 0; }
     log_info("%s: disconnected", c->app[0] ? c->app : "client");
     touch_forget(c->slot);
     if (c == embed_owner) embed_owner = NULL;
@@ -1491,7 +1526,7 @@ static void geom_update(void) {
 
 static void send_ready(client *c) {
     if (c->p96) {
-        uint32_t x[4] = { P96_VERSION, P9CAP_POLY | P9CAP_RCLIP | P9CAP_SAME_FRAME | P9CAP_PICTURES | P9CAP_CARPAINT, GFX_IMG_MAX, GFX_IMG_BYTES };
+        uint32_t x[4] = { P96_VERSION, P9CAP_POLY | P9CAP_RCLIP | P9CAP_SAME_FRAME | P9CAP_PICTURES | P9CAP_CARPAINT | (cfg.phone_ifaces[0] ? P9CAP_PHONE : 0), GFX_IMG_MAX, GFX_IMG_BYTES };
         send_msg(c, P9_READY, x, sizeof x);
     }
     if (c->dialect == DIALECT_NATIVE) {
@@ -1631,7 +1666,7 @@ static int grab(client *c, const uint32_t *w, size_t nw) {
 /* a message that cannot change what a frame draws (framesame.h) */
 static int draws_nothing(const client *c, uint32_t type) {
     switch (type) {
-    case M_FRAME: case MI_FPS: return 1;
+    case M_FRAME: case MI_FPS: case P9_PHONE_FILE: return 1;
     case 9: return c->dialect != DIALECT_UPSTREAM;          /* CLAIM (upstream: IMAGE) */
     case 10: return c->dialect == DIALECT_UPSTREAM;         /* upstream: GRAB (else IMAGE) */
     case X_GRAB: case X_FINGERS: return c->dialect == DIALECT_NATIVE;
@@ -1781,6 +1816,9 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
     }
     if (c->dialect != DIALECT_NATIVE) return 0;           /* newer client: ignore */
     switch (type) {
+    case P9_PHONE_FILE:
+        if (c->p96 && cfg.phone_ifaces[0]) phone_file(c, p, len);
+        return 0;
     case X_MODE:
         if (nw < 1) return -1;
         return set_mode(c, w[0], nw > 1 ? w[1] : LAYOUT_PAGE);
@@ -2353,6 +2391,7 @@ int main(int argc, char **argv) {
     const char *rin = NULL, *rout = "out.pam", *rraw = NULL;
     uint32_t ruid = (uint32_t)getuid();
     int share_only = 0, gate_given = 0;
+    if (argc > 1 && !strcmp(argv[1], "--phone-file")) return phone_main(argc - 2, argv + 2);
     cfg_defaults(&cfg);
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-c") && i + 1 < argc) { gate_given = 1; if (cfg_load(&cfg, argv[++i])) return 2; }
@@ -2443,6 +2482,7 @@ int main(int argc, char **argv) {
     read_pages();
     if (cfg.embed) embed_open();
     share_tick();
+    if (cfg.phone_ifaces[0]) phone_clean(cfg.phone_port);
 
     uint64_t gate_retry = 0, embed_retry = 0, share_next = 0, reprobe_next = 0, park_next = 0;
     while (!quit) {
@@ -2475,6 +2515,7 @@ int main(int argc, char **argv) {
         render_embed();
         ctl_gate_update(tnow);
         if (touch_on) touch_tick(any_claim());
+        phone_tick();
         if (tnow >= share_next) { share_next = tnow + SHARE_US; share_tick(); }
         if (tnow >= park_next) { park_next = tnow + 1000000; park_tick(tnow); }
         if (ictl && tnow >= reprobe_next) { reprobe_next = tnow + YIELD_REPROBE_US; yield_reprobe(); }
@@ -2488,8 +2529,8 @@ int main(int argc, char **argv) {
         }
         while (wl_display_prepare_read(dpy) != 0) wl_display_dispatch_pending(dpy);
         wl_display_flush(dpy);
-        struct pollfd pf[6 + MAX_CLIENTS];
-        int np = 0, map[6 + MAX_CLIENTS];
+        struct pollfd pf[7 + MAX_CLIENTS];
+        int np = 0, map[7 + MAX_CLIENTS];
         pf[np].fd = wl_display_get_fd(dpy); pf[np].events = POLLIN; map[np++] = -1;
         /* until embed has settled (at most its setup time), apps wait: READY must say whether it is offered */
         pf[np].fd = embed_settling(tnow) ? -1 : listen_fd; pf[np].events = POLLIN; map[np++] = -2;
@@ -2497,6 +2538,7 @@ int main(int argc, char **argv) {
         pf[np].fd = gate_fd(); pf[np].events = POLLIN; map[np++] = -4;
         pf[np].fd = ccu_fd; pf[np].events = POLLIN; map[np++] = -5;
         embed_prepare(&pf[np]); map[np++] = -6;
+        pf[np].fd = phone_fd(); pf[np].events = POLLIN; pf[np].revents = 0; map[np++] = -7;
         for (int i = 0; i < MAX_CLIENTS; i++) if (clients[i]) {
             pf[np].fd = clients[i]->fd;
             pf[np].events = POLLIN | (clients[i]->outlen ? POLLOUT : 0);
@@ -2521,7 +2563,8 @@ int main(int argc, char **argv) {
         if (pf[3].revents & (POLLIN | POLLHUP)) { if (gate_read() != 0) update_all(); }
         if (pf[4].revents & POLLIN) ccu_read();
         embed_dispatch(&pf[5]);
-        for (int k = 6; k < np; k++) {
+        if (pf[6].revents) phone_answers();
+        for (int k = 7; k < np; k++) {
             client *c = clients[map[k]];
             if (!c) continue;
             if (pf[k].revents & POLLOUT && c->outlen) {
@@ -2534,6 +2577,7 @@ int main(int argc, char **argv) {
         }
     }
     if (touch_on) touch_stop();
+    phone_stop();
     for (int i = 0; i < MAX_CLIENTS; i++) if (clients[i]) client_free(clients[i]);
     ctl_gate_update(now_us());                           /* no clients left: the controller goes back to the HMI, logged */
     gate_stop();

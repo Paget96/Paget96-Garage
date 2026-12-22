@@ -77,6 +77,8 @@ layer, gets the kit's own ops as before (`lib/render.js`).
 |---|---|
 | `OP_P9_POLY` (0x50390011) | a polyline in one op: round caps and round joins, and a see-through line is not darker where its segments meet (each pixel belongs to the nearest segment). Every `stroke` and `polyline` of the kit, `lib/ui.js` and the apps goes this way on our renderer |
 | `OP_P9_RCLIP` (0x50390012) | what follows is clipped to a rounded rectangle, until `OP_NOCLIP` |
+| `P9_PHONE_FILE` (0x50390020, cap 32) | a text file for the phone over the car's own Wi-Fi (Settings, Log, To the phone). Payload: u32 bytes of the words, u32 bytes of the file, four NUL-ended words (file name, page title, button, note), the file (4 MB at most). No payload takes it back |
+| `P9_PHONE_STATE` (0x50390102) | its answers: u32 state and a text. 1 up (the address), 2 the page was opened, 3 sent, 4 over, 5 too many wrong addresses, 6 no Wi-Fi of the car's own, 7 the firewall rule did not go in, 8 failed |
 | same frame (cap 4) | a frame that repeats the one on screen is not drawn again; its TICK still comes |
 
 ![The kit's lines (top) and P9 (bottom), drawn by p96-renderd](media/p9-compare.png)
@@ -86,6 +88,19 @@ pages on Mesa.
 
 **Performance overlay:** Settings, Display card, "Performance overlay" (off by default) shows at the page's bottom
 left the frames the app sends a second, the renderer's fps and its ms a frame, and which renderer draws.
+
+## The log to the phone
+
+`src/phonefile.c`. The file lives in memory only. A child process finds the car's own Wi-Fi interface, opens a port on its
+private address and adds one nft rule for that port and interface; a second process, as nobody and with no way to gain
+rights, answers the phone. The address carries 128 random bits; ten wrong ones end it. It is over after one full download
+(the same phone may take it again for 30 seconds), after 10 minutes, or when the app or the renderer goes, and the rule goes
+with it. A VIN is masked here once more. `test/test_phonefile.c` and `test/test_screen.py` check it; not tried on a car.
+
+| Key | Values | What |
+|---|---|---|
+| `phone_ifaces` | interface names, `*` at the end allowed | the Wi-Fi interfaces a phone may come from, the first with a private address is used. Empty: off. Built-in: `wlan_bridge p2p-wlan* p2p-wfd* br-wlan* ap* uap* wlan*`, never the one the internet comes through |
+| `phone_port` | a port | the first of four tried. Built-in: 30590 |
 
 ## The popup watch
 

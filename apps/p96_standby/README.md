@@ -18,6 +18,8 @@ reads.
 | Last drive | ![](../../docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](../../docs/media/p96_standby/trips.png) |
 | Charging, on a plug-in hybrid | ![](../../docs/media/p96_standby/charging.png) |
+| Weather, for a place you pick | ![](../../docs/media/p96_standby/weather.png) |
+| Weather: choosing the place | ![](../../docs/media/p96_standby/weather-place.png) |
 | Card info | ![](../../docs/media/p96_standby/popup.png) |
 | How to use | ![](../../docs/media/p96_standby/help.png) |
 | Settings | ![](../../docs/media/p96_standby/settings.png) |
@@ -55,6 +57,11 @@ reads.
   clock's place by itself while the car charges (Settings, Charging page by itself, on by default) and afterwards keeps the last
   charge. The beginning is the first moment the head unit was awake while the car charged. The values are Electric's; Standby asks
   the car nothing for them. Not tried on a car yet.
+- **Weather** (Settings, Weather page, off until you turn it on): the weather now and for the next six days at a place you
+  pick, with each day's lowest and highest temperature on one scale and how likely rain or snow is. Tap Choose a place, type
+  a town and pick it from the list; typing waits while the car moves. It comes from [Open-Meteo.com](https://open-meteo.com/)
+  over your phone's internet (the MGU Store's Internet uplink), only while the page is open. Sent are the name you search and
+  the place's coordinates, never where the car is. Without internet the last forecast stays, with its time. Not tried on a car yet.
 - **Now playing:** the song the car plays from a phone over Bluetooth, CarPlay, Android Auto or USB: the album cover,
   title, artist, album and how far into the song, over a soft light in the cover's colours that drifts while it plays.
   The cover shows when the player hands one over as a plain JPEG of up to 2 MB; otherwise a sleeve in the album's own
@@ -94,6 +101,9 @@ A card, a row or a small value appears only once your car has sent its value.
   says; a car that does not send it gets the card once it has stood for 3 minutes, or when Standby stops. The note is
   kept in the app's data folder only, never in the log or a report. The keyboard has digits, letters A to Z and a dash.
 - Last drive keeps today's drives, Trips the newest 400 and two years of months, both in the app's data folder.
+- Weather needs the MGU Store's Internet uplink and a phone with internet. The forecast is renewed every 15 minutes while the
+  page is open; nothing is fetched in the background. Open-Meteo is free for open source and non-commercial use; its data is
+  under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The valet log keeps its PIN only as a salted hash, and the log in the app's data folder, never in the log or a report.
   No position is read: its distance is the one driven, from the speed. Its limits are in km/h, rpm and metres, taken when
   it goes on. It is a log, not a lock: it notes what happened and stops nothing. Nothing has been tested on a car yet.
@@ -123,6 +133,7 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Trip book:** on or off. Off, no new trip is written down; those already there stay.
 - **Parking note:** on or off, on by default. Off, Glance has no Parked here card and the Clock no note.
 - **Charging page by itself:** on or off, on by default, shown only on a car with a high-voltage battery.
+- **Weather page:** on or off, off by default. On, the Weather page is in the menu; off, nothing is fetched and nothing sent.
 - **Valet log: speed, engine speed, distance:** the limits, 45 km/h, 3500 rpm and 500 m driven by default.
 - **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside
   temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.
@@ -186,20 +197,24 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>13. Now playing</b><br><br>The Now playing page shows the song the car plays now: from a phone over Bluetooth, CarPlay, Android Auto or USB. The album cover, title, artist, album and how far into the song, over a soft light in the cover's colours.<br><br>It only shows; play, pause and skip stay on the car's buttons. Without a cover a sleeve in the album's own colours takes its place.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/weather.gif" width="400" alt="Weather"></td>
+<td><b>14. Weather</b><br><br>Settings, Weather page adds a page with the weather now and for the next six days at a place you pick. Off until you turn it on. Tap Choose a place, type a town and pick it from the list; typing waits while the car moves.<br><br>It comes from Open-Meteo.com through the MGU Store's Internet uplink and your phone, only while the page is open. The name you search and the place's coordinates are sent, never where the car is. Without internet the last forecast stays, with its time.</td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/read-only.gif" width="400" alt="Read only"></td>
-<td><b>14. Read only</b><br><br>Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.<br><br>The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.</td>
+<td><b>15. Read only</b><br><br>Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.<br><br>The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>15. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>16. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>16. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>17. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>17. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) uses the internet, through your phone and only when you ask, and it sends nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>18. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather, for the place you pick) use the internet, through your phone and only when you ask or turn it on, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

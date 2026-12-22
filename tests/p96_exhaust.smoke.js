@@ -36,6 +36,7 @@ fs.writeFileSync(path.join(dir, 'garage_engine.js'), fs.readFileSync(path.join(R
 fs.writeFileSync(path.join(dir, 'garage_render.js'), fs.readFileSync(path.join(ROOT, 'lib', 'render.js')));
 fs.writeFileSync(path.join(dir, 'garage_qr.js'), fs.readFileSync(path.join(ROOT, 'lib', 'qr.js')));
 fs.writeFileSync(path.join(dir, 'garage_report.js'), fs.readFileSync(path.join(ROOT, 'lib', 'report.js')));
+fs.writeFileSync(path.join(dir, 'garage_logshare.js'), fs.readFileSync(path.join(ROOT, 'lib', 'logshare.js')));
 fs.writeFileSync(path.join(dir, 'garage_time.js'), fs.readFileSync(path.join(ROOT, 'lib', 'cartime.js')));
 fs.writeFileSync(path.join(dir, 'garage_paints.js'), fs.readFileSync(path.join(ROOT, 'lib', 'paints.js')));
 fs.writeFileSync(path.join(dir, 'garage_car3d.js'), fs.readFileSync(path.join(ROOT, 'lib', 'car3d.js')));

@@ -32,7 +32,7 @@ const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96sb-')), 'p96_sta
 fs.mkdirSync(dir);
 const APP = path.join(ROOT, 'apps', 'p96_standby');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
-const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js',
+const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'logshare.js': 'garage_logshare.js',
     'cartime.js': 'garage_time.js', 'ice.js': 'garage_ice.js', 'paints.js': 'garage_paints.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js',
     'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js', 'bus.js': 'garage_bus.js', 'reads.js': 'garage_reads.js', 'volts.js': 'garage_volts.js', 'gearoil.js': 'garage_gearoil.js', 'ambient.js': 'garage_ambient.js',
     'drivemode.js': 'garage_drivemode.js', 'uplink.js': 'garage_uplink.js', 'jpeg.js': 'garage_jpeg.js', 'guard.js': 'garage_guard.js', 'battshare.js': 'garage_battshare.js' };
@@ -119,6 +119,13 @@ const read = (n) => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'da
     const GE = require(path.join(dir, 'garage_engine.js')), share = GE.electricShare;
     let el = null;
     GE.electricShare = () => el;
+    // the internet stands in: what was asked is kept, the answers are Open-Meteo's shape
+    const WX = require(path.join(dir, 'weather.js')), Real = WX.Weather, asked = [];
+    WX.Weather = class extends Real { constructor(o) { super(Object.assign({ lease: () => ({ dns: ['192.0.2.1'] }), get: (host, q) => { asked.push(q); return Promise.resolve(JSON.stringify(/search/.test(q)
+        ? { results: [{ name: 'Zell am See', latitude: 47.3232, longitude: 12.7981, country: 'Austria', admin1: 'Salzburg' }] }
+        : { current: { temperature_2m: 3.4, weather_code: 2, wind_speed_10m: 14, apparent_temperature: 0.6, is_day: 1 },
+            daily: { time: [0, 1, 2, 3, 4, 5, 6].map((d) => { const x = new Date(Date.now() + d * 86400000); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }),
+                weather_code: [2, 61, 3, 71, 45, 0, 81], temperature_2m_max: [6, 7, 6, 1, 3, 4, 8], temperature_2m_min: [-1, 2, 1, -4, -3, -6, 1], precipitation_probability_max: [10, 80, 30, 70, 15, 0, 65] } })); } }, o)); } };
     require(path.join(dir, 'main.js'));
     await global.__p96app.start(ctx);
     visible('MAIN', true);
@@ -173,8 +180,28 @@ const read = (n) => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'da
     assert.ok(w.indexOf('44 %') < 0 || w.indexOf('+3 %') < 0, 'the clock is back: ' + w.join(' | '));
     process.emit('exit');
     assert.strictEqual(read('standby.json').charge.soc0, 41, 'the charge is kept');
+    // Weather (T793): off, nothing asked; on, a place typed and picked, its forecast on the page; off again on that page, the Clock
+    assert.strictEqual(asked.length, 0, 'off: nothing was asked');
+    settings.set('weather', true);
+    const next = async () => { for (let i = 0; i < 20; i++) { fakeAt += 1000; const c = await frame(); if (c) return c; } throw new Error('no frame'); };
+    const press = async (test, name) => { const c = await next(), q = c.targets.filter((x) => test(String(x.key)))[0]; assert.ok(q, name + ': ' + c.targets.map((x) => x.key).join(',')); q.run(); };
+    const wake = async () => { if ((await next()).targets.some((q) => q.key === 'sbwake')) await press((k) => k === 'sbwake', 'sbwake'); };
+    await wake();
+    await press((k) => k === 'p96tab6', 'the Weather tab'); await press((k) => k === 'p96button|sbwxpick', 'Choose a place');
+    assert.strictEqual(asked.length, 0, 'no place yet: nothing was asked');
+    car(0, 0);
+    for (const k of ['Z', 'E', 'L', 'L']) await press((q) => q.slice(-2) === '|' + k, 'the key ' + k);
+    await press((k) => k === 'p96dlg|1', 'Search'); await sleep(60);
+    await press((k) => k === 'sbwx|0', 'the first place'); await sleep(700);
+    w = await seenWords();
+    assert.ok(w.indexOf('3\u00b0') >= 0 && w.some((q) => /Zell am See/.test(q)) && w.indexOf('Weather data by Open-Meteo.com') >= 0, 'the forecast: ' + w.join(' | '));
+    assert.ok(asked.length === 2 && /name=Zell/i.test(asked[0]) && /latitude=47\.32&longitude=12\.80/.test(asked[1]), asked.join(' '));
+    settings.set('weather', false); await sleep(30);
+    w = await seenWords();
+    assert.ok(w.indexOf('Weather data by Open-Meteo.com') < 0, 'off: the page is gone');
+    await wake();
     GE.electricShare = share;
-    fakeAt += 1000; await tap('sbwake'); await tap('p96tab3');
+    fakeAt += 1000; await tap('p96tab3');
     // F405: a save with nothing changed writes nothing (the file taken away stays away)
     const SB = path.join(dir, 'data', 'standby.json');
     fs.unlinkSync(SB);

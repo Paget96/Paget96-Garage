@@ -27,6 +27,7 @@ const TP = require('./tripspage');
 const PK = require('./parked');
 const VL = require('./valet');
 const NP = require('./nowplaying');
+const WX = require('./weather');
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 // the shared Units choice (lib/units.js, T52), set each frame by draw(): values stay metric, only the screen converts
@@ -39,8 +40,11 @@ const TITLE = 'STANDBY';
 const PLAYING_TAB = 'Now playing';
 const TABS = ['Clock', 'Glance', 'Last drive', 'Trips', 'Valet', PLAYING_TAB];
 // a hybrid or an electric car with the Electric app: one page more, always the last, so the others keep their places
-const CHARGING_TAB = 'Charging', ALL_TABS = TABS.concat([CHARGING_TAB]);
-const tabsOf = (electric) => (electric ? ALL_TABS : TABS);
+const CHARGING_TAB = 'Charging';
+// with Weather on in Settings (T793): after the fixed pages, before Charging
+const WEATHER_TAB = 'Weather';
+const TAB_SETS = [TABS, TABS.concat([CHARGING_TAB]), TABS.concat([WEATHER_TAB]), TABS.concat([WEATHER_TAB, CHARGING_TAB])];
+const tabsOf = (electric, weather) => TAB_SETS[(electric ? 1 : 0) + (weather ? 2 : 0)];
 const distWord = (m) => (m >= 1000 ? m / 1000 + ' km' : m + ' m');
 
 const APP_ROWS = [
@@ -60,6 +64,8 @@ const APP_ROWS = [
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
     { key: 'parkNote', label: 'Parking note', hint: 'A Parked here card on Glance after each drive', type: 'bool', default: true },
+    // the internet: off until it is turned on (T793, D76)
+    { key: 'weather', label: 'Weather page', hint: 'For a place you pick, from Open-Meteo, over your phone\'s internet', type: 'bool', default: false },
     // only on a car the Electric app speaks for (I43)
     { key: 'chargeShow', label: 'Charging page by itself', hint: 'It takes the clock\'s place while the car charges', type: 'bool', default: true, electric: true },
     // steering wheel heating from a favourite button (T329, wheelheat.js): shown only on a car that reports the heating;
@@ -128,6 +134,10 @@ const INFO = {
         text: 'The song the car\'s media player plays now: from a phone over Bluetooth, CarPlay, Android Auto or a USB stick. The album cover, the title, the artist, the album and how far into the song, with a soft light in the cover\'s colours.\n\n' +
             'Standby only shows it; play, pause and the next song stay on the car\'s own buttons. The source is the one that played last.',
         note: 'The cover shows when the player hands one over as a plain JPEG of up to 2 MB; otherwise a sleeve in the album\'s own colours takes its place.' },
+    weather: { label: 'Weather', title: 'The weather where you are going', draw: A.weatherArt,
+        text: 'The weather now and for the next six days at a place you pick: home, work, the ski slope. The bars show each day\'s lowest and highest temperature on one scale, the drop how likely rain or snow is.\n\n' +
+            'It comes from Open-Meteo.com (licence CC BY 4.0) over your phone\'s internet and is renewed every 15 minutes, only while this page is open. Without internet the last forecast stays, with its time.',
+        note: 'What is sent: the name you search and the picked place\'s coordinates. Never where the car is.' },
     refuel: { label: 'Since refuelling', title: 'What this tank gives', draw: A.rangeArt,
         text: 'A refuelling is the tank rising by 5 litres or more and staying there for two minutes, so a car parked on a slope does not count as one. From then on: the distance, the litres used and, from 5 litres on, the consumption.' },
 };
@@ -714,9 +724,9 @@ function pagePlaying(cv, v, st) {
     let y = T + 92;
     cv.text(p.source + (p.playing ? '' : p.state === 'pause' ? ', paused' : p.state === 'stop' ? ', stopped' : ''), tx, y, 16, p.playing ? C.dim : C.amber, { font: 'label', literal: true });
     y += 48;
-    y += (UI.fitText(cv, p.title || p.album, tx, y, 36, C.text, { font: 'bold', literal: true }, tw) - 1) * 40 + 40;
+    y += (UI.fitText(cv, p.title || p.album, tx, y, 36, C.text, { font: 'bold', raw: true }, tw) - 1) * 40 + 40;
     if (p.artist) y += (UI.fitText(cv, p.artist, tx, y, 24, C.text, { literal: true }, tw) - 1) * 28 + 32;
-    if (p.album && p.title) UI.fitText(cv, p.album, tx, y, 19, C.dim, { literal: true }, tw);
+    if (p.album && p.title) UI.fitText(cv, p.album, tx, y, 19, C.dim, { raw: true }, tw);
     // how far into the song: a bar with the time gone and the length; a stream with no length only the time
     const by = cy + cw - 24;
     if (isNum(p.elapsed)) {
@@ -728,6 +738,128 @@ function pagePlaying(cv, v, st) {
         }
         cv.text(NP.clock(p.elapsed), tx, by + 34, 16, C.dim, lit);
     }
+}
+
+/* ---------- Weather (T793, weather.js) ---------- */
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dayName = (key) => { const p = key.split('-'); return DAY_NAMES[new Date(+p[0], +p[1] - 1, +p[2]).getDay()]; };
+/** A temperature's colour on the bars: blue in the cold, over green and yellow to red in the heat (°C). */
+const HEAT = [[-15, '#7a8cff'], [0, '#5db4ff'], [10, '#54d6b0'], [18, '#9bd84f'], [25, '#ffc24b'], [33, '#ff6a4a']];
+function heatColour(c) {
+    if (c <= HEAT[0][0]) return HEAT[0][1];
+    for (let i = 1; i < HEAT.length; i++) if (c <= HEAT[i][0]) return M.mixColour(HEAT[i - 1][1], HEAT[i][1], (c - HEAT[i - 1][0]) / (HEAT[i][0] - HEAT[i - 1][0]));
+    return HEAT[HEAT.length - 1][1];
+}
+function drop(cv, x, y, s, c) { cv.circle(x, y, s * 0.36, c); cv.fill([[x - s * 0.33, y - s * 0.14], [x, y - s * 0.86], [x + s * 0.33, y - s * 0.14]], c); }
+const whole = (c) => f(Math.round(U.temp(c)) || 0) + '°';   // never "-0"
+
+function pageWeather(cv, v, st, act) {
+    const w = v.weather || {}, H = UI.hh();
+    if (!w.place) {
+        UI.card(cv, L, T, CW, H, 'Weather', { info: INFO.weather });
+        A.sky(cv, 'partly', UI.W / 2, T + H / 2 - 108, 120, false);
+        cv.text('Pick a place', UI.W / 2, T + H / 2 + 4, 30, C.text, { font: 'bold', align: 'center', literal: true });
+        const words = UI.wrap(cv, 'Its weather shows here, over your phone\'s internet. The car\'s position is never read or sent.', 17, UI.pw(900));
+        words.forEach((ln, i) => cv.text(ln, UI.W / 2, T + H / 2 + 38 + i * 24, 17, C.dim, { align: 'center', literal: true }));
+        const bw = Math.ceil(cv.textWidth('Choose a place', 17, { font: 'label' })) + 48;
+        UI.button(cv, UI.W / 2 - bw / 2, T + H / 2 + 46 + words.length * 24, 'Choose a place', act.wxOpen || null, { key: 'sbwxpick', filled: true });
+        return;
+    }
+    const lw = UI.pw(700), rx = L + lw + 14, rw = R - rx, by = T + H - 66;
+    UI.card(cv, L, T, lw, H, 'Weather', { info: INFO.weather });
+    // the place, never cut: smaller, then on a second line
+    const n = UI.fitText(cv, w.place.name + (w.place.area ? ', ' + w.place.area : ''), L + 24, T + 74, 22, C.text, { font: 'bold', raw: true }, lw - 48);
+    // when the forecast came, always there with it: an old one says so
+    const day = w.at ? M.dayKey(w.at) : '';
+    const when = w.at ? 'Updated ' + (day === M.dayKey(st.now) ? '' : UI.litText(dayName(day)) + ' ') + M.shortTime(w.at, st.settings.clock) : '';
+    if (when) cv.text(when, L + 24, T + 74 + n * 24, 16, C.dim, { literal: true });
+    const cy = T + 74 + (n - 1) * 24 + (when ? 20 : 0);
+    if (w.now) {
+        const s = WX.sky(w.now.code), room = by - cy, k = Math.min(150, room - 60), my = cy + 8 + (room - 34) / 2;
+        A.sky(cv, s.art, L + 30 + k / 2, my, k, !w.now.day);
+        const tx = L + 54 + k;
+        cv.text(whole(w.now.t), tx, my + 18, 92, C.text, { font: 'num', literal: true });
+        // beside the figure: what it feels like, the wind, the chance of rain today
+        const today = w.days[0] && w.days[0].date === M.dayKey(st.now) ? w.days[0] : null, rows = [];
+        if (isNum(w.now.feels)) rows.push(['Feels like', whole(w.now.feels)]);
+        if (isNum(w.now.wind)) rows.push(['Wind', f(U.speed(w.now.wind)) + ' ' + U.speedU]);
+        if (today) rows.push(['Today', whole(today.lo) + ' / ' + whole(today.hi)]);
+        if (today && isNum(today.rain)) rows.push(['Rain or snow', f(today.rain) + ' %']);
+        const x1 = L + lw - 24, x0 = Math.max(tx + 210, x1 - 250), y0 = my - rows.length * 17 + 22;
+        UI.fitText(cv, s.text, tx, my + 52, 22, C.text, { font: 'bold' }, x0 - tx - 16);
+        rows.forEach((r, i) => {
+            cv.text(r[0], x0, y0 + i * 34, 16, C.dim);
+            cv.text(r[1], x1, y0 + i * 34, 18, C.text, { font: 'bold', align: 'right', literal: true });
+        });
+    } else cv.text(w.busy ? 'Fetching the weather' : 'No forecast yet', L + 24, cy + 70, 28, C.dim, { font: 'bold', literal: true });
+    // why nothing new came
+    const bad = w.step === 'offline' || w.step === 'error';
+    const wa = btnAt(cv, L + lw - 20, by, 'Another place', act.wxOpen, 'sbwxpick');
+    // offline: what to do about it, in place of a Refresh that cannot help
+    const off = w.step === 'offline', wb = btnAt(cv, L + lw - 32 - wa, by, off ? 'Get online' : 'Refresh', off ? act.wxNet : w.canRefresh ? act.wxRefresh : null, 'sbwxnow', { disabled: !off && !w.canRefresh });
+    const note = bad ? w.text : w.busy && w.now ? 'Fetching the weather' : '', nw = lw - 24 - 44 - wa - wb - 16;
+    if (note) { const q = UI.fitLines(cv, note, 16, null, nw); q.lines.forEach((ln, i) => cv.text(ln, L + 24, by + 30 - (q.lines.length - 1) * q.pitch / 2 + i * q.pitch, q.size, bad ? C.amber : C.dim, { literal: true })); }
+    // the six days after today: the name, the sky, the chance of rain, and the day's span on the week's scale
+    UI.card(cv, rx, T, rw, H, 'Next six days', {});
+    const days = w.days.filter((d) => d.date > M.dayKey(st.now)).slice(0, 6);
+    const src = 'Weather data by Open-Meteo.com';
+    cv.text(src, rx + rw - 20, T + 30, 14, C.dim, { align: 'right', literal: true });
+    if (!days.length) { cv.text(w.now ? 'This forecast is over' : 'Nothing to show yet', rx + rw / 2, T + H / 2 + 10, 22, C.dim, { font: 'bold', align: 'center', literal: true }); return; }
+    const lo = Math.min.apply(null, days.map((d) => d.lo)), hi = Math.max.apply(null, days.map((d) => d.hi)), span = Math.max(4, hi - lo);
+    const rh = Math.min(62, (H - 58) / 6), top = T + 50 + (H - 58 - rh * 6) / 2;
+    const nameW = Math.max.apply(null, DAY_NAMES.map((d) => cv.textWidth(UI.litText(d), 18, { font: 'bold', literal: true })));
+    const ix = rx + 20 + nameW + 34, px = ix + 38, bx0 = px + 122, bx1 = rx + rw - 76;
+    days.forEach((d, i) => {
+        const y = top + i * rh, m = y + rh / 2;
+        if (i) cv.fillRect(rx + 20, y, rw - 40, 1, C.hair);
+        cv.text(dayName(d.date), rx + 20, m + 6, 18, C.text, { font: 'bold' });
+        A.sky(cv, WX.sky(d.code).art, ix, m, Math.min(46, rh - 8), false);
+        if (isNum(d.rain)) { const on = d.rain >= 30, c = on ? C.blue : C.dim; drop(cv, px + 6, m + 3, 14, c); cv.text(f(d.rain) + ' %', px + 18, m + 6, 16, c, { literal: true }); }
+        cv.text(whole(d.lo), bx0 - 10, m + 6, 18, C.dim, { align: 'right', literal: true });
+        const a = bx0 + (bx1 - bx0) * (d.lo - lo) / span, b = bx0 + (bx1 - bx0) * (d.hi - lo) / span;
+        cv.roundRect(bx0, m - 4, bx1 - bx0, 8, 4, C.hair);
+        cv.rampRect(a, m - 4, Math.max(8, b - a), 8, 4, [0, 0.25, 0.5, 0.75, 1].map((q) => heatColour(d.lo + (d.hi - d.lo) * q)), a, Math.max(8, b - a));
+        cv.text(whole(d.hi), rx + rw - 20, m + 6, 18, C.text, { font: 'bold', align: 'right', literal: true });
+    });
+}
+/**
+ * Choosing the place: the shared keyboard, then the places found as a list. e = st.wxEdit { text }, w: { found,
+ * searching, searchErr }, moving: the keys wait until the car stands. act: wxKey(k), wxSearch(), wxPick(i), wxBack(),
+ * wxCancel().
+ */
+function placeDialog(e, w, moving, act) {
+    if (w.found && w.found.length) {
+        return {
+            label: 'Weather', title: 'Which one?', w: 940, h: 470,
+            body: (c, x, y, bw, bh) => {
+                const gap = 6, rh = Math.min(52, (bh + 6 - gap * 4) / 5);
+                w.found.forEach((p, i) => {
+                    const yy = y - 12 + i * (rh + gap);
+                    UI.ctlFace(c, x, yy, bw, rh, 'ctl');
+                    const nw = Math.min(bw * 0.48, c.textWidth(p.name, 20, { font: 'label', raw: true }));
+                    const q = UI.fitLines(c, p.name, 20, { font: 'label', raw: true }, bw * 0.48);
+                    q.lines.slice(0, 2).forEach((ln, k) => c.text(ln, x + 18, yy + rh / 2 + 7 + (k - (q.lines.length - 1) / 2) * 20, q.lines.length > 1 ? 16 : q.size, C.text, { font: 'label', raw: true }));
+                    const r = UI.fitLines(c, p.area, 16, { raw: true }, bw - nw - 60);
+                    r.lines.forEach((ln, k) => c.text(ln, x + bw - 18, yy + rh / 2 + 6 + (k - (r.lines.length - 1) / 2) * 17, r.lines.length > 1 ? 14 : r.size, C.soft, { align: 'right', raw: true }));
+                    if (c.target) c.target(x, yy, bw, rh, () => act.wxPick(i), 'sbwx|' + i, 8);
+                });
+            },
+            buttons: [{ label: 'Cancel', run: act.wxCancel }, { label: 'Search again', run: act.wxBack }],
+        };
+    }
+    const msg = w.searching ? 'Searching' : w.searchErr || (w.found ? 'Nothing found. Try another spelling.' : '');
+    return {
+        label: 'Weather', labelColor: w.searchErr || w.found ? 'warm' : 'dim', title: '', note: msg, w: 940, h: 440,
+        body: UI.keyboard({ text: e.text, max: WX.NAME_MAX, hint: 'A town, a village, a post code', id: 'sbwxkey', onKey: act.wxKey, moving: moving }),
+        buttons: [{ label: 'Cancel', run: act.wxCancel }].concat(w.offline && w.searchErr ? [{ label: 'Get online', run: act.wxNet }] : [], [{ label: 'Search', kind: 'primary', run: w.searching || moving || e.text.trim().length < 2 ? null : act.wxSearch }]),
+    };
+}
+/** Why there is no internet, and installing the uplink (lib/uplink.js why). n = st.wxNet { title, text, install, busy }. */
+function netDialog(n, act) {
+    return { label: 'Internet uplink', labelColor: n.busy ? 'info' : 'warm', title: n.title, text: n.text, h: 420,
+        buttons: n.busy ? [] : [{ label: n.install ? 'Cancel' : 'OK', kind: n.install ? undefined : 'primary', run: act.wxNetClose }]
+            .concat(n.install ? [{ label: 'Install Internet uplink', kind: 'primary', run: act.wxInstall }] : []) };
 }
 
 /**
@@ -795,6 +927,9 @@ const TOPICS = [
     { title: 'Now playing', draw: A.slotsArt,
         text: 'The Now playing page shows the song the car plays now: from a phone over Bluetooth, CarPlay, Android Auto or USB. The album cover, title, artist, album and how far into the song, over a soft light in the cover\'s colours.\n\n' +
             'It only shows; play, pause and skip stay on the car\'s buttons. Without a cover a sleeve in the album\'s own colours takes its place.' },
+    { title: 'Weather', draw: A.weatherArt,
+        text: 'Settings, Weather page adds a page with the weather now and for the next six days at a place you pick. Off until you turn it on. Tap Choose a place, type a town and pick it from the list; typing waits while the car moves.\n\n' +
+            'It comes from Open-Meteo.com through the MGU Store\'s Internet uplink and your phone, only while the page is open. The name you search and the place\'s coordinates are sent, never where the car is. Without internet the last forecast stays, with its time.' },
     { title: 'Read only', draw: A.doorsArt,
         text: 'Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.\n\n' +
             'The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.' },
@@ -804,7 +939,9 @@ const TOPICS = [
 // How to use: Standby's topics, then Send a report (the same in every app)
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
-const PAGES = [pageClock, pageGlance, pageDrive, pageTrips, pageValet, pagePlaying, pageCharging];
+// by the page's name: Weather and Charging are there only for some, so a number says nothing
+const PAGES = { Clock: pageClock, Glance: pageGlance, 'Last drive': pageDrive, Trips: pageTrips, Valet: pageValet };
+PAGES[PLAYING_TAB] = pagePlaying; PAGES[WEATHER_TAB] = pageWeather; PAGES[CHARGING_TAB] = pageCharging;
 
 function draw(cv, v, st, t, act) {
     U = UNITS.of((st.settings || {}).units);
@@ -817,10 +954,13 @@ function draw(cv, v, st, t, act) {
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
-        PAGES[st.tab || 0](cv, v, st, act);
+        PAGES[(st.tabs || TABS)[st.tab || 0]](cv, v, st, act);
     }
     // the parking note's keyboard over the page; null once closed, so it fades out
     UI.dialogHold(cv, 'sbnote', st.page === 'main' && st.noteEdit ? noteDialog(st.noteEdit, act) : null, t);
+    // choosing the weather's place
+    UI.dialogHold(cv, 'sbwx', st.page === 'main' && st.wxEdit ? placeDialog(st.wxEdit, st.wxFind || {}, !!st.moving, act) : null, t);
+    UI.dialogHold(cv, 'sbnet', st.page === 'main' && st.wxNet ? netDialog(st.wxNet, act) : null, t);
     // the valet log's PIN pad over the page
     UI.dialogHold(cv, 'sbpin', st.page === 'main' && st.pin ? pinDialog(st.pin, act) : null, t);
     UI.overlay(cv, t);
@@ -841,4 +981,4 @@ function wheelNote(cv, msg, a) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS, [E.DEMO_ROW]).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, wheelNote, TABS, PLAYING_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog };
+module.exports = { draw, wheelNote, TABS, PLAYING_TAB, WEATHER_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog, placeDialog, netDialog, heatColour };

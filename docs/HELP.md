@@ -97,6 +97,8 @@ Settings, Preferred connections. (apps #79, #94; Store #320, #331, #349)
 - **No laptop:** in the app, Settings, **Send a report**. A screen first shows every line that goes in, then a QR code:
   scan it with the phone camera, tap Open GitHub on the page that opens, write what happened and send it. Nothing is
   sent before that.
+- **The whole log, when we ask for it:** Settings, **Log**, **To the phone**. Connect the phone to the car's Wi-Fi, scan the
+  code and tap Save the log: one text file, with the VIN masked, that you can add to the issue. (On the Paget96 renderer.)
 - **The Store's own QR log:** take photos of the codes and send the photos: a phone app that turns a code into text
   can lose part of it. (Store #142, #147)
 - **With a computer, when an app does not open or the Store is gone:** `python tools/support_zip.py root@<the head

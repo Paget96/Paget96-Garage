@@ -188,6 +188,14 @@ enum {
 enum {
     P9_READY = 0x50390101,  /* daemon -> client: u32 P9 version, u32 caps (P9CAP_*)[, with P9CAP_PICTURES:
                                u32 pictures an app may hold, u32 bytes of them] */
+    /* client -> daemon (P9CAP_PHONE): one text file for the phone, over the car's own Wi-Fi (phonefile.h). u32 head
+       bytes, u32 file bytes (at most 4 MB), head, file; head: NUL-ended UTF-8 words, the file's name, the page's title,
+       its button, its note. No payload: take the offered one away. One at a time: a new one ends the one before. */
+    P9_PHONE_FILE = 0x50390020,
+    /* daemon -> client: u32 state, text. 1 offered (text: the address to show as a QR code), 2 the phone opened the page,
+       3 it has the whole file, 4 over, 5 over after too many wrong addresses, 6 no Wi-Fi of the car's own (or it went),
+       7 the firewall could not be opened, 8 it could not be offered. 4 and up end it */
+    P9_PHONE_STATE = 0x50390102,
 };
 enum {
     P9CAP_POLY = 1,         /* OP_P9_POLY */
@@ -195,6 +203,7 @@ enum {
     P9CAP_SAME_FRAME = 4,   /* a frame that repeats the one on screen is not drawn again (its TICK still comes) */
     P9CAP_PICTURES = 8,     /* P9_READY says how many pictures an app may hold (without it: 64) */
     P9CAP_CARPAINT = 16,    /* OP_P9_CARPAINT */
+    P9CAP_PHONE = 32,       /* P9_PHONE_FILE (offered where phone_ifaces is set) */
 };
 enum {
     OP_P9_POLY = 0x50390011,  /* width c n (x y)*n  polyline, round caps and joins, see-through without darker joins */

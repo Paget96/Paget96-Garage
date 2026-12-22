@@ -527,6 +527,7 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 | Last drive | ![](docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](docs/media/p96_standby/trips.png) |
 | Valet: what happened while you were away | ![](docs/media/p96_standby/valet.png) |
+| Weather, for a place you pick | ![](docs/media/p96_standby/weather.png) |
 | Card info | ![](docs/media/p96_standby/popup.png) |
 | How to use | ![](docs/media/p96_standby/help.png) |
 | Settings | ![](docs/media/p96_standby/settings.png) |
@@ -545,6 +546,11 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 - **Trips:** a trip book that writes itself. Every drive with its date, time, distance and, from 2 litres on, the fuel; the
   distance of the last six months; and the distance, litres and consumption since you last refuelled. The newest 400 trips are
   kept on the head unit and go nowhere else. For this Standby now starts with the head unit.
+- **Weather** (Settings, Weather page, off until you turn it on): the weather now and for the next six days at a place you
+  pick, with each day's lowest and highest temperature on one scale and how likely rain or snow is. Tap Choose a place, type
+  a town and pick it from the list; typing waits while the car moves. It comes from [Open-Meteo.com](https://open-meteo.com/)
+  over your phone's internet (the MGU Store's Internet uplink), only while the page is open. Sent are the name you search and
+  the place's coordinates, never where the car is. Without internet the last forecast stays, with its time. Not tried on a car yet.
 
 #### What it reads from the car
 
@@ -932,7 +938,8 @@ car, the iDrive or what the app did. The issue form asks for it. Four steps, in 
 1. In the app that has the problem: **Settings** (the gear), **Send a report**, **Make QR code**.
 2. Scan the code with your phone camera. Our page opens with the report: tap **Open GitHub**, and the issue opens with
    the report in it. If the GitHub app shows an empty text, paste: the report is copied already.
-3. Back in the car: **Settings**, **Log as QR** in the same app. Take a photo of each code (Next shows the next one) and
+3. Back in the car: the log, best as one file ([the whole log to your phone](#the-whole-log-to-your-phone)). Where that button
+   is not there: **Settings**, **Log as QR** in the same app. Take a photo of each code (Next shows the next one) and
    add the photos to the issue. They carry the full log and how the app ran: frames, memory, each unit's answers.
 4. Write what happened and press **Create**.
 
@@ -973,6 +980,22 @@ module against another encoder and read back with a QR decoder in the tests.
 The QR log's codes (Settings, **Log as QR**) end with the same facts in full: a sample every 20 seconds, every unit,
 every kind of warning and error. `kit/tools/qrlog_decode.py` turns the photos back into text.
 
+<a id="the-whole-log-to-your-phone"></a>
+**The whole log to your phone.** Settings, **Log**, **To the phone** gives the app's whole log as one text file, over the
+car's own Wi-Fi:
+
+1. Connect your phone to the car's Wi-Fi: its hotspot, or the network wireless CarPlay already uses.
+2. Scan the code on the screen and open the page.
+3. Tap **Save the log**, then add the file to your issue.
+
+Nothing goes to the internet and the VIN is masked. The address is random each time and goes with the first full download,
+when you leave the page, or after 10 minutes. The Paget96 renderer serves the file (`renderer/src/phonefile.c`); on another
+renderer the button is not there. Not tried on a car yet: which of the car's Wi-Fi networks let a phone in is to be seen.
+
+| The log | To the phone | The phone has it |
+|---|---|---|
+| ![](docs/media/report/log.png) | ![](docs/media/report/phone.png) | ![](docs/media/report/phone-sent.png) |
+
 **For testers who can reach the head unit.** Three more things help when an app is slow or a unit answers oddly:
 
 - **The perf line.** Every app writes one line a minute to its log: the share of one CPU core it used that minute and
@@ -991,8 +1014,8 @@ You can also open an issue by hand with the [report form](https://github.com/Pag
 
 The apps read your car to show it to you, keep what they learn on the head unit, and send nothing anywhere by
 themselves: no account, no analytics, no ads, no tracking. Your position (Datalog's lap timer) and the VIN stay in the
-car. Only one thing uses the internet, only when you ask and through your phone: Health's Describe faults, and it
-sends nothing about the car. The whole page,
+car. Only two things use the internet, each only when you ask or turn it on and through your phone: Health's Describe
+faults and Standby's Weather (for a place you pick), and neither sends anything about the car. The whole page,
 with what the apps read and what they may change on the car: [docs/DATA.md](docs/DATA.md). Every app's How to use has
 the short version, topic **Your data**. Every interface each app asks the head unit for, from its `app.json`:
 [docs/DATA_TABLE.md](docs/DATA_TABLE.md). What each app changes, which iDrive it runs on and a few steps to start

@@ -48,6 +48,8 @@ void cfg_defaults(struct cfg *c)
     snprintf(c->controller_lib, sizeof c->controller_lib, "mgu-inputgate");
     c->popup_watch = 0;
     c->popup_max_ms = 20000;
+    snprintf(c->phone_ifaces, sizeof c->phone_ifaces, "wlan_bridge p2p-wlan* p2p-wfd* br-wlan* ap* uap* wlan*");
+    c->phone_port = 30590;
 }
 
 /* "0x1, 0x2, 3" into ids[], at most max: how many */
@@ -116,6 +118,7 @@ int cfg_set(struct cfg *c, const char *key, const char *value)
     STR("controller_gate", controller_gate);
     STR("controller_lib", controller_lib);
     STR("record_dir", record_dir);
+    STR("phone_ifaces", phone_ifaces);
     STR("local_conf", local_conf);
     if (!strcmp(key, "embed_area")) {
         if (rect(c->embed_area, value) == 0 && c->embed_area[2] > 0 && c->embed_area[3] > 0)
@@ -196,6 +199,10 @@ int cfg_set(struct cfg *c, const char *key, const char *value)
     else if (!strcmp(key, "gate_legacy")) c->gate_legacy = n != 0;
     else if (!strcmp(key, "touch")) c->touch = n != 0;
     else if (!strcmp(key, "touch_port")) c->touch_port = (int)n;
+    else if (!strcmp(key, "phone_port")) {
+        if (n < 1024 || n > 65500) { log_error("%s: 1024 to 65500 expected", key); return -1; }
+        c->phone_port = (int)n;
+    }
     else if (!strcmp(key, "verbose")) c->verbose = n != 0;
     else if (!strcmp(key, "popup_max_ms")) c->popup_max_ms = n < 0 ? 0 : (int)n;
     else if (!strcmp(key, "layer_base")) {

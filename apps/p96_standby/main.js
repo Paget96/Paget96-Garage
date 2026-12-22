@@ -24,6 +24,8 @@
  *                                                        off after a drive: the parking note's card (parked.js, kept here only)
  * From the Electric app (lib/engine.js electricShare, a file it writes): a hybrid's or an electric car's charge, electric
  * range and charging, for Glance and the Charging page (charge.js). A petrol or diesel car has no such file: nothing changes for it.
+ * With Weather on in Settings (off by default) the Weather page asks Open-Meteo for a place the driver picked, over the
+ * MGU Store's uplink, only while that page is shown (weather.js). The car's position is not read.
  * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
  * has no 5853, lib/volts.js) through the kit's ReadOnlyDiag (which refuses anything that is not a read), every 10 s and only while the Clock or Glance page is
  * on the screen.
@@ -51,6 +53,8 @@ const { WheelHeat } = WH;
 const VL = require('./valet');
 const CH = require('./charge');
 const NP = require('./nowplaying');
+const WX = require('./weather');   // the internet, only with Weather on (T793)
+const Uplink = (function () { try { return require('./garage_uplink'); } catch (e) { return require('../../lib/uplink'); } })();
 let G; try { G = require('./garage_guard'); } catch (e) { G = require('../../lib/guard'); }   // built app, repo
 
 const HIST_MS = 10000, HIST_N = 60;          // 10 minutes of outside and battery, one sample each 10 s
@@ -102,6 +106,7 @@ mgu.run({
             book.dirty = false;
             try { durable.writeWhole(BOOK, JSON.stringify(book)); } catch (e) { log.warn('trips: ' + e); }
         }
+        const weather = new WX.Weather({ dataDir: ctx.dataDir, log: log, mono: mono, date: date });   // weather.json, its own file
         let dirty = false;
         function save() {
             saveBook();
@@ -349,6 +354,8 @@ mgu.run({
                 hist.seq++;
             }
             readVolts();
+            // the weather: only while its page is on the screen and nobody has left the car
+            weather.tick(shown && st.page === 'main' && !live.left && !usingDemo() && tabs()[st.tab] === P.WEATHER_TAB);
             // the Electric app's charge, range and charging (a plug-in hybrid or an electric car); never there on a petrol car
             if (!shareAt || m - shareAt >= 10000) { shareAt = m; live.electric = E.electricShare(fs, dt); if (live.electric) { seen.mark('electric'); lastCar = t; }
                 charge.feed(dt, live.electric, live.odo); if (!usingDemo()) chargeShow(); }
@@ -363,15 +370,15 @@ mgu.run({
         }
         /* ---------- the Charging page: there on a car Electric speaks for, up by itself while it charges (I43) ---------- */
         const CHG = P.CHARGING_TAB;
-        const tabs = () => P.tabsOf(usingDemo() ? !!M.Demo.values(date(), demoCar()).electric : seen.has('electric'));
+        const tabs = () => P.tabsOf(usingDemo() ? !!M.Demo.values(date(), demoCar()).electric : seen.has('electric'), val('weather') === true);
         const isCharging = () => !!(live.electric && live.electric.charging);
         let wasCharging = false, chargeUp = false;     // chargeUp: the page came up by itself, so it goes by itself
         function chargeShow() {
-            const on = isCharging(), began = on && !wasCharging, idle = st.page === 'main' && !st.pin && !st.noteEdit;
+            const on = isCharging(), began = on && !wasCharging, idle = st.page === 'main' && !st.pin && !st.noteEdit && !st.wxEdit && !st.wxNet;
             // a file late for a moment is no end of the charge
             if (!live.electric) return;
             wasCharging = on;
-            if (began && idle && st.tab === 0 && val('chargeShow') !== false) { st.tab = tabs().indexOf(CHG); chargeUp = true; }
+            if (began && idle && st.tab === 0 && val('chargeShow') !== false) { st.tabs = tabs(); st.tab = st.tabs.indexOf(CHG); chargeUp = true; }
             else if (!on && chargeUp) { chargeUp = false; if (idle && tabs()[st.tab] === CHG) { st.tab = 0; touch(); } }
         }
 
@@ -382,6 +389,8 @@ mgu.run({
             if (!demoValet) demoValet = VL.demo(date());
             return demoValet;
         }
+        /** The car drives: no typing on the screen (T314). */
+        const moving = () => { const s = speedNow(now()); return !usingDemo() && M.isNum(s) && s > 3; };
         const limits = () => ({ speed: val('valetSpeed'), rpm: val('valetRpm'), dist: val('valetDist') });
 
         /* ---------- the values the pages draw ---------- */
@@ -397,6 +406,7 @@ mgu.run({
                 d.valet = vlt().report();
                 d.playing = NP.demo(t);
                 if (d.electric) d.charging = CH.demo(dt, d.electric);
+                d.weather = WX.demo(dt, M.dayKey);
                 d.has = (k) => d[k] !== undefined && d[k] !== null;
                 return d;
             }
@@ -404,12 +414,12 @@ mgu.run({
             v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.histSeq = hist.seq; v.drives = drives; v.book = book;
             v.parked = parkShown();
             v.valet = valet.report();
-            v.playing = playing(t); v.charging = charge;
+            v.playing = playing(t); v.charging = charge; v.weather = weather.view(M.dayKey(date()));
             v.has = (k) => seen.has(k) && live[k] !== null && live[k] !== undefined;
             return v;
         }
 
-        const go = (i) => { const n = tabs().length; st.page = 'main'; st.tab = (i + n) % n; chargeUp = false; touch(); };
+        const go = (i) => { st.tabs = tabs(); const n = st.tabs.length; st.page = 'main'; st.tab = (i + n) % n; chargeUp = false; touch(); };
         const act = {
             tab: (i) => go(i),
             help: () => { st.page = 'help'; touch(); },
@@ -426,6 +436,22 @@ mgu.run({
             noteSave: () => { if (st.noteEdit) { park().write(st.noteEdit.text); st.noteEdit = null; save(); touch(); } },
             noteCancel: () => { st.noteEdit = null; touch(); },
             noteRemove: () => { park().remove(); st.noteEdit = null; save(); touch(); },
+            // the weather's place (pages.js placeDialog); on the demo the page is only a sample
+            wxOpen: () => { if (usingDemo()) return; weather.clearSearch(); st.wxEdit = { text: '' }; touch(); },
+            wxKey: (k) => { if (st.wxEdit && !moving()) { st.wxEdit.text = UI.keyPress(st.wxEdit.text, k, WX.NAME_MAX); if (weather.found || weather.searchErr) weather.clearSearch(); touch(); } },
+            wxSearch: () => { if (st.wxEdit) { weather.search(st.wxEdit.text).catch((e) => log.warn('weather search: ' + e)); touch(); } },
+            wxPick: (i) => { const p = weather.found && weather.found[i]; if (p) { weather.pick(p); st.wxEdit = null; touch(); } },
+            wxBack: () => { weather.clearSearch(); touch(); },
+            wxCancel: () => { st.wxEdit = null; weather.clearSearch(); touch(); },
+            // no internet: why, and what to do (lib/uplink.js); installing the uplink is the MGU Store's work
+            wxNet: () => { const w = Uplink.why(); st.wxEdit = null; weather.clearSearch(); st.wxNet = { title: w.title, text: w.text, install: !!w.install }; touch(); },
+            wxNetClose: () => { st.wxNet = null; touch(); },
+            wxInstall: () => {
+                st.wxNet = { title: 'Asking the MGU Store...', text: 'It downloads and installs Internet uplink.', busy: true }; touch();
+                Uplink.install({ app: 'p96_standby' }).catch((e) => ({ ok: false, text: 'The MGU Store could not be asked: ' + String((e && e.message) || e).slice(0, 160) + '.' }))
+                    .then((r) => { log.info('uplink install: ' + (r.ok ? 'asked' : r.text)); st.wxNet = { title: r.ok ? 'Installing' : 'Not installed', text: r.text }; });
+            },
+            wxRefresh: () => { weather.refresh(); touch(); },
             // the valet log's PIN pad (pages.js pinDialog): the digits live in st.pin until OK, never in the log
             valetOn: () => { if (!vlt().on) { st.pin = { mode: 'new', text: '', first: null, msg: '' }; touch(); } },
             valetOff: () => { if (vlt().on) { st.pin = { mode: 'stop', text: '', msg: '' }; touch(); } },
@@ -487,8 +513,12 @@ mgu.run({
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo();
             const on = d || carPresent();
-            st.tabs = tabs(); if (st.tab >= st.tabs.length) st.tab = 0;    // the demo's electric car went
+            // the open page is kept by its name when Weather or Charging comes or goes; a page that went leaves the Clock
+            const list = tabs();
+            if (st.tabs && st.tabs !== list) st.tab = Math.max(0, list.indexOf(st.tabs[st.tab]));
+            st.tabs = list; if (st.tab >= list.length) st.tab = 0;
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = dt;
+            st.moving = moving(); st.wxFind = { found: weather.found, searching: weather.searching, searchErr: weather.searchErr, offline: weather.searchOff };
             st.hasWheel = !d && wheel.has(); st.hasElectric = st.tabs.indexOf(CHG) >= 0;
             if (st.wheelMsg && t - st.wheelMsg.t > 4500) st.wheelMsg = null;
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
@@ -505,7 +535,7 @@ mgu.run({
             // the PIN pad: its countdown after 5 wrong PINs; only the number of digits goes into the signature
             if (st.pin) st.pin.wait = vlt().waitS(mono());
             const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20),
-                st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig, st.tabs.length]);
+                st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig, st.tabs.length, weather.ver, weather.canRefresh(), st.wxEdit && st.wxEdit.text, !!st.wxEdit, st.wxEdit && st.moving, st.wxNet && st.wxNet.title]);
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

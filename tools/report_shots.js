@@ -5,7 +5,8 @@
  * Screenshots of Send a report (lib/report.js, lib/ui.js reportPage), drawn through the head unit's software path
  * (a record.js Recorder played into canvas.js) on a virtual clock, with Health's app.json and a sample car:
  *
- *   node tools/report_shots.js [out-dir]     docs/media/report/: settings, explain, explain-vin, qr, help (PNG)
+ *   node tools/report_shots.js [out-dir]     docs/media/report/: settings, explain, explain-vin, qr, log, phone,
+ *                                            phone-sent, help (PNG)
  *
  * GARAGE_LAYOUT=standard draws the pages as the Standard layout does. It checks what it draws: every button of
  * both steps is a target, the VIN shows only once ticked, and the drawn code reads back as the link when a decoder
@@ -76,6 +77,29 @@ flow.toggleVin();
 flow.makeQr();
 const q = shot('qr', (cv, t) => UI.reportPage(cv, flow, t, { title: 'HEALTH' }));
 need(q, ['p96button|repdone', 'p96button|repback'], 'qr');
+// Settings, Log, To the phone (lib/logshare.js): a stand-in renderer that says how far the phone is
+const LS = require('../lib/logshare');
+const gpu = new (require('events'))();
+gpu.phoneCan = () => true;
+gpu.phoneFile = () => true;
+flow.phone = new LS.LogShare({ gpu: () => gpu, name: 'p96_health', text: () => LOG });
+flow.logFiles = () => [];
+flow.openLog();
+flow.log.entries = R.logEntries(LOG);
+const lp = shot('log', (cv, t) => UI.reportPage(cv, flow, t, { title: 'HEALTH' }));
+need(lp, ['p96button|logphone', 'p96button|logclear'], 'log');
+lp.targets.filter((x) => x.key === 'p96button|logphone')[0].run();
+gpu.emit('phone', 1, 'http://172.16.222.97:30590/5f0c1d2e3b4a59687786950a1b2c3d4e');
+need(shot('phone', (cv, t) => UI.reportPage(cv, flow, t, { title: 'HEALTH' })), ['p96button|phonedone'], 'phone');
+if (process.env.PHONE_STATES) {                       // every other state, to look at (not in the docs)
+    shot('phone-wait', (cv, t) => { flow.phone.state = 'wait'; UI.reportPage(cv, flow, t, { title: 'HEALTH' }); });
+    ['opened', 'sent', 'over', 'refused', 'nowifi', 'firewall', 'failed'].forEach((st) => shot('phone-' + st, (cv, t) => { flow.phone.state = st; if (st !== 'opened') flow.phone.url = null; UI.reportPage(cv, flow, t, { title: 'HEALTH' }); }));
+} else {
+    gpu.emit('phone', 3, '');
+    shot('phone-sent', (cv, t) => UI.reportPage(cv, flow, t, { title: 'HEALTH' }));
+}
+flow.closePhone();
+flow.makeQr();
 shot('help', (cv, t) => UI.howToUse(cv, [{ title: 'Read the score', text: 'x' }, { title: 'Faults: stored or active', text: 'x' }, UI.REPORT_TOPIC], 2, 1.9 + t,
     { title: 'HEALTH', onSelect: () => {}, onBack: () => {}, onSettings: () => {} }));
 
