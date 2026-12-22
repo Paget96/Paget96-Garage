@@ -169,6 +169,25 @@ mgu.run({
          */
         let carState = null, sigAt = 0;     // sigAt: when the car last sent a value (the Self check, T497)
         const engineStopped = () => !(live.speed > 0.5) && (carState != null && carState <= 7 ? !(live.rpm > 0 && Date.now() - live.rpmAt < 3000) : live.rpm === 0);
+        /*
+         * Before a clear: the engine known to be off, asked of the engine unit itself (OBD 01 0C, a read) when the car's
+         * own broadcasts have not said it (owner 2026-12-18: "I can't clear the engine fault codes"; with the ignition on
+         * and the engine off a car may send no engine speed at all, so the clear said "switch the engine off first").
+         */
+        async function engineOffNow() {
+            if (engineStopped()) return true;
+            if (live.speed > 0.5 || (live.rpm > 0 && Date.now() - live.rpmAt < 3000)) return false;
+            try {
+                await getLink();
+                const r = await link.engineLink().physical(0x12, 0x01, [0x0C], 1500, (u) => (u[0] === 0x41 && u[1] === 0x0C) || (u[0] === 0x7F && u[1] === 0x01));
+                if (r && r[0] === 0x41 && r.length >= 4) {
+                    const rpm = ((r[2] << 8) | r[3]) / 4;
+                    log.info('clear: engine speed from the engine unit ' + rpm + ' rpm');
+                    if (rpm === 0) { live.rpm = 0; live.rpmAt = Date.now(); }
+                } else log.info('clear: the engine unit did not say its engine speed');
+            } catch (e) { log.warn('clear: engine speed read: ' + e); }
+            return engineStopped();
+        }
         const stateNow = (v) => { sigAt = Date.now(); const n = Sleep.stateOf(v); if (n !== null) carState = n; };
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', { VehicleCondition: stateNow, vehicleConditionNoCrc: stateNow }, log, { pollMs: 2000 }).catch(() => {});
 
@@ -1360,6 +1379,8 @@ mgu.run({
                 if (!units.length) return okDialog(mem === 'info' ? 'Clear info memory' : 'Clear fault memory', 'Nothing to clear', mem === 'info' ? 'No unit keeps a note in its info memory.' : 'No unit holds a fault in its fault memory.', 'ok');
                 // every unit with a fault is ticked, except the engine unit: it needs its own tick (I22)
                 let ticked = M.clearDefaults(units, mem);
+                // opened from the engine unit's own list: that is the unit wanted, so it comes ticked (its warning shows)
+                if (V.unit != null && M.isEngine(V.unit) && units.some((u) => u.addr === V.unit) && ticked.indexOf(V.unit) < 0) ticked = ticked.concat([V.unit]);
                 const h = {
                     tick: (a) => { ticked = ticked.indexOf(a) >= 0 ? ticked.filter((x) => x !== a) : ticked.concat([a]); show(); },
                     all: () => { ticked = M.clearDefaults(units, mem); show(); },
@@ -1422,7 +1443,7 @@ mgu.run({
                     buttons: engine ? [{ label: 'OK', run: closeDialog }, { label: 'See readiness', kind: 'primary', run: () => { closeDialog(); A.tab(1); A.mem('ready'); } }]
                         : [{ label: 'OK', kind: 'primary', run: closeDialog }] });
             }
-            if (!engineStopped()) return okDialog('Not cleared', 'Switch the engine off first', 'Clearing works only with the engine off and the ignition on, and never while driving.', 'warm');
+            if (!(await engineOffNow())) return okDialog('Not cleared', 'Switch the engine off first', 'Clearing works only with the engine off and the ignition on, and never while driving.', 'warm');
             try { saveReport(); } catch (e) { return okDialog('Not cleared', 'The report could not be saved', String(e.message || e) + '\n\nNothing was cleared.', 'bad'); }
             let res;
             try {
@@ -1490,7 +1511,7 @@ mgu.run({
                 return openDialog({ label: 'Cleared (demo)', labelColor: 'ok', h: 330, title: 'Cleared ' + units.length + (units.length === 1 ? ' unit' : ' units'),
                     text: 'Nothing came back.', buttons: [{ label: 'OK', kind: 'primary', run: closeDialog }] });
             }
-            if (!engineStopped()) return okDialog('Not cleared', 'Switch the engine off first', 'Clearing works only with the engine off and the ignition on, and never while driving.', 'warm');
+            if (!(await engineOffNow())) return okDialog('Not cleared', 'Switch the engine off first', 'Clearing works only with the engine off and the ignition on, and never while driving.', 'warm');
             try { saveReport(); } catch (e) { return okDialog('Not cleared', 'The report could not be saved', String(e.message || e) + '\n\nNothing was cleared.', 'bad'); }
             let res;
             try {

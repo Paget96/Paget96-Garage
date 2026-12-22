@@ -242,8 +242,10 @@ function bars(cv, x, y, w, h, vals, opts) {
 }
 /** A label and a value on one row, a thin line under it. */
 function kv(cv, x, y, w, label, value, col, last) {
-    cv.text(label, x, y, 17, C.dim, lit);
-    UI.fitText(cv, value, x + w, y, 19, col || C.text, { font: 'bold', align: 'right', literal: true }, w * 0.62);
+    // the value gets what the label leaves (2026-12-18: "Battery used" in Russian ran under its value)
+    const lw = Math.min(cv.textWidth(UI.litText(label), 17, lit), w * 0.45);
+    UI.fitText(cv, label, x, y, 17, C.dim, lit, w * 0.45);
+    UI.fitText(cv, value, x + w, y, 19, col || C.text, { font: 'bold', align: 'right', literal: true }, Math.max(w * 0.4, w - lw - 16));
     if (!last) cv.fillRect(x, y + 15, w, 1, C.hair);
 }
 

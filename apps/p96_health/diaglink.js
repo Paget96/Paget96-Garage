@@ -238,7 +238,9 @@ class HealthLink {
                 if (r && r[0] === ok) cleared.push(a);
                 else failed.push({ addr: a, why: !r ? 'no answer' : r[0] === 0x7F && r[2] === 0x22 ? 'refused now (engine on?)'
                     : r[0] === 0x7F && r[2] === 0x21 ? 'busy, try again'
-                    : info && r[0] === 0x7F && (r[2] === 0x31 || r[2] === 0x11 || r[2] === 0x12) ? 'it has no info memory clear' : 'refused' });
+                    : info && r[0] === 0x7F && (r[2] === 0x31 || r[2] === 0x11 || r[2] === 0x12) ? 'it has no info memory clear'
+                    // the unit's own reason as a code, so a photo of the dialog says why (2026-12-18)
+                    : 'refused' + (r[0] === 0x7F && r.length > 2 ? ', code ' + ('0' + r[2].toString(16).toUpperCase()).slice(-2) : r.length ? ', answer ' + ('0' + r[0].toString(16).toUpperCase()).slice(-2) : '') });
             }
         } finally { this.grants.delete(grant); }
         return { cleared: cleared, failed: failed };

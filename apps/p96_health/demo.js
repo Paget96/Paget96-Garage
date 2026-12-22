@@ -132,8 +132,11 @@ function engineValues(now, car) {
 function headUnit(now) {
     const ours = (id, name, mb, cpu, usual, grew) => ({ id: id, name: name, user: null, ours: true, mb: mb, cpu: cpu, usual: usual, grew: grew || 0 });
     const other = (name, mb, cpu, user) => ({ id: null, name: name, user: user || null, ours: false, mb: mb, cpu: cpu, usual: null, grew: 0 });
-    const apps = [other('Screens', 612, 11, 'hmi'), other('Navigation', 384, 4, 'nav'), ours('p96_datalog', 'Datalog', 142, 5, 58, 34), other('Sound', 118, 6, 'audio'),
-        ours('p96_health', 'Health', 66, 2, 64), other('Phone', 41, 4, 'phone'), ours('p96_lights', 'Lights', 38, 1, 40), ours('p96_hud', 'HUD', 36, 2, 35)];
+    // the system's own long names, as a G20 shows them (they wrap to two lines: the list must make room, 2026-12-18)
+    const apps = [other('HmiMain3D', 410, 11, 'hmi_5000'), other('NavigationBasic', 307, 4, 'nav_hbnavicore'), ours('p96_datalog', 'Datalog', 142, 5, 58, 34),
+        other('hatp', 130, 6, 'spe_9000'), other('NavigationFully', 99, 3, 'nav_hbnavicore'), ours('p96_health', 'Health', 66, 2, 64),
+        other('HmiDisplayClust', 42, 4, 'hmi_5000'), other('mediaapp', 39, 2, 'ent_mapp'), ours('p96_lights', 'Lights', 38, 1, 40), ours('p96_hud', 'HUD', 36, 2, 35),
+        other('NavController', 25, 1, 'nav_controller')];
     const history = [];
     for (let i = 17; i >= 0; i--) history.push({ at: now - i * 10000, cpu: Math.round(44 + 9 * Math.sin(i * 0.7) + (i < 4 ? 4 : 0)), free: 1240 + i * 6 });
     return { at: now, cpu: 47, cores: 4, perCore: [62, 41, 53, 32], load: [2.6, 2.2, 1.9], free: 1240, total: 3780, swap: null, temp: 64, gpuMhz: 400, up: 5.2,

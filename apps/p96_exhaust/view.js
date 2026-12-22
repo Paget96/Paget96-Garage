@@ -629,10 +629,12 @@ function opf(cv, S, V, A, t) {
         pairs.push(['Average gap', v.gapKm != null ? 'about ' + dist(v.gapKm, 10) + ', counted by the car' : gap ? 'every ' + Math.round(gap.days) + ' days' + (gap.km != null ? ', about ' + dist(gap.km, 10) : '') : 'after two, here']);
         pairs.push(['Helps it finish', '15 min of steady driving, above 2 000 rpm']);
     }
-    pairs.forEach((p, i) => {
-        const yy = TOP + 168 + i * 56;
+    // each pair as tall as its value needs: a value on two lines pushed the next one down (2026-12-18, Russian)
+    let yy = TOP + 168;
+    pairs.forEach((p) => {
         cv.text(p[0], bx, yy, 15, C.dim, { literal: true });
-        UI.fitText(cv, p[1], bx, yy + 24, 18, C.text, { font: 'bold', literal: true }, bw);
+        const n = UI.fitText(cv, p[1], bx, yy + 24, 18, C.text, { font: 'bold', literal: true }, bw);
+        yy += 56 + (n - 1) * UI.fitLines(cv, p[1], 18, { font: 'bold', literal: true }, bw).pitch;
     });
     // the last five
     if (!third) return;

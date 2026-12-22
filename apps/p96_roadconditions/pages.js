@@ -257,8 +257,12 @@ function pageIce(cv, v, st, e) {
     const col = UI.STATUS[e.ic.color];
     const vw = cv.text(has ? U.temp(UI.glide('rc|big', v.outside, {})).toFixed(1) : '--', L + 20, T + 112, 64, C.text, { font: 'num', literal: true });
     cv.text(U.tempU, L + 30 + vw, T + 106, 22, C.dim, lit);
-    cv.text(e.ic.word, L + lw - 24, T + 82, 20, col, { font: 'bold', align: 'right', literal: true });
-    cv.text(trendText(e.tr), L + lw - 24, T + 110, 15, C.dim, { align: 'right', literal: true });
+    // the word in the room right of the number, on two lines when it needs them, the trend under it (2026-12-18: the
+    // Russian word ran over the temperature)
+    const room = lw - 44 - (30 + vw + cv.textWidth(U.tempU, 22, lit)), wo = { font: 'bold', align: 'right', literal: true };
+    const WL = UI.fitLines(cv, e.ic.word, 20, wo, room), wy = T + 82 - (WL.lines.length > 1 ? 12 : 0);
+    UI.fitText(cv, e.ic.word, L + lw - 24, wy, 20, col, wo, room);
+    UI.fitText(cv, trendText(e.tr), L + lw - 24, wy + 28 + (WL.lines.length - 1) * WL.pitch, 15, C.dim, { align: 'right', literal: true }, room);
     tempScale(cv, L + 28, T + 176, lw - 56, has ? v.outside : null, e.at, true);
     let y = T + 250;
     ['Bridges and overpasses freeze first.', 'Shade and forest roads stay icy longer.', 'On clear, still nights the road can be colder than the air.'].forEach((s) => {

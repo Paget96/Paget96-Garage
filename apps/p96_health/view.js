@@ -282,11 +282,14 @@ function faults(cv, S, V, A, t) {
         if (cv.target) cv.target(bx - dw, by, dw, 48, A.describe, 'describe', 24);
     }
     // the list scrolls with a finger, as the side menu (owner 2026-12-09 05:03)
-    const ly = TOP + 76, lh = by - 34 - ly, sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, list.length * 138 - 14);
+    // each row as tall as its words need (two lines of a long fault name pushed onto the line under it, owner 2026-12-18)
+    const ly = TOP + 76, lh = by - 34 - ly, hs = list.map((d) => faultRowH(cv, S, d, rw - 48));
+    const sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, hs.reduce((a, h) => a + h + 14, 0) - 14);
     sc.begin();
+    let yy = ly + 4 - sc.off;
     list.forEach((d, i) => {
-        const yy = ly + 4 + i * 138 - sc.off;
-        if (sc.shows(yy, 124)) faultRow(cv, S, d, rx + 20, yy, rw - 48, 124, A);
+        if (sc.shows(yy, hs[i])) faultRow(cv, S, d, rx + 20, yy, rw - 48, hs[i], A);
+        yy += hs[i] + 14;
     });
     sc.end();
     if (!list.length) cv.text(S.units ? (V.mem === 'fault' ? 'No faults stored' : V.mem === 'info' ? 'Nothing in the info memory' : 'No permanent emission faults')
@@ -347,21 +350,40 @@ function carView(cv, S, V, A, t, rx, rw) {
     if (!S.units) cv.text('Scanning when the page opens', rx + rw - 24, keyY + 6, 15, C.dim, { align: 'right', literal: true });
 }
 
-/** One fault in the list: code, words, unit and how often, its state as a pill, and the way into its details. */
-function faultRow(cv, S, d, x, y, w, h, A) {
+/** One fault row's parts: its state, the words, the line under them, and how each lays out in width w. */
+function faultRowParts(cv, S, d, w) {
     const state = d.mem === 'info' ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status);
-    const c = state === 'active' ? 'bad' : state === 'info' ? 'info' : 'warm';
-    ctlFace(cv, x, y, w, h, 'ctl');
-    // its state's colour (D14) as a faint rim, in the theme's shade
-    cv.strokeRoundRect(x, y, w, h, 8, 1.5, UI.withAlpha(state === 'info' ? C.blue : state === 'active' ? C.red : C.amber, 0.4));
-    cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
+    const title = T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr);
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
         : M.statusWords(d.status, T.unitStatus(d.addr)).slice(0, 2).join(', ').toLowerCase();
     const fc = M.faultCost(d), pts = Math.round(fc.cost);
-    cv.text(M.unitName(d.addr) + '   .   ' + how + '   .   ' + (state === 'info' ? 'no effect on the score' : pts ? '-' + pts + ' score' : 'no effect on the score'), x + 20, y + 93, 16, C.dim, { literal: true });
+    const meta = M.unitName(d.addr) + '   .   ' + how + '   .   ' + (state === 'info' ? 'no effect on the score' : pts ? '-' + pts + ' score' : 'no effect on the score');
+    const tf = { font: 'bold', literal: true }, mf = { literal: true };
+    // the words beside the state pill, the line under them beside "details, freeze frame"
+    const tl = UI.fitLines(cv, title, 22, tf, w - 200);
+    const dw = cv.textWidth('details, freeze frame  >', 15, { literal: true });
+    const ml = UI.fitLines(cv, meta, 16, mf, w - 60 - dw);
+    return { state: state, title: title, meta: meta, tf: tf, mf: mf, tl: tl, ml: ml };
+}
+/** How tall faultRow() draws d in width w: 124 for one line of words and one under them, more as they wrap. */
+function faultRowH(cv, S, d, w) {
+    const p = faultRowParts(cv, S, d, w);
+    return 124 + (p.tl.lines.length - 1) * p.tl.pitch + (p.ml.lines.length - 1) * p.ml.pitch;
+}
+
+/** One fault in the list: code, words, unit and how often, its state as a pill, and the way into its details. */
+function faultRow(cv, S, d, x, y, w, h, A) {
+    const p = faultRowParts(cv, S, d, w), state = p.state;
+    const c = state === 'active' ? 'bad' : state === 'info' ? 'info' : 'warm';
+    ctlFace(cv, x, y, w, h, 'ctl');
+    // its state's colour (D14) as a faint rim, in the theme's shade
+    cv.strokeRoundRect(x, y, w, h, 8, 1.5, UI.withAlpha(state === 'info' ? C.blue : state === 'active' ? C.red : C.amber, 0.4));
+    cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
+    UI.fitText(cv, p.title, x + 20, y + 63, 22, C.text, p.tf, w - 200);
+    const my = y + 93 + (p.tl.lines.length - 1) * p.tl.pitch, dw = cv.textWidth('details, freeze frame  >', 15, { literal: true });
+    UI.fitText(cv, p.meta, x + 20, my, 16, C.dim, p.mf, w - 60 - dw);
     pillRight(cv, x + w - 20, y + 14, { active: 'ACTIVE', stored: 'STORED', pending: 'PENDING', history: 'HISTORY', info: 'INFO', perm: 'PERMANENT' }[state], c, false);
     cv.text('details, freeze frame  >', x + w - 20, y + h - 14, 15, C.orange, { align: 'right', literal: true });
     if (cv.target) cv.target(x, y, w, h, () => A.detail(d), 'fault|' + d.addr + '|' + d.code + '|' + d.mem, 18);
@@ -509,10 +531,14 @@ function readinessView(cv, S, V, A, t, rx, rw) {
         const c = m.complete ? 'ok' : 'warm';
         ctlFace(cv, cx, yy, colW, rh - 8, 'field');
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
-        UI.fitText(cv, m.name, cx + 38, yy + (rh - 8) / 2 - 3, 18, C.text, { font: 'bold', literal: true }, colW - 46);
+        // a name on two lines (a longer language) a step smaller and higher, the state under its last line (2026-12-18:
+        // "evaporative system" in Russian lay on "not ready")
+        const nf = { font: 'bold', literal: true }, two = UI.fitLines(cv, m.name, 18, nf, colW - 46).lines.length > 1;
+        const NL = two ? UI.fitLines(cv, m.name, 15, nf, colW - 46) : null, ny = two ? yy + 17 : yy + (rh - 8) / 2 - 3;
+        UI.fitText(cv, m.name, cx + 38, ny, two ? 15 : 18, C.text, nf, colW - 46);
         // ready or not and this drive in one line under the name: no mark beside it that takes the name's room
         const say = !r.drive ? '' : m.continuous ? ', checked all the time' : { done: ', done this drive', running: ', running this drive', off: ', not run this drive' }[m.drive];
-        UI.fitText(cv, (m.complete ? 'ready' : 'not ready') + say, cx + 38, yy + (rh - 8) / 2 + 19, 14, m.complete ? C.green : C.amber, { literal: true }, colW - 46);
+        UI.fitText(cv, (m.complete ? 'ready' : 'not ready') + say, cx + 38, two ? ny + (NL.lines.length - 1) * NL.pitch + 18 : yy + (rh - 8) / 2 + 19, 14, m.complete ? C.green : C.amber, { literal: true }, colW - 46);
     });
     cv.text('Read only, from the engine unit (OBD, SAE J1979). A clear of the engine unit sets these back to not ready.', rx + 20, TOP + UI.hh() - 18, 14, C.dim, { literal: true });
 }
@@ -724,18 +750,25 @@ function headUnit(cv, S) {
     // who uses it: the largest first, ours in orange
     const x3 = x2 + w2 + gap, w3 = X1 - x3, h4 = Math.min(176, Math.round(hh * 0.44)), h3 = hh - h4 - gap;
     UI.card(cv, x3, TOP, w3, h3, 'Apps by memory', { info: info('huApps') });
-    const list = d ? d.apps : [], rows = Math.max(1, Math.floor((h3 - 84) / 26)), top = list.length ? list[0].mb : 1;
-    const mx = x3 + w3 - 104, bx = x3 + 220, bw = mx - 76 - bx;
+    const list = d ? d.apps : [], top = list.length ? list[0].mb : 1;
+    const mx = x3 + w3 - 104, nw = Math.max(186, Math.min(300, Math.round((w3 - 200) * 0.45))), bx = x3 + 34 + nw, bw = mx - 76 - bx;
     cv.text('MB', mx, TOP + 62, 13, C.dim, { align: 'right', literal: true });
     cv.text('CPU', x3 + w3 - 20, TOP + 62, 13, C.dim, { align: 'right', literal: true });
-    list.slice(0, rows).forEach((a, i) => {
-        const y = TOP + 88 + i * 26;
+    // a long name takes two lines and its row grows with it, so it never runs over the next one (owner 2026-12-18:
+    // "NavigationBasic (nav_hbnavicore)" lay on "hatp (spe_9000)"); only whole rows that fit the card are drawn
+    let y = TOP + 88;
+    list.some((a, i) => {
         // a program that is not ours with the user it runs as (the system's own names say little alone)
         const nm = !a.ours && a.user && a.user !== 'root' && a.user !== a.name ? a.name + ' (' + a.user + ')' : a.name;
-        UI.fitText(cv, nm, x3 + 20, y, 16, a.ours ? C.text : C.soft, a.ours ? { font: 'bold', literal: true } : { literal: true }, 186);
+        const fo = a.ours ? { font: 'bold', literal: true } : { literal: true }, L = UI.fitLines(cv, nm, 16, fo, nw);
+        const extra = (L.lines.length - 1) * L.pitch;
+        if (i > 0 && y + extra > TOP + h3 - 14) return true;
+        UI.fitText(cv, nm, x3 + 20, y, 16, a.ours ? C.text : C.soft, fo, nw);
         UI.bar(cv, bx, y - 9, bw, 6, Math.max(0.01, a.mb / top), a.ours ? 'accent' : 'info', 'hu|' + i);
         cv.text(String(Math.round(a.mb)), mx, y, 16, C.text, { align: 'right', literal: true });
         cv.text(a.cpu === null ? '--' : Math.round(a.cpu) + ' %', x3 + w3 - 20, y, 16, a.cpu !== null && a.cpu >= HU.HOT ? C.amber : C.soft, { align: 'right', literal: true });
+        y += 26 + extra;
+        return false;
     });
     if (!list.length) cv.text(S.headunitNone ? 'This head unit does not let an app read this.' : 'Reading...', x3 + 20, TOP + 92, 16, C.dim, { literal: true });
     const y4 = TOP + h3 + gap;
@@ -1357,9 +1390,13 @@ function eventsPage(cv, S, V, A, t) {
         if (on) cv.roundRect(X0 + 12, y - 4, lw - 24, 60, 10, UI.ink(16));
         cv.circle(X0 + 32, y + 15, 6, col);
         if (k < shown.length - 1) cv.line(X0 + 32, y + 27, X0 + 32, y + 66, 2, UI.ink(40));
-        UI.fitText(cv, eventTitle(e), X0 + 50, y + 20, 18, C.text, { font: 'bold', literal: true }, lw - 230);
-        cv.text(M.ago(e.t, S.at) + ', ' + UI.T.hhmm(e.t), X0 + lw - 28, y + 20, 15, C.dim, { align: 'right', literal: true });
-        UI.fitText(cv, misfireAt(e.at || {}, U), X0 + 50, y + 43, 15, C.dim, { literal: true }, lw - 90);
+        // a name too long beside its time takes the whole width, and the time goes beside the values under it
+        // (2026-12-18: "Knock control, 4.1° later" in Russian ran onto the line under it)
+        const tf = { font: 'bold', literal: true }, when = M.ago(e.t, S.at) + ', ' + UI.T.hhmm(e.t), wide = UI.fitLines(cv, eventTitle(e), 18, tf, lw - 230).lines.length > 1;
+        UI.fitText(cv, eventTitle(e), X0 + 50, y + 20, 18, C.text, tf, wide ? lw - 90 : lw - 230);
+        const ww = wide ? cv.textWidth(UI.litText(when), 15, { literal: true }) + 16 : 0;
+        cv.text(when, X0 + lw - 28, wide ? y + 43 : y + 20, 15, C.dim, { align: 'right', literal: true });
+        UI.fitText(cv, misfireAt(e.at || {}, U), X0 + 50, y + 43, 15, C.dim, { literal: true }, lw - 90 - ww);
         if (cv.target) cv.target(X0 + 12, y - 4, lw - 24, 60, () => A.evSel(i), 'hev|' + i, 10);
     });
     if (more) {
@@ -1548,19 +1585,22 @@ function comfortPage(cv, S, V, A) {
     const w1 = 420;
     UI.card(cv, X0, TOP, w1, hh, 'What Read asks', { info: info('comfort') });
     const label = S.demo ? 'Demo' : c.busy ? 'Reading...' : c.on ? 'Read again' : 'Read', bw = Math.ceil(cv.textWidth(label, 18, { font: 'bold' })) + 48;
-    const bx = X0 + w1 - 20 - bw, by = TOP + 14;
+    const bx = X0 + w1 - 64 - bw, by = TOP + 14;   // left of the (i), never on it
     ctlFace(cv, bx, by, bw, 44, 'ctl');
     cv.text(label, bx + bw / 2, by + 29, 18, c.busy || S.demo ? C.dim : C.accent, { font: 'bold', align: 'center', literal: true });
     if (cv.target && !c.busy && !S.demo && A.comfortRead) cv.target(bx, by, bw, 44, A.comfortRead, 'comfortread', 24);
     let y = TOP + 92;
     CF.PLAN.forEach((p) => {
         cv.text(p.unit + ' ' + hexAddr(p.addr), X0 + 20, y, 16, C.text, { font: 'bold', literal: true });
-        UI.fitText(cv, '22 ' + p.dids.map(hexDid).join(', '), X0 + 20, y + 20, 13, C.soft, { literal: true }, w1 - 40);
-        UI.fitText(cv, p.what, X0 + 20, y + 38, 13, C.dim, { literal: true }, w1 - 40);
-        y += 62;
+        // each line under the one before, as many as it takes (2026-12-18: a two line "what" lay on the next unit)
+        const n1 = UI.fitText(cv, '22 ' + p.dids.map(hexDid).join(', '), X0 + 20, y + 20, 13, C.soft, { literal: true }, w1 - 40);
+        const p1 = UI.fitLines(cv, 'x', 13, { literal: true }, 0).pitch, y2 = y + 38 + (n1 - 1) * p1;
+        const n2 = UI.fitText(cv, p.what, X0 + 20, y2, 13, C.dim, { literal: true }, w1 - 40);
+        y = y2 + (n2 - 1) * p1 + 24;
     });
     const sub = S.demo ? 'Demo data: made up, nothing is asked.' : c.at ? 'Read ' + UI.T.hhmm(c.at) + ', the heating every 5 s while this page is shown.' : 'Nothing is asked until you tap Read. Reads only.';
-    UI.wrap(cv, sub, 14, w1 - 40).slice(0, 3).forEach((ln, i) => cv.text(ln, X0 + 20, TOP + hh - 52 + i * 18, 14, C.dim, { literal: true }));
+    const subL = UI.wrap(cv, sub, 14, w1 - 40).slice(0, 3);
+    subL.forEach((ln, i) => cv.text(ln, X0 + 20, Math.max(y + 4, TOP + hh - 16 - (subL.length - 1) * 18) + i * 18, 14, C.dim, { literal: true }));
     // seat and wheel heating
     const x2 = X0 + w1 + gap, w2 = Math.floor((X1 - x2 - gap) / 2);
     UI.card(cv, x2, TOP, w2, hh, 'Seat and wheel heating', { info: info('comfortHeat') });
