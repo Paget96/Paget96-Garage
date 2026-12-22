@@ -84,9 +84,9 @@ function tile(cv, x, y, w, h, l, act) {
 }
 function pageLinks(cv, S, V, act) {
     const fs = S.links.filters(), f = fs.indexOf(V.filter) >= 0 ? V.filter : 'All', list = S.links.shown(f);
-    if (fs.length > 1) UI.textTabs(cv, L, T, Math.min(760, fs.length * 150), fs, fs.indexOf(f), (i) => act.filter(fs[i]), 'vf');
     const n = f === M.USB_FILTER ? list.length : S.links.list.length;
     const count = f === M.USB_FILTER ? (n === 1 ? '1 video on the USB stick' : n + ' videos on the USB stick') : (n === 1 ? '1 link, kept in the car' : n + ' links, kept in the car');
+    if (fs.length > 1) UI.textTabs(cv, L, T, Math.min(R - L - 24 - Math.ceil(cv.textWidth(count, 18, right)), fs.length * 150), fs, fs.indexOf(f), (i) => act.filter(fs[i]), 'vf');
     cv.text(count, R, T + 28, 18, C.dim, right);
     if (!list.length) {
         const h = UI.hh() - 58;
@@ -116,7 +116,7 @@ function pageAdd(cv, S, V, act, t) {
     if (a) {
         const q = QR.encode(a, { ecl: 'M' }), px = Math.max(2, Math.floor((h - 120) / (q.size + 8))), qw = (q.size + 8) * px;
         cv.roundRect(L + (lw - qw) / 2, T + 54, qw, qw, 12, '#ffffff');
-        QR.draw(cv, q, L + (lw - qw) / 2 + 4 * px, T + 54 + 4 * px, px);
+        QR.draw(cv, q, L + (lw - qw) / 2, T + 54, px, { light: null });   // its quiet zone is the plate's edge
         cv.text('phone and car on the same Wi-Fi', L + lw / 2, T + h - 20, 17, C.dim, mid);
     } else {
         UI.fitText(cv, (S.phone && S.phone.why) || 'The car has no local network now.', L + 22, T + 110, 20, C.text, lit, lw - 44);
@@ -184,15 +184,18 @@ const KEYS = { letters: ['1234567890', 'qwertyuiop', 'asdfghjkl-', 'zxcvbnm_'], 
 const PIECES = ['https://', 'www.', 'youtu.be/', '.com', '.', '/', ':', '?', '=', '&'];
 const KH = 50, KG = 8;
 /** The end of a long address, where the typing is: '...' and as much of the end as fits. */
+const raw = Object.assign({ raw: true }, lit);   // what is typed, never turned into the language
 function tailFit(cv, s, size, w) {
-    if (cv.textWidth(s, size, lit) <= w) return s;
+    if (cv.textWidth(s, size, raw) <= w) return s;
     let lo = 0, hi = s.length;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (cv.textWidth('...' + s.slice(m), size, lit) <= w) hi = m; else lo = m + 1; }
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cv.textWidth('...' + s.slice(m), size, raw) <= w) hi = m; else lo = m + 1; }
     return '...' + s.slice(lo);
 }
 function key(cv, x, y, w, label, run, k, on) {
     cv.roundRect(x, y, w, KH, 10, on ? C.accent : UI.withAlpha(C.text, 0.12));
-    cv.text(label, x + w / 2, y + 33, label.length > 2 ? 18 : 22, on ? '#ffffff' : C.text, mid);
+    // a letter and a piece of an address are typed as they stand, in every language
+    const typed = label.length === 1 || PIECES.indexOf(label) >= 0;
+    cv.text(label, x + w / 2, y + 33, label.length > 2 ? 18 : 22, on ? '#ffffff' : C.text, typed ? Object.assign({ raw: true }, mid) : mid);
     if (cv.target) cv.target(x, y, w, KH, run, k, 10);
 }
 /** The verdict under the field: what the typed address is, or why it is not kept. */
@@ -209,8 +212,8 @@ function pageType(cv, S, V, act) {
     const e = V.typed || { text: '' }, w = R - L, bw = 330, fw = w - bw - 14;
     cv.roundRect(L, T, fw, 56, 12, UI.withAlpha(C.text, 0.08));
     cv.strokeRoundRect(L, T, fw, 56, 12, 1.5, C.accent);
-    const shown = tailFit(cv, e.text, 24, fw - 44), tw = e.text ? cv.textWidth(shown, 24, lit) : 0;
-    if (e.text) cv.text(shown, L + 20, T + 37, 24, C.text, lit);
+    const shown = tailFit(cv, e.text, 24, fw - 44), tw = e.text ? cv.textWidth(shown, 24, raw) : 0;
+    if (e.text) cv.text(shown, L + 20, T + 37, 24, C.text, raw);
     cv.fillRect(L + 22 + tw, T + 13, 2, 30, C.accent);
     let bx = L + fw + 14;
     bx += UI.button(cv, bx, T + 2, 'Cancel', act.typeCancel, { key: 'vtcancel' }) + 12;
