@@ -201,6 +201,24 @@ function heatArt(cv, x, y, w, h, t) {
     cv.text('wheel on', wx, y + h - 26, 15, C.orange, lit);
 }
 
+/** A key of the wheel held: its ring fills, and the page beside it turns. */
+function keyArt(cv, x, y, w, h, t) {
+    const ph = t % 6, down = ph > 0.8 && ph < 3, p = down ? Math.min(1, (ph - 0.8) / 2) : 0, next = ph >= 3 && ph < 5.6;
+    const wx = x + 170, wy = y + h / 2 - 10, px = x + w - 330, py = wy - 80;
+    cv.arc(wx, wy, 96, 106, 0, 360, K.GREY);
+    cv.roundRect(wx - 44, wy - 30, 88, 66, 18, K.DARK);
+    cv.line(wx - 100, wy, wx - 44, wy, 10, K.GREY);
+    cv.line(wx + 44, wy, wx + 100, wy, 10, K.GREY);
+    cv.line(wx, wy + 36, wx, wy + 100, 10, K.GREY);
+    cv.circle(wx - 72, wy, 13, down ? C.orange : K.DARK);
+    if (p > 0) cv.arc(wx - 72, wy, 20, 25, -90, -90 + 360 * p, C.orange, { round: true });
+    cv.roundRect(px, py, 280, 160, 18, K.DARK);
+    if (next) {
+        for (let k = 0; k < 4; k++) cv.roundRect(px + 20 + (k % 2) * 124, py + 20 + Math.floor(k / 2) * 64, 114, 54, 10, k ? K.GREY : C.orange);
+    } else cv.text('21:47', px + 140, py + 100, 62, C.text, { font: 'num', align: 'center', literal: true });
+    cv.text(down ? 'hold for 2 s' : next ? 'the next page' : 'a key you pick', x + w / 2, y + h - 26, 15, down || next ? C.orange : C.dim, lit);
+}
+
 /** The climate: a fan turning at its blower level, cold or warm air. */
 function climateArt(cv, x, y, w, h, t) {
     const cx = x + w / 2, cy = y + h / 2 - 20;
@@ -335,4 +353,4 @@ function weatherArt(cv, x, y, w, h, t) {
     });
 }
 
-module.exports = { sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, climateArt, dayArt, driveArt, valetArt };
+module.exports = { sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, keyArt, climateArt, dayArt, driveArt, valetArt };

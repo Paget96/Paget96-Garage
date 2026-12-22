@@ -59,6 +59,13 @@ const act = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {
 // what the search answers for "Zell" (names only; the page draws nothing else of them)
 const WX_PLACES = [['Zell am See', 'Salzburg, Austria'], ['Zell am Ziller', 'Tyrol, Austria'], ['Zell', 'Rheinland-Pfalz, Germany'], ['Zell im Wiesental', 'Baden-Wurttemberg, Germany'], ['Zella-Mehlis', 'Thuringia, Germany']]
     .map((p) => ({ name: p[0], area: p[1], lat: 0, lon: 0 }));
+// picking the wheel key (lib/keypage.js): one was held and seen
+const KEYS = (function () {
+    const WK = require('../lib/wheelkey'), { KeyPage } = require('../lib/keypage');
+    const kp = new KeyPage({ hold: { supported: true, ready: () => true, watch() {} }, app: 'p96_standby', key: () => WK.CANCEL, save() {}, table: { tmp: os.tmpdir() } });
+    kp.open('pick'); kp.heard = true; kp.w.state = 'done'; kp.w.key = { at: 8, down: [1], rest: 0 };
+    return kp;
+})();
 function frame(t, popup) {
     if (global.CF) global.CF.tabs = () => [P.tabsOf(!!st.car, !!st.wx), st.tab, st.page];
     const rec = UI.shotRec(Recorder);
@@ -75,9 +82,9 @@ const ONLY = (process.env.SHOTS_ONLY || '').split(',').filter(Boolean);
 function shot(name, set, t, popup) {
     if (ONLY.length && ONLY.indexOf(name) < 0) return null;
     settle();
-    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null, wx: null, wxEdit: null, wxFind: null, wxNet: null, moving: false }, set);
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null, wx: null, wxEdit: null, wxFind: null, wxNet: null, keys: null, moving: false }, set);
     frame(t || 0, popup);     // one frame first: the page sets how far the side menu is in, the next frame draws it so
-    if (st.wxEdit || st.wxNet) settle();     // a dialog fades in
+    if (st.wxEdit || st.wxNet || st.keys) settle();     // a dialog fades in
     const r = frame(t || 0, popup);
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
     if (!popup && st.page === 'main' && st.menuA > 0.5 && !r.rec.targets.some((q) => q.key === 'p96tab0' || q.key === 'p96rail|0' || q.key === 'sbwake')) console.warn(name + ': no tab targets (the side menu is drawn by the car frame here)');
@@ -105,6 +112,7 @@ const files = [
     shot('popup-weather', { tab: 6, wx: {} }, 2.4, P.INFO.weather),
     shot('help', { page: 'help' }, 2.2),
     shot('settings', { page: 'settings' }),
+    shot('key', { page: 'settings', keys: KEYS }),
     shot('popup', { tab: 1 }, 2.4, P.INFO.outside),
 ];
 

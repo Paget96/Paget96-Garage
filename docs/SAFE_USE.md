@@ -14,7 +14,7 @@ stated" instead of guessing.
 | HUD | app | no | no | 7 and 8 | not stated |
 | Lights | app | yes: the ambient colour; light shows only while the car stands still | no | 7 and 8 | not yet |
 | Road Conditions | app | no | no | 7 and 8 | not yet |
-| Standby | app | yes: the steering wheel heating from the favourite button, off until you choose it | only for the Weather page, off until you turn it on | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
+| Standby | app | yes: the steering wheel heating from the favourite button or a held wheel key, off until you choose it | only for the Weather page, off until you turn it on | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
 
 "Tried on a car" covers what that line names, not every function of the app. iDrive 8 is not tried on a car yet for
 any app. Every app is an app run by the MGU Store in its own folder under the head unit's rules; none of them is a root

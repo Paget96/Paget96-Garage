@@ -72,6 +72,10 @@ const APP_ROWS = [
     // Off: nothing is sent
     { key: 'openWheel', label: 'When Standby opens', hint: 'Put Standby on a favourite button: one press switches the wheel heating', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['toggle', 'Wheel heating on / off'], ['on', 'Wheel heating on']], wheel: true },
+    // a held wheel key as a button while Standby is on the screen (wheelbutton.js): off until turned on
+    { key: 'heldKey', group: 'Wheel key', label: 'By a held wheel key', hint: 'Standing still, Standby on the screen: hold the key for 2 s and let go', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['page', 'Next page'], ['heat', 'Wheel heating on / off']] },
+    { key: 'theKey', group: 'Wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
     // the valet log's limits (T188, valet.js): taken when it goes on, so a change meanwhile does not touch a running log
     { key: 'valetSpeed', label: 'Valet log: speed', hint: 'Taken when the valet log goes on', type: 'choice', default: VL.LIMITS.speed.def,
         options: VL.LIMITS.speed.options.map((n) => [n, n + ' km/h']) },
@@ -924,6 +928,9 @@ const TOPICS = [
     { title: 'Wheel heating button', draw: A.heatArt,
         text: 'On a car that has steering wheel heating, Settings, When Standby opens can switch it: put Standby on one of the car\'s favourite buttons, and one press opens Standby and switches the heating on and off (or only on). Made for a heated wheel without its own switch.\n\n' +
             'It sends one request through the head unit\'s own climate service, else the wheel\'s own, and shows for a few seconds what the car says. Nothing is sent while the setting is Nothing, the default.' },
+    { title: 'A key on the wheel', draw: A.keyArt,
+        text: 'Settings, By a held wheel key: with Standby on the screen, a key you pick turns the page, or switches the steering wheel heating on a car that has it. Off until you turn it on.\n\n' +
+            'Standing still with the ignition on, hold it for about 2 seconds and let go. It is the cruise control\'s Cancel until you tap Choose beside The key and hold another one. While you drive it does nothing.' },
     { title: 'Now playing', draw: A.slotsArt,
         text: 'The Now playing page shows the song the car plays now: from a phone over Bluetooth, CarPlay, Android Auto or USB. The album cover, title, artist, album and how far into the song, over a soft light in the cover\'s colours.\n\n' +
             'It only shows; play, pause and skip stay on the car\'s buttons. Without a cover a sleeve in the album\'s own colours takes its place.' },
@@ -931,7 +938,7 @@ const TOPICS = [
         text: 'Settings, Weather page adds a page with the weather now and for the next six days at a place you pick. Off until you turn it on. Tap Choose a place, type a town and pick it from the list; typing waits while the car moves.\n\n' +
             'It comes from Open-Meteo.com through the MGU Store\'s Internet uplink and your phone, only while the page is open. The name you search and the place\'s coordinates are sent, never where the car is. Without internet the last forecast stays, with its time.' },
     { title: 'Read only', draw: A.doorsArt,
-        text: 'Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.\n\n' +
+        text: 'Standby only reads, except the wheel heating above, which is off until you set it. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.\n\n' +
             'The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.' },
     UI.DEMO_TOPIC,
 ];
@@ -943,6 +950,16 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 const PAGES = { Clock: pageClock, Glance: pageGlance, 'Last drive': pageDrive, Trips: pageTrips, Valet: pageValet };
 PAGES[PLAYING_TAB] = pagePlaying; PAGES[WEATHER_TAB] = pageWeather; PAGES[CHARGING_TAB] = pageCharging;
 
+/** Settings as this car has them: no heating without a heated wheel, the picked key's own name, and what stands in its way. */
+function rowsFor(st) {
+    return (st.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (!r.wheel || st.hasWheel) && (!r.electric || st.hasElectric)).map((r) => {
+        if (r.key === 'theKey') return Object.assign({}, r, { options: [['try', st.keyName || 'Cancel key'], ['pick', 'Choose']] });
+        if (r.key !== 'heldKey') return r;
+        return Object.assign({}, r, { options: r.options.filter((o) => o[0] !== 'heat' || st.hasWheel) },
+            st.keyListed === false ? { hint: 'This car does not list its wheel keys' } : st.keyTaken ? { hint: 'Another app answers to this key: choose another one' } : null);
+    }));
+}
+
 function draw(cv, v, st, t, act) {
     U = UNITS.of((st.settings || {}).units);
     if (st.page === 'help') {
@@ -950,7 +967,7 @@ function draw(cv, v, st, t, act) {
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, (st.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (!r.wheel || st.hasWheel) && (!r.electric || st.hasElectric))), st.settings, act.set, { title: TITLE, appLabel: 'Standby', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, rowsFor(st), Object.assign({}, st.settings, { theKey: 'try' }), act.set, { title: TITLE, appLabel: 'Standby', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
@@ -963,10 +980,12 @@ function draw(cv, v, st, t, act) {
     UI.dialogHold(cv, 'sbnet', st.page === 'main' && st.wxNet ? netDialog(st.wxNet, act) : null, t);
     // the valet log's PIN pad over the page
     UI.dialogHold(cv, 'sbpin', st.page === 'main' && st.pin ? pinDialog(st.pin, act) : null, t);
+    // trying or picking the wheel key (lib/keypage.js)
+    UI.dialogHold(cv, 'sbkey', st.page === 'settings' && st.keys ? st.keys.dialog(UI) : null, t);
     UI.overlay(cv, t);
 }
 
-/** What a press of the favourite button did to the wheel heating (wheelheat.js), for a few seconds over the page. */
+/** What a press of the favourite button or a held wheel key did to the wheel heating (wheelheat.js), for a few seconds over the page. */
 function wheelNote(cv, msg, a) {
     const size = 18, w = Math.ceil(cv.textWidth(msg.text, size, { font: 'bold' })) + 64, h = 56;
     const x = Math.round((UI.W - w) / 2), y = UI.H - h - 40;
@@ -981,4 +1000,4 @@ function wheelNote(cv, msg, a) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS, [E.DEMO_ROW]).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, wheelNote, TABS, PLAYING_TAB, WEATHER_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog, placeDialog, netDialog, heatColour };
+module.exports = { draw, wheelNote, TABS, PLAYING_TAB, WEATHER_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog, placeDialog, netDialog, heatColour, rowsFor };

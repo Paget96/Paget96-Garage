@@ -143,15 +143,15 @@ Writes or calls: InternalTasu (sendTasuRequest); GuidanceEventList (queryContent
 
 | Interface | Why the app asks | Reads | Writes or calls |
 | --- | --- | --- | --- |
-| Vehicle | the car's day or night, for the Sunrise / sunset theme; 12 or 24 hours, for the times | statusDayNightChangeOver, statusNewCurrentUnitsStatusExt |  |
-| CDS | the engine speed, for the Power effect; listened to only | statusEngineSpeed2 |  |
+| Vehicle | the car's day or night, for the Sunrise / sunset theme and Dimmer at night; 12 or 24 hours, for the times | statusDayNightChangeOver, statusNewCurrentUnitsStatusExt |  |
+| CDS | the engine speed, for the Power effect and Shift flash; listened to only | statusEngineSpeed2 |  |
 | Vehicle2 | the car's speed: sequences and flashes only while it stands still; the high beam stalk for Flashes from the stalk | statusCarSpeed2, statusLightStatus |  |
 | VehicleCondition | the car locked and left: nothing is sent | VehicleCondition, vehicleConditionNoCrc |  |
 | InternalTasu | the body controller: the ambient colour, the light functions |  | sendTasuRequest |
-| FES | the drive mode: it can change the ambient light's colour; the engine torque, for the Power effect | statusFESVehicleDynamicSwitchHMI, statusActualValueTorque2 |  |
+| FES | the drive mode: it can change the ambient light's colour; the engine torque, for the Power effect and Shift flash | statusFESVehicleDynamicSwitchHMI, statusActualValueTorque2 |  |
 | MDrive | M Drive's engine setting (M cars), for the colour of each drive mode | controlDisplayMSystems |  |
 | ComfortFunctionIuK | the car's own Ambient light menu: which colour it is on, shown on the Ambient page; BMW colours only and Roof move it to another of its own colours | statusAmbientLightInteriorColour | ambientLightInteriorColour |
-| Light | the main beam, for Flashes from the stalk on a car whose flasher status stays off; the turn signal, so the colours go on again once the car's own turn light is over; listened to only | LampExterior2, StatusFunctionsIndicators, StatusFunctionsIndicators2 |  |
+| Light | the main beam, for Flashes from the stalk on a car whose flasher status stays off; the turn signal, so the colours go on again once the car's own turn light is over, and for Turn signal glow; listened to only | LampExterior2, StatusFunctionsIndicators, StatusFunctionsIndicators2 |  |
 | DoorsWindowsRoofMirrors | an open door: its lights blink red, the footwells the car's own | CentralLockingSystemAndPanelStatus |  |
 
 Writes or calls: InternalTasu (sendTasuRequest); ComfortFunctionIuK (ambientLightInteriorColour).
@@ -184,8 +184,8 @@ Only reads: no field written, no method called.
 | Vehicle | the car's day or night, for the night colour; 12 or 24 hours, for the times | statusDayNightChangeOver, statusNewCurrentUnitsStatusExt |  |
 | DoorsWindowsRoofMirrors | doors, bonnet, boot, and windows and the lock where the car sends them | CentralLockingSystemAndPanelStatus, CentralLockingSystemAndPanelStatus2 |  |
 | Climate | seat heating levels | statusSeatHeatingDR, statusSeatHeatingPS |  |
-| SteeringWheelClimate | steering wheel heating on or off; requestHeating only on a press of a favourite button with When Standby opens set (off by default) | heatingState | requestHeating |
-| ClimateMaster | climate control and A/C on or off, the set temperature, and the wheel heating level; requestSteeringWheelHeating only on a press of a favourite button with When Standby opens set (off by default) | statusClimateSystemOn, statusAirCondAC, statusTemperature, statusSteeringWheelHeating, statusAvailableSteeringWheelHeating | requestSteeringWheelHeating |
+| SteeringWheelClimate | steering wheel heating on or off; requestHeating only on a press of a favourite button with When Standby opens set, or a wheel key held with By a held wheel key set to it (both off by default) | heatingState | requestHeating |
+| ClimateMaster | climate control and A/C on or off, the set temperature, and the wheel heating level; requestSteeringWheelHeating only on a press of a favourite button with When Standby opens set, or a wheel key held with By a held wheel key set to it (both off by default) | statusClimateSystemOn, statusAirCondAC, statusTemperature, statusSteeringWheelHeating, statusAvailableSteeringWheelHeating | requestSteeringWheelHeating |
 | Climate2 | the blower level and the cabin temperature | statusAirConditionDRStatus, statusTemperatureInside |  |
 | MediaPlayer | the song the car plays, for the Now playing page: title, artist, album, the cover file the player names, time and play state, read only; nothing is sent to the player | currentItemMetadata, currentItemTime, playerState |  |
 | VehicleCondition | the car locked and left: no request to any unit, so it can sleep; the ignition off after a drive: the parking note card | VehicleCondition, vehicleConditionNoCrc |  |

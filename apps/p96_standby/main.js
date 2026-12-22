@@ -26,7 +26,9 @@
  * range and charging, for Glance and the Charging page (charge.js). A petrol or diesel car has no such file: nothing changes for it.
  * With Weather on in Settings (off by default) the Weather page asks Open-Meteo for a place the driver picked, over the
  * MGU Store's uplink, only while that page is shown (weather.js). The car's position is not read.
- * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
+ * With By a held wheel key on in Settings (off by default) the body unit's list of wheel keys is read (22 E4B4) while Standby
+ * is on the screen and the car stands, so a held key turns the page or switches the wheel heating (wheelbutton.js).
+ * Else one diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
  * has no 5853, lib/volts.js) through the kit's ReadOnlyDiag (which refuses anything that is not a read), every 10 s and only while the Clock or Glance page is
  * on the screen.
  *
@@ -50,6 +52,7 @@ const Trips = require('./trips');
 const PK = require('./parked');
 const WH = require('./wheelheat');
 const { WheelHeat } = WH;
+const { WheelButton, TICK_MS: KEY_MS } = require('./wheelbutton');
 const VL = require('./valet');
 const CH = require('./charge');
 const NP = require('./nowplaying');
@@ -112,7 +115,7 @@ mgu.run({
             saveBook();
             if (!dirty && !seen.dirty && !parked.dirty && !valet.dirty && !charge.dirty) return;
             dirty = false; seen.dirty = false; parked.dirty = false; valet.dirty = false; charge.dirty = false;
-            const text = JSON.stringify({ seen: seen.list(), drives: drives.toJSON(), parked: parked.toJSON(), valet: valet.toJSON(), charge: charge.toJSON() || undefined });
+            const text = JSON.stringify({ seen: seen.list(), drives: drives.toJSON(), parked: parked.toJSON(), valet: valet.toJSON(), charge: charge.toJSON() || undefined, wheelKey: wheelBtn.toJSON() });
             if (text === written) return;   // nothing changed since the last write: spare the head unit's storage
             try { durable.writeWhole(FILE, text); written = text; }
             catch (e) { log.warn('save: ' + e); }
@@ -293,6 +296,16 @@ mgu.run({
         const gotVolts = (v) => { put('volts', v); voltsT = now(); };
         // a voltage the car no longer answers for is not shown as the present one
         const noVolts = () => { if (live.volts !== null && now() - voltsT > VOLTS_OLD_MS) live.volts = null; };
+        /** The diagnostic link, made when first needed; null while it is not there (tried again each minute). */
+        let making = null;
+        function getLink() {
+            if (link || (linkWait && mono() < linkWait)) return Promise.resolve(link);
+            if (!making) {
+                const l = new ReadOnlyDiag(ctx.signals, log);
+                making = l.init().then(() => { link = l; }, (e) => { if (!linkWait) log.warn('diagnostic link: ' + e); linkWait = mono() + LINK_RETRY_MS; }).then(() => { making = null; return link; });
+            }
+            return making;
+        }
         async function readVolts() {
             if (reading || !wantVolts() || (voltAt && mono() - voltAt < VOLT_MS)) return;
             reading = true; voltAt = mono();
@@ -302,15 +315,8 @@ mgu.run({
                 // another app is asking now: try again in a second, its reading is there by then
                 if (!share.claim()) { voltAt = mono() - VOLT_MS + BUSY_RETRY_MS; return; }
                 try {
-                    if (!link) {
-                        // right after the car starts the link may not be there yet: tried again each minute, not given up
-                        if (linkWait && mono() < linkWait) { noVolts(); return; }
-                        const l = new ReadOnlyDiag(ctx.signals, log);
-                        try { await l.init(); link = l; } catch (e) {
-                            if (!linkWait) log.warn('engine unit link: ' + e);
-                            linkWait = mono() + LINK_RETRY_MS; noVolts(); return;
-                        }
-                    }
+                    // right after the car starts the link may not be there yet: tried again each minute, not given up
+                    if (!(await getLink())) { noVolts(); return; }
                     const v = await source.read((unit, did) => link.read(unit, did));
                     if (M.isNum(v)) { gotVolts(v); share.put({ volts: v, source: source.source ? source.source.id : null }); } else noVolts();
                 } finally { share.release(); }
@@ -426,7 +432,11 @@ mgu.run({
             settings: () => { st.page = 'settings'; touch(); },
             back: () => { st.page = 'main'; touch(); },
             topic: (i) => { st.topic = i; },
-            set: (k, v) => settings.set(k, v, 'user'),
+            set: (k, v) => {
+                if (k === 'theKey') { wheelBtn.page.open(v === 'pick' ? 'pick' : 'try'); touch(); return; }
+                settings.set(k, v, 'user');
+                if (k === 'heldKey') { wheelBtn.turnedOn(); touch(); }
+            },
             wake: () => touch(),
             // the DEMO pill (or badge, with the menu hidden): tapped or pressed, the demo goes off at once
             demoOff: () => { settings.set('demo', 'off', 'user'); touch(); },
@@ -481,6 +491,20 @@ mgu.run({
                 p.msg = r === 'wait' || v.waitS(mono()) > 0 ? '' : 'Wrong PIN, ' + v.triesLeft() + ' left';
             },
         };
+        /* ---------- a held wheel key (wheelbutton.js): off until turned on ---------- */
+        const busy = () => st.pin || st.noteEdit || st.wxEdit || st.wxNet;
+        const wheelBtn = new WheelButton({ log: log, now: now, saved: saved.wheelKey,
+            // the heating only on a car that reports it
+            action: () => { const a = val('heldKey'); return usingDemo() || (a === 'heat' && !wheel.has()) ? 'off' : a; },
+            shown: () => shown && st.page === 'main' && !busy(),
+            // the car sends its speed only when it changes: an old 0 still stands while the car talks
+            car: () => ({ speed: live.speed, cond: live.cond, awake: !live.left && now() - busAt <= BUS_QUIET_MS }),
+            live: () => !link || link.available,
+            read: () => getLink().then((l) => (l ? l.read(0x40, 0xE4B4, 1600) : null)),
+            save: () => { dirty = true; save(); touch(); },
+            act: (a) => { if (a === 'page') go(st.tab + 1); else wheel.press('toggle').then((r) => { st.wheelMsg = { text: r.text, ok: r.ok, t: now() }; touch(); }); } });
+        st.keys = wheelBtn.page;
+        setInterval(safe('wheel key', () => { if (st.keys.mode && (!shown || st.page !== 'settings')) st.keys.close(); return wheelBtn.tick(); }), KEY_MS);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
         ui.onClick('BTN_SETTINGS', () => { st.page = st.page === 'settings' ? 'main' : 'settings'; touch(); });
@@ -519,6 +543,7 @@ mgu.run({
             st.tabs = list; if (st.tab >= list.length) st.tab = 0;
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = dt;
             st.moving = moving(); st.wxFind = { found: weather.found, searching: weather.searching, searchErr: weather.searchErr, offline: weather.searchOff };
+            st.keyName = wheelBtn.name(); st.keyListed = wheelBtn.listed; st.keyTaken = val('heldKey') !== 'off' ? wheelBtn.taken : null;
             st.hasWheel = !d && wheel.has(); st.hasElectric = st.tabs.indexOf(CHG) >= 0;
             if (st.wheelMsg && t - st.wheelMsg.t > 4500) st.wheelMsg = null;
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
@@ -535,7 +560,7 @@ mgu.run({
             // the PIN pad: its countdown after 5 wrong PINs; only the number of digits goes into the signature
             if (st.pin) st.pin.wait = vlt().waitS(mono());
             const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20),
-                st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig, st.tabs.length, weather.ver, weather.canRefresh(), st.wxEdit && st.wxEdit.text, !!st.wxEdit, st.wxEdit && st.moving, st.wxNet && st.wxNet.title]);
+                st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig, st.tabs.length, weather.ver, weather.canRefresh(), st.wxEdit && st.wxEdit.text, !!st.wxEdit, st.wxEdit && st.moving, st.wxNet && st.wxNet.title, st.keys.sig(), st.keyName, st.keyListed, st.keyTaken]);
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

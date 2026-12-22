@@ -3718,7 +3718,6 @@
  "Shows: ready made light shows over the car's own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin's colour on each of 16 beats. - and + set the speed.\n\nThe car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.": "«Шоу»: готовые световые шоу на собственных лампах машины («Вспышка», «Вечеринка», «Сзади», «Стробоскоп») и ваши («Ваши»): скопируйте одно, затем включайте каждую лампу и цвет салона на каждом из 16 тактов. - и + задают скорость.\n\nМашина на странице проигрывает шоу по мере его хода; вращайте её пальцем. Только пока машина стоит на месте.",
  "Some engines report a fuel line sensor's ethanol share through OBD (PID 52); else Datalog asks the engine": "Некоторые двигатели сообщают долю этанола по датчику в топливной магистрали через OBD (PID 52); иначе Datalog спрашивает у двигателя",
  "Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.": "Скорость, обороты, масло, антифриз, коробка, температура снаружи и шины берутся из собственных сигналов машины.",
- "Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.": "Standby только считывает, кроме кнопки подогрева руля выше, которая выключена, пока вы её не включите. Напряжение 12 В считывается с датчика аккумулятора блока двигателя, только пока на экране страница «Часы» или «Взгляд»; всё остальное - то, что машина и так передаёт.",
  "Standby only shows it; play, pause and the next song stay on the car's own buttons. The source is the one that played last.": "Standby только показывает; воспроизведение, пауза и следующая песня остаются на собственных кнопках машины. Источник - тот, что играл последним.",
  "Start line here puts it where the car is instead.\n\nThe large dot is you, the small one your best lap at the same": "«Линия старта здесь» ставит её туда, где сейчас машина.\n\nБольшая точка - вы, маленькая - ваш лучший круг в том же",
  "That app's log as codes to photograph": "Журнал того приложения в виде кодов для фотографии",
@@ -6065,5 +6064,19 @@
  "Tap Save the log. You can then add the file to your report.": "Нажмите «Сохранить журнал». Файл потом можно добавить к отчёту.",
  "Nothing goes to the internet and the VIN is masked. The code works once, for 10 minutes at most.": "В интернет ничего не уходит, VIN скрыт. Код работает один раз, не дольше 10 минут.",
  "New code": "Новый код",
- "The code works until {0}": "Код работает до {0}"
+ "The code works until {0}": "Код работает до {0}",
+ "By a held wheel key": "Удерживаемой кнопкой руля",
+ "Standing still, Standby on the screen: hold the key for 2 s and let go": "На месте, Standby на экране: удержите кнопку 2 с и отпустите",
+ "Next page": "Следующая страница",
+ "Another app answers to this key: choose another one": "На эту кнопку отвечает другое приложение: выберите другую",
+ "Put Standby on one of the car's favourite buttons instead: one press opens it.": "Назначьте Standby на одну из кнопок избранного: одно нажатие открывает его.",
+ "A key on the wheel": "Кнопка на руле",
+ "hold for 2 s": "удержите 2 с",
+ "the next page": "следующая страница",
+ "a key you pick": "кнопка на ваш выбор",
+ "Settings, By a held wheel key: with Standby on the screen, a key you pick turns the page, or switches the steering wheel heating on a car that has it. Off until you turn it on.": "«Настройки», «Удерживаемой кнопкой руля»: когда Standby на экране, выбранная кнопка листает страницы или включает подогрев руля, если он есть. Выключено, пока вы не включите.",
+ "Standing still with the ignition on, hold it for about 2 seconds and let go. It is the cruise control's Cancel until you tap Choose beside The key and hold another one. While you drive it does nothing.": "Стоя на месте с включённым зажиганием, удержите её около 2 секунд и отпустите. Это Cancel круиз-контроля, пока вы не нажмёте «Выбрать» у пункта «Кнопка» и не удержите другую. На ходу ничего не происходит.",
+ "Settings, By a held wheel key: with Standby on the screen, a key you pick turns the page, or switches the steering wheel heating on a car that has it. Off until you turn it on.\n\nStanding still with the ignition on, hold it for about 2 seconds and let go. It is the cruise control's Cancel until you tap Choose beside The key and hold another one. While you drive it does nothing.": "«Настройки», «Удерживаемой кнопкой руля»: когда Standby на экране, выбранная кнопка листает страницы или включает подогрев руля, если он есть. Выключено, пока вы не включите.\n\nСтоя на месте с включённым зажиганием, удержите её около 2 секунд и отпустите. Это Cancel круиз-контроля, пока вы не нажмёте «Выбрать» у пункта «Кнопка» и не удержите другую. На ходу ничего не происходит.",
+ "Standby only reads, except the wheel heating above, which is off until you set it. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.": "Standby только считывает, кроме подогрева руля выше, который выключен, пока вы его не включите. Напряжение 12 В считывается с датчика аккумулятора блока двигателя, только пока на экране страница «Часы» или «Взгляд»; всё остальное - то, что машина и так передаёт.",
+ "Wheel key": "Кнопка руля"
 }

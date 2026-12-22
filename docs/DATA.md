@@ -81,7 +81,7 @@ and confirm (or turn on a rule you set up), with the safeguards written there, a
 is something to back up. Today that is: clearing faults and resetting service items (Health), the exhaust flap
 (Exhaust), xDrive off and back on, or off until the next ignition (Datalog, on the cars where it is confirmed), a
 temporary data identifier in the engine unit to read the ethanol share from an MHD flex fuel map, cleared when you
-leave (Datalog, off until you turn it on), the steering wheel heating from the favourite button (Standby, off until
+leave (Datalog, off until you turn it on), the steering wheel heating from the favourite button or a held wheel key (Standby, off until
 you choose it), the driving mode helpers for plug-in hybrids (Electric), and the ambient colour, and light shows
 only while the car stands still (Lights). The same list, app by app, with a few safe-use steps, is in
 [SAFE_USE.md](SAFE_USE.md).
