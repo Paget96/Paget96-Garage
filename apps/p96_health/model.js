@@ -33,10 +33,12 @@ const DAY = 86400000, WEEK = 7 * DAY;
 const UNITS = {
     0x01: ['Airbag', 'ACSM'], 0x10: ['Gateway', 'BDC'], 0x12: ['Engine', 'DME'], 0x13: ['Engine 2', 'DME2'],
     0x18: ['Gearbox', 'EGS'], 0x1D: ['Fuel tank', 'TFM'], 0x29: ['Brakes', 'DSC'], 0x30: ['Steering', 'EPS'],
-    0x38: ['xDrive', 'VTG'], 0x40: ['Body', 'BDC'], 0x43: ['Lights', 'FLE'], 0x44: ['Lights', 'FLE'],
+    0x19: ['xDrive', 'VTG'], 0x38: ['Air suspension', 'EHC'], 0x40: ['Body', 'BDC'], 0x43: ['Lights', 'FLE'], 0x44: ['Lights', 'FLE'],
     0x56: ['Roof', 'FZD'], 0x5D: ['Camera', 'KAFAS'], 0x60: ['Cluster', 'KOMBI'], 0x61: ['Telematics', 'ATM'],
-    0x63: ['Head unit', 'HU'], 0x64: ['Parking', 'PDC'], 0x6D: ['Seats', 'SM'], 0x76: ['Dampers', 'VDP'],
+    0x63: ['Head unit', 'HU'], 0x64: ['Parking', 'PDC'], 0x6D: ['Driver seat', 'SMFA'], 0x6E: ['Passenger seat', 'SMBF'], 0x76: ['Dampers', 'VDP'],
     0x78: ['Climate', 'IHKA'], 0x2C: ['Park sensors', 'USS'], 0x21: ['Front radar', 'FRR'],
+    0x0F: ['Rear differential', 'GSD'], 0x2B: ['Rear steering', 'HSR'], 0x55: ['48 V starter', 'SGE'], 0x5E: ['Gear selector', 'GWS'],
+    0x67: ['iDrive controller', 'ZBE'], 0x17: ['Rear light, left', 'RLM'], 0x1A: ['Rear light, right', 'RLM'], 0x1C: ['Rear light, tailgate', 'RLM'],
 };
 const hex2 = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 /** "Engine (DME)", or "Unit 0x5A" for one we do not name. */
@@ -55,6 +57,7 @@ function unitName(addr) {
  */
 const UNIT_WEIGHT = {
     0x01: 1, 0x12: 1, 0x13: 1, 0x18: 1, 0x1D: 1, 0x29: 1, 0x30: 1, 0x38: 1, 0x76: 1,
+    0x0F: 1, 0x19: 1, 0x2B: 1, 0x55: 1, 0x5E: 1,
     0x60: 0, 0x61: 0, 0x63: 0,
 };
 const FAULT_BASE = { active: 15, perm: 10, stored: 4 };
@@ -277,9 +280,11 @@ function byUnit(units) {
  */
 const CAR_SPOTS = {
     0x21: [0.03, 0], 0x43: [0.05, -0.8], 0x44: [0.05, 0.8], 0x29: [0.12, -0.55], 0x12: [0.16, 0], 0x13: [0.19, 0.35],
-    0x30: [0.21, -0.25], 0x18: [0.31, 0], 0x38: [0.35, -0.3], 0x5D: [0.37, 0.15], 0x60: [0.40, -0.45], 0x63: [0.42, 0],
+    0x30: [0.21, -0.25], 0x18: [0.31, 0], 0x19: [0.35, -0.3], 0x5D: [0.37, 0.15], 0x60: [0.40, -0.45], 0x63: [0.42, 0],
     0x40: [0.44, 0.6], 0x78: [0.47, 0], 0x10: [0.50, 0.6], 0x01: [0.53, 0], 0x6D: [0.58, -0.45], 0x56: [0.66, 0],
     0x1D: [0.72, 0.3], 0x76: [0.80, -0.5], 0x61: [0.86, 0], 0x64: [0.95, 0], 0x2C: [0.97, 0.4],
+    0x55: [0.11, 0.3], 0x5E: [0.50, 0.2], 0x67: [0.53, 0.3], 0x6E: [0.58, 0.45], 0x0F: [0.80, 0.1], 0x2B: [0.84, 0.45], 0x38: [0.88, -0.35],
+    0x17: [0.96, -0.85], 0x1A: [0.96, 0.85], 0x1C: [0.98, -0.45],
 };
 const CAR_LABELS = 9;
 /**

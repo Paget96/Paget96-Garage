@@ -1,0 +1,54 @@
+{
+"026700": [
+"Energy saving mode on",
+"iDrive controller: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"026723": [
+"Program memory fault",
+"iDrive controller: the unit found a fault in its program memory. If it comes back, it needs new software or a new unit"
+],
+"026726": [
+"Internal fault",
+"iDrive controller: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"026729": [
+"Software fault",
+"iDrive controller: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"02FF67": [
+"Test entry",
+"iDrive controller: a placeholder entry for tests at the factory. Harmless"
+],
+"801400": [
+"Controller position",
+"iDrive controller: the iDrive controller read a position that does not fit (tilt or turn). Dirt or a spilled drink is a common cause"
+],
+"801405": [
+"Supply voltage too low",
+"iDrive controller: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"801406": [
+"Supply voltage too high",
+"iDrive controller: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"801409": [
+"Touchpad fault",
+"iDrive controller: the touchpad on the iDrive controller has an internal fault"
+],
+"801422": [
+"Internal fault",
+"iDrive controller: the iDrive controller found a fault of its own"
+],
+"E2C41E": [
+"Bus switched off",
+"iDrive controller: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"E2CBFF": [
+"Test entry",
+"iDrive controller: a placeholder entry for tests at the factory. Harmless"
+],
+"E2D400": [
+"Button light dimming: message missing",
+"iDrive controller: the bus message with the dimming of the button lights does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+]
+}

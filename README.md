@@ -428,6 +428,8 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | History: score over 12 weeks, what changed | ![](docs/media/p96_health/history.png) |
 | Share: the report as a QR code | ![](docs/media/p96_health/share.png) |
 | Head unit: how busy its processor is, the free memory, which apps use it (ours in orange) and what that means | ![](docs/media/p96_health/head-unit.png) |
+| Diagnose: a moment a value left its usual line, drawn from 25 s before to 5 s after it | ![](docs/media/p96_health/diagnose-timeline.png) |
+| Diagnose: the garage test, what you change, what answers it and what must stay the same | ![](docs/media/p96_health/diagnose-test.png) |
 | A reminder when something is due | ![](docs/media/p96_health/reminder.png) |
 | Info popup (every card has an (i)) | ![](docs/media/p96_health/popup.png) |
 | How to use | ![](docs/media/p96_health/help.png) |

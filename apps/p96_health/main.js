@@ -72,6 +72,7 @@ const CF = require('./comfort');
 const HT = require('./hunter');           // Compare, the developer page (T201, T308), read only
 const WR = require('./watch');            // Rules, the Watchdog folded into Health (T5)
 const RC = require('./recorder');         // what the head unit saw before something odd, on a tap (T789)
+const IDS = require('./idents');          // each unit's variant and software version, for a report (I46)
 const DG = require('./diagnose');         // Diagnose, the Diagnose app folded into Health (T5), on the broadcasts only
 const MDIFF = require('./mdiff');          // the rear M differential's lock (T448), read only
 const CHG = require('./charging');         // how the 12 V battery is charged (owner 2026-12-10)
@@ -931,6 +932,24 @@ mgu.run({
                 else if (v || reader.none(ZF.UNIT, ZF.VARIANT_DID)) found('zf', false);
             } catch (e) { log.warn('gearbox: ' + e); }
         }
+        /**
+         * What each unit calls itself (I46, idents.js): read only, after the scan, one unit after the other while Health is
+         * shown, once per car and again after 30 days. For Send a report; nothing on a page waits for it.
+         */
+        let idBusy = false;
+        async function readIdents() {
+            if (useDemo() || !shown || idBusy || !live.units) return;
+            idBusy = true;
+            try {
+                const c = caps(), kept = c.idents = c.idents || {};
+                for (const a of IDS.plan(kept, live.units, Date.now())) {
+                    const got = await reader.read(a, IDS.DIDS);
+                    if (!shown || c !== caps()) break;        // left, or the VIN came and this is another car's list
+                    const u = IDS.parse(got, kept[a], Date.now());
+                    if (u) { kept[a] = u; log.info(IDS.logLine(a, u)); save(); }
+                }
+            } catch (e) { log.warn('unit identities: ' + e); } finally { idBusy = false; }
+        }
         function watchZf() {
             const on = shown && V.page === M.ZF_PAGE && !!caps().zfVariant;
             if (on && !zfTimer) { zfSlowAt = 0; readZf(); zfTimer = setInterval(safe('gearbox', readZf), 2000); }
@@ -1278,7 +1297,7 @@ mgu.run({
                 S.comfort = CF.demo();
                 S.recorder = RC.demo(at);
                 S.hunter = HT.demo(now); S.dev = devOn(); S.watch = WR.demo(now);
-                S.diag = V.page === M.DIAG_PAGE ? DG.demoDiag(now).view(now) : null;   // learned once, on the page only
+                S.diagTest = P.diagTest; S.diag = V.page === M.DIAG_PAGE ? DG.demoDiag(now).view(now) : null;   // learned once, on the page only
             } else {
                 const coolantLow = live.cc == null ? null : M.ccSays(Array.from(live.ccOn.keys()), live.ccNames, /coolant|kuehlm|kühlm/i);
                 const washerLow = live.cc == null ? null : M.ccSays(Array.from(live.ccOn.keys()), live.ccNames, /washer|wasch/i);
@@ -1292,7 +1311,7 @@ mgu.run({
                         // the last voltage read with the engine off, when there is no resting one yet
                         offNow: live.volts != null && live.voltsOff && now - live.voltsAt < 10 * 60000 ? live.volts : null },
                     charging: chargingState(now), headunit: headunit.now, headunitNone: huNone,
-                    hunter: hunterView(now), dev: devOn(), watch: rulesView(now), diag: V.page === M.DIAG_PAGE ? diagView(now) : null, recorder: { list: recorder.list },
+                    hunter: hunterView(now), dev: devOn(), watch: rulesView(now), diag: V.page === M.DIAG_PAGE ? diagView(now) : null, diagTest: P.diagTest, recorder: { list: recorder.list },
                     comfort: Object.assign(CF.summary(comfort.got, live.units, comfort.wheel), { at: comfort.at, busy: comfort.busy, on: comfort.on }),
                     mdiff: live.mdiff && now - live.mdiffAt < 10000 ? live.mdiff : null, zf: live.zf && now - live.zfAt < 10000 ? live.zf : null, freeMb: freeNow(now),
                     cbs: live.cbs || [],
@@ -1344,7 +1363,8 @@ mgu.run({
         // Settings, Send a report (lib/report.js): the VIN only when Health read it from the car and the user ticks it
         // and the page's own report (faults, battery, service, tyres) in the issue, the same lines Share shows (I46)
         V.report = Report.forApp(ctx, { vin: () => (/^[A-HJ-NPR-Z0-9]{17}$/.test(P.carKey || '') ? P.carKey : null),
-            details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1).concat(RC.lines(recorder.list))) });
+            details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1)
+                .concat(diag.lines(), RC.lines(recorder.list), IDS.missing(caps()), IDS.lines(caps().idents))) });
         let S = null;
         const openDialog = (d) => { V.dialog = { d: d, open: true }; changed(); };
         const closeDialog = () => { if (V.dialog) V.dialog.open = false; changed(); };
@@ -1366,7 +1386,7 @@ mgu.run({
         }
 
         const A = {
-            tab: (i) => { V.page = i; V.detail = null; if (i === M.RULES_PAGE && P.rulesUnseen) { P.rulesUnseen = 0; save(); } watchReadiness(); watchOdometer(); watchEngine(); watchCharging(); watchHeadUnit(); watchMdiff(); watchZf(); watchComfort(); watchFinder(); changed(); },
+            tab: (i) => { V.page = i; V.detail = null; V.diagSel = null; V.diagSetup = false; if (i === M.RULES_PAGE && P.rulesUnseen) { P.rulesUnseen = 0; save(); } watchReadiness(); watchOdometer(); watchEngine(); watchCharging(); watchHeadUnit(); watchMdiff(); watchZf(); watchComfort(); watchFinder(); changed(); },
             hunterRun: () => { if (hunt.running) hunt.stop(); else { hunt.run(Steady.now()); finder.snaps = { on: [], off: [] }; } watchFinder(); changed(); },
             hunterMark: () => { hunt.mark(Steady.now()); changed(); },
             learn: () => { if (useDemo()) return; finder.learning = !finder.learning; if (finder.learning && P.learn && P.learn.done) P.learn = HT.newLearn(); changed(); },
@@ -1377,11 +1397,15 @@ mgu.run({
             diagFreeze: () => { if (useDemo()) return; diag.freeze(Steady.now()); changed(); },
             diagHealthy: () => { if (useDemo()) return; diag.saveHealthy(Steady.now()); changed(); },
             diagTest: () => {
-                if (useDemo()) return;
-                if (diag.test) { if (!diag.testStop(Steady.now())) okDialog('Diagnose', 'Too short to keep', 'A test needs at least one second of driving with the engine running. Start it again and drive the sweep a little longer.'); }
-                else diag.testStart(DG.TEST);
+                if (diag.test && !useDemo()) { if (!diag.testStop(Steady.now())) okDialog('Diagnose', 'Too short to keep', 'A test needs at least one second of driving with the engine running. Start it again and drive the sweep a little longer.'); }
+                else V.diagSetup = !V.diagSetup;
+                V.diagSel = null;
                 changed();
             },
+            // the garage test's three choices, kept for the next one, and its start (I489)
+            diagPick: (what, id) => { P.diagTest = DG.pickTest(P.diagTest, what, id); if (!useDemo()) save(); changed(); },
+            diagStart: () => { if (useDemo()) return; diag.testStart(DG.testOf(P.diagTest)); V.diagSetup = false; changed(); },
+            diagSel: (id) => { V.diagSel = V.diagSel === id ? null : id; V.diagSetup = false; changed(); },
             comfortRead: () => { if (useDemo()) return; comfort.on = true; comfort.first = true; if (comfortTimer) readComfort(); else watchComfort(); changed(); },
             cyl: (k) => { V.cyl = k; changed(); },
             selfCheck: safe('self check', selfCheck),
@@ -1851,7 +1875,7 @@ mgu.run({
             if (on) {
                 getLink().then(() => {
                     if (!shown) return;
-                    (parkedNow() && engineStopped() ? readEngine() : Promise.resolve()).then(() => scan()).then(() => { return readEngine(); }).then(() => probeEngine()).then(() => probeZf()).then(() => { if (shown) remindOnOpen(); });
+                    (parkedNow() && engineStopped() ? readEngine() : Promise.resolve()).then(() => scan()).then(() => { return readEngine(); }).then(() => probeEngine()).then(() => probeZf()).then(() => { if (shown) remindOnOpen(); return readIdents(); });
                     clearInterval(engineTimer);        // shown, hidden and shown again before the link was up: one timer
                     engineTimer = setInterval(safe('engine read', () => { if (shown && !reading) return readEngine(); }), 60000);
                 });

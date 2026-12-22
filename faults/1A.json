@@ -1,0 +1,262 @@
+{
+"021A00": [
+"Energy saving mode on",
+"Rear light, right side: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"021A08": [
+"Not coded",
+"Rear light, right side: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"021A09": [
+"Coding transfer failed",
+"Rear light, right side: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"021A0A": [
+"Coding signature wrong",
+"Rear light, right side: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"021A0B": [
+"Coding of another car",
+"Rear light, right side: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"021A0C": [
+"Coding data makes no sense",
+"Rear light, right side: coding data that does not fit was sent to the unit. Code it again"
+],
+"021A0D": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"021A24": [
+"Alarm flashing faulty",
+"Rear light, right side: alarm flashing does not work. An LED light is changed as a whole"
+],
+"02FF1A": [
+"Test entry",
+"Rear light, right side: a placeholder entry for tests at the factory. Harmless"
+],
+"808180": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808181": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808182": [
+"Alarm light faulty",
+"Rear light, right side: alarm light does not work. An LED light is changed as a whole"
+],
+"808183": [
+"High beam flash light faulty",
+"Rear light, right side: high beam flash light does not work. An LED light is changed as a whole"
+],
+"808184": [
+"Panic flashing faulty",
+"Rear light, right side: panic flashing does not work. An LED light is changed as a whole"
+],
+"808185": [
+"Alarm flashing faulty",
+"Rear light, right side: alarm flashing does not work. An LED light is changed as a whole"
+],
+"808186": [
+"Emergency brake flashing faulty",
+"Rear light, right side: emergency brake flashing does not work. An LED light is changed as a whole"
+],
+"808187": [
+"Tail light faulty",
+"Rear light, right side: tail light does not work. An LED light is changed as a whole"
+],
+"808188": [
+"Follow me home light faulty",
+"Rear light, right side: follow me home light does not work. An LED light is changed as a whole"
+],
+"808189": [
+"Welcome light faulty",
+"Rear light, right side: welcome light does not work. An LED light is changed as a whole"
+],
+"80818A": [
+"Remote light faulty",
+"Rear light, right side: remote light does not work. An LED light is changed as a whole"
+],
+"80818B": [
+"Goodbye light faulty",
+"Rear light, right side: goodbye light does not work. An LED light is changed as a whole"
+],
+"80818C": [
+"Outside lamp part faulty",
+"Rear light, right side: outside lamp part does not work. An LED light is changed as a whole"
+],
+"80818D": [
+"Indicator faulty",
+"Rear light, right side: indicator does not work. An LED light is changed as a whole"
+],
+"80818E": [
+"Daytime light faulty",
+"Rear light, right side: daytime light does not work. An LED light is changed as a whole"
+],
+"80818F": [
+"Side marker light faulty",
+"Rear light, right side: side marker light does not work. An LED light is changed as a whole"
+],
+"808190": [
+"Parking light faulty",
+"Rear light, right side: parking light does not work. An LED light is changed as a whole"
+],
+"808191": [
+"Brake light faulty",
+"Rear light, right side: brake light does not work. An LED light is changed as a whole"
+],
+"808192": [
+"Rear fog light faulty",
+"Rear light, right side: rear fog light does not work. An LED light is changed as a whole"
+],
+"808193": [
+"Reversing light faulty",
+"Rear light, right side: reversing light does not work. An LED light is changed as a whole"
+],
+"808194": [
+"Brake light in emergency mode",
+"Rear light, right side: the brake light runs in emergency mode because its inputs do not fit. Check that it lights"
+],
+"80819E": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"80819F": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"8081A0": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"8081A8": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"8081A9": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"8081AA": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"8081AB": [
+"Internal fault",
+"Rear light, right side: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"8081C3": [
+"Coding of the lamp",
+"Rear light, right side: the lamp has no valid type or settings. It needs coding"
+],
+"8081C4": [
+"Coding of the lamp",
+"Rear light, right side: the lamp has no valid type or settings. It needs coding"
+],
+"8081E0": [
+"Lamp temperature sensor",
+"Rear light, right side: a temperature sensor inside the lamp reports a fault"
+],
+"8081E1": [
+"Lamp temperature sensor",
+"Rear light, right side: a temperature sensor inside the lamp reports a fault"
+],
+"8081E2": [
+"Lamp temperature sensor",
+"Rear light, right side: a temperature sensor inside the lamp reports a fault"
+],
+"8081E3": [
+"Lamp temperature sensor",
+"Rear light, right side: a temperature sensor inside the lamp reports a fault"
+],
+"CF850B": [
+"Bus wiring",
+"Rear light, right side: the data bus of the unit is disturbed: a wire, a plug or another unit on it"
+],
+"CF8514": [
+"Bus switched off",
+"Rear light, right side: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"CF8B00": [
+"Outside light request: message missing",
+"Rear light, right side: the bus message with the outside light request does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B01": [
+"Outside light request: message stale",
+"Rear light, right side: the bus message with the outside light request comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF8B03": [
+"Outside light request, second set: message missing",
+"Rear light, right side: the bus message with the outside light request, second set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B09": [
+"Outside temperature: message missing",
+"Rear light, right side: the bus message with the outside temperature does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B0F": [
+"Indicator request: message missing",
+"Rear light, right side: the bus message with the indicator request does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B10": [
+"Indicator request: message stale",
+"Rear light, right side: the bus message with the indicator request comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF8B12": [
+"Time counter: message missing",
+"Rear light, right side: the bus message with the time counter does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B15": [
+"Engine state: message missing",
+"Rear light, right side: the bus message with the engine state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B18": [
+"Road speed: message missing",
+"Rear light, right side: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B19": [
+"Road speed: message stale",
+"Rear light, right side: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF8B1B": [
+"Lamp on this side: message missing",
+"Rear light, right side: the bus message from the other rear light on this side does not arrive. Check that lamp and its plug"
+],
+"CF8B1C": [
+"Lamp on this side: message damaged",
+"Rear light, right side: the bus message from the other rear light on this side arrives damaged. Check that lamp, its plug and the wiring"
+],
+"CF8B25": [
+"First lamp, other side: message missing",
+"Rear light, right side: the bus message from the first rear light on the other side does not arrive. Check that lamp and its plug"
+],
+"CF8B26": [
+"First lamp, other side: message damaged",
+"Rear light, right side: the bus message from the first rear light on the other side arrives damaged. Check that lamp, its plug and the wiring"
+],
+"CF8B28": [
+"Second lamp, other side: message missing",
+"Rear light, right side: the bus message from the second rear light on the other side does not arrive. Check that lamp and its plug"
+],
+"CF8B29": [
+"Second lamp, other side: message damaged",
+"Rear light, right side: the bus message from the second rear light on the other side arrives damaged. Check that lamp, its plug and the wiring"
+],
+"CF8B2B": [
+"Car state: message missing",
+"Rear light, right side: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8B2C": [
+"Car state: message stale",
+"Rear light, right side: the bus message with the car state (parked, awake, driving) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF8B2E": [
+"Locks, doors and lids: message missing",
+"Rear light, right side: the bus message with the locks, doors and lids does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF8BFF": [
+"Test entry",
+"Rear light, right side: a placeholder entry for tests at the factory. Harmless"
+]
+}

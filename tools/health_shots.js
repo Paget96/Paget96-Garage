@@ -82,7 +82,7 @@ function settle(ms) { for (let i = 0; i < (ms || 2000) / 16; i++) { clock += 16;
 
 const shots = [];
 function shot(name, setup, check) {
-    Object.assign(V, { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: null, histSel: 0, dialog: null, helpSel: 0 });
+    Object.assign(V, { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: null, histSel: 0, dialog: null, helpSel: 0, diagSel: null, diagSetup: false });
     UI.closeInfo(); settle(400);
     setup();
     settle(name === 'help' ? 2600 : 1600);
@@ -123,6 +123,10 @@ if (CAR) {
     // Faults, Car: every unit that answered the scan where it sits in the car
     shot('faults-car', () => { V.page = 1; V.mem = 'car'; });
     shot('fault-details', () => { V.page = 1; V.detail = M.listOf(S0.units, 'fault')[0]; });
+    // Diagnose: a kept moment drawn, and the garage test's choices
+    const DG = require('../apps/p96_health/diagnose'), diagAt = () => DG.demoDiag(clock).view(clock);
+    shot('diagnose-timeline', () => { V.page = M.DIAG_PAGE; const l = diagAt().caught, c = l.filter((q) => q.check === 'boost' && q.data.boost.length > 140)[0] || l[1]; V.diagSel = c.id + '|' + c.t; });
+    shot('diagnose-test', () => { V.page = M.DIAG_PAGE; V.diagSetup = true; });
     // the clear dialog: its two buttons, "All but the engine" and one tick per unit stay pressable
     shot('clear', () => { V.page = 1; dlg(clearDlg()); }, onlyDialogButtons(2 + 1 + clearUnits.length));
     shot('clear-engine', () => { V.page = 1; dlg(clearDlg(clearUnits.map((u) => u.addr))); }, onlyDialogButtons(2 + 1 + clearUnits.length));

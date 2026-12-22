@@ -1,0 +1,158 @@
+{
+"025E00": [
+"Energy saving mode on",
+"Gear selector: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"025E08": [
+"Not coded",
+"Gear selector: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"025E09": [
+"Coding transfer failed",
+"Gear selector: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"025E0A": [
+"Coding signature wrong",
+"Gear selector: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"025E0B": [
+"Coding of another car",
+"Gear selector: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"025E0C": [
+"Coding data makes no sense",
+"Gear selector: coding data that does not fit was sent to the unit. Code it again"
+],
+"025E23": [
+"Program memory fault",
+"Gear selector: the unit found a fault in its program memory. If it comes back, it needs new software or a new unit"
+],
+"025E26": [
+"Internal fault",
+"Gear selector: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"025E29": [
+"Software fault",
+"Gear selector: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"02FF5E": [
+"Test entry",
+"Gear selector: a placeholder entry for tests at the factory. Harmless"
+],
+"802680": [
+"Gear display",
+"Gear selector: the light that shows the gear on the selector is faulty"
+],
+"802681": [
+"Buttons played with",
+"Gear selector: the centre console buttons were pressed so often that the unit paused them. Not a fault"
+],
+"802688": [
+"Manual gate lock",
+"Gear selector: the lock of the manual gate is faulty"
+],
+"80268A": [
+"Lever did not return",
+"Gear selector: the lever could not be moved back. Something may block it"
+],
+"80268B": [
+"Lever return motor",
+"Gear selector: the motor that moves the lever back is faulty"
+],
+"80268C": [
+"Selector lighting",
+"Gear selector: the search light of the selector is faulty"
+],
+"80268E": [
+"P button stuck",
+"Gear selector: the P button is stuck. Dirt or a spilled drink is a common cause"
+],
+"80268F": [
+"P button faulty",
+"Gear selector: the P button is faulty"
+],
+"802690": [
+"Release button stuck",
+"Gear selector: the release button on the lever is stuck. Dirt or a spilled drink is a common cause"
+],
+"802691": [
+"Release button faulty",
+"Gear selector: the release button on the lever is faulty"
+],
+"802692": [
+"Position sensor, one fault",
+"Gear selector: one of the lever position sensors is faulty. The lever still works"
+],
+"802694": [
+"Position sensors, two faults",
+"Gear selector: two of the lever position sensors are faulty. Selecting a gear may fail; have it repaired"
+],
+"802696": [
+"Supply voltage too low",
+"Gear selector: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"802698": [
+"Supply voltage too high",
+"Gear selector: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"80269A": [
+"Program check missing",
+"Gear selector: the check value of the program is missing"
+],
+"8026A1": [
+"Drivelogic switch",
+"Gear selector: the Drivelogic switch is faulty"
+],
+"E08472": [
+"Bus switched off",
+"Gear selector: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"E08BFF": [
+"Test entry",
+"Gear selector: a placeholder entry for tests at the factory. Harmless"
+],
+"E09400": [
+"Gear shown in the cluster: message missing",
+"Gear selector: the bus message with the gear shown in the cluster does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"E09402": [
+"Gear shown in the cluster: message stale",
+"Gear selector: the bus message with the gear shown in the cluster comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"E09404": [
+"Gear shown in the cluster: message damaged",
+"Gear selector: the bus message with the gear shown in the cluster arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"E0940A": [
+"Dimming of the button lights: message missing",
+"Gear selector: the bus message with the dimming of the button lights does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"E0940C": [
+"Display brightness: message missing",
+"Gear selector: the bus message with the display brightness does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"E0940E": [
+"Road speed: message missing",
+"Gear selector: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"E09410": [
+"Road speed: message stale",
+"Gear selector: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"E0AC00": [
+"Gear shown in the cluster: message not valid",
+"Gear selector: the bus message with the gear shown in the cluster is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"E0AC06": [
+"Dimming of the button lights: message not valid",
+"Gear selector: the bus message with the dimming of the button lights is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"E0AC08": [
+"Display brightness: message not valid",
+"Gear selector: the bus message with the display brightness is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"E0AC0A": [
+"Road speed: message not valid",
+"Gear selector: the bus message with the road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+]
+}

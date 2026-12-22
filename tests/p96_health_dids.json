@@ -65,7 +65,8 @@
     {"did": "DA5F", "unit": "0x40", "name": "LIN bus 1 ambient light modules, shown raw on the developer page (I233)", "file": "hunter.js"},
     {"did": "E3D1", "unit": "0x40", "name": "LIN bus 2 ambient light modules, shown raw on the developer page (I233)", "file": "hunter.js"},
 
-    {"did": "F150", "unit": "0x0F", "name": "rear differential variant", "file": "mdiff.js"},
+    {"did": "F150", "unit": "0x0F", "name": "rear differential variant, and every unit's own (idents.js)", "file": "mdiff.js"},
+    {"did": "F189", "unit": "every unit that answered the scan", "name": "software version, for a report", "file": "idents.js"},
     {"did": "4013", "unit": "0x0F", "name": "GSD_F90 state", "file": "mdiff.js"},
     {"did": "4005", "unit": "0x0F", "name": "GSD_F90 lock", "file": "mdiff.js"},
     {"did": "4012", "unit": "0x0F", "name": "lock target", "file": "mdiff.js"},

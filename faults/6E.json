@@ -1,0 +1,826 @@
+{
+"026E00": [
+"Energy saving mode on",
+"Passenger seat: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"026E08": [
+"Not coded",
+"Passenger seat: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"026E09": [
+"Coding transfer failed",
+"Passenger seat: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"026E0A": [
+"Coding signature wrong",
+"Passenger seat: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"026E0B": [
+"Coding of another car",
+"Passenger seat: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"026E0C": [
+"Coding data makes no sense",
+"Passenger seat: coding data that does not fit was sent to the unit. Code it again"
+],
+"026E0D": [
+"Coding data not released",
+"Passenger seat: the unit does not accept its coding data as checked. Code it again"
+],
+"02FF6E": [
+"Test entry",
+"Passenger seat: a placeholder entry for tests at the factory. Harmless"
+],
+"802B80": [
+"Forward and back position sensor: short to ground",
+"Passenger seat: position sensor of the forward and back motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B81": [
+"Forward and back position sensor: open or short to supply",
+"Passenger seat: position sensor of the forward and back motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B82": [
+"Height position sensor: short to ground",
+"Passenger seat: position sensor of the height motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B83": [
+"Height position sensor: open or short to supply",
+"Passenger seat: position sensor of the height motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B84": [
+"Backrest angle position sensor: short to ground",
+"Passenger seat: position sensor of the backrest angle motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B85": [
+"Backrest angle position sensor: open or short to supply",
+"Passenger seat: position sensor of the backrest angle motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B86": [
+"Cushion tilt position sensor: short to ground",
+"Passenger seat: position sensor of the cushion tilt motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B87": [
+"Cushion tilt position sensor: open or short to supply",
+"Passenger seat: position sensor of the cushion tilt motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B88": [
+"Headrest height position sensor: short to ground",
+"Passenger seat: position sensor of the headrest height motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B89": [
+"Headrest height position sensor: open or short to supply",
+"Passenger seat: position sensor of the headrest height motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B8C": [
+"Cushion length position sensor: short to ground",
+"Passenger seat: position sensor of the cushion length motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B8D": [
+"Cushion length position sensor: open or short to supply",
+"Passenger seat: position sensor of the cushion length motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B8E": [
+"Backrest width position sensor: short to ground",
+"Passenger seat: position sensor of the backrest width motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B8F": [
+"Backrest width position sensor: open or short to supply",
+"Passenger seat: position sensor of the backrest width motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B90": [
+"Upper backrest position sensor: short to ground",
+"Passenger seat: position sensor of the upper backrest motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802B91": [
+"Upper backrest position sensor: open or short to supply",
+"Passenger seat: position sensor of the upper backrest motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802B92": [
+"Forward and back motor overloaded or shorted",
+"Passenger seat: the forward and back motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802B93": [
+"Forward and back motor: open or short to ground",
+"Passenger seat: the forward and back motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802B94": [
+"Height motor overloaded or shorted",
+"Passenger seat: the height motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802B95": [
+"Height motor: open or short to ground",
+"Passenger seat: the height motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802B96": [
+"Backrest angle motor overloaded or shorted",
+"Passenger seat: the backrest angle motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802B97": [
+"Backrest angle motor: open or short to ground",
+"Passenger seat: the backrest angle motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802B98": [
+"Cushion tilt motor overloaded or shorted",
+"Passenger seat: the cushion tilt motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802B99": [
+"Cushion tilt motor: open or short to ground",
+"Passenger seat: the cushion tilt motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802B9A": [
+"Headrest height motor overloaded or shorted",
+"Passenger seat: the headrest height motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802B9B": [
+"Headrest height motor: open or short to ground",
+"Passenger seat: the headrest height motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802B9E": [
+"Cushion length motor overloaded or shorted",
+"Passenger seat: the cushion length motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802B9F": [
+"Cushion length motor: open or short to ground",
+"Passenger seat: the cushion length motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802BA0": [
+"Backrest width motor overloaded or shorted",
+"Passenger seat: the backrest width motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802BA1": [
+"Backrest width motor: open or short to ground",
+"Passenger seat: the backrest width motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802BA2": [
+"Upper backrest motor overloaded or shorted",
+"Passenger seat: the upper backrest motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802BA3": [
+"Upper backrest motor: open or short to ground",
+"Passenger seat: the upper backrest motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802BA4": [
+"Heating sensor, cushion: short to supply",
+"Passenger seat: seat heating sensor of the cushion: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"802BA5": [
+"Heating sensor, cushion: open or short to ground",
+"Passenger seat: seat heating sensor of the cushion: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"802BA6": [
+"Heating sensor, cushion: sensor faulty",
+"Passenger seat: seat heating sensor of the cushion: the sensor is faulty. The pad or the plugs under the seat"
+],
+"802BA7": [
+"Heating sensor, backrest: short to supply",
+"Passenger seat: seat heating sensor of the backrest: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"802BA8": [
+"Heating sensor, backrest: open or short to ground",
+"Passenger seat: seat heating sensor of the backrest: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"802BA9": [
+"Heating sensor, backrest: sensor faulty",
+"Passenger seat: seat heating sensor of the backrest: the sensor is faulty. The pad or the plugs under the seat"
+],
+"802BAA": [
+"Seat heating pad, cushion: short to supply",
+"Passenger seat: seat heating pad of the cushion: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"802BAB": [
+"Seat heating pad, cushion: open or short to ground",
+"Passenger seat: seat heating pad of the cushion: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"802BAC": [
+"Seat heating pad, backrest: short to supply",
+"Passenger seat: seat heating pad of the backrest: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"802BAD": [
+"Seat heating pad, backrest: open or short to ground",
+"Passenger seat: seat heating pad of the backrest: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"802BAF": [
+"Seat ventilation supply: short to ground",
+"Passenger seat: seat ventilation supply: the wire or part has a short to ground"
+],
+"802BB0": [
+"Seat ventilation supply: open or short to supply",
+"Passenger seat: seat ventilation supply: the wire is broken or touches the supply"
+],
+"802BB1": [
+"Seat ventilation, cushion: open or short to ground",
+"Passenger seat: seat ventilation of the cushion: the wire is broken or touches ground"
+],
+"802BB2": [
+"Seat ventilation, cushion: short to supply",
+"Passenger seat: seat ventilation of the cushion: the wire or part has a short to the supply"
+],
+"802BB3": [
+"Seat ventilation, cushion: a fan reports a fault",
+"Passenger seat: seat ventilation of the cushion: at least one fan reports a fault, often dust or something stuck in it"
+],
+"802BB4": [
+"Seat ventilation, backrest: open or short to ground",
+"Passenger seat: seat ventilation of the backrest: the wire is broken or touches ground"
+],
+"802BB5": [
+"Seat ventilation, backrest: short to supply",
+"Passenger seat: seat ventilation of the backrest: the wire or part has a short to the supply"
+],
+"802BB6": [
+"Seat ventilation, backrest: a fan reports a fault",
+"Passenger seat: seat ventilation of the backrest: at least one fan reports a fault, often dust or something stuck in it"
+],
+"802BBE": [
+"Seat adjustment switch: short to ground",
+"Passenger seat: the seat adjustment switch reads as short to ground"
+],
+"802BBF": [
+"Seat adjustment switch: open or short to supply",
+"Passenger seat: the seat adjustment switch reads as open or short to supply"
+],
+"802BC0": [
+"Seat adjustment switch: stuck",
+"Passenger seat: the seat adjustment switch is stuck"
+],
+"802BC1": [
+"Easy entry switch: faulty",
+"Passenger seat: the easy entry switch is faulty"
+],
+"802BC2": [
+"Easy entry switch: stuck",
+"Passenger seat: the easy entry switch is stuck"
+],
+"802BC3": [
+"Backrest lock switch: short to ground",
+"Passenger seat: the backrest lock switch reads as short to ground"
+],
+"802BC4": [
+"Backrest lock switch: open or short to supply",
+"Passenger seat: the backrest lock switch reads as open or short to supply"
+],
+"802BC5": [
+"Backrest lock switch: faulty",
+"Passenger seat: the backrest lock switch is faulty"
+],
+"802BC6": [
+"Seat switch panel: stuck",
+"Passenger seat: the seat switch panel is stuck"
+],
+"802BC7": [
+"Trap protection: seat moves stiffly",
+"Passenger seat: the seat needed more force than it may learn forwards. Look for something under it or dry rails"
+],
+"802BC8": [
+"Trap protection: seat moves stiffly",
+"Passenger seat: the seat needed more force than it may learn backwards. Look for something under it or dry rails"
+],
+"802BC9": [
+"Second and third row: seat not calibrated",
+"Passenger seat: second and third row is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802BCA": [
+"Seat position hand-over: seat not calibrated",
+"Passenger seat: seat position hand-over is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802BCB": [
+"Trap protection: seat moves stiffly",
+"Passenger seat: the seat needed more force than it may learn. Look for something under it or dry rails"
+],
+"802BCC": [
+"Trap protection: seat moves stiffly",
+"Passenger seat: the seat needed more force than it may learn. Look for something under it or dry rails"
+],
+"802BCD": [
+"Trap protection: seat moves stiffly",
+"Passenger seat: the seat needed more force than it may learn. Look for something under it or dry rails"
+],
+"802BCE": [
+"Relay supply: short to ground",
+"Passenger seat: the supply of the relay (30s) touches ground, or its driver is faulty"
+],
+"802BCF": [
+"Relay supply: short to supply",
+"Passenger seat: the supply of the relay (30s) touches the 12 V side"
+],
+"802BD0": [
+"Seat heating target coded wrong",
+"Passenger seat: the coded target temperature of the seat heating is above what is allowed. The coding has to be corrected"
+],
+"802BD1": [
+"Unit too hot: seat functions off",
+"Passenger seat: the seat movement, heating or ventilation was switched off because the unit became too hot. It comes back when it cools"
+],
+"802BD2": [
+"Movement not resumed after engine start",
+"Passenger seat: the seat stopped for an engine start and did not go on in time. Press the switch again"
+],
+"802BD3": [
+"Supply voltage too high",
+"Passenger seat: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"802BD4": [
+"Supply voltage too low",
+"Passenger seat: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"802BD5": [
+"Seat switch panel: lights overloaded",
+"Passenger seat: the seat switch panel overloads its light output"
+],
+"802BD6": [
+"Seat switch panel: memory fault",
+"Passenger seat: the seat switch panel has a memory fault"
+],
+"802BD7": [
+"Second row: seat not calibrated",
+"Passenger seat: second row is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802BD8": [
+"Rear row state: message missing",
+"Passenger seat: the bus message with the state of the rear seats does not arrive. Read all units"
+],
+"802BD9": [
+"Second backrest lock switch: short to ground",
+"Passenger seat: the second backrest lock switch reads as short to ground"
+],
+"802BDA": [
+"Second backrest lock switch: open or short to supply",
+"Passenger seat: the second backrest lock switch reads as open or short to supply"
+],
+"802BDB": [
+"Second backrest lock switch: faulty",
+"Passenger seat: the second backrest lock switch is faulty"
+],
+"802BDC": [
+"Second row through-loading contact: faulty",
+"Passenger seat: the second row through-loading contact is faulty"
+],
+"802BDD": [
+"Backrest width travel not plausible",
+"Passenger seat: the backrest width travel does not fit. Run the seat to both ends to teach it again"
+],
+"802BDE": [
+"Seat adjustment switch: faulty",
+"Passenger seat: the seat adjustment switch is faulty"
+],
+"802BDF": [
+"Second row fold switch: short to ground",
+"Passenger seat: the second row fold switch reads as short to ground"
+],
+"802BE0": [
+"Second row fold switch: open or short to supply",
+"Passenger seat: the second row fold switch reads as open or short to supply"
+],
+"802BE1": [
+"Second row fold switch: faulty",
+"Passenger seat: the second row fold switch is faulty"
+],
+"802BE2": [
+"Second row fold switch: stuck",
+"Passenger seat: the second row fold switch is stuck"
+],
+"802BE3": [
+"Tilting boot switch: short to ground",
+"Passenger seat: the tilting boot switch reads as short to ground"
+],
+"802BE4": [
+"Tilting boot switch: open or short to supply",
+"Passenger seat: the tilting boot switch reads as open or short to supply"
+],
+"802BE5": [
+"Tilting boot switch: faulty",
+"Passenger seat: the tilting boot switch is faulty"
+],
+"802BE6": [
+"Tilting boot switch: stuck",
+"Passenger seat: the tilting boot switch is stuck"
+],
+"802BE7": [
+"Easy entry switch: short to ground",
+"Passenger seat: the easy entry switch reads as short to ground"
+],
+"802BE8": [
+"Backrest lock and fold switches: state not plausible",
+"Passenger seat: the backrest lock and fold switches shows a state that does not fit"
+],
+"802BE9": [
+"Forward and back travel not plausible",
+"Passenger seat: the forward and back travel does not fit. Run the seat to both ends to teach it again"
+],
+"802BF0": [
+"Height travel not plausible",
+"Passenger seat: the height travel does not fit. Run the seat to both ends to teach it again"
+],
+"802BF1": [
+"Cushion tilt travel not plausible",
+"Passenger seat: the cushion tilt travel does not fit. Run the seat to both ends to teach it again"
+],
+"802BF2": [
+"Headrest height travel not plausible",
+"Passenger seat: the headrest height travel does not fit. Run the seat to both ends to teach it again"
+],
+"802BF3": [
+"Cushion length travel not plausible",
+"Passenger seat: the cushion length travel does not fit. Run the seat to both ends to teach it again"
+],
+"802BF4": [
+"Upper backrest travel not plausible",
+"Passenger seat: the upper backrest travel does not fit. Run the seat to both ends to teach it again"
+],
+"802C05": [
+"Trap protection: seat not calibrated",
+"Passenger seat: trap protection is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C06": [
+"Seat ventilation travel: seat not calibrated",
+"Passenger seat: seat ventilation travel is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C07": [
+"Seat switch panel: wrong type",
+"Passenger seat: the seat switch panel is of another type than coded"
+],
+"802C08": [
+"Seat profile: seat not calibrated",
+"Passenger seat: seat profile is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C12": [
+"Unit too hot: movement off",
+"Passenger seat: the seat movement was switched off because the unit became too hot. It comes back when it cools"
+],
+"802C13": [
+"Unit too hot: heating off",
+"Passenger seat: the seat heating was switched off because the unit became too hot. It comes back when it cools"
+],
+"802C14": [
+"Motor assignment: default in use",
+"Passenger seat: the coding of the seat motors does not fit, so the unit uses its default. The coding has to be checked"
+],
+"802C15": [
+"Internal fault: supply",
+"Passenger seat: an internal supply voltage of the unit is wrong. If it comes back after a clear, the unit has to be checked"
+],
+"802C16": [
+"Internal fault: checksum of the data",
+"Passenger seat: the data of the monitored heating circuits in the unit does not match its checksum. If it comes back, the unit has to be checked"
+],
+"802C17": [
+"Internal fault: current reading",
+"Passenger seat: the unit measured a current that makes no sense in its load monitoring. If it comes back, the unit has to be checked"
+],
+"802C18": [
+"Heating off: cushion power limit",
+"Passenger seat: the heating was switched off because the cushion pad reached its power limit"
+],
+"802C19": [
+"Heating off: backrest power limit",
+"Passenger seat: the heating was switched off because the backrest pad reached its power limit"
+],
+"802C1E": [
+"No movement during engine start",
+"Passenger seat: the seat does not move while the engine is being started. A note, not a fault"
+],
+"802C20": [
+"Forward and back motor ran too long",
+"Passenger seat: the forward and back motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C21": [
+"Height motor ran too long",
+"Passenger seat: the height motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C22": [
+"Backrest angle motor ran too long",
+"Passenger seat: the backrest angle motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C23": [
+"Cushion tilt motor ran too long",
+"Passenger seat: the cushion tilt motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C24": [
+"Headrest height motor ran too long",
+"Passenger seat: the headrest height motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C26": [
+"Cushion length motor ran too long",
+"Passenger seat: the cushion length motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C27": [
+"Backrest width motor ran too long",
+"Passenger seat: the backrest width motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C28": [
+"Upper backrest motor ran too long",
+"Passenger seat: the upper backrest motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802C29": [
+"Easy entry: seat not calibrated",
+"Passenger seat: easy entry is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C2A": [
+"Seat near a screen: seat not calibrated",
+"Passenger seat: seat near a screen is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C2B": [
+"Coded part not supported by the unit",
+"Passenger seat: a motor or sensor is coded that this version of the unit does not support. The coding or the unit does not fit the car"
+],
+"802C2C": [
+"Seat before a crash: seat not calibrated",
+"Passenger seat: seat before a crash is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C2D": [
+"Entry help: seat not calibrated",
+"Passenger seat: entry help is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C2E": [
+"Upper backrest: seat not calibrated",
+"Passenger seat: upper backrest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C2F": [
+"Captain chair: seat not calibrated",
+"Passenger seat: captain chair is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C30": [
+"Heating reduced: low power supply",
+"Passenger seat: the seat heating works with less power because the car is saving electrical power. Check the 12 V battery if it repeats"
+],
+"802C31": [
+"Motor group 1: internal or short to supply",
+"Passenger seat: the output for the first group of seat motors has an internal fault or touches the 12 V side"
+],
+"802C32": [
+"Motor group 2: internal or short to supply",
+"Passenger seat: the output for the second group of seat motors has an internal fault or touches the 12 V side"
+],
+"802C33": [
+"Upper backrest: seat not calibrated",
+"Passenger seat: upper backrest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C34": [
+"Cushion follow-up: seat not calibrated",
+"Passenger seat: cushion follow-up is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C35": [
+"Headrest: seat not calibrated",
+"Passenger seat: headrest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C36": [
+"Passenger seat remote: seat not calibrated",
+"Passenger seat: passenger seat remote is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C37": [
+"Footrest switch: stuck or shorted to ground",
+"Passenger seat: the footrest switch is stuck or has a short to ground"
+],
+"802C38": [
+"Picnic table button: stuck",
+"Passenger seat: the picnic table button is stuck"
+],
+"802C39": [
+"Screen tilt button: stuck",
+"Passenger seat: the screen tilt button is stuck"
+],
+"802C3A": [
+"Headrest switch: stuck or shorted to ground",
+"Passenger seat: the headrest switch is stuck or has a short to ground"
+],
+"802C3B": [
+"Calf rest switch: short to ground",
+"Passenger seat: the calf rest switch reads as short to ground"
+],
+"802C3C": [
+"Calf rest switch: stuck",
+"Passenger seat: the calf rest switch is stuck"
+],
+"802C3D": [
+"Calf rest: seat not calibrated",
+"Passenger seat: calf rest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C3E": [
+"Rear screen tilt blocked",
+"Passenger seat: the tilt of the rear screen on the right is held by something. Look for an object in its way"
+],
+"802C3F": [
+"Folding table blocked",
+"Passenger seat: the powered folding table on the right is held by something. Look for an object in its way"
+],
+"802C40": [
+"Neck warmer driver: supply too low",
+"Passenger seat: neck warmer of the driver seat: supply too low"
+],
+"802C41": [
+"Neck warmer driver: supply too high",
+"Passenger seat: neck warmer of the driver seat: supply too high"
+],
+"802C42": [
+"Neck warmer driver: too hot",
+"Passenger seat: neck warmer of the driver seat: too hot"
+],
+"802C43": [
+"Neck warmer driver: internal fault",
+"Passenger seat: neck warmer of the driver seat: internal fault"
+],
+"802C44": [
+"Neck warmer driver: heater faulty",
+"Passenger seat: neck warmer of the driver seat: heater faulty"
+],
+"802C45": [
+"Neck warmer driver: fan faulty",
+"Passenger seat: neck warmer of the driver seat: fan faulty"
+],
+"802C46": [
+"Neck warmer driver: settings do not fit",
+"Passenger seat: neck warmer of the driver seat: settings do not fit"
+],
+"802C4F": [
+"Neck warmer: less power to save energy",
+"Passenger seat: neck warmer: less power to save energy"
+],
+"802C50": [
+"Neck warmer passenger: supply too low",
+"Passenger seat: neck warmer of the passenger seat: supply too low"
+],
+"802C51": [
+"Neck warmer passenger: supply too high",
+"Passenger seat: neck warmer of the passenger seat: supply too high"
+],
+"802C52": [
+"Neck warmer passenger: too hot",
+"Passenger seat: neck warmer of the passenger seat: too hot"
+],
+"802C53": [
+"Neck warmer passenger: internal fault",
+"Passenger seat: neck warmer of the passenger seat: internal fault"
+],
+"802C54": [
+"Neck warmer passenger: heater faulty",
+"Passenger seat: neck warmer of the passenger seat: heater faulty"
+],
+"802C55": [
+"Neck warmer passenger: fan faulty",
+"Passenger seat: neck warmer of the passenger seat: fan faulty"
+],
+"802C56": [
+"Neck warmer passenger: settings do not fit",
+"Passenger seat: neck warmer of the passenger seat: settings do not fit"
+],
+"802C5E": [
+"Neck warmer switch: internal fault",
+"Passenger seat: neck warmer switch: internal fault"
+],
+"802C5F": [
+"Neck warmer switch: left button stuck",
+"Passenger seat: neck warmer switch: left button stuck"
+],
+"802C60": [
+"Neck warmer switch: right button stuck",
+"Passenger seat: neck warmer switch: right button stuck"
+],
+"802C6A": [
+"Screen tilt button: open or short to supply",
+"Passenger seat: the screen tilt button reads as open or short to supply"
+],
+"802C6B": [
+"Screen tilt button: short to ground",
+"Passenger seat: the screen tilt button reads as short to ground"
+],
+"802C6C": [
+"Picnic table button: open or short to supply",
+"Passenger seat: the picnic table button reads as open or short to supply"
+],
+"802C6D": [
+"Picnic table button: short to ground",
+"Passenger seat: the picnic table button reads as short to ground"
+],
+"802C6E": [
+"Fold button in the boot: short to ground",
+"Passenger seat: the fold button in the boot reads as short to ground"
+],
+"802C6F": [
+"Fold button of the next seat: short to ground",
+"Passenger seat: the fold button of the next seat reads as short to ground"
+],
+"802C72": [
+"Backrest angle travel not plausible",
+"Passenger seat: the backrest angle travel does not fit. Run the seat to both ends to teach it again"
+],
+"802C73": [
+"Folding bench: seat not calibrated",
+"Passenger seat: folding bench is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C74": [
+"Fold button of this seat: stuck",
+"Passenger seat: the fold button of this seat is stuck"
+],
+"802C75": [
+"Fold button in the boot: stuck",
+"Passenger seat: the fold button in the boot is stuck"
+],
+"802C76": [
+"Fold button of the next seat: stuck",
+"Passenger seat: the fold button of the next seat is stuck"
+],
+"802C77": [
+"Fold button of this seat: open or short to supply",
+"Passenger seat: the fold button of this seat reads as open or short to supply"
+],
+"802C78": [
+"Fold button in the boot: open or short to supply",
+"Passenger seat: the fold button in the boot reads as open or short to supply"
+],
+"802C79": [
+"Fold button of the next seat: open or short to supply",
+"Passenger seat: the fold button of the next seat reads as open or short to supply"
+],
+"802C7A": [
+"Sun visor clearance: seat not calibrated",
+"Passenger seat: sun visor clearance is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802C7B": [
+"Fold button of this seat: short to ground",
+"Passenger seat: the fold button of this seat reads as short to ground"
+],
+"802C7C": [
+"Safety function limits the seat",
+"Passenger seat: the seat moves only in part because a safety check of its unit failed (where it is fitted)"
+],
+"802C7D": [
+"Safety function limits the seat",
+"Passenger seat: the seat moves only in part because a safety check of its unit failed (stored data)"
+],
+"802C7E": [
+"Safety function limits the seat",
+"Passenger seat: the seat moves only in part because a safety check of its unit failed (values do not fit)"
+],
+"802C7F": [
+"Safety function limits the seat",
+"Passenger seat: the seat moves only in part because a safety check of its unit failed (safe state asked for)"
+],
+"E48468": [
+"Bus switched off",
+"Passenger seat: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"E48BFF": [
+"Test entry",
+"Passenger seat: a placeholder entry for tests at the factory. Harmless"
+],
+"E48C1E": [
+"Seat switch: no answer",
+"Passenger seat: the seat adjustment switch does not answer. Check its plug"
+],
+"E48C20": [
+"Neck warmer switch: does not answer",
+"Passenger seat: neck warmer switch: does not answer"
+],
+"E48C21": [
+"Neck warmer switch: communication error",
+"Passenger seat: neck warmer switch: communication error"
+],
+"E48C22": [
+"Seat switch bus: communication error",
+"Passenger seat: errors on the small bus between the seat unit and its switches"
+],
+"E48C24": [
+"Neck warmer driver: does not answer",
+"Passenger seat: neck warmer of the driver seat: does not answer"
+],
+"E48C25": [
+"Neck warmer driver: communication error",
+"Passenger seat: neck warmer of the driver seat: communication error"
+],
+"E48C26": [
+"Neck warmer passenger: does not answer",
+"Passenger seat: neck warmer of the passenger seat: does not answer"
+],
+"E48C27": [
+"Neck warmer passenger: communication error",
+"Passenger seat: neck warmer of the passenger seat: communication error"
+],
+"E48C28": [
+"Neck warmer switch: an unexpected part answers",
+"Passenger seat: neck warmer switch: an unexpected part answers"
+],
+"E48C29": [
+"Neck warmer driver: an unexpected part answers",
+"Passenger seat: neck warmer of the driver seat: an unexpected part answers"
+],
+"E48C2A": [
+"Neck warmer passenger: an unexpected part answers",
+"Passenger seat: neck warmer of the passenger seat: an unexpected part answers"
+],
+"E48D00": [
+"Seat switch bus: communication error",
+"Passenger seat: errors on the small bus between the seat unit and its switches"
+],
+"E49401": [
+"Crash preparation: message missing",
+"Passenger seat: the bus message with the crash preparation command does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"E49402": [
+"Road speed: missing or not valid",
+"Passenger seat: the bus message with the road speed does not arrive or is marked as not valid. Look for a fault in the brake unit first"
+],
+"E4AC00": [
+"Key and driver profile: not valid",
+"Passenger seat: the number of the key or driver profile in use came as not valid, so the seat may not move to its stored place"
+]
+}

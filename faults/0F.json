@@ -1,0 +1,370 @@
+{
+"020F00": [
+"Energy saving mode on",
+"Rear differential: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"020F08": [
+"Not coded",
+"Rear differential: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"020F09": [
+"Coding transfer failed",
+"Rear differential: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"020F0A": [
+"Coding signature wrong",
+"Rear differential: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"020F0B": [
+"Coding of another car",
+"Rear differential: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"020F0C": [
+"Coding data makes no sense",
+"Rear differential: coding data that does not fit was sent to the unit. Code it again"
+],
+"020F0D": [
+"Coding data not released",
+"Rear differential: the unit does not accept its coding data as checked. Code it again"
+],
+"020F23": [
+"Program memory fault",
+"Rear differential: the unit found a fault in its program memory. If it comes back, it needs new software or a new unit"
+],
+"020F26": [
+"Internal fault",
+"Rear differential: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"020F29": [
+"Software fault",
+"Rear differential: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"02FF0F": [
+"Test entry",
+"Rear differential: a placeholder entry for tests at the factory. Harmless"
+],
+"482B80": [
+"Permanent supply too low",
+"Rear differential: the permanent supply at the rear differential unit is too low. Check the 12 V battery and charging"
+],
+"482B81": [
+"Permanent supply too high",
+"Rear differential: the permanent supply at the rear differential unit is too high. Check the 12 V battery and charging"
+],
+"482B82": [
+"Ignition supply too low",
+"Rear differential: the ignition supply at the rear differential unit is too low. Check the 12 V battery and charging"
+],
+"482B83": [
+"Ignition supply too high",
+"Rear differential: the ignition supply at the rear differential unit is too high. Check the 12 V battery and charging"
+],
+"482B84": [
+"Motor position sensors: supply",
+"Rear differential: the supply of the motor position sensors is out of range"
+],
+"482B85": [
+"Motor temperature sensor: not plausible",
+"Rear differential: motor temperature sensor: its value is not plausible. Sensor or wiring"
+],
+"482B86": [
+"Motor position sensor 1: out of range",
+"Rear differential: motor position sensor 1: its value is out of range. Sensor or wiring"
+],
+"482B87": [
+"Motor position sensor 2: out of range",
+"Rear differential: motor position sensor 2: its value is out of range. Sensor or wiring"
+],
+"482B88": [
+"Position sensor wires swapped",
+"Rear differential: the wires of the two motor position sensors are swapped"
+],
+"482B89": [
+"Motor temperature sensor: out of range",
+"Rear differential: motor temperature sensor: its value is out of range. Sensor or wiring"
+],
+"482B8A": [
+"Oil temperature sensor: out of range",
+"Rear differential: oil temperature sensor: its value is out of range. Sensor or wiring"
+],
+"482B8B": [
+"Motor start not plausible",
+"Rear differential: the actuator motor did not start up as expected"
+],
+"482B8C": [
+"Actuator motor: open wire",
+"Rear differential: a wire of the actuator motor is broken"
+],
+"482B8D": [
+"Actuator motor: short to ground",
+"Rear differential: the actuator motor: the wire or part has a short to ground"
+],
+"482B8E": [
+"Actuator motor: short to supply",
+"Rear differential: the actuator motor: the wire or part has a short to the supply"
+],
+"482B8F": [
+"Oil temperature sensor: not plausible",
+"Rear differential: oil temperature sensor: its value is not plausible. Sensor or wiring"
+],
+"482B90": [
+"Current reading offset",
+"Rear differential: the current reading of the unit has a wrong zero"
+],
+"482B91": [
+"Motor output: too much current",
+"Rear differential: the actuator motor took too much current"
+],
+"482B92": [
+"Motor output overloaded",
+"Rear differential: the output for the actuator motor is overloaded"
+],
+"482B93": [
+"Motor output cut to protect itself",
+"Rear differential: the output for the actuator motor was cut to protect itself"
+],
+"482B94": [
+"Motor output fault",
+"Rear differential: the output stage for the actuator motor reports a fault"
+],
+"482B95": [
+"Reading of analogue values",
+"Rear differential: the unit cannot read its sensors correctly"
+],
+"482B96": [
+"Motor output did not start",
+"Rear differential: the output stage for the actuator motor did not start"
+],
+"482B9C": [
+"Software not ended cleanly",
+"Rear differential: the unit lost its supply while it still ran. Often a flat or disconnected battery"
+],
+"482B9E": [
+"Processor fault",
+"Rear differential: the processor of the unit has a fault"
+],
+"482B9F": [
+"Software watch tripped",
+"Rear differential: the software watch of the unit tripped"
+],
+"482BA1": [
+"Software fault",
+"Rear differential: the software of the unit has a fault"
+],
+"482BA6": [
+"Actuator motor wires swapped",
+"Rear differential: the two wires of the actuator motor are swapped"
+],
+"482BA7": [
+"Lock not taught to the unit",
+"Rear differential: the differential lock was never calibrated with this unit. Done with a workshop tester after a swap"
+],
+"482BA8": [
+"Lock too hot",
+"Rear differential: the lock is off for now because it was overloaded. It comes back when it cools"
+],
+"482BA9": [
+"Position sensors disagree",
+"Rear differential: the two motor position sensors do not agree"
+],
+"482BAB": [
+"Motor movement not plausible",
+"Rear differential: the actuator motor does not move as asked"
+],
+"482BAD": [
+"Too much play",
+"Rear differential: the lock has too much mechanical play. Wear in the lock or its actuator"
+],
+"482BAE": [
+"Lock start-up not finished",
+"Rear differential: the lock could not finish its start-up check"
+],
+"482BB0": [
+"No valid correction data",
+"Rear differential: the correction data of the lock is missing. It is written in after a swap"
+],
+"482BB4": [
+"Calibration failed again",
+"Rear differential: the lock calibration failed several times"
+],
+"482BB6": [
+"Lock too hot: clutch",
+"Rear differential: the lock is off for now because its clutch is hot. It comes back when it cools"
+],
+"482BB7": [
+"Lock too hot: oil",
+"Rear differential: the lock is off for now because the differential oil is hot. It comes back when it cools"
+],
+"482BB8": [
+"Lock too hot: actuator",
+"Rear differential: the lock is off for now because its actuator is hot. It comes back when it cools"
+],
+"482BB9": [
+"Unexpected output read back",
+"Rear differential: the unit read back another output than it set"
+],
+"482BBA": [
+"Coding does not match (security)",
+"Rear differential: the coding is not what the unit expects. It needs coding in a workshop or with coding software"
+],
+"482BBF": [
+"Lock clutch worn",
+"Rear differential: the lock clutch is worn past its warning mark. Have the differential checked"
+],
+"CCC41F": [
+"FlexRay bus wiring",
+"Rear differential: the fast chassis bus is disturbed: a wire, a plug or another unit on it"
+],
+"CCC420": [
+"FlexRay bus controller",
+"Rear differential: the bus controller of the unit reported an error on the fast chassis bus"
+],
+"CCCBFF": [
+"Test entry",
+"Rear differential: a placeholder entry for tests at the factory. Harmless"
+],
+"CCD403": [
+"Wheel speeds: message missing",
+"Rear differential: the bus message with the wheel speeds does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD404": [
+"Road speed: message missing",
+"Rear differential: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD408": [
+"Engine state: message missing",
+"Rear differential: the bus message with the engine state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD409": [
+"Outside temperature: message missing",
+"Rear differential: the bus message with the outside temperature does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD40A": [
+"Time counter: message missing",
+"Rear differential: the bus message with the time counter does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD40B": [
+"Mileage and range: message missing",
+"Rear differential: the bus message with the mileage and range does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD40C": [
+"Left to right torque split: message missing",
+"Rear differential: the bus message with the left to right torque split asked for at the rear axle does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD40E": [
+"Wheel size correction: message missing",
+"Rear differential: the bus message with the wheel size correction from the brake unit does not arrive. Look for a fault in the brakes unit; read all units"
+],
+"CCD40F": [
+"Chassis number: message missing",
+"Rear differential: the bus message with the chassis number does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD410": [
+"Car state: message missing",
+"Rear differential: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD411": [
+"Car state: message missing",
+"Rear differential: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CCD416": [
+"Wheel speeds: message stale",
+"Rear differential: the bus message with the wheel speeds comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CCD417": [
+"Road speed: message stale",
+"Rear differential: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CCD41B": [
+"Engine state: message stale",
+"Rear differential: the bus message with the engine state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CCD41D": [
+"Left to right torque split: message stale",
+"Rear differential: the bus message with the left to right torque split asked for at the rear axle comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CCD41E": [
+"Road speed: message damaged",
+"Rear differential: the bus message with the road speed arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CCD41F": [
+"Car state: message stale",
+"Rear differential: the bus message with the car state (parked, awake, driving) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CCD424": [
+"Wheel speeds: message damaged",
+"Rear differential: the bus message with the wheel speeds arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CCD428": [
+"Engine state: message damaged",
+"Rear differential: the bus message with the engine state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CCD42A": [
+"Left to right torque split: message damaged",
+"Rear differential: the bus message with the left to right torque split asked for at the rear axle arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CCD42B": [
+"Car state: message damaged",
+"Rear differential: the bus message with the car state (parked, awake, driving) arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CCEC02": [
+"Wheel speeds: message undefined",
+"Rear differential: the bus message with the wheel speeds carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CCEC03": [
+"Road speed: message undefined",
+"Rear differential: the bus message with the road speed carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CCEC06": [
+"Wheel size correction: undefined",
+"Rear differential: the wheel size correction from the brake unit has no meaning. Look for a fault in the brakes unit"
+],
+"CCEC0B": [
+"Road speed: message not valid",
+"Rear differential: the bus message with the road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC0F": [
+"Engine state: message not valid",
+"Rear differential: the bus message with the engine state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC10": [
+"Outside temperature: message undefined",
+"Rear differential: the bus message with the outside temperature carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CCEC13": [
+"Left to right torque split: message not valid",
+"Rear differential: the bus message with the left to right torque split asked for at the rear axle is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC14": [
+"Wheel size correction: not valid",
+"Rear differential: the wheel size correction is marked as not valid by the brake unit. Look for a fault in the brakes unit"
+],
+"CCEC15": [
+"Chassis number: message not valid",
+"Rear differential: the bus message with the chassis number is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC16": [
+"Car state: message not valid",
+"Rear differential: the bus message with the car state (parked, awake, driving) is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC17": [
+"Car state: message not valid",
+"Rear differential: the bus message with the car state (parked, awake, driving) is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC19": [
+"Wheel speeds: message not valid",
+"Rear differential: the bus message with the wheel speeds is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC20": [
+"Outside temperature: message not valid",
+"Rear differential: the bus message with the outside temperature is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC21": [
+"Time counter: message not valid",
+"Rear differential: the bus message with the time counter is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CCEC22": [
+"Mileage and range: message not valid",
+"Rear differential: the bus message with the mileage and range is marked as not valid by its sender. Look for a fault in the unit that sends it"
+]
+}

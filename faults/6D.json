@@ -1,0 +1,826 @@
+{
+"026D00": [
+"Energy saving mode on",
+"Driver seat: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"026D08": [
+"Not coded",
+"Driver seat: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"026D09": [
+"Coding transfer failed",
+"Driver seat: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"026D0A": [
+"Coding signature wrong",
+"Driver seat: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"026D0B": [
+"Coding of another car",
+"Driver seat: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"026D0C": [
+"Coding data makes no sense",
+"Driver seat: coding data that does not fit was sent to the unit. Code it again"
+],
+"026D0D": [
+"Coding data not released",
+"Driver seat: the unit does not accept its coding data as checked. Code it again"
+],
+"02FF6D": [
+"Test entry",
+"Driver seat: a placeholder entry for tests at the factory. Harmless"
+],
+"802980": [
+"Forward and back position sensor: short to ground",
+"Driver seat: position sensor of the forward and back motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802981": [
+"Forward and back position sensor: open or short to supply",
+"Driver seat: position sensor of the forward and back motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802982": [
+"Height position sensor: short to ground",
+"Driver seat: position sensor of the height motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802983": [
+"Height position sensor: open or short to supply",
+"Driver seat: position sensor of the height motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802984": [
+"Backrest angle position sensor: short to ground",
+"Driver seat: position sensor of the backrest angle motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802985": [
+"Backrest angle position sensor: open or short to supply",
+"Driver seat: position sensor of the backrest angle motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802986": [
+"Cushion tilt position sensor: short to ground",
+"Driver seat: position sensor of the cushion tilt motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802987": [
+"Cushion tilt position sensor: open or short to supply",
+"Driver seat: position sensor of the cushion tilt motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802988": [
+"Headrest height position sensor: short to ground",
+"Driver seat: position sensor of the headrest height motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802989": [
+"Headrest height position sensor: open or short to supply",
+"Driver seat: position sensor of the headrest height motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"80298C": [
+"Cushion length position sensor: short to ground",
+"Driver seat: position sensor of the cushion length motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"80298D": [
+"Cushion length position sensor: open or short to supply",
+"Driver seat: position sensor of the cushion length motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"80298E": [
+"Backrest width position sensor: short to ground",
+"Driver seat: position sensor of the backrest width motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"80298F": [
+"Backrest width position sensor: open or short to supply",
+"Driver seat: position sensor of the backrest width motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802990": [
+"Upper backrest position sensor: short to ground",
+"Driver seat: position sensor of the upper backrest motor: the wire or part has a short to ground. Check the plugs under the seat"
+],
+"802991": [
+"Upper backrest position sensor: open or short to supply",
+"Driver seat: position sensor of the upper backrest motor: the wire is broken or touches the supply. Check the plugs under the seat"
+],
+"802992": [
+"Forward and back motor overloaded or shorted",
+"Driver seat: the forward and back motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802993": [
+"Forward and back motor: open or short to ground",
+"Driver seat: the forward and back motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802994": [
+"Height motor overloaded or shorted",
+"Driver seat: the height motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802995": [
+"Height motor: open or short to ground",
+"Driver seat: the height motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802996": [
+"Backrest angle motor overloaded or shorted",
+"Driver seat: the backrest angle motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802997": [
+"Backrest angle motor: open or short to ground",
+"Driver seat: the backrest angle motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"802998": [
+"Cushion tilt motor overloaded or shorted",
+"Driver seat: the cushion tilt motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"802999": [
+"Cushion tilt motor: open or short to ground",
+"Driver seat: the cushion tilt motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"80299A": [
+"Headrest height motor overloaded or shorted",
+"Driver seat: the headrest height motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"80299B": [
+"Headrest height motor: open or short to ground",
+"Driver seat: the headrest height motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"80299E": [
+"Cushion length motor overloaded or shorted",
+"Driver seat: the cushion length motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"80299F": [
+"Cushion length motor: open or short to ground",
+"Driver seat: the cushion length motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"8029A0": [
+"Backrest width motor overloaded or shorted",
+"Driver seat: the backrest width motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"8029A1": [
+"Backrest width motor: open or short to ground",
+"Driver seat: the backrest width motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"8029A2": [
+"Upper backrest motor overloaded or shorted",
+"Driver seat: the upper backrest motor takes too much current: something blocks the seat, the motor or its wiring"
+],
+"8029A3": [
+"Upper backrest motor: open or short to ground",
+"Driver seat: the upper backrest motor has a broken wire or a short to ground. Check the plugs under the seat"
+],
+"8029A4": [
+"Heating sensor, cushion: short to supply",
+"Driver seat: seat heating sensor of the cushion: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"8029A5": [
+"Heating sensor, cushion: open or short to ground",
+"Driver seat: seat heating sensor of the cushion: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"8029A6": [
+"Heating sensor, cushion: sensor faulty",
+"Driver seat: seat heating sensor of the cushion: the sensor is faulty. The pad or the plugs under the seat"
+],
+"8029A7": [
+"Heating sensor, backrest: short to supply",
+"Driver seat: seat heating sensor of the backrest: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"8029A8": [
+"Heating sensor, backrest: open or short to ground",
+"Driver seat: seat heating sensor of the backrest: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"8029A9": [
+"Heating sensor, backrest: sensor faulty",
+"Driver seat: seat heating sensor of the backrest: the sensor is faulty. The pad or the plugs under the seat"
+],
+"8029AA": [
+"Seat heating pad, cushion: short to supply",
+"Driver seat: seat heating pad of the cushion: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"8029AB": [
+"Seat heating pad, cushion: open or short to ground",
+"Driver seat: seat heating pad of the cushion: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"8029AC": [
+"Seat heating pad, backrest: short to supply",
+"Driver seat: seat heating pad of the backrest: the wire or part has a short to the supply. The pad or the plugs under the seat"
+],
+"8029AD": [
+"Seat heating pad, backrest: open or short to ground",
+"Driver seat: seat heating pad of the backrest: the wire is broken or touches ground. The pad or the plugs under the seat"
+],
+"8029AF": [
+"Seat ventilation supply: short to ground",
+"Driver seat: seat ventilation supply: the wire or part has a short to ground"
+],
+"8029B0": [
+"Seat ventilation supply: open or short to supply",
+"Driver seat: seat ventilation supply: the wire is broken or touches the supply"
+],
+"8029B1": [
+"Seat ventilation, cushion: open or short to ground",
+"Driver seat: seat ventilation of the cushion: the wire is broken or touches ground"
+],
+"8029B2": [
+"Seat ventilation, cushion: short to supply",
+"Driver seat: seat ventilation of the cushion: the wire or part has a short to the supply"
+],
+"8029B3": [
+"Seat ventilation, cushion: a fan reports a fault",
+"Driver seat: seat ventilation of the cushion: at least one fan reports a fault, often dust or something stuck in it"
+],
+"8029B4": [
+"Seat ventilation, backrest: open or short to ground",
+"Driver seat: seat ventilation of the backrest: the wire is broken or touches ground"
+],
+"8029B5": [
+"Seat ventilation, backrest: short to supply",
+"Driver seat: seat ventilation of the backrest: the wire or part has a short to the supply"
+],
+"8029B6": [
+"Seat ventilation, backrest: a fan reports a fault",
+"Driver seat: seat ventilation of the backrest: at least one fan reports a fault, often dust or something stuck in it"
+],
+"8029BE": [
+"Seat adjustment switch: short to ground",
+"Driver seat: the seat adjustment switch reads as short to ground"
+],
+"8029BF": [
+"Seat adjustment switch: open or short to supply",
+"Driver seat: the seat adjustment switch reads as open or short to supply"
+],
+"8029C0": [
+"Seat adjustment switch: stuck",
+"Driver seat: the seat adjustment switch is stuck"
+],
+"8029C1": [
+"Easy entry switch: faulty",
+"Driver seat: the easy entry switch is faulty"
+],
+"8029C2": [
+"Easy entry switch: stuck",
+"Driver seat: the easy entry switch is stuck"
+],
+"8029C3": [
+"Backrest lock switch: short to ground",
+"Driver seat: the backrest lock switch reads as short to ground"
+],
+"8029C4": [
+"Backrest lock switch: open or short to supply",
+"Driver seat: the backrest lock switch reads as open or short to supply"
+],
+"8029C5": [
+"Backrest lock switch: faulty",
+"Driver seat: the backrest lock switch is faulty"
+],
+"8029C6": [
+"Seat switch panel: stuck",
+"Driver seat: the seat switch panel is stuck"
+],
+"8029C7": [
+"Trap protection: seat moves stiffly",
+"Driver seat: the seat needed more force than it may learn forwards. Look for something under it or dry rails"
+],
+"8029C8": [
+"Trap protection: seat moves stiffly",
+"Driver seat: the seat needed more force than it may learn backwards. Look for something under it or dry rails"
+],
+"8029C9": [
+"Second and third row: seat not calibrated",
+"Driver seat: second and third row is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"8029CA": [
+"Seat position hand-over: seat not calibrated",
+"Driver seat: seat position hand-over is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"8029CB": [
+"Trap protection: seat moves stiffly",
+"Driver seat: the seat needed more force than it may learn. Look for something under it or dry rails"
+],
+"8029CC": [
+"Trap protection: seat moves stiffly",
+"Driver seat: the seat needed more force than it may learn. Look for something under it or dry rails"
+],
+"8029CD": [
+"Trap protection: seat moves stiffly",
+"Driver seat: the seat needed more force than it may learn. Look for something under it or dry rails"
+],
+"8029CE": [
+"Relay supply: short to ground",
+"Driver seat: the supply of the seat relays has a short to ground or its driver is faulty"
+],
+"8029CF": [
+"Relay supply: short to supply",
+"Driver seat: the supply of the seat relays has a short to the supply"
+],
+"8029D0": [
+"Heating target coded too high",
+"Driver seat: the coded seat heating temperature is above the allowed one. Coding by hand is the usual cause"
+],
+"8029D1": [
+"Seat unit too hot",
+"Driver seat: adjustment, heating and ventilation were cut because the unit was hot. It comes back when it cools"
+],
+"8029D2": [
+"Adjustment stopped by the engine start",
+"Driver seat: an adjustment stopped for the engine start did not go on again. Press again"
+],
+"8029D3": [
+"Supply voltage too high",
+"Driver seat: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"8029D4": [
+"Supply voltage too low",
+"Driver seat: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"8029D5": [
+"Seat switch panel: lights overloaded",
+"Driver seat: the seat switch panel overloads its light output"
+],
+"8029D6": [
+"Seat switch panel: memory fault",
+"Driver seat: the seat switch panel has a memory fault"
+],
+"8029D7": [
+"Second row: seat not calibrated",
+"Driver seat: second row is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"8029D8": [
+"Rear seats: message missing",
+"Driver seat: the bus message with the state of the rear seats does not arrive"
+],
+"8029D9": [
+"Second backrest lock switch: short to ground",
+"Driver seat: the second backrest lock switch reads as short to ground"
+],
+"8029DA": [
+"Second backrest lock switch: open or short to supply",
+"Driver seat: the second backrest lock switch reads as open or short to supply"
+],
+"8029DB": [
+"Second backrest lock switch: faulty",
+"Driver seat: the second backrest lock switch is faulty"
+],
+"8029DC": [
+"Second row through-loading contact: faulty",
+"Driver seat: the second row through-loading contact is faulty"
+],
+"8029DD": [
+"Backrest width travel not plausible",
+"Driver seat: the backrest width travel does not fit. Run the seat to both ends to teach it again"
+],
+"8029DE": [
+"Seat adjustment switch: faulty",
+"Driver seat: the seat adjustment switch is faulty"
+],
+"8029DF": [
+"Second row fold switch: short to ground",
+"Driver seat: the second row fold switch reads as short to ground"
+],
+"8029E0": [
+"Second row fold switch: open or short to supply",
+"Driver seat: the second row fold switch reads as open or short to supply"
+],
+"8029E1": [
+"Second row fold switch: faulty",
+"Driver seat: the second row fold switch is faulty"
+],
+"8029E2": [
+"Second row fold switch: stuck",
+"Driver seat: the second row fold switch is stuck"
+],
+"8029E3": [
+"Tilting boot switch: short to ground",
+"Driver seat: the tilting boot switch reads as short to ground"
+],
+"8029E4": [
+"Tilting boot switch: open or short to supply",
+"Driver seat: the tilting boot switch reads as open or short to supply"
+],
+"8029E5": [
+"Tilting boot switch: faulty",
+"Driver seat: the tilting boot switch is faulty"
+],
+"8029E6": [
+"Tilting boot switch: stuck",
+"Driver seat: the tilting boot switch is stuck"
+],
+"8029E7": [
+"Easy entry switch: short to ground",
+"Driver seat: the easy entry switch reads as short to ground"
+],
+"8029E8": [
+"Backrest lock and fold switches: state not plausible",
+"Driver seat: the backrest lock and fold switches shows a state that does not fit"
+],
+"8029E9": [
+"Forward and back travel not plausible",
+"Driver seat: the forward and back travel does not fit. Run the seat to both ends to teach it again"
+],
+"8029F0": [
+"Height travel not plausible",
+"Driver seat: the height travel does not fit. Run the seat to both ends to teach it again"
+],
+"8029F1": [
+"Cushion tilt travel not plausible",
+"Driver seat: the cushion tilt travel does not fit. Run the seat to both ends to teach it again"
+],
+"8029F2": [
+"Headrest height travel not plausible",
+"Driver seat: the headrest height travel does not fit. Run the seat to both ends to teach it again"
+],
+"8029F3": [
+"Cushion length travel not plausible",
+"Driver seat: the cushion length travel does not fit. Run the seat to both ends to teach it again"
+],
+"8029F4": [
+"Upper backrest travel not plausible",
+"Driver seat: the upper backrest travel does not fit. Run the seat to both ends to teach it again"
+],
+"802A05": [
+"Trap protection: seat not calibrated",
+"Driver seat: trap protection is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A06": [
+"Seat ventilation travel: seat not calibrated",
+"Driver seat: seat ventilation travel is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A07": [
+"Seat switch panel: wrong type",
+"Driver seat: the seat switch panel is of another type than coded"
+],
+"802A08": [
+"Seat profile: seat not calibrated",
+"Driver seat: seat profile is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A12": [
+"Seat unit too hot: no adjustment",
+"Driver seat: seat adjustment was cut because the unit was hot"
+],
+"802A13": [
+"Seat unit too hot: no heating",
+"Driver seat: seat heating was cut because the unit was hot"
+],
+"802A14": [
+"Motor list: standard used",
+"Driver seat: the coded motor list does not fit, so a standard one is used. Check the coding"
+],
+"802A15": [
+"Internal supply fault",
+"Driver seat: the supply inside the seat unit is faulty"
+],
+"802A16": [
+"Trap protection data damaged",
+"Driver seat: the stored values of the trap protection are damaged"
+],
+"802A17": [
+"Motor current reading not plausible",
+"Driver seat: the current reading for the trap protection does not fit"
+],
+"802A18": [
+"Cushion heating limited",
+"Driver seat: cushion heating was cut to limit its power"
+],
+"802A19": [
+"Backrest heating limited",
+"Driver seat: backrest heating was cut to limit its power"
+],
+"802A1E": [
+"No adjustment during the engine start",
+"Driver seat: the seat did not move because the engine was starting. Not a fault"
+],
+"802A20": [
+"Forward and back motor ran too long",
+"Driver seat: the forward and back motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A21": [
+"Height motor ran too long",
+"Driver seat: the height motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A22": [
+"Backrest angle motor ran too long",
+"Driver seat: the backrest angle motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A23": [
+"Cushion tilt motor ran too long",
+"Driver seat: the cushion tilt motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A24": [
+"Headrest height motor ran too long",
+"Driver seat: the headrest height motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A26": [
+"Cushion length motor ran too long",
+"Driver seat: the cushion length motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A27": [
+"Backrest width motor ran too long",
+"Driver seat: the backrest width motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A28": [
+"Upper backrest motor ran too long",
+"Driver seat: the upper backrest motor was stopped because it ran too long: held at the end, stiff or without a position"
+],
+"802A29": [
+"Easy entry: seat not calibrated",
+"Driver seat: easy entry is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A2A": [
+"Seat near a screen: seat not calibrated",
+"Driver seat: seat near a screen is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A2B": [
+"Coded part not possible",
+"Driver seat: a coded motor or sensor does not exist in this unit. Check the coding"
+],
+"802A2C": [
+"Seat before a crash: seat not calibrated",
+"Driver seat: seat before a crash is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A2D": [
+"Entry help: seat not calibrated",
+"Driver seat: entry help is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A2E": [
+"Upper backrest: seat not calibrated",
+"Driver seat: upper backrest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A2F": [
+"Captain chair: seat not calibrated",
+"Driver seat: captain chair is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A30": [
+"Heating reduced to save energy",
+"Driver seat: seat heating is reduced because the 12 V supply is short of power"
+],
+"802A31": [
+"Motor group 1: internal fault or short",
+"Driver seat: motor group 1 has an internal fault or a short to the supply"
+],
+"802A32": [
+"Motor group 2: internal fault or short",
+"Driver seat: motor group 2 has an internal fault or a short to the supply"
+],
+"802A33": [
+"Upper backrest: seat not calibrated",
+"Driver seat: upper backrest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A34": [
+"Cushion follow-up: seat not calibrated",
+"Driver seat: cushion follow-up is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A35": [
+"Headrest: seat not calibrated",
+"Driver seat: headrest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A36": [
+"Passenger seat remote: seat not calibrated",
+"Driver seat: passenger seat remote is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A37": [
+"Footrest switch: stuck or shorted to ground",
+"Driver seat: the footrest switch is stuck or has a short to ground"
+],
+"802A38": [
+"Picnic table button: stuck",
+"Driver seat: the picnic table button is stuck"
+],
+"802A39": [
+"Screen tilt button: stuck",
+"Driver seat: the screen tilt button is stuck"
+],
+"802A3A": [
+"Headrest switch: stuck or shorted to ground",
+"Driver seat: the headrest switch is stuck or has a short to ground"
+],
+"802A3B": [
+"Calf rest switch: short to ground",
+"Driver seat: the calf rest switch reads as short to ground"
+],
+"802A3C": [
+"Calf rest switch: stuck",
+"Driver seat: the calf rest switch is stuck"
+],
+"802A3D": [
+"Calf rest: seat not calibrated",
+"Driver seat: calf rest is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A3E": [
+"Screen tilt blocked",
+"Driver seat: something blocks the tilt of the rear screen"
+],
+"802A3F": [
+"Picnic table blocked",
+"Driver seat: something blocks the picnic table"
+],
+"802A40": [
+"Neck warmer driver: supply too low",
+"Driver seat: neck warmer of the driver seat: supply too low"
+],
+"802A41": [
+"Neck warmer driver: supply too high",
+"Driver seat: neck warmer of the driver seat: supply too high"
+],
+"802A42": [
+"Neck warmer driver: too hot",
+"Driver seat: neck warmer of the driver seat: too hot"
+],
+"802A43": [
+"Neck warmer driver: internal fault",
+"Driver seat: neck warmer of the driver seat: internal fault"
+],
+"802A44": [
+"Neck warmer driver: heater faulty",
+"Driver seat: neck warmer of the driver seat: heater faulty"
+],
+"802A45": [
+"Neck warmer driver: fan faulty",
+"Driver seat: neck warmer of the driver seat: fan faulty"
+],
+"802A46": [
+"Neck warmer driver: settings do not fit",
+"Driver seat: neck warmer of the driver seat: settings do not fit"
+],
+"802A4F": [
+"Neck warmer: less power to save energy",
+"Driver seat: neck warmer: less power to save energy"
+],
+"802A50": [
+"Neck warmer passenger: supply too low",
+"Driver seat: neck warmer of the passenger seat: supply too low"
+],
+"802A51": [
+"Neck warmer passenger: supply too high",
+"Driver seat: neck warmer of the passenger seat: supply too high"
+],
+"802A52": [
+"Neck warmer passenger: too hot",
+"Driver seat: neck warmer of the passenger seat: too hot"
+],
+"802A53": [
+"Neck warmer passenger: internal fault",
+"Driver seat: neck warmer of the passenger seat: internal fault"
+],
+"802A54": [
+"Neck warmer passenger: heater faulty",
+"Driver seat: neck warmer of the passenger seat: heater faulty"
+],
+"802A55": [
+"Neck warmer passenger: fan faulty",
+"Driver seat: neck warmer of the passenger seat: fan faulty"
+],
+"802A56": [
+"Neck warmer passenger: settings do not fit",
+"Driver seat: neck warmer of the passenger seat: settings do not fit"
+],
+"802A5E": [
+"Neck warmer switch: internal fault",
+"Driver seat: neck warmer switch: internal fault"
+],
+"802A5F": [
+"Neck warmer switch: left button stuck",
+"Driver seat: neck warmer switch: left button stuck"
+],
+"802A60": [
+"Neck warmer switch: right button stuck",
+"Driver seat: neck warmer switch: right button stuck"
+],
+"802A6A": [
+"Screen tilt button: open or short to supply",
+"Driver seat: the screen tilt button reads as open or short to supply"
+],
+"802A6B": [
+"Screen tilt button: short to ground",
+"Driver seat: the screen tilt button reads as short to ground"
+],
+"802A6C": [
+"Picnic table button: open or short to supply",
+"Driver seat: the picnic table button reads as open or short to supply"
+],
+"802A6D": [
+"Picnic table button: short to ground",
+"Driver seat: the picnic table button reads as short to ground"
+],
+"802A6E": [
+"Fold button in the boot: short to ground",
+"Driver seat: the fold button in the boot reads as short to ground"
+],
+"802A6F": [
+"Fold button of the next seat: short to ground",
+"Driver seat: the fold button of the next seat reads as short to ground"
+],
+"802A72": [
+"Backrest angle travel not plausible",
+"Driver seat: the backrest angle travel does not fit. Run the seat to both ends to teach it again"
+],
+"802A73": [
+"Folding bench: seat not calibrated",
+"Driver seat: folding bench is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A74": [
+"Fold button of this seat: stuck",
+"Driver seat: the fold button of this seat is stuck"
+],
+"802A75": [
+"Fold button in the boot: stuck",
+"Driver seat: the fold button in the boot is stuck"
+],
+"802A76": [
+"Fold button of the next seat: stuck",
+"Driver seat: the fold button of the next seat is stuck"
+],
+"802A77": [
+"Fold button of this seat: open or short to supply",
+"Driver seat: the fold button of this seat reads as open or short to supply"
+],
+"802A78": [
+"Fold button in the boot: open or short to supply",
+"Driver seat: the fold button in the boot reads as open or short to supply"
+],
+"802A79": [
+"Fold button of the next seat: open or short to supply",
+"Driver seat: the fold button of the next seat reads as open or short to supply"
+],
+"802A7A": [
+"Sun visor clearance: seat not calibrated",
+"Driver seat: sun visor clearance is limited because the seat lost its end positions. Run the seat to all its ends to teach it again"
+],
+"802A7B": [
+"Fold button of this seat: short to ground",
+"Driver seat: the fold button of this seat reads as short to ground"
+],
+"802A7C": [
+"Safety function limits the seat",
+"Driver seat: the seat moves only in part because a safety check of its unit failed (where it is fitted)"
+],
+"802A7D": [
+"Safety function limits the seat",
+"Driver seat: the seat moves only in part because a safety check of its unit failed (stored data)"
+],
+"802A7E": [
+"Safety function limits the seat",
+"Driver seat: the seat moves only in part because a safety check of its unit failed (values do not fit)"
+],
+"802A7F": [
+"Safety function limits the seat",
+"Driver seat: the seat moves only in part because a safety check of its unit failed (safe state asked for)"
+],
+"E44468": [
+"Bus switched off",
+"Driver seat: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"E44BFF": [
+"Test entry",
+"Driver seat: a placeholder entry for tests at the factory. Harmless"
+],
+"E44C1E": [
+"Seat switch: no answer",
+"Driver seat: the seat adjustment switch does not answer. Check its plug"
+],
+"E44C20": [
+"Neck warmer switch: does not answer",
+"Driver seat: neck warmer switch: does not answer"
+],
+"E44C21": [
+"Neck warmer switch: communication error",
+"Driver seat: neck warmer switch: communication error"
+],
+"E44C22": [
+"Seat switch bus: communication error",
+"Driver seat: errors on the small bus between the seat unit and its switches"
+],
+"E44C24": [
+"Neck warmer driver: does not answer",
+"Driver seat: neck warmer of the driver seat: does not answer"
+],
+"E44C25": [
+"Neck warmer driver: communication error",
+"Driver seat: neck warmer of the driver seat: communication error"
+],
+"E44C26": [
+"Neck warmer passenger: does not answer",
+"Driver seat: neck warmer of the passenger seat: does not answer"
+],
+"E44C27": [
+"Neck warmer passenger: communication error",
+"Driver seat: neck warmer of the passenger seat: communication error"
+],
+"E44C28": [
+"Neck warmer switch: an unexpected part answers",
+"Driver seat: neck warmer switch: an unexpected part answers"
+],
+"E44C29": [
+"Neck warmer driver: an unexpected part answers",
+"Driver seat: neck warmer of the driver seat: an unexpected part answers"
+],
+"E44C2A": [
+"Neck warmer passenger: an unexpected part answers",
+"Driver seat: neck warmer of the passenger seat: an unexpected part answers"
+],
+"E44D00": [
+"Seat switch bus: communication error",
+"Driver seat: errors on the small bus between the seat unit and its switches"
+],
+"E45401": [
+"Crash preparation: message missing",
+"Driver seat: the bus message with the crash preparation command does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"E45402": [
+"Road speed: missing or not valid",
+"Driver seat: the bus message with the road speed does not arrive or is marked as not valid. Look for a fault in the brake unit first"
+],
+"E46C00": [
+"Key and driver profile: not valid",
+"Driver seat: the number of the key or driver profile in use came as not valid, so the seat may not move to its stored place"
+]
+}

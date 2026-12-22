@@ -1,0 +1,754 @@
+{
+"023800": [
+"Energy saving mode on",
+"Ride height: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"023808": [
+"Not coded",
+"Ride height: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"023809": [
+"Coding transfer failed",
+"Ride height: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"02380A": [
+"Coding signature wrong",
+"Ride height: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"02380B": [
+"Coding of another car",
+"Ride height: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"02380C": [
+"Coding data makes no sense",
+"Ride height: coding data that does not fit was sent to the unit. Code it again"
+],
+"02380D": [
+"Coding data not released",
+"Ride height: the unit does not accept its coding data as checked. Code it again"
+],
+"023840": [
+"Supply voltage too high",
+"Ride height: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"023841": [
+"Supply voltage too low",
+"Ride height: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"023842": [
+"Internal fault, electronics",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"023843": [
+"Supply voltage too high",
+"Ride height: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"023844": [
+"Internal fault, electronics",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"023845": [
+"Supply voltage too low",
+"Ride height: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"02FF38": [
+"Test entry",
+"Ride height: a placeholder entry for tests at the factory. Harmless"
+],
+"480DE4": [
+"Air leak",
+"Ride height: the air suspension loses air: a bag, a line or a valve leaks"
+],
+"480E22": [
+"Too little voltage to level",
+"Ride height: levelling was held back by a low supply. Check the 12 V battery"
+],
+"480E24": [
+"12 V often low",
+"Ride height: the supply was low many times, so the suspension could not level. Check the 12 V battery"
+],
+"480E25": [
+"Air bag valve front left on too long",
+"Ride height: the valve of the front left air bag stayed on longer than allowed. A leak or a valve that sticks"
+],
+"480E26": [
+"Air bag valve front right on too long",
+"Ride height: the valve of the front right air bag stayed on longer than allowed. A leak or a valve that sticks"
+],
+"480E27": [
+"Air bag valve rear left on too long",
+"Ride height: the valve of the rear left air bag stayed on longer than allowed. A leak or a valve that sticks"
+],
+"480E28": [
+"Air bag valve rear right on too long",
+"Ride height: the valve of the rear right air bag stayed on longer than allowed. A leak or a valve that sticks"
+],
+"480E29": [
+"Compressor ran too long",
+"Ride height: the compressor ran longer than allowed. A leak or a weak compressor is the usual cause"
+],
+"480E2A": [
+"Release valve on too long",
+"Ride height: the valve that lets air out stayed on longer than allowed"
+],
+"480E2B": [
+"Changeover valve 1 on too long",
+"Ride height: changeover valve 1 stayed on longer than allowed"
+],
+"480E2C": [
+"Changeover valve 2 on too long",
+"Ride height: changeover valve 2 stayed on longer than allowed"
+],
+"480E2D": [
+"Changeover valve 3 on too long",
+"Ride height: changeover valve 3 stayed on longer than allowed"
+],
+"480E2E": [
+"Changeover valve 4 on too long",
+"Ride height: changeover valve 4 stayed on longer than allowed"
+],
+"480E2F": [
+"Compressor hot, slowed down",
+"Ride height: the compressor is run less because it is hot. Normal after many height changes, else look for a leak"
+],
+"480E30": [
+"Compressor very hot",
+"Ride height: the compressor is almost held off because it is very hot. Look for a leak that keeps it running"
+],
+"480E31": [
+"Height sensor front left",
+"Ride height: the signal of the front left height sensor does not fit. Check its rod, plug and the sensor"
+],
+"480E32": [
+"Height sensor front right",
+"Ride height: the signal of the front right height sensor does not fit. Check its rod, plug and the sensor"
+],
+"480E33": [
+"Height sensor rear left",
+"Ride height: the signal of the rear left height sensor does not fit. Check its rod, plug and the sensor"
+],
+"480E34": [
+"Height sensor rear right",
+"Ride height: the signal of the rear right height sensor does not fit. Check its rod, plug and the sensor"
+],
+"480E35": [
+"Height watch not possible",
+"Ride height: the unit cannot watch for extreme heights now, usually with a height sensor fault"
+],
+"480E36": [
+"Car extremely high front left",
+"Ride height: the car stands far too high at the front left. On level ground check that corner for a leak or a height sensor"
+],
+"480E37": [
+"Car extremely low front left",
+"Ride height: the car stands far too low at the front left. On level ground check that corner for a leak or a height sensor"
+],
+"480E38": [
+"Car extremely high front right",
+"Ride height: the car stands far too high at the front right. On level ground check that corner for a leak or a height sensor"
+],
+"480E39": [
+"Car extremely low front right",
+"Ride height: the car stands far too low at the front right. On level ground check that corner for a leak or a height sensor"
+],
+"480E3A": [
+"Car extremely high rear left",
+"Ride height: the car stands far too high at the rear left. On level ground check that corner for a leak or a height sensor"
+],
+"480E3B": [
+"Car extremely low rear left",
+"Ride height: the car stands far too low at the rear left. On level ground check that corner for a leak or a height sensor"
+],
+"480E3C": [
+"Car extremely high rear right",
+"Ride height: the car stands far too high at the rear right. On level ground check that corner for a leak or a height sensor"
+],
+"480E3D": [
+"Car extremely low rear right",
+"Ride height: the car stands far too low at the rear right. On level ground check that corner for a leak or a height sensor"
+],
+"480E3F": [
+"Car twisted",
+"Ride height: one corner stands much higher than the others. Normal on a kerb; on level ground check the height sensors"
+],
+"480E40": [
+"Height not reached",
+"Ride height: the set ride height could not be reached: a leak, a weak compressor or a heavy load"
+],
+"480E41": [
+"Filling not plausible",
+"Ride height: filling the air system did not go as expected. Leak, compressor or pressure sensor"
+],
+"480E42": [
+"Venting not plausible",
+"Ride height: letting air out did not go as expected. A valve or a blocked line"
+],
+"480E43": [
+"Bus switched off",
+"Ride height: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"480E44": [
+"Bus wiring",
+"Ride height: the data bus of the unit is disturbed: a wire, a plug or another unit on it"
+],
+"480E45": [
+"Internal fault, program memory",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"480E46": [
+"Software fault",
+"Ride height: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"480E47": [
+"Internal fault, electronics",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"480E48": [
+"Internal fault, height control electronics",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"480E49": [
+"Internal fault, system chip",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"480E4A": [
+"Main driver, internal",
+"Ride height: the main output stage inside the unit has a fault"
+],
+"480E4B": [
+"Compressor fault",
+"Ride height: a general fault of the suspension compressor"
+],
+"480E4C": [
+"Compressor turns too slowly",
+"Ride height: the compressor is driven but turns too slowly. Worn compressor or poor supply"
+],
+"480E4D": [
+"Valve outputs, internal",
+"Ride height: the part of the unit that drives the valves has a fault"
+],
+"480E4E": [
+"Valve current not plausible",
+"Ride height: a valve takes a current that does not fit"
+],
+"480E4F": [
+"Pressure sensor line fault",
+"Ride height: air system pressure sensor: line fault. Sensor or its wiring"
+],
+"480E50": [
+"Pressure sensor signal 1 above its range",
+"Ride height: air system pressure sensor: signal 1 above its range. Sensor or its wiring"
+],
+"480E51": [
+"Pressure sensor signal 2 above its range",
+"Ride height: air system pressure sensor: signal 2 above its range. Sensor or its wiring"
+],
+"480E52": [
+"Pressure sensor does not agree with itself",
+"Ride height: air system pressure sensor: does not agree with itself. Sensor or its wiring"
+],
+"480E53": [
+"Pressure sensor failed its pulse test",
+"Ride height: air system pressure sensor: failed its pulse test. Sensor or its wiring"
+],
+"480E54": [
+"Temperature sensor signal 1 above its range",
+"Ride height: air system temperature sensor: signal 1 above its range. Sensor or its wiring"
+],
+"480E55": [
+"Temperature sensor signal 2 above its range",
+"Ride height: air system temperature sensor: signal 2 above its range. Sensor or its wiring"
+],
+"480E56": [
+"Pressure sensor does not agree with itself",
+"Ride height: air system pressure sensor: does not agree with itself. Sensor or its wiring"
+],
+"480E57": [
+"Pressure sensor does not agree with itself",
+"Ride height: air system pressure sensor: does not agree with itself. Sensor or its wiring"
+],
+"480E58": [
+"Internal fault, data memory",
+"Ride height: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"480E59": [
+"Board temperature sensor",
+"Ride height: the temperature sensor on the circuit board is faulty"
+],
+"480E5A": [
+"Pressure sensor signal 1 below its range",
+"Ride height: air system pressure sensor: signal 1 below its range. Sensor or its wiring"
+],
+"480E5B": [
+"Pressure sensor signal 2 below its range",
+"Ride height: air system pressure sensor: signal 2 below its range. Sensor or its wiring"
+],
+"480E5C": [
+"Temperature sensor signal 1 below its range",
+"Ride height: air system temperature sensor: signal 1 below its range. Sensor or its wiring"
+],
+"480E5D": [
+"Temperature sensor signal 2 below its range",
+"Ride height: air system temperature sensor: signal 2 below its range. Sensor or its wiring"
+],
+"480E5E": [
+"Compressor current not plausible",
+"Ride height: the compressor takes a current that does not fit. Compressor, relay or wiring"
+],
+"480E60": [
+"Tailgate height button",
+"Ride height: the signal of the height button in the boot does not fit"
+],
+"480E61": [
+"Tailgate button light",
+"Ride height: the light of the height button in the boot has an electrical fault"
+],
+"480E62": [
+"Tailgate button light: short to ground",
+"Ride height: light of the height button in the boot: the wire or part has a short to ground"
+],
+"480E63": [
+"Tailgate button light: short to supply",
+"Ride height: light of the height button in the boot: the wire or part has a short to the supply"
+],
+"480E6C": [
+"Voltage booster faulty",
+"Ride height: the voltage booster inside the unit does not work"
+],
+"480E6D": [
+"Lifting platform seen",
+"Ride height: the car noticed it stood on a lifting platform and stopped levelling. Not a fault"
+],
+"D70401": [
+"Bus wiring",
+"Ride height: the data bus of the unit is disturbed: a wire, a plug or another unit on it"
+],
+"D7040A": [
+"Bus switched off",
+"Ride height: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"D70BFF": [
+"Test entry",
+"Ride height: a placeholder entry for tests at the factory. Harmless"
+],
+"D71400": [
+"Power limits for the chassis units: message missing",
+"Ride height: the bus message with the power limits for the chassis units does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71403": [
+"Power limits for the chassis units: message not valid",
+"Ride height: the bus message with the power limits for the chassis units is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71404": [
+"Power limits for the chassis units: message undefined",
+"Ride height: the bus message with the power limits for the chassis units carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D71405": [
+"Road speed: message missing",
+"Ride height: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71406": [
+"Road speed: message stale",
+"Ride height: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D71407": [
+"Road speed: message damaged",
+"Ride height: the bus message with the road speed arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D71408": [
+"Road speed: message not valid",
+"Ride height: the bus message with the road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7140A": [
+"How fast the car turns: message missing",
+"Ride height: the bus message with the how fast the car turns (yaw rate) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7140B": [
+"How fast the car turns: message stale",
+"Ride height: the bus message with the how fast the car turns (yaw rate) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D7140C": [
+"How fast the car turns: message damaged",
+"Ride height: the bus message with the how fast the car turns (yaw rate) arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D7140D": [
+"How fast the car turns: message not valid",
+"Ride height: the bus message with the how fast the car turns (yaw rate) is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7140E": [
+"How fast the car turns: message undefined",
+"Ride height: the bus message with the how fast the car turns (yaw rate) carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D7140F": [
+"Drive mode setting for the chassis: message missing",
+"Ride height: the bus message with the drive mode setting for the chassis does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71412": [
+"Drive mode setting for the chassis: message not valid",
+"Ride height: the bus message with the drive mode setting for the chassis is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71413": [
+"Drive mode setting for the chassis: message undefined",
+"Ride height: the bus message with the drive mode setting for the chassis carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D71428": [
+"Engine state: message missing",
+"Ride height: the bus message with the engine state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71429": [
+"Engine state: message stale",
+"Ride height: the bus message with the engine state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D7142A": [
+"Engine state: message damaged",
+"Ride height: the bus message with the engine state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D7142B": [
+"Engine state: message not valid",
+"Ride height: the bus message with the engine state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7142C": [
+"Engine state: message undefined",
+"Ride height: the bus message with the engine state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D71432": [
+"Car state: message missing",
+"Ride height: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71433": [
+"Car state: message stale",
+"Ride height: the bus message with the car state (parked, awake, driving) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D71434": [
+"Car state: message damaged",
+"Ride height: the bus message with the car state (parked, awake, driving) arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D71435": [
+"Car state: message not valid",
+"Ride height: the bus message with the car state (parked, awake, driving) is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71436": [
+"Car state: message undefined",
+"Ride height: the bus message with the car state (parked, awake, driving) carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D71437": [
+"Outside temperature: message missing",
+"Ride height: the bus message with the outside temperature does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7143A": [
+"Outside temperature: message not valid",
+"Ride height: the bus message with the outside temperature is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71448": [
+"Time counter: message missing",
+"Ride height: the bus message with the time counter does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7144C": [
+"Time counter: message not valid",
+"Ride height: the bus message with the time counter is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71482": [
+"Drivetrain values, second set: message missing",
+"Ride height: the bus message with the drivetrain values, second set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71483": [
+"Drivetrain values, second set: message stale",
+"Ride height: the bus message with the drivetrain values, second set comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D71484": [
+"Drivetrain values, second set: message damaged",
+"Ride height: the bus message with the drivetrain values, second set arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D71485": [
+"Drivetrain values, second set: message not valid",
+"Ride height: the bus message with the drivetrain values, second set is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7149A": [
+"Mileage and range: message missing",
+"Ride height: the bus message with the mileage and range does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7149D": [
+"Mileage and range: message not valid",
+"Ride height: the bus message with the mileage and range is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D714F2": [
+"Trailer state: message missing",
+"Ride height: the bus message with the trailer state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D714F3": [
+"Trailer state: message stale",
+"Ride height: the bus message with the trailer state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D714F4": [
+"Trailer state: message damaged",
+"Ride height: the bus message with the trailer state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D714F5": [
+"Trailer state: message not valid",
+"Ride height: the bus message with the trailer state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7153A": [
+"Stability control state: message missing",
+"Ride height: the bus message with the stability control state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7153B": [
+"Stability control state: message stale",
+"Ride height: the bus message with the stability control state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D7153C": [
+"Stability control state: message damaged",
+"Ride height: the bus message with the stability control state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D7153D": [
+"Stability control state: message not valid",
+"Ride height: the bus message with the stability control state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D715BA": [
+"Second road speed: message missing",
+"Ride height: the bus message with the second road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D715BB": [
+"Second road speed: message stale",
+"Ride height: the bus message with the second road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D715BC": [
+"Second road speed: message damaged",
+"Ride height: the bus message with the second road speed arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D715BD": [
+"Second road speed: message not valid",
+"Ride height: the bus message with the second road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D715D2": [
+"Forward and braking g: message missing",
+"Ride height: the bus message with the forward and braking g does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D715D3": [
+"Forward and braking g: message stale",
+"Ride height: the bus message with the forward and braking g comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D715D4": [
+"Forward and braking g: message damaged",
+"Ride height: the bus message with the forward and braking g arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D715D5": [
+"Forward and braking g: message not valid",
+"Ride height: the bus message with the forward and braking g is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D715D6": [
+"Front wheel steering angle: message missing",
+"Ride height: the bus message with the front wheel steering angle does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D715D9": [
+"Front wheel steering angle: message not valid",
+"Ride height: the bus message with the front wheel steering angle is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D715DA": [
+"Estimated weight of the car: message missing",
+"Ride height: the bus message with the estimated weight of the car does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D715DB": [
+"Estimated weight of the car: message stale",
+"Ride height: the bus message with the estimated weight of the car comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D715DC": [
+"Estimated weight of the car: message damaged",
+"Ride height: the bus message with the estimated weight of the car arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D715DD": [
+"Estimated weight of the car: message not valid",
+"Ride height: the bus message with the estimated weight of the car is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D715DE": [
+"Slope of the road: message missing",
+"Ride height: the bus message with the slope of the road does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D715DF": [
+"Slope of the road: message stale",
+"Ride height: the bus message with the slope of the road comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D715E0": [
+"Slope of the road: message damaged",
+"Ride height: the bus message with the slope of the road arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D715E1": [
+"Slope of the road: message not valid",
+"Ride height: the bus message with the slope of the road is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7161A": [
+"Sideways g: message missing",
+"Ride height: the bus message with the sideways g does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7161B": [
+"Sideways g: message stale",
+"Ride height: the bus message with the sideways g comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D7161C": [
+"Sideways g: message damaged",
+"Ride height: the bus message with the sideways g arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D7161D": [
+"Sideways g: message not valid",
+"Ride height: the bus message with the sideways g is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71677": [
+"Drivetrain values, second set: message undefined",
+"Ride height: the bus message with the drivetrain values, second set carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D716A9": [
+"Tyre state: message missing",
+"Ride height: the bus message with the tyre state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D716AA": [
+"Tyre state: message stale",
+"Ride height: the bus message with the tyre state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D716AB": [
+"Tyre state: message damaged",
+"Ride height: the bus message with the tyre state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D716AC": [
+"Tyre state: message not valid",
+"Ride height: the bus message with the tyre state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D716D0": [
+"Chassis number: message not valid",
+"Ride height: the bus message with the chassis number is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D716D3": [
+"Second road speed: message undefined",
+"Ride height: the bus message with the second road speed carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D716D7": [
+"Trailer state: message undefined",
+"Ride height: the bus message with the trailer state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D716FB": [
+"Chassis number: message missing",
+"Ride height: the bus message with the chassis number does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D716FC": [
+"Ride height button: message not valid",
+"Ride height: the bus message with the ride height button is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D716FD": [
+"Tyre state: message undefined",
+"Ride height: the bus message with the tyre state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D716FE": [
+"Stability control state: message undefined",
+"Ride height: the bus message with the stability control state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D716FF": [
+"Ride height button: message undefined",
+"Ride height: the bus message with the ride height button carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D71700": [
+"Motion sensor values: message missing",
+"Ride height: the bus message with the motion sensor values does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71701": [
+"Ride height, second set: message missing",
+"Ride height: the bus message with the ride height, second set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71702": [
+"Ride height, second set: message stale",
+"Ride height: the bus message with the ride height, second set comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D71703": [
+"Motion sensor values: message not valid",
+"Ride height: the bus message with the motion sensor values is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71704": [
+"Ride height, second set: message damaged",
+"Ride height: the bus message with the ride height, second set arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D71705": [
+"Ride height, second set: message not valid",
+"Ride height: the bus message with the ride height, second set is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71706": [
+"Exchange with the damper unit: message missing",
+"Ride height: the bus message with the exchange with the damper unit does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71707": [
+"Locks, doors and lids: message missing",
+"Ride height: the bus message with the locks, doors and lids does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D71708": [
+"Exchange with the damper unit: message damaged",
+"Ride height: the bus message with the exchange with the damper unit arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D71709": [
+"Exchange with the damper unit: message not valid",
+"Ride height: the bus message with the exchange with the damper unit is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7170C": [
+"Locks, doors and lids: message not valid",
+"Ride height: the bus message with the locks, doors and lids is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7170D": [
+"Locks, doors and lids: message undefined",
+"Ride height: the bus message with the locks, doors and lids carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D7175C": [
+"Drivetrain values, third set: message missing",
+"Ride height: the bus message with the drivetrain values, third set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7175D": [
+"Network keep-awake of the chassis bus: message missing",
+"Ride height: the bus message with the network keep-awake of the chassis bus does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7175E": [
+"12 V supply voltage: message missing",
+"Ride height: the bus message with the 12 V supply voltage does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7175F": [
+"Drivetrain values, third set: message not valid",
+"Ride height: the bus message with the drivetrain values, third set is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71760": [
+"Drivetrain values, third set: message undefined",
+"Ride height: the bus message with the drivetrain values, third set carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D71762": [
+"Network keep-awake of the chassis bus: message not valid",
+"Ride height: the bus message with the network keep-awake of the chassis bus is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D71764": [
+"12 V supply voltage: message not valid",
+"Ride height: the bus message with the 12 V supply voltage is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7181C": [
+"Engine emission self test state: message missing",
+"Ride height: the bus message with the engine emission self test state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7181F": [
+"Engine emission self test state: message not valid",
+"Ride height: the bus message with the engine emission self test state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7187A": [
+"Ride height request: message missing",
+"Ride height: the bus message with the ride height request does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7187D": [
+"Ride height request: message not valid",
+"Ride height: the bus message with the ride height request is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D7243E": [
+"Display brightness: message missing",
+"Ride height: the bus message with the display brightness does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D7243F": [
+"Display brightness: message not valid",
+"Ride height: the bus message with the display brightness is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D72440": [
+"Power management of the consumers: message missing",
+"Ride height: the bus message with the power management of the consumers does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D72441": [
+"Power management of the consumers: message not valid",
+"Ride height: the bus message with the power management of the consumers is marked as not valid by its sender. Look for a fault in the unit that sends it"
+]
+}

@@ -267,6 +267,10 @@
 "Tyre sensor: unknown place",
 "Tyre pressure: a wheel sensor of unknown position"
 ],
+"480724": [
+"xDrive switched off by a request",
+"Brakes: the stability control was told over diagnosis to switch xDrive off. It stays stored while xDrive is off (Datalog's xDrive page or a workshop tool); switch the car off and on, then clear it"
+],
 "480728": [
 "Rear right tyre sensor: faulty",
 "Tyre pressure, rear right wheel: the tyre pressure sensor is faulty"

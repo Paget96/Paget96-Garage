@@ -154,5 +154,63 @@ t('page: the demo draws the checks, what was found, what moved first and the fin
     assert.strictEqual(VIEW.TABS[M.DIAG_PAGE], 'Diagnose');
 });
 
+/* ---------- the Timeline, the test's choices, the report (I489) ---------- */
+
+t('lanes: what went off first, then the value it follows, then what moved, each with room and its own start', () => {
+    const line = (f) => { const a = []; for (let ms = -25000; ms <= 5000; ms += 200) a.push([ms, f(ms)]); return a; };
+    const it = { id: 1, t: 1, check: 'boost', data: { boost: line((ms) => (ms > -600 ? 0.2 : 0.9)), torque: line(() => 300), rpm: line((ms) => 2000 + ms / 25), oil: line(() => 90), gear: [[0, 3]] },
+        movers: [{ kind: 'channel', id: 'rpm', at: -2000 }, { kind: 'check', id: 'boost', at: -500 }] };
+    const l = DG.lanes(it, 4);
+    assert.deepStrictEqual(l.map((x) => x.id), ['boost', 'torque', 'rpm', 'oil']);     // one gear reading draws no line
+    assert.strictEqual(l[0].at, -500); assert.strictEqual(l[1].at, null); assert.strictEqual(l[2].at, -2000);
+    assert.ok(l[1].hi > l[1].lo, 'a still value has a scale too');
+    assert.strictEqual(DG.laneAt(l[0], 0), 0.2);
+    assert.strictEqual(DG.laneAt({ pts: [[-9000, 5]] }, 0), null, 'an old value is not the value then');
+    assert.deepStrictEqual(DG.lanes(null, 4), []);
+    // a freeze has no check of its own; the steering stands for the turn it asks for
+    assert.deepStrictEqual(DG.lanes({ check: 'freeze', data: { oil: line(() => 90), speed: line((ms) => ms / 1000) }, movers: [] }, 4).map((x) => x.id), ['speed', 'oil']);
+    assert.strictEqual(DG.lanes({ check: 'steer', data: { gLat: line(() => 0), steer: line(() => 0) }, movers: [] }, 4)[1].id, 'steer');
+});
+t('the garage test: Health\'s own by default, never a value against itself or held while it changes', () => {
+    assert.deepStrictEqual(DG.testOf(undefined), DG.TEST);
+    assert.deepStrictEqual(DG.testOf({ x: 'nope', y: 7, hold: 'constructor' }), DG.TEST);
+    DG.TEST_X.forEach((x) => DG.TEST_Y.forEach((y) => Object.keys(DG.TEST_HOLD).forEach((h) => {
+        const p = DG.testOf({ x: x, y: y, hold: h });
+        assert.ok(p.x !== p.y && p.hold !== p.x && p.hold !== p.y, JSON.stringify(p));
+    })));
+    assert.deepStrictEqual(DG.pickTest(null, 'y', 'rpm'), { x: 'speed', y: 'rpm', hold: 'oil' });     // the new choice stays
+    assert.deepStrictEqual(DG.pickTest(null, 'x', 'boost').x, 'boost');
+    assert.strictEqual(DG.pickTest({ x: 'speed', y: 'gLong', hold: 'gear' }, 'hold', 'speed').hold, 'gear');
+});
+t('two tests of a value where more is not better say higher or lower; a hold that broke is told', () => {
+    const d = new DG.Diag({ demo: true });
+    const run = (add, oil) => { d.lastT = 0; d.testStart(DG.testOf({ x: 'rpm', y: 'coolant', hold: 'outside' })); d.test.hold.start = 20; for (let i = 0; i < 80; i++) d._testSample({ t: i * 100, rpm: 1000 + i * 40, coolant: 90 + add, outside: oil }); return d.testStop(1); };
+    run(0, 20); run(6, 20);
+    assert.ok(d.findings().some((f) => /coolant by engine speed\): higher\.$/.test(f.text) && f.level === 'ok'), JSON.stringify(d.findings()));
+    run(0, 30);
+    assert.ok(d.findings().some((f) => /outside did not stay where it was/.test(f.text) && f.level === 'warm'));
+    assert.ok(d.lines(2).length === 2 && d.lines().every((l) => /^Diagnose: /.test(l)));
+    assert.deepStrictEqual(new DG.Diag({ demo: true }).lines(), []);
+});
+t('page: a tap on a kept moment draws its Timeline, Start test asks what to compare', () => {
+    const VIEW = require(path.join(APP, 'view')), now = Date.now(), g = DG.demoDiag(now).view(now);
+    const drawn = (more) => {
+        const texts = [], keys = [];
+        const cv = new Proxy({ textScale: 1, w: 1600, h: 520 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
+            : k === 'textWidth' ? (x, size) => String(x).length * (size || 16) * 0.5 : k === 'target' ? (x, y, w, h, fn, id) => { keys.push([id, fn]); } : () => 0) });
+        const got = [], A = new Proxy({}, { get: (o, k) => function () { got.push([k].concat(Array.from(arguments))); } });
+        VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: g, values: {}, cards: [], score: {} }, Object.assign({ page: M.DIAG_PAGE, mode: 'main', values: {} }, more), A, 0);
+        return { all: texts.join(' | '), keys: keys, got: got };
+    };
+    const c = g.caught[1], key = c.id + '|' + c.t, one = drawn({});
+    one.keys.filter((k) => k[0] === 'diagc|' + key)[0][1]();
+    assert.deepStrictEqual(one.got.pop(), ['diagSel', key]);
+    const tl = drawn({ diagSel: key });
+    ['the moment', 'Back to the checks', 'Boost', 'Engine torque'].forEach((w) => assert.ok(tl.all.indexOf(w) >= 0, w + ' in ' + tl.all));
+    const set = drawn({ diagSetup: true });
+    ['You change', 'What answers', 'Must stay the same', 'Start', 'Cancel'].forEach((w) => assert.ok(set.all.indexOf(w) >= 0, w + ' in ' + set.all));
+    assert.ok(!set.keys.some((k) => k[0] === 'diagp|y|rpm') && set.keys.some((k) => k[0] === 'diagp|y|kW'));
+});
+
 console.log((n - failed) + ' of ' + n + ' passed');
 if (failed) process.exit(1);

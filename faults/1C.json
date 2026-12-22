@@ -1,0 +1,262 @@
+{
+"021C00": [
+"Energy saving mode on",
+"Rear light, tailgate left: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"021C08": [
+"Not coded",
+"Rear light, tailgate left: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"021C09": [
+"Coding transfer failed",
+"Rear light, tailgate left: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"021C0A": [
+"Coding signature wrong",
+"Rear light, tailgate left: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"021C0B": [
+"Coding of another car",
+"Rear light, tailgate left: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"021C0C": [
+"Coding data makes no sense",
+"Rear light, tailgate left: coding data that does not fit was sent to the unit. Code it again"
+],
+"021C0D": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"021C24": [
+"Alarm flashing faulty",
+"Rear light, tailgate left: alarm flashing does not work. An LED light is changed as a whole"
+],
+"02FF1C": [
+"Test entry",
+"Rear light, tailgate left: a placeholder entry for tests at the factory. Harmless"
+],
+"808300": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808301": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808302": [
+"Alarm light faulty",
+"Rear light, tailgate left: alarm light does not work. An LED light is changed as a whole"
+],
+"808303": [
+"High beam flash light faulty",
+"Rear light, tailgate left: high beam flash light does not work. An LED light is changed as a whole"
+],
+"808304": [
+"Panic flashing faulty",
+"Rear light, tailgate left: panic flashing does not work. An LED light is changed as a whole"
+],
+"808305": [
+"Alarm flashing faulty",
+"Rear light, tailgate left: alarm flashing does not work. An LED light is changed as a whole"
+],
+"808306": [
+"Emergency brake flashing faulty",
+"Rear light, tailgate left: emergency brake flashing does not work. An LED light is changed as a whole"
+],
+"808307": [
+"Tail light faulty",
+"Rear light, tailgate left: tail light does not work. An LED light is changed as a whole"
+],
+"808308": [
+"Follow me home light faulty",
+"Rear light, tailgate left: follow me home light does not work. An LED light is changed as a whole"
+],
+"808309": [
+"Welcome light faulty",
+"Rear light, tailgate left: welcome light does not work. An LED light is changed as a whole"
+],
+"80830A": [
+"Remote light faulty",
+"Rear light, tailgate left: remote light does not work. An LED light is changed as a whole"
+],
+"80830B": [
+"Goodbye light faulty",
+"Rear light, tailgate left: goodbye light does not work. An LED light is changed as a whole"
+],
+"80830C": [
+"Outside lamp part faulty",
+"Rear light, tailgate left: outside lamp part does not work. An LED light is changed as a whole"
+],
+"80830D": [
+"Indicator faulty",
+"Rear light, tailgate left: indicator does not work. An LED light is changed as a whole"
+],
+"80830E": [
+"Daytime light faulty",
+"Rear light, tailgate left: daytime light does not work. An LED light is changed as a whole"
+],
+"80830F": [
+"Side marker light faulty",
+"Rear light, tailgate left: side marker light does not work. An LED light is changed as a whole"
+],
+"808310": [
+"Parking light faulty",
+"Rear light, tailgate left: parking light does not work. An LED light is changed as a whole"
+],
+"808311": [
+"Brake light faulty",
+"Rear light, tailgate left: brake light does not work. An LED light is changed as a whole"
+],
+"808312": [
+"Rear fog light faulty",
+"Rear light, tailgate left: rear fog light does not work. An LED light is changed as a whole"
+],
+"808313": [
+"Reversing light faulty",
+"Rear light, tailgate left: reversing light does not work. An LED light is changed as a whole"
+],
+"808314": [
+"Brake light in emergency mode",
+"Rear light, tailgate left: the brake light runs in emergency mode because its inputs do not fit. Check that it lights"
+],
+"80831E": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"80831F": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808320": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808328": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808329": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"80832A": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"80832B": [
+"Internal fault",
+"Rear light, tailgate left: the lamp unit found a fault in its own electronics or software. If it comes back after a clear, the lamp has to be checked"
+],
+"808343": [
+"Coding of the lamp",
+"Rear light, tailgate left: the lamp has no valid type or settings. It needs coding"
+],
+"808344": [
+"Coding of the lamp",
+"Rear light, tailgate left: the lamp has no valid type or settings. It needs coding"
+],
+"808360": [
+"Lamp temperature sensor",
+"Rear light, tailgate left: a temperature sensor inside the lamp reports a fault"
+],
+"808361": [
+"Lamp temperature sensor",
+"Rear light, tailgate left: a temperature sensor inside the lamp reports a fault"
+],
+"808362": [
+"Lamp temperature sensor",
+"Rear light, tailgate left: a temperature sensor inside the lamp reports a fault"
+],
+"808363": [
+"Lamp temperature sensor",
+"Rear light, tailgate left: a temperature sensor inside the lamp reports a fault"
+],
+"D0050B": [
+"Bus wiring",
+"Rear light, tailgate left: the data bus of the unit is disturbed: a wire, a plug or another unit on it"
+],
+"D00514": [
+"Bus switched off",
+"Rear light, tailgate left: the unit left its data bus after too many errors. Wiring, a plug or another unit on the same bus"
+],
+"D00B00": [
+"Outside light request: message missing",
+"Rear light, tailgate left: the bus message with the outside light request does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B01": [
+"Outside light request: message stale",
+"Rear light, tailgate left: the bus message with the outside light request comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D00B03": [
+"Outside light request, second set: message missing",
+"Rear light, tailgate left: the bus message with the outside light request, second set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B09": [
+"Outside temperature: message missing",
+"Rear light, tailgate left: the bus message with the outside temperature does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B0F": [
+"Indicator request: message missing",
+"Rear light, tailgate left: the bus message with the indicator request does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B10": [
+"Indicator request: message stale",
+"Rear light, tailgate left: the bus message with the indicator request comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D00B12": [
+"Time counter: message missing",
+"Rear light, tailgate left: the bus message with the time counter does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B15": [
+"Engine state: message missing",
+"Rear light, tailgate left: the bus message with the engine state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B18": [
+"Road speed: message missing",
+"Rear light, tailgate left: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B19": [
+"Road speed: message stale",
+"Rear light, tailgate left: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D00B1B": [
+"Lamp on this side: message missing",
+"Rear light, tailgate left: the bus message from the other rear light on this side does not arrive. Check that lamp and its plug"
+],
+"D00B1C": [
+"Lamp on this side: message damaged",
+"Rear light, tailgate left: the bus message from the other rear light on this side arrives damaged. Check that lamp, its plug and the wiring"
+],
+"D00B25": [
+"First lamp, other side: message missing",
+"Rear light, tailgate left: the bus message from the first rear light on the other side does not arrive. Check that lamp and its plug"
+],
+"D00B26": [
+"First lamp, other side: message damaged",
+"Rear light, tailgate left: the bus message from the first rear light on the other side arrives damaged. Check that lamp, its plug and the wiring"
+],
+"D00B28": [
+"Second lamp, other side: message missing",
+"Rear light, tailgate left: the bus message from the second rear light on the other side does not arrive. Check that lamp and its plug"
+],
+"D00B29": [
+"Second lamp, other side: message damaged",
+"Rear light, tailgate left: the bus message from the second rear light on the other side arrives damaged. Check that lamp, its plug and the wiring"
+],
+"D00B2B": [
+"Car state: message missing",
+"Rear light, tailgate left: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00B2C": [
+"Car state: message stale",
+"Rear light, tailgate left: the bus message with the car state (parked, awake, driving) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D00B2E": [
+"Locks, doors and lids: message missing",
+"Rear light, tailgate left: the bus message with the locks, doors and lids does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D00BFF": [
+"Test entry",
+"Rear light, tailgate left: a placeholder entry for tests at the factory. Harmless"
+]
+}

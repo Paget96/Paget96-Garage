@@ -1,0 +1,250 @@
+{
+"022B00": [
+"Energy saving mode on",
+"Rear steering: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"022B08": [
+"Not coded",
+"Rear steering: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"022B09": [
+"Coding transfer failed",
+"Rear steering: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"022B0A": [
+"Coding signature wrong",
+"Rear steering: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"022B0B": [
+"Coding of another car",
+"Rear steering: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"022B0C": [
+"Coding data makes no sense",
+"Rear steering: coding data that does not fit was sent to the unit. Code it again"
+],
+"02FF2B": [
+"Test entry",
+"Rear steering: a placeholder entry for tests at the factory. Harmless"
+],
+"480380": [
+"Internal fault, electronics",
+"Rear steering: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"480381": [
+"Ignition line not plausible",
+"Rear steering: the ignition line at the unit does not agree with the bus"
+],
+"480385": [
+"Rear steering blocked",
+"Rear steering: the rear steering motor cannot move. Something may block it, or the actuator is stiff"
+],
+"480389": [
+"Motor sensors disagree",
+"Rear steering: the sensors of the rear steering motor do not agree"
+],
+"48038E": [
+"Internal check calculation",
+"Rear steering: the second calculation inside the unit does not agree"
+],
+"480396": [
+"Supply voltage too low",
+"Rear steering: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"480398": [
+"Supply voltage too high",
+"Rear steering: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"48039A": [
+"Software fault",
+"Rear steering: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"48039C": [
+"Unit too hot",
+"Rear steering: the rear steering was limited because the unit was hot. It comes back when it cools"
+],
+"4803A9": [
+"Supply voltage too high",
+"Rear steering: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"4803AA": [
+"Supply voltage too low",
+"Rear steering: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"4803AB": [
+"Supply voltage too low",
+"Rear steering: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"4803AC": [
+"Supply voltage too high",
+"Rear steering: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"4803AF": [
+"Internal fault, memory",
+"Rear steering: the unit found a fault in its own memory. If it comes back after a clear, the unit has to be checked"
+],
+"4803B0": [
+"Internal fault, power stage",
+"Rear steering: the unit found a fault in its own power stage. If it comes back after a clear, the unit has to be checked"
+],
+"4803B1": [
+"Power limited",
+"Rear steering: the unit limited its power to protect itself"
+],
+"4803B2": [
+"Rotor angle sensor",
+"Rear steering: the angle sensor of the rear steering motor is faulty"
+],
+"4803B3": [
+"Start position not reached",
+"Rear steering: the rear wheels could not go to their start position"
+],
+"4803B4": [
+"Index sensor",
+"Rear steering: the index sensor of the rear steering is faulty"
+],
+"4803B5": [
+"Index sensor offset",
+"Rear steering: the index sensor sits too far off centre. Seen after work on the rear axle; needs an alignment"
+],
+"4803B6": [
+"Asked angle too large",
+"Rear steering: the angle worked out was too large"
+],
+"4803B7": [
+"Received angle too large",
+"Rear steering: the angle asked for over the bus was too large"
+],
+"4803B8": [
+"Position control",
+"Rear steering: the control of the rear steering position does not follow"
+],
+"4803B9": [
+"Angle not found in 5 s",
+"Rear steering: the rear steering angle was not found within 5 s of the start"
+],
+"4803BA": [
+"Internal fault, memory",
+"Rear steering: the unit found a fault in its own memory. If it comes back after a clear, the unit has to be checked"
+],
+"4803BB": [
+"Internal fault, memory",
+"Rear steering: the unit found a fault in its own memory. If it comes back after a clear, the unit has to be checked"
+],
+"4803BC": [
+"Software fault",
+"Rear steering: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"4803BD": [
+"Internal fault, memory",
+"Rear steering: the unit found a fault in its own memory. If it comes back after a clear, the unit has to be checked"
+],
+"4803BE": [
+"Software fault",
+"Rear steering: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"4803BF": [
+"Internal fault, temperature sensor",
+"Rear steering: the unit found a fault in its own temperature sensor. If it comes back after a clear, the unit has to be checked"
+],
+"4803C0": [
+"Internal fault, electronics",
+"Rear steering: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"4803C1": [
+"Off because of the supply",
+"Rear steering: rear steering was switched off because its supply is faulty. Check the 12 V battery"
+],
+"4803C2": [
+"Slightly high standby current",
+"Rear steering: the unit takes slightly more current than it should while the car sleeps"
+],
+"4803C3": [
+"Rotor angle sensor out of range",
+"Rear steering: the angle sensor of the rear steering motor is out of range"
+],
+"D3C41F": [
+"FlexRay bus wiring",
+"Rear steering: the fast chassis bus is disturbed: a wire, a plug or another unit on it"
+],
+"D3C420": [
+"FlexRay bus controller",
+"Rear steering: the bus controller of the unit reported an error on the fast chassis bus"
+],
+"D3CBFF": [
+"Test entry",
+"Rear steering: a placeholder entry for tests at the factory. Harmless"
+],
+"D3D4B8": [
+"Road speed: message missing",
+"Rear steering: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D3D4B9": [
+"Road speed: message damaged",
+"Rear steering: the bus message with the road speed arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D3D4BA": [
+"Road speed: message stale",
+"Rear steering: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D3D4BE": [
+"Road speed: message not valid",
+"Rear steering: the bus message with the road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D3D4BF": [
+"Road speed: message undefined",
+"Rear steering: the bus message with the road speed carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D3D4FF": [
+"Car state: message damaged",
+"Rear steering: the bus message with the car state (parked, awake, driving) arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D3D565": [
+"Car state: message stale",
+"Rear steering: the bus message with the car state (parked, awake, driving) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D3D600": [
+"Power limits for the chassis units: message missing",
+"Rear steering: the bus message with the power limits for the chassis units does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D3D60C": [
+"Car state: message missing",
+"Rear steering: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D3D645": [
+"Power limits for the chassis units: message not valid",
+"Rear steering: the bus message with the power limits for the chassis units is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D3D65E": [
+"Car state: message not valid",
+"Rear steering: the bus message with the car state (parked, awake, driving) is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D3D858": [
+"Car state: message undefined",
+"Rear steering: the bus message with the car state (parked, awake, driving) carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D3D88D": [
+"Rear steering angle asked for: message missing",
+"Rear steering: the bus message with the rear steering angle asked for does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"D3D88E": [
+"Rear steering angle asked for: message damaged",
+"Rear steering: the bus message with the rear steering angle asked for arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"D3D88F": [
+"Rear steering angle asked for: message stale",
+"Rear steering: the bus message with the rear steering angle asked for comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"D3D891": [
+"Rear steering angle asked for: message not valid",
+"Rear steering: the bus message with the rear steering angle asked for is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"D3D892": [
+"Rear steering angle asked for: message undefined",
+"Rear steering: the bus message with the rear steering angle asked for carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"D3DA3E": [
+"Road speed: message not valid",
+"Rear steering: the bus message with the road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+]
+}

@@ -1,0 +1,582 @@
+{
+"021900": [
+"Energy saving mode on",
+"xDrive: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"021908": [
+"Not coded",
+"xDrive: the unit has no coding data. It needs coding in a workshop or with coding software"
+],
+"021909": [
+"Coding transfer failed",
+"xDrive: something went wrong while coding data was written. Code it again with the 12 V battery on a charger"
+],
+"02190A": [
+"Coding signature wrong",
+"xDrive: the coding data is not signed for this unit. Seen after coding by hand or a swapped unit"
+],
+"02190B": [
+"Coding of another car",
+"xDrive: the coding data belongs to another car. Typical after a used unit was fitted"
+],
+"02190C": [
+"Coding data makes no sense",
+"xDrive: coding data that does not fit was sent to the unit. Code it again"
+],
+"02190D": [
+"Coding data not released",
+"xDrive: the unit does not accept its coding data as checked. Code it again"
+],
+"021923": [
+"Program memory fault",
+"xDrive: the unit found a fault in its program memory. If it comes back, it needs new software or a new unit"
+],
+"021924": [
+"FlexRay bus fault outside",
+"xDrive: the fast chassis bus is disturbed by something outside this unit. Read all chassis units"
+],
+"021925": [
+"FlexRay bus fault inside",
+"xDrive: the bus part of this unit has a fault of its own"
+],
+"021926": [
+"Internal fault",
+"xDrive: the unit found a fault in its own electronics. If it comes back after a clear, the unit has to be checked"
+],
+"021929": [
+"Software fault",
+"xDrive: the software of the unit stopped or restarted. Once is harmless; often, it needs an update"
+],
+"02FF19": [
+"Test entry",
+"xDrive: a placeholder entry for tests at the factory. Harmless"
+],
+"440200": [
+"Supply voltage too high",
+"xDrive: the supply voltage at the unit was too high. Check charging, or a charger or jump start just before"
+],
+"440201": [
+"Supply voltage too low",
+"xDrive: the supply voltage at the unit was too low. Check the 12 V battery first"
+],
+"440202": [
+"Internal fault, processor",
+"xDrive: the unit found a fault in its own processor. If it comes back after a clear, the unit has to be checked"
+],
+"440203": [
+"Internal fault, watch circuit",
+"xDrive: the unit found a fault in its own watch circuit. If it comes back after a clear, the unit has to be checked"
+],
+"440204": [
+"Internal fault, output stage",
+"xDrive: the unit found a fault in its own output stage. If it comes back after a clear, the unit has to be checked"
+],
+"440205": [
+"Internal fault, supply part",
+"xDrive: the unit found a fault in its own supply part. If it comes back after a clear, the unit has to be checked"
+],
+"440206": [
+"Clutch angle band",
+"xDrive: the actuator angle left the band the unit expects for the clutch"
+],
+"440207": [
+"Clutch stop not found",
+"xDrive: the actuator could not find its end stop"
+],
+"440208": [
+"Clutch calibration failed",
+"xDrive: the clutch calibration did not finish. It can be run again with a workshop tester"
+],
+"440209": [
+"Clutch calibration value",
+"xDrive: the stored clutch calibration does not fit. Seen after a unit or transfer case swap"
+],
+"44020A": [
+"Clutch turned too far",
+"xDrive: the actuator went past its largest angle. Often a worn clutch or worn oil"
+],
+"44020B": [
+"Clutch too hot",
+"xDrive: the clutch was opened because it was hot. Normal after hard slipping (snow, sand, burnouts); drive gently until it cools"
+],
+"44020C": [
+"Unit too hot",
+"xDrive: xDrive was cut because the unit was hot. It comes back when it cools"
+],
+"44020D": [
+"Clutch at the end of its life",
+"xDrive: the unit counts the transfer case clutch as worn out. Have the transfer case checked"
+],
+"44020E": [
+"Transfer case oil worn",
+"xDrive: the unit counts the transfer case oil as worn. An oil change, with the counter reset, is the usual step"
+],
+"44020F": [
+"Clutch start position drifts",
+"xDrive: the clutch start position moves over time. Often old oil or wear; also different tyre sizes front to rear"
+],
+"440210": [
+"Transfer case class not valid",
+"xDrive: the class number of the transfer case is not valid. It is written in after a swap"
+],
+"440211": [
+"Emergency mode ended",
+"xDrive: xDrive emergency mode was ended because the chassis bus messages were gone"
+],
+"440212": [
+"First calibration missing",
+"xDrive: the clutch was never calibrated. It is done with a workshop tester after a swap"
+],
+"440213": [
+"Clutch wear not plausible",
+"xDrive: the wear the unit counts does not fit"
+],
+"440214": [
+"Start position took too long",
+"xDrive: the clutch start position was not found in time"
+],
+"440215": [
+"Stored values damaged",
+"xDrive: the values kept for the clutch are damaged"
+],
+"440220": [
+"Temperature of the unit: not plausible",
+"xDrive: the temperature reading of the unit: does not fit the others. A sensor inside the unit"
+],
+"440221": [
+"Temperature of the unit: not plausible",
+"xDrive: the temperature reading of the unit: does not fit the others. A sensor inside the unit"
+],
+"440224": [
+"Temperature of the unit: jumps",
+"xDrive: the temperature reading of the unit: changes faster than it can. A sensor inside the unit"
+],
+"440225": [
+"Temperature of the unit: not plausible",
+"xDrive: the temperature reading of the unit: does not fit the others. A sensor inside the unit"
+],
+"44022F": [
+"Too hot: output stage",
+"xDrive: xDrive was cut because the output stage was too hot. It comes back when it cools"
+],
+"440246": [
+"Memory protection",
+"xDrive: the software of the unit touched memory it may not. Once is harmless"
+],
+"440250": [
+"Temperature of the position sensor: out of range",
+"xDrive: the temperature reading of the position sensor: is outside its range. A sensor inside the unit"
+],
+"440251": [
+"Temperature of the position sensor: not plausible",
+"xDrive: the temperature reading of the position sensor: does not fit the others. A sensor inside the unit"
+],
+"440264": [
+"Too hot: processor",
+"xDrive: xDrive was cut because the processor was too hot. It comes back when it cools"
+],
+"440265": [
+"Hot: processor",
+"xDrive: the processor is getting too hot"
+],
+"440274": [
+"Restart from low supply",
+"xDrive: the unit restarted because its supply was too low. Check the 12 V battery"
+],
+"440278": [
+"Too hot: watch circuit",
+"xDrive: xDrive was cut because the watch circuit was too hot. It comes back when it cools"
+],
+"440279": [
+"Hot: watch circuit",
+"xDrive: the watch circuit is getting too hot"
+],
+"440281": [
+"Internal fault, motor position sensor",
+"xDrive: the unit found a fault in its own motor position sensor. If it comes back after a clear, the unit has to be checked"
+],
+"440282": [
+"Calibration data not valid",
+"xDrive: the calibration data of the unit is not valid"
+],
+"440287": [
+"Actuator motor current too high",
+"xDrive: the actuator motor took too much current: a stiff clutch, the motor or its wiring"
+],
+"440288": [
+"Unit stays too hot",
+"xDrive: the unit was hot so often that it stays off. Have it checked"
+],
+"440289": [
+"Temperature of the position sensor: out of range",
+"xDrive: the temperature reading of the position sensor: is outside its range. A sensor inside the unit"
+],
+"440290": [
+"Temperature of the processor: not plausible",
+"xDrive: the temperature reading of the processor: does not fit the others. A sensor inside the unit"
+],
+"440291": [
+"Temperature of the processor: out of range",
+"xDrive: the temperature reading of the processor: is outside its range. A sensor inside the unit"
+],
+"440292": [
+"Temperature of the watch circuit: out of range",
+"xDrive: the temperature reading of the watch circuit: is outside its range. A sensor inside the unit"
+],
+"440314": [
+"Transfer case mechanics",
+"xDrive: the mechanics of the transfer case clutch are faulty. Have the actuator and transfer case checked"
+],
+"440316": [
+"Internal fault, actuator software",
+"xDrive: the unit found a fault in its own actuator software. If it comes back after a clear, the unit has to be checked"
+],
+"440318": [
+"Program memory damaged",
+"xDrive: the program memory of the unit is damaged. New software or a new unit"
+],
+"CF441F": [
+"FlexRay bus wiring",
+"xDrive: the fast chassis bus is disturbed: a wire, a plug or another unit on it"
+],
+"CF4420": [
+"FlexRay bus controller",
+"xDrive: the bus controller of the unit reported an error on the fast chassis bus"
+],
+"CF4487": [
+"FlexRay bus did not start",
+"xDrive: the fast chassis bus did not come up when the car woke. Often a low 12 V battery"
+],
+"CF4BFF": [
+"Test entry",
+"xDrive: a placeholder entry for tests at the factory. Harmless"
+],
+"CF5400": [
+"Engine torque and accelerator pedal: message missing",
+"xDrive: the bus message with the engine torque and accelerator pedal does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5401": [
+"Engine torque: message damaged",
+"xDrive: the bus message with the engine torque arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5402": [
+"Engine torque: message stale",
+"xDrive: the bus message with the engine torque comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5403": [
+"Engine torque: message not valid",
+"xDrive: the bus message with the engine torque is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5404": [
+"Engine torque: message undefined",
+"xDrive: the bus message with the engine torque carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5408": [
+"Accelerator pedal position: message damaged",
+"xDrive: the bus message with the accelerator pedal position arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5409": [
+"Accelerator pedal position: message stale",
+"xDrive: the bus message with the accelerator pedal position comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF540A": [
+"Accelerator pedal position: message not valid",
+"xDrive: the bus message with the accelerator pedal position is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF540B": [
+"Accelerator pedal position: message undefined",
+"xDrive: the bus message with the accelerator pedal position carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5410": [
+"Drive torque at the wheels: message missing",
+"xDrive: the bus message with the drive torque at the wheels does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5411": [
+"Drive torque at the wheels: message damaged",
+"xDrive: the bus message with the drive torque at the wheels arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5412": [
+"Drive torque at the wheels: message stale",
+"xDrive: the bus message with the drive torque at the wheels comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5413": [
+"Drive torque at the wheels: message not valid",
+"xDrive: the bus message with the drive torque at the wheels is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5414": [
+"Drive torque at the wheels: message undefined",
+"xDrive: the bus message with the drive torque at the wheels carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5420": [
+"Drive torque at the wheels, second set: message missing",
+"xDrive: the bus message with the drive torque at the wheels, second set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5421": [
+"Drive torque at the wheels, second set: message damaged",
+"xDrive: the bus message with the drive torque at the wheels, second set arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5422": [
+"Drive torque at the wheels, second set: message stale",
+"xDrive: the bus message with the drive torque at the wheels, second set comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5423": [
+"Drive torque at the wheels, second set: message not valid",
+"xDrive: the bus message with the drive torque at the wheels, second set is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5424": [
+"Drive torque at the wheels, second set: message undefined",
+"xDrive: the bus message with the drive torque at the wheels, second set carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5430": [
+"Total brake torque: message missing",
+"xDrive: the bus message with the total brake torque does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5431": [
+"Total brake torque: message damaged",
+"xDrive: the bus message with the total brake torque arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5432": [
+"Total brake torque: message stale",
+"xDrive: the bus message with the total brake torque comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5433": [
+"Total brake torque: message not valid",
+"xDrive: the bus message with the total brake torque is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5434": [
+"Total brake torque: message undefined",
+"xDrive: the bus message with the total brake torque carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5440": [
+"Wheel speeds: message missing",
+"xDrive: the bus message with the wheel speeds does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5441": [
+"Wheel speeds: message damaged",
+"xDrive: the bus message with the wheel speeds arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5442": [
+"Wheel speeds: message stale",
+"xDrive: the bus message with the wheel speeds comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5443": [
+"Wheel speeds: message not valid",
+"xDrive: the bus message with the wheel speeds is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5444": [
+"Wheel speeds: message undefined",
+"xDrive: the bus message with the wheel speeds carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5450": [
+"Stability control state: message missing",
+"xDrive: the bus message with the stability control state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5451": [
+"Stability control state: message damaged",
+"xDrive: the bus message with the stability control state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5452": [
+"Stability control state: message stale",
+"xDrive: the bus message with the stability control state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5453": [
+"Stability control state: message not valid",
+"xDrive: the bus message with the stability control state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5454": [
+"Stability control state: message undefined",
+"xDrive: the bus message with the stability control state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5470": [
+"Road speed: message missing",
+"xDrive: the bus message with the road speed does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5471": [
+"Road speed: message damaged",
+"xDrive: the bus message with the road speed arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5472": [
+"Road speed: message stale",
+"xDrive: the bus message with the road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5473": [
+"Road speed: message not valid",
+"xDrive: the bus message with the road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5474": [
+"Road speed: message undefined",
+"xDrive: the bus message with the road speed carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5478": [
+"Second road speed: message damaged",
+"xDrive: the bus message with the second road speed arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5479": [
+"Second road speed: message stale",
+"xDrive: the bus message with the second road speed comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF547A": [
+"Second road speed: message not valid",
+"xDrive: the bus message with the second road speed is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF547B": [
+"Second road speed: message undefined",
+"xDrive: the bus message with the second road speed carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5490": [
+"Road slope and front steering angle: message missing",
+"xDrive: the bus message with the road slope and front steering angle does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5491": [
+"Front wheel steering angle: message damaged",
+"xDrive: the bus message with the front wheel steering angle arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5492": [
+"Front wheel steering angle: message stale",
+"xDrive: the bus message with the front wheel steering angle comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5493": [
+"Front wheel steering angle: message not valid",
+"xDrive: the bus message with the front wheel steering angle is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5494": [
+"Front wheel steering angle: message undefined",
+"xDrive: the bus message with the front wheel steering angle carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF54A0": [
+"Torque the stability control asks for: message missing",
+"xDrive: the bus message with the torque the stability control asks for does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF54A1": [
+"Torque the stability control asks for: message damaged",
+"xDrive: the bus message with the torque the stability control asks for arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF54A2": [
+"Torque the stability control asks for: message stale",
+"xDrive: the bus message with the torque the stability control asks for comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF54A3": [
+"Torque the stability control asks for: message not valid",
+"xDrive: the bus message with the torque the stability control asks for is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF54A4": [
+"Torque the stability control asks for: message undefined",
+"xDrive: the bus message with the torque the stability control asks for carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF54B0": [
+"Engine state: message missing",
+"xDrive: the bus message with the engine state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF54B1": [
+"Engine state: message damaged",
+"xDrive: the bus message with the engine state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF54B2": [
+"Engine state: message stale",
+"xDrive: the bus message with the engine state comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF54B3": [
+"Engine state: message not valid",
+"xDrive: the bus message with the engine state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF54B4": [
+"Engine state: message undefined",
+"xDrive: the bus message with the engine state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF54C0": [
+"Car state: message missing",
+"xDrive: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF54C1": [
+"Car state: message damaged",
+"xDrive: the bus message with the car state (parked, awake, driving) arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF54C2": [
+"Car state: message stale",
+"xDrive: the bus message with the car state (parked, awake, driving) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF54C3": [
+"Car state: message not valid",
+"xDrive: the bus message with the car state (parked, awake, driving) is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF54C4": [
+"Car state: message undefined",
+"xDrive: the bus message with the car state (parked, awake, driving) carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF54D0": [
+"Drivetrain values, second set: message missing",
+"xDrive: the bus message with the drivetrain values, second set does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF54D1": [
+"Drivetrain values, second set: message damaged",
+"xDrive: the bus message with the drivetrain values, second set arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF54D2": [
+"Drivetrain values, second set: message stale",
+"xDrive: the bus message with the drivetrain values, second set comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF54D3": [
+"Drivetrain values, second set: message not valid",
+"xDrive: the bus message with the drivetrain values, second set is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF54D4": [
+"Drivetrain values, second set: message undefined",
+"xDrive: the bus message with the drivetrain values, second set carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5500": [
+"Engine emission self test state: message missing",
+"xDrive: the bus message with the engine emission self test state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5501": [
+"Engine emission self test state: message not valid",
+"xDrive: the bus message with the engine emission self test state is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5502": [
+"Engine emission self test state: message undefined",
+"xDrive: the bus message with the engine emission self test state carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5540": [
+"Mileage and range: message missing",
+"xDrive: the bus message with the mileage and range does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5541": [
+"Mileage and range: message not valid",
+"xDrive: the bus message with the mileage and range is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5542": [
+"Mileage and range: message undefined",
+"xDrive: the bus message with the mileage and range carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5560": [
+"Outside temperature: message missing",
+"xDrive: the bus message with the outside temperature does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5561": [
+"Outside temperature: message not valid",
+"xDrive: the bus message with the outside temperature is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5562": [
+"Outside temperature: message undefined",
+"xDrive: the bus message with the outside temperature carries a value that has no meaning. Look for a fault in the unit that sends it"
+],
+"CF5570": [
+"Front to rear torque split: message missing",
+"xDrive: the bus message with the front to rear torque split the stability control asks for does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"CF5571": [
+"Front to rear torque split: message damaged",
+"xDrive: the bus message with the front to rear torque split the stability control asks for arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"CF5572": [
+"Front to rear torque split: message stale",
+"xDrive: the bus message with the front to rear torque split the stability control asks for comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"CF5573": [
+"Front to rear torque split: message not valid",
+"xDrive: the bus message with the front to rear torque split the stability control asks for is marked as not valid by its sender. Look for a fault in the unit that sends it"
+],
+"CF5574": [
+"Front to rear torque split: message undefined",
+"xDrive: the bus message with the front to rear torque split the stability control asks for carries a value that has no meaning. Look for a fault in the unit that sends it"
+]
+}

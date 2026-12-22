@@ -42,6 +42,8 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Share: the report as a QR code | ![](../../docs/media/p96_health/share.png) |
 | Head unit: how busy its processor is, the free memory, which apps use it (ours in orange) and what that means | ![](../../docs/media/p96_health/head-unit.png) |
 | Recorder: what changed in the minutes before a clock at --:-- or a map gone from the cluster, and what stands out | ![](../../docs/media/p96_health/recorder.png) |
+| Diagnose: a moment a value left its usual line, drawn from 25 s before to 5 s after it | ![](../../docs/media/p96_health/diagnose-timeline.png) |
+| Diagnose: the garage test, what you change, what answers it and what must stay the same | ![](../../docs/media/p96_health/diagnose-test.png) |
 | A reminder when something is due | ![](../../docs/media/p96_health/reminder.png) |
 | Info popup (every card has an (i)) | ![](../../docs/media/p96_health/popup.png) |
 | How to use | ![](../../docs/media/p96_health/help.png) |
@@ -97,8 +99,10 @@ speed. It samples 10 times a second while the engine runs, with or without the s
 A value well off its line for longer than 0.4 s is kept with the 25 s before and the 5 s after it (the newest 20),
 with the first check that went off and what moved before it; the same check in the same condition a third time is
 marked REPEATS. Freeze keeps the last 30 s on a tap, Save as healthy marks a baseline and a check that slowly moves
-away from it is named, and Start test records the boost against the engine speed with the engine oil held within
-5 °C, the last two tests compared. Only the car's broadcasts (engine torque, boost, forward and sideways g, steering
+away from it is named. Tap a kept moment to see its 30 s drawn, one lane per value: the one that went off, the one it
+should follow, then what moved with it. Start test asks what you change, what should answer it and what must stay the
+same (at first the boost by the engine speed with the engine oil held within 5 °C), compares the last two tests of the
+same kind, and says when the held value did not hold. The three most important findings go into Send a report. Only the car's broadcasts (engine torque, boost, forward and sideways g, steering
 wheel, speed, engine speed, gear, temperatures); nothing is asked of a unit. An estimate from the car's own signals,
 not a diagnosis, and not yet tried on one of our cars.
 Compare is a developer page, off by default (Settings, Developer page). Signal Hunter listens to the broadcasts Health
@@ -116,6 +120,9 @@ the internet checks ask our own pages, the same as Describe faults, and send not
 For people who reach the head unit over SSH, the Share page shows its own IPv4 addresses, the devices it already
 talks to on those networks (the kernel's own neighbour table, read as a file, no request sent, no hardware address
 shown) and the address range and mask a laptop needs; on screen only, never in the report or its QR code.
+After the fault scan Health asks each unit that answered for its own variant and software version (22 F150, 22 F189),
+once per car and again after 30 days, so a report from a car we do not know says which units it has. Read only, on the
+head unit only: they are in its log, and in Send a report only when you send one. Not yet tried on a car.
 When the car sends no tyre pressures for two and a half minutes while Health's screen is shown, Health reads them
 from the brake unit's tyre pressure function instead (a read only, at most every 2 minutes, each wheel's pressure,
 temperature and the pressure the car asks for); the card then says "read from DSC". A car whose unit says it has no

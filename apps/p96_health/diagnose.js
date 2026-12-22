@@ -266,6 +266,31 @@ const CHECKS = [
 const CK = {}; CHECKS.forEach((c) => { CK[c.id] = c; });
 /* Health's garage test: the boost against the engine speed, the engine oil held within 5 °C. */
 const TEST = { x: 'rpm', y: 'boost', hold: 'oil', band: 5 };
+/* What a garage test can compare (I489): what is changed, what answers it, and what must stay where it was (and how
+ * near). MORE: the answers of which more is better; for the others a test only says higher or lower. */
+const TEST_X = ['rpm', 'speed', 'torque', 'boost', 'steer', 'gear'];
+const TEST_Y = ['boost', 'torque', 'kW', 'gLong', 'gLat', 'rpm', 'oil', 'coolant', 'soc12'];
+const TEST_HOLD = { none: 0, oil: 5, coolant: 5, gear: 0.5, speed: 5, outside: 3 };
+const MORE = ['boost', 'torque', 'kW', 'gLong'];
+/** The test the driver chose, or Health's own where a choice is missing or not one of ours. */
+function testOf(p) {
+    const q = p && typeof p === 'object' ? p : {};
+    const t = { x: TEST_X.indexOf(q.x) >= 0 ? q.x : TEST.x, y: TEST_Y.indexOf(q.y) >= 0 ? q.y : TEST.y,
+        hold: typeof q.hold === 'string' && Object.prototype.hasOwnProperty.call(TEST_HOLD, q.hold) ? q.hold : TEST.hold };
+    if (t.y === t.x) t.y = TEST_Y.filter((k) => k !== t.x)[0];
+    if (t.hold === t.x || t.hold === t.y) t.hold = 'none';
+    t.band = TEST_HOLD[t.hold];
+    return t;
+}
+/** One choice changed; what no longer fits it (the same value twice) moves, the new choice stays. */
+function pickTest(p, what, id) {
+    const t = testOf(p), n = { x: t.x, y: t.y, hold: t.hold };
+    if (what === 'x' || what === 'y' || what === 'hold') n[what] = id;
+    if (what === 'y' && n.x === id) n.x = TEST_X.filter((k) => k !== id)[0];
+    if (what === 'hold' && (n.x === id || n.y === id)) n.hold = t.hold;     // a value that is changed or answers cannot be held
+    const r = testOf(n);
+    return { x: r.x, y: r.y, hold: r.hold };
+}
 const TYPICAL_X = { pull: 250, ratio: 80, boost: 250, warm: 85, steer: 1 };
 
 class Diag {
@@ -368,7 +393,7 @@ class Diag {
         const l = this.tests;
         if (l.length < 2) return null;
         const b = l[l.length - 1], a = l.slice(0, -1).reverse().find((x) => x.x === b.x && x.y === b.y);
-        return a ? { a, b, cmp: compareTests(a, b, 8, true) } : null;
+        return a ? { a, b, cmp: compareTests(a, b, 8, true), more: MORE.indexOf(b.y) >= 0 } : null;
     }
 
     /* ---------- healthy baseline and drift ---------- */
@@ -392,10 +417,18 @@ class Diag {
             out.push({ level: 'warm', check: d.check, text: CK[d.check].name + ' moved ' + Math.abs(d.spreads).toFixed(1) + ' spreads from the healthy baseline (slow drift).' });
         });
         const lt = this.lastTwo();
-        if (lt && CH[lt.b.x] && CH[lt.b.y]) out.push({ level: lt.cmp.verdict === 'worse' ? 'warm' : 'ok', text: lt.b.name + ' against ' + lt.a.name + ' (' + CH[lt.b.y].name.toLowerCase() + ' by ' + CH[lt.b.x].name.toLowerCase() + '): ' + lt.cmp.verdict + '.' });
+        if (lt && CH[lt.b.x] && CH[lt.b.y]) {
+            const v = lt.cmp.verdict, broke = lt.b.hold && lt.b.hold.broke;
+            out.push({ level: (v === 'worse' && lt.more) || broke ? 'warm' : 'ok', text: lt.b.name + ' against ' + lt.a.name + ' (' + CH[lt.b.y].name.toLowerCase() + ' by ' + CH[lt.b.x].name.toLowerCase() + '): '
+                + (lt.more ? v : v === 'better' ? 'higher' : v === 'worse' ? 'lower' : v) + '.' });
+            if (broke && CH[lt.b.hold.id]) out.push({ level: 'warm', text: lt.b.name + ': ' + CH[lt.b.hold.id].name.toLowerCase() + ' did not stay where it was, so compare it with care.' });
+        }
         const rank = { bad: 0, warm: 1, ok: 2 };
         return out.sort((a, b) => rank[a.level] - rank[b.level]);
     }
+
+    /** The findings for Send a report (I489), the most important first, at most n. Nothing found: no line. */
+    lines(n) { return this.findings().slice(0, n || 3).map((f) => 'Diagnose: ' + f.text); }
 
     /** What the Diagnose page draws. */
     view(now) {
@@ -411,6 +444,30 @@ class Diag {
             learning: checks.every((c) => c.level !== 'ok' && c.level !== 'odd'), demo: this.demo };
     }
 }
+
+/**
+ * A kept moment as lanes for the Timeline (I489): the value that went off, the one it follows, then what moved with it in
+ * time order, then what changed most, at most n. Each { id, name, unit, pts: [[ms from the moment, value]], lo, hi (at
+ * least the channel's usual noise apart, so a still value draws flat), at: ms it moved, or null }.
+ */
+function lanes(item, n) {
+    const d = (item && item.data) || {}, ck = item && CK[item.check], order = [];
+    const add = (id) => { const c = id === 'turn' ? 'steer' : id; if (CH[c] && order.indexOf(c) < 0 && Array.isArray(d[c]) && d[c].length > 1) order.push(c); };
+    if (ck) { add(ck.y); add(ck.x); }
+    const mv = ((item && item.movers) || []).slice().sort((a, b) => a.at - b.at);
+    mv.forEach((m) => add(m.kind === 'check' ? CK[m.id] && CK[m.id].y : m.id));
+    const span = (id) => { const v = (d[id] || []).map((p) => p[1]); return v.length > 1 ? (Math.max.apply(null, v) - Math.min.apply(null, v)) / CH[id].minSpread : 0; };
+    CHANNELS.map((c) => c.id).sort((a, b) => span(b) - span(a)).forEach(add);
+    return order.slice(0, n || 6).map((id) => {
+        const v = d[id].map((p) => p[1]), room = CH[id].minSpread * 4;
+        let lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+        if (hi - lo < room) { const m = (hi + lo) / 2; lo = m - room / 2; hi = m + room / 2; }
+        const own = mv.filter((m) => (m.kind === 'channel' ? m.id === id : CK[m.id] && CK[m.id].y === id))[0];
+        return { id: id, name: CH[id].name, unit: CH[id].unit, pts: d[id], lo: lo, hi: hi, at: own ? own.at : null };
+    });
+}
+/** A lane's value at a moment (ms): the last one sent before it, at most 2 s old, else null. */
+function laneAt(lane, ms) { const p = lane.pts.filter((q) => q[0] <= ms && q[0] >= ms - 2000).pop(); return p ? p[1] : null; }
 
 /** A mover's name for the page: a check by its name, a channel by its own. */
 function moverName(m) { return m.kind === 'check' ? (CK[m.id] ? CK[m.id].name : m.id) + ' off its line' : CH[m.id] ? CH[m.id].name : m.id; }
@@ -464,7 +521,8 @@ class Drive {
  * tests, so every part of the page has something. Never saved. */
 let demoState = null;
 function demoDiag(now) {
-    if (!demoState || now < demoState.d.lastT) {
+    // a clock set back a little waits for the drive to catch up; learned again it would drop the moment tapped on the page
+    if (!demoState || now < demoState.d.lastT - 60000) {
         const t0 = now - 400000, drive = new Drive(t0), d = new Diag({ demo: true });
         for (let t = t0; t < now; t += 100) { d.sample(drive.step(t)); if (t - t0 === 120000) d.saveHealthy(t); }
         const mk = (name, f, at) => { const T = { x: 'rpm', y: 'boost', name, points: [], ms: 20000, at, hold: { id: 'oil', start: 96, band: 5, broke: null } };
@@ -478,5 +536,6 @@ function demoDiag(now) {
     return s.d;
 }
 
-module.exports = { Diag, Analyser, Ring, Line, compareTests, binTest, CHANNELS, CHECKS, CH, CK, TEST, Drive, demoDiag, moverName,
+module.exports = { Diag, Analyser, Ring, Line, compareTests, binTest, CHANNELS, CHECKS, CH, CK, TEST, Drive, demoDiag, moverName, lanes, laneAt,
+    TEST_X, TEST_Y, TEST_HOLD, testOf, pickTest,
     Z_ODD, Z_OK, HOLD_MS, LEARN_N, CAUGHT_MAX };

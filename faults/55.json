@@ -1,0 +1,494 @@
+{
+"025500": [
+"Energy saving mode on",
+"48 V starter generator: the unit is in energy saving (transport) mode. It has to be switched off in a workshop or with a tester"
+],
+"02FF55": [
+"Test entry",
+"48 V starter generator: a placeholder entry for tests at the factory. Harmless"
+],
+"BA09C0": [
+"Rotor position sensor: short to ground",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA09CC": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA09CE": [
+"Torque watch tripped",
+"48 V starter generator: the unit gave another torque than asked and its safety watch tripped"
+],
+"BA09D0": [
+"Internal fault: output stage",
+"48 V starter generator: the output stage inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA09D1": [
+"Internal fault: output stage",
+"48 V starter generator: the output stage inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA09DE": [
+"Rotor position sensor: open wire",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: open wire. If it comes back, the starter generator has to be checked"
+],
+"BA09DF": [
+"Rotor position sensor: short to ground",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA09E2": [
+"Rotor position sensor: adjustment wrong",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: adjustment wrong. If it comes back, the starter generator has to be checked"
+],
+"BA09E6": [
+"Rotor position sensor: open wire",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: open wire. If it comes back, the starter generator has to be checked"
+],
+"BA09E7": [
+"Rotor position sensor: short to supply",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA09E8": [
+"48 V reading: short to supply",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA09E9": [
+"48 V reading: short to ground",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA09EA": [
+"48 V reading: too small",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA09EB": [
+"48 V reading: does not agree with a second one",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA09EC": [
+"12 V reading: short to supply",
+"48 V starter generator: the 12 V reading inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA09ED": [
+"12 V reading: short to ground",
+"48 V starter generator: the 12 V reading inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA09EE": [
+"12 V reading: too small",
+"48 V starter generator: the 12 V reading inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA09EF": [
+"12 V reading: does not agree with a second one",
+"48 V starter generator: the 12 V reading inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA09F0": [
+"Rotor position sensor: too large",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA09F2": [
+"Temperature sensor: does not agree with a second one",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA09F3": [
+"Rotor position sensor: too small",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA09F4": [
+"Rotor position sensor: does not agree with a second one",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA09F6": [
+"Rotor current sensor: too small",
+"48 V starter generator: the rotor current sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA09F7": [
+"Rotor current sensor: does not agree with a second one",
+"48 V starter generator: the rotor current sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA09F8": [
+"Phase current sensor: too large",
+"48 V starter generator: the phase current sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA09F9": [
+"Phase current sensor: too small",
+"48 V starter generator: the phase current sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA09FB": [
+"Phase current sensor: does not add up",
+"48 V starter generator: the phase current sensor inside the 48 V starter generator: does not add up. If it comes back, the starter generator has to be checked"
+],
+"BA09FF": [
+"Internal fault: system chip",
+"48 V starter generator: the system chip inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A04": [
+"48 V supply too high",
+"48 V starter generator: the 48 V supply at the starter generator was too high. Read the 48 V battery and the voltage converter too"
+],
+"BA0A07": [
+"48 V supply too high",
+"48 V starter generator: the 48 V supply at the starter generator was too high. Read the 48 V battery and the voltage converter too"
+],
+"BA0A08": [
+"48 V supply too low",
+"48 V starter generator: the 48 V supply at the starter generator was too low. Read the 48 V battery and the voltage converter too"
+],
+"BA0A0C": [
+"Internal fault: system chip",
+"48 V starter generator: the system chip inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A10": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A11": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A12": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A13": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A30": [
+"Internal fault: electronics",
+"48 V starter generator: the electronics inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A31": [
+"Internal fault: electronics",
+"48 V starter generator: the electronics inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A32": [
+"Internal fault: electronics",
+"48 V starter generator: the electronics inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A33": [
+"Internal fault: electronics",
+"48 V starter generator: the electronics inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A34": [
+"Internal fault: electronics",
+"48 V starter generator: the electronics inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A35": [
+"Charging power lost",
+"48 V starter generator: the starter generator gives less power than it should when it charges. Check the belt and its tensioner"
+],
+"BA0A36": [
+"Starting power lost",
+"48 V starter generator: the starter generator gives less power than it should when it drives. Check the belt and its tensioner"
+],
+"BA0A3B": [
+"Rotor current sensor: does not agree with a second one",
+"48 V starter generator: the rotor current sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA0A3C": [
+"Rotor position sensor: too small",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A40": [
+"Internal fault: converter",
+"48 V starter generator: the converter inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A43": [
+"Internal fault: self test",
+"48 V starter generator: the self test inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A44": [
+"Crash signal",
+"48 V starter generator: the unit got the signal of a crash and switched the 48 V off"
+],
+"BA0A47": [
+"Unit restarted",
+"48 V starter generator: the software of the unit restarted. Once is harmless"
+],
+"BA0A4D": [
+"Rotor current sensor: correction not plausible",
+"48 V starter generator: the rotor current sensor inside the 48 V starter generator: correction not plausible. If it comes back, the starter generator has to be checked"
+],
+"BA0A4F": [
+"Rotor current sensor: does not agree with a second one",
+"48 V starter generator: the rotor current sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA0A50": [
+"Rotor current sensor: too large",
+"48 V starter generator: the rotor current sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A51": [
+"Phase current sensor: correction not plausible",
+"48 V starter generator: the phase current sensor inside the 48 V starter generator: correction not plausible. If it comes back, the starter generator has to be checked"
+],
+"BA0A52": [
+"48 V supply too low",
+"48 V starter generator: the 48 V supply at the starter generator was too low. Read the 48 V battery and the voltage converter too"
+],
+"BA0A53": [
+"Internal fault: voltage watch",
+"48 V starter generator: the voltage watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A54": [
+"Internal fault: voltage watch",
+"48 V starter generator: the voltage watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A59": [
+"Internal fault: memory",
+"48 V starter generator: the memory inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A6A": [
+"Internal fault: output stage",
+"48 V starter generator: the output stage inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A6B": [
+"Rotor position sensor: short to supply",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A6C": [
+"Rotor position sensor: too large",
+"48 V starter generator: the rotor position sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A6D": [
+"Internal fault: shut-off path test",
+"48 V starter generator: the shut-off path test inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A6E": [
+"Internal fault: shut-off path test",
+"48 V starter generator: the shut-off path test inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A6F": [
+"Internal fault: shut-off path test",
+"48 V starter generator: the shut-off path test inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A70": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A76": [
+"12 V reading: too large",
+"48 V starter generator: the 12 V reading inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A77": [
+"48 V reading: short to ground",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA0A78": [
+"48 V reading: short to supply",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A79": [
+"48 V reading: too large",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A7A": [
+"48 V reading: too small",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A7B": [
+"48 V reading: too large",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A7C": [
+"Voltage reading: short to ground",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA0A7D": [
+"Voltage reading: short to supply",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A7E": [
+"Voltage reading: too large",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A7F": [
+"Voltage reading: too small",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A80": [
+"Voltage reading: short to ground",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA0A81": [
+"Voltage reading: short to supply",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A82": [
+"Voltage reading: too large",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A83": [
+"Voltage reading: too small",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A84": [
+"Voltage reading: does not agree with a second one",
+"48 V starter generator: the voltage reading inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA0A85": [
+"Internal fault: software",
+"48 V starter generator: the software inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A86": [
+"Internal fault: system chip",
+"48 V starter generator: the system chip inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A87": [
+"Internal fault: safety watch",
+"48 V starter generator: the safety watch inside the 48 V starter generator reported a fault. If it comes back after a clear, it has to be checked"
+],
+"BA0A88": [
+"Cooling air sensor: does not agree with a second one",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA0A89": [
+"Cooling air sensor: short to ground",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA0A8A": [
+"Cooling air sensor: short to supply",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A8B": [
+"Cooling air sensor: too large",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A8C": [
+"Cooling air sensor: too small",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A8D": [
+"Cooling air sensor: changes too fast",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: changes too fast. If it comes back, the starter generator has to be checked"
+],
+"BA0A8E": [
+"48 V reading: correction not plausible",
+"48 V starter generator: the 48 V reading inside the 48 V starter generator: correction not plausible. If it comes back, the starter generator has to be checked"
+],
+"BA0A90": [
+"Temperature sensor: too large",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A91": [
+"Temperature sensor: too small",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A92": [
+"Temperature sensor: changes too fast",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: changes too fast. If it comes back, the starter generator has to be checked"
+],
+"BA0A93": [
+"Temperature sensor: short to ground",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA0A94": [
+"Temperature sensor: short to supply",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A95": [
+"Temperature sensor: too large",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A96": [
+"Temperature sensor: too small",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A97": [
+"Temperature sensor: changes too fast",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: changes too fast. If it comes back, the starter generator has to be checked"
+],
+"BA0A98": [
+"Temperature sensor: short to ground",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: short to ground. If it comes back, the starter generator has to be checked"
+],
+"BA0A99": [
+"Temperature sensor: short to supply",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: short to supply. If it comes back, the starter generator has to be checked"
+],
+"BA0A9A": [
+"Temperature sensor: too large",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: too large. If it comes back, the starter generator has to be checked"
+],
+"BA0A9B": [
+"Temperature sensor: too small",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: too small. If it comes back, the starter generator has to be checked"
+],
+"BA0A9C": [
+"Temperature sensor: changes too fast",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: changes too fast. If it comes back, the starter generator has to be checked"
+],
+"BA0A9D": [
+"Temperature sensor: does not agree with a second one",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: does not agree with a second one. If it comes back, the starter generator has to be checked"
+],
+"BA0AA4": [
+"Cooling air sensor: does not change",
+"48 V starter generator: the cooling air sensor inside the 48 V starter generator: does not change. If it comes back, the starter generator has to be checked"
+],
+"BA0AA5": [
+"Temperature sensor: does not change",
+"48 V starter generator: the temperature sensor inside the 48 V starter generator: does not change. If it comes back, the starter generator has to be checked"
+],
+"DE4BFF": [
+"Test entry",
+"48 V starter generator: a placeholder entry for tests at the factory. Harmless"
+],
+"DE5400": [
+"Limits of the 48 V battery: message missing",
+"48 V starter generator: the bus message with the limits of the 48 V battery does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5401": [
+"Limits for the 48 V starter generator: message missing",
+"48 V starter generator: the bus message with the limits for the 48 V starter generator does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5402": [
+"Work asked of the 48 V starter generator: message missing",
+"48 V starter generator: the bus message with the work asked of the 48 V starter generator does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5403": [
+"Work asked of the 48 V starter generator: message missing",
+"48 V starter generator: the bus message with the work asked of the 48 V starter generator (checked copy) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5404": [
+"Crash state: message missing",
+"48 V starter generator: the bus message with the crash state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5406": [
+"Car state: message missing",
+"48 V starter generator: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5407": [
+"Time counter: message missing",
+"48 V starter generator: the bus message with the time counter does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5408": [
+"Mileage and range: message missing",
+"48 V starter generator: the bus message with the mileage and range does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5409": [
+"Car state: message missing",
+"48 V starter generator: the bus message with the car state (parked, awake, driving) does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE540A": [
+"Engine emission self test state: message missing",
+"48 V starter generator: the bus message with the engine emission self test state does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE540B": [
+"Emission self test control: message missing",
+"48 V starter generator: the bus message with the emission self test control does not arrive. Often after a flat 12 V battery or with another faulty unit; read all units"
+],
+"DE5410": [
+"Work asked of the 48 V starter generator: message damaged",
+"48 V starter generator: the bus message with the work asked of the 48 V starter generator (checked copy) arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"DE5411": [
+"Work asked of the 48 V starter generator: message stale",
+"48 V starter generator: the bus message with the work asked of the 48 V starter generator (checked copy) comes but does not change any more. The unit that sends it may have stopped; read all units"
+],
+"DE5412": [
+"Crash state: message damaged",
+"48 V starter generator: the bus message with the crash state arrives damaged (its checksum is wrong). If it comes back, have the wiring of that bus checked"
+],
+"DE5413": [
+"Crash state: message stale",
+"48 V starter generator: the bus message with the crash state comes but does not change any more. The unit that sends it may have stopped; read all units"
+]
+}

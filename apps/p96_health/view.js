@@ -1757,11 +1757,87 @@ function diagBtn(cv, x, y, label, fn, id) {
     if (cv.target && fn) cv.target(x, y, bw, 38, fn, id, 16);
     return bw;
 }
+/** One entry of the Found list, told apart also after a restart (its number starts again at 1, its time does not). */
+const diagKey = (c) => c.id + '|' + c.t;
+/** A channel's value in the driver's units. */
+function laneText(id, v, U) {
+    if (typeof v !== 'number') return '--';
+    if (id === 'gLong' || id === 'gLat') return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2) + ' g';
+    if (id === 'boost') return U.press(v).toFixed(U.pressD) + ' ' + U.pressU;
+    if (id === 'speed') return Math.round(U.speed(v)) + ' ' + U.speedU;
+    if (id === 'torque') return Math.round(U.torque(v)) + ' ' + U.torqueU;
+    if (id === 'kW') return Math.round(U.power(v)) + ' ' + U.powerU;
+    if (id === 'oil' || id === 'coolant' || id === 'outside') return Math.round(U.temp(v)) + ' ' + U.tempU;
+    const u = id === 'steer' ? '°' : DG.CH[id].unit ? ' ' + DG.CH[id].unit : '';
+    return Math.round(v) + u;
+}
+/** The Timeline (I489): a kept moment's 30 s, one lane per value, the moment as a line through all of them. */
+function diagTimeline(cv, c, w, hh, U, A) {
+    UI.card(cv, X0, TOP, w, hh, 'Timeline', { info: info('diagTimeline') });
+    UI.fitText(cv, c.name + ', ' + diagBucket(c.bucket, U), X0 + 20, TOP + 62, 16, C.text, { font: 'bold', literal: true }, w - 40);
+    const ls = DG.lanes(c, 6), top = TOP + 80, bottom = TOP + hh - 82, nameW = 190, gx = X0 + 20 + nameW, gw = w - 40 - nameW;
+    if (!ls.length) { cv.text('No values were kept for this moment.', X0 + 20, top + 30, 16, C.dim, { literal: true }); }
+    const lh = (bottom - top) / Math.max(4, ls.length), X = (ms) => gx + gw * Math.max(0, Math.min(1, (ms + 25000) / 30000));
+    ls.forEach((l, i) => {
+        const y = top + i * lh, h = lh - 12, Y = (v) => y + h - h * (v - l.lo) / (l.hi - l.lo), off = l.at != null;
+        cv.fillRect(gx, Math.round(y + h + 5), gw, 1, C.hair);
+        UI.fitText(cv, l.name, X0 + 20, y + h / 2 - 1, 14, off ? C.text : C.soft, { font: off ? 'bold' : undefined, literal: true }, nameW - 16);
+        cv.text(laneText(l.id, DG.laneAt(l, 0), U), X0 + 20, y + h / 2 + 17, 14, off ? C.accent : C.dim, { font: 'num', literal: true });
+        // a gap of more than 2 s (the car sent nothing) is left open, not drawn over
+        const color = i === 0 ? C.amber : off ? C.accent : C.soft;
+        let run = [];
+        const flush = () => { if (run.length > 1) cv.polyline(run, i === 0 ? 3 : 2, color); run = []; };
+        l.pts.forEach((p, k) => { if (k && p[0] - l.pts[k - 1][0] > 2000) flush(); run.push([X(p[0]), Y(p[1])]); });
+        flush();
+        // where it began to move
+        if (off && l.at >= -25000 && l.at <= 5000) { const v = DG.laneAt(l, l.at); if (v != null) cv.circle(X(l.at), Y(v), 5, color); }
+    });
+    cv.fillRect(Math.round(X(0)) - 1, top - 4, 2, bottom - top + 2, C.red);
+    const ay = bottom + 14;
+    cv.text('-25 s', gx, ay, 13, C.dim, { literal: true });
+    cv.text('-10 s', X(-10000), ay, 13, C.dim, { align: 'center', literal: true });
+    cv.text('the moment', X(0), ay, 13, C.red, { align: 'center', literal: true });
+    diagBtn(cv, X0 + 20, TOP + hh - 54, 'Back to the checks', A.diagSel ? () => A.diagSel(null) : null, 'diag|back');
+    cv.text('+5 s', gx + gw, ay, 13, C.dim, { align: 'right', literal: true });
+}
+/** The garage test before it starts (I489): what is changed, what answers it, what must hold still. */
+function diagSetup(cv, S, w, hh, live, A) {
+    const p = DG.testOf(S.diagTest), nameOf = (id) => (id === 'none' ? 'Nothing' : DG.CH[id].name);
+    UI.card(cv, X0, TOP, w, hh, 'Garage test', { info: info('diagTest') });
+    let y = TOP + 70;
+    [['x', 'You change', DG.TEST_X], ['y', 'What answers', DG.TEST_Y], ['hold', 'Must stay the same', Object.keys(DG.TEST_HOLD)]].forEach((q) => {
+        cv.text(q[1], X0 + 20, y, 15, C.dim, { font: 'label', literal: true });
+        let x = X0 + 20;
+        y += 10;
+        q[2].forEach((id) => {
+            const on = p[q[0]] === id, no = q[0] === 'hold' ? id === p.x || id === p.y : q[0] === 'y' && id === p.x;
+            if (no) return;                                       // a value cannot answer itself, nor be held while it changes
+            const label = nameOf(id), bw = Math.ceil(cv.textWidth(label, 15, { font: 'bold' })) + 26;
+            if (x + bw > X0 + w - 20) { x = X0 + 20; y += 42; }
+            ctlFace(cv, x, y, bw, 34, on ? 'primary' : 'ctl');
+            cv.text(label, x + bw / 2, y + 23, 15, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
+            if (cv.target && A.diagPick) cv.target(x, y, bw, 34, () => A.diagPick(q[0], id), 'diagp|' + q[0] + '|' + id, 14);
+            x += bw + 8;
+        });
+        y += 57;
+    });
+    const by = TOP + hh - 54;
+    const bw = diagBtn(cv, X0 + 20, by, 'Start', live && A.diagStart ? A.diagStart : null, 'diag|start');
+    diagBtn(cv, X0 + 20 + bw + 12, by, 'Cancel', A.diagTest || null, 'diag|cancel');
+}
 function diagPage(cv, S, V, A) {
     const g = S.diag || (S.demo ? DG.demoDiag(Date.now()).view(Date.now()) : null), hh = UI.hh(), gap = 14, U = unitsOf(S.values), live = !S.demo;
     const w1 = Math.floor((X1 - X0 - gap) * 0.56), x2 = X0 + w1 + gap, w2 = X1 - x2;
+    const open = g && V.diagSel ? g.caught.filter((c) => diagKey(c) === V.diagSel)[0] : null;
+    if (open) diagTimeline(cv, open, w1, hh, U, A);
+    else if (g && V.diagSetup && !g.test) diagSetup(cv, S, w1, hh, live, A);
+    else if (!diagChecks(cv, g, w1, hh, U, live, A)) return;
+    diagFound(cv, g, x2, w2, hh, U, V, A);
+}
+/** The left card as it opens: the checks right now, and what the driver can do. False when there is nothing yet. */
+function diagChecks(cv, g, w1, hh, U, live, A) {
     UI.card(cv, X0, TOP, w1, hh, 'Diagnose', { info: info('diag') });
-    if (!g) { cv.text('Starts with the engine.', X0 + 20, TOP + 80, 16, C.dim, { literal: true }); return; }
+    if (!g) { cv.text('Starts with the engine.', X0 + 20, TOP + 80, 16, C.dim, { literal: true }); return false; }
     // the checks right now: what is compared with what, in which condition, and how far from usual
     const rowH = Math.max(44, Math.floor((hh - 124) / g.checks.length));
     g.checks.forEach((c, i) => {
@@ -1779,8 +1855,11 @@ function diagPage(cv, S, V, A) {
     let bx = X0 + 20;
     bx += diagBtn(cv, bx, by, 'Freeze', live && A.diagFreeze ? A.diagFreeze : null, 'diag|freeze') + 12;
     bx += diagBtn(cv, bx, by, 'Save as healthy', live && A.diagHealthy ? A.diagHealthy : null, 'diag|healthy') + 12;
-    diagBtn(cv, bx, by, g.test ? 'Stop test, ' + g.test.points + ' points' : 'Start test', live && A.diagTest ? A.diagTest : null, 'diag|test');
-    // what was found, newest first, and the findings in plain words
+    diagBtn(cv, bx, by, g.test ? 'Stop test, ' + g.test.points + ' points' : 'Start test', A.diagTest || null, 'diag|test');
+    return true;
+}
+/** What was found, newest first, and the findings in plain words; a tap on a moment opens its Timeline. */
+function diagFound(cv, g, x2, w2, hh, U, V, A) {
     UI.card(cv, x2, TOP, w2, hh, 'Found', { info: info('diagFound') });
     let y = TOP + 72;
     const fl = g.findings.slice(0, 3);
@@ -1802,6 +1881,9 @@ function diagPage(cv, S, V, A) {
         const str = (ck ? 'First: ' + DG.moverName(ck) + at(ck) : '') + (pre ? (ck ? '. Before it: ' : 'First: ') + DG.moverName(pre) + at(pre) : '');
         const line = str ? text(str, 13) : null, tall = 19 + head.more + (line ? 18 + line.more : 0);
         if (full || y + tall > TOP + hh - 12) { full = true; return; }   // an entry that does not fit whole is not begun
+        const key = diagKey(c);
+        if (V.diagSel === key) cv.roundRect(x2 + 10, y - 18, w2 - 20, tall + 27, 10, UI.ink(18));
+        if (cv.target && A.diagSel) cv.target(x2 + 10, y - 18, w2 - 20, tall + 27, () => A.diagSel(key), 'diagc|' + key, 10);
         cv.text(M.dateText(c.t) + ', ' + UI.T.hhmm(c.t), x2 + 20, y, 13, C.dim, { literal: true });
         if (c.times >= 3 || c.repeat) cv.text('REPEATS', x2 + w2 - 20, y, 12, col('bad'), { font: 'bold', align: 'right', spacing: 1, literal: true });
         put(head, y + 19, C.text);
