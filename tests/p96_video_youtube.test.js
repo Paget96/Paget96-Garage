@@ -138,7 +138,7 @@ test('resolve: no program, too slow, an error, a failure is not kept', () => {
     return Promise.all([start.yt.resolve('u'), throws.yt.resolve('u'), slow.yt.resolve('u'), priv.yt.resolve('u'), odd.yt.resolve('u', true)]).then((x) => {
         assert.ok(!x[0].ok && /did not start/.test(x[0].why));
         assert.ok(!x[1].ok && /did not start/.test(x[1].why));
-        assert.ok(!x[2].ok && x[2].net && /did not answer in 30 s/.test(x[2].why));
+        assert.ok(!x[2].ok && x[2].net && /did not answer in 60 s/.test(x[2].why));
         assert.ok(!x[3].ok && /not available/.test(x[3].why) && !x[3].net);
         assert.ok(!x[4].ok && x[4].unsupported);
         assert.ok(priv.warn.some((s) => /Private video/.test(s)) && !priv.warn.some((s) => /abcdefghijk/.test(s) && /https?:/.test(s)));
@@ -149,7 +149,7 @@ test('search: the videos found, kept a while by their words, the words never in 
     const r = rig(() => Promise.resolve({ code: 0, out: SEARCH, err: '' }));
     return r.yt.search('  Secret   words ').then((x) => {
         assert.ok(x.ok && x.list.length === 3);
-        assert.strictEqual(r.calls[0].args[r.calls[0].args.length - 1], 'ytsearch8:Secret words');
+        assert.strictEqual(r.calls[0].args[r.calls[0].args.length - 1], 'ytsearch' + YT.FOUND_MAX + ':Secret words');
         return r.yt.search('secret words');
     }).then((x) => {
         assert.ok(x.ok); assert.strictEqual(r.calls.length, 1, 'the same words again are kept');
@@ -242,8 +242,11 @@ test('the YouTube page: not there yet, looking, an error, nothing found, the vid
     assert.ok(/Nothing found for "zzz"/.test(drawn({ yt: { ready: true, searched: true, query: 'zzz', list: [] } }, {}).s));
     const demo = YT.Found.demo();
     const full = drawn({ yt: { ready: true, searched: true, query: YT.DEMO_WORDS, list: demo.list } }, {});
-    assert.ok(/g20 track day/.test(full.s) && /G20 on track, full lap/.test(full.s) && /Channel H/.test(full.s) && /9:12/.test(full.s), full.s);
-    assert.strictEqual(full.keys.filter((k) => /^vlink\|yt:/.test(k)).length, 8);
+    assert.ok(/g20 track day/.test(full.s) && /G20 on track, full lap/.test(full.s) && /Channel F/.test(full.s) && /9:12/.test(full.s), full.s);
+    assert.strictEqual(full.keys.filter((k) => /^vlink\|yt:/.test(k)).length, 6);
+    assert.ok(full.keys.indexOf('p96button|vynext') >= 0 && full.keys.indexOf('p96button|vyprev') < 0, 'more of them on the next page');
+    const next = drawn({ yt: { ready: true, searched: true, query: YT.DEMO_WORDS, list: demo.list } }, { found: 1 });
+    assert.ok(/Channel H/.test(next.s) && next.keys.filter((k) => /^vlink\|yt:/.test(k)).length === 2 && next.keys.indexOf('p96button|vyprev') >= 0);
 });
 test('a video found: Save to my links, then In my links; back goes to YouTube', () => {
     const links = new M.Links(), found = YT.Found.demo(), sh = new M.Shelf(links, null, found), f = found.list[0];

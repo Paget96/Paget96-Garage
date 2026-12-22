@@ -39,8 +39,9 @@ player, and a link does not change that.
   screen for a finger or the iDrive controller, with keys for the pieces every address has (https://, www., .com) and
   a line that says what the address is before it is saved.
 - **YouTube**: search YouTube without signing in. Tap Search, type what to look for on the screen's keyboard, and the
-  videos found show as tiles with their channel and length. Tap one to play it; **Save to my links** keeps it with
-  your links. A search is not kept.
+  videos found show with their pictures, channel and length, six on a page; More shows the next ones. The names come
+  first and the pictures after them, so a slow connection never holds up the page. Tap one to play it; **Save to my
+  links** keeps it with your links, its picture too. A search is not kept.
 - **USB stick**: with a stick in, My links gets the filter USB stick with the video files on it (MP4, MKV, WebM, MOV,
   TS, AVI), up to 300, a few folders deep. They are read from the stick and never
   written to; they are not kept as links and go when the stick is taken out, but each one continues where it stopped
@@ -67,6 +68,11 @@ the app. It decodes in the head unit's processor, up to the height of the screen
 the car's speakers through the car's own audio manager, only while something plays: choose the radio or another source,
 or take a call, and the video pauses. Play takes the speakers back. The volume is the car's own; the app never sets it. The
 controls over the whole screen picture go after 5 seconds; a tap brings them back.
+
+Play is never silent. While a video is on its way the page says what it waits for and for how many seconds, and when it
+cannot play it says why, with Try again under it. YouTube is asked for a video directly, in one short request; when it
+does not answer that way (a live video, a playlist, or after YouTube changed something), Video finds it with yt-dlp,
+which takes longer, and says so. How long the last video took to start is in the app's log.
 
 ## Settings
 

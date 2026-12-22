@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * Video's YouTube part: a link from YouTube (or another site) is asked of yt-dlp for the address the player opens, and
- * YouTube is searched without signing in. yt-dlp comes with the Store tool p96-player, run by the
+ * Video's YouTube part: the address the player opens for a link from YouTube (or another site), and a search on YouTube
+ * without signing in. YouTube itself is asked first (direct.js, one request); what it does not answer that way, and every
+ * other site, goes through yt-dlp, which a busy head unit takes many seconds only to start. yt-dlp comes with the Store tool p96-player, run by the
  * head unit's Python through p96-ytdlp.py; this file only starts it with fixed arguments, reads its JSON and turns its errors into
  * words. It is its own file so YouTube can be taken out without touching the rest (see the plan: YouTube breaks when
  * YouTube changes something, until yt-dlp is updated).
@@ -15,7 +16,7 @@
  *   parseSearch(text)        the videos found, as entries for the page (id 'yt:' and YouTube's own id)
  *   explain(err, site)       yt-dlp's error as words: { why, net, unsupported }
  *   typeWords(text, key)     the search typed on the screen's keyboard
- *   YouTube                  resolve(url) and search(words), each with a short memory, through run()
+ *   YouTube                  resolve(url), ahead(url), cancel() and search(words), each with a short memory: direct.js first, then run()
  *   Found                    what a search found, beside the links (Shelf, model.js)
  *   run(cmd, args, ms, spawn) the real program for main.js: its output, its error text, killed after ms
  *
@@ -24,12 +25,15 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 
-const RESOLVE_MS = 30000;
-const SEARCH_MS = 30000;
+const D = require('./direct');
+
+// yt-dlp's own time: on a busy head unit Python alone took most of the 30 s this was (the owner's car, 2026-12-22)
+const RESOLVE_MS = 60000;
+const SEARCH_MS = 60000;
 const RESOLVED_KEEP_MS = 50 * 60000;   // YouTube's addresses hold for hours; asked again after this
 const SEARCH_KEEP_MS = 10 * 60000;
 const KEEP_MAX = 40;
-const FOUND_MAX = 8;                   // one page of tiles
+const FOUND_MAX = 18;                  // three pages; YouTube's one answer holds about 20
 const MAX_WORDS = 100;
 const MAX_OUT = 4 * 1024 * 1024;
 const MAX_ADDRESS = 16000;
@@ -88,8 +92,11 @@ function parseSearch(text) {
     let o;
     try { o = JSON.parse(String(text || '')); } catch (e) { return null; }
     if (!o || !Array.isArray(o.entries)) return null;
+    return entries(o.entries);
+}
+function entries(list) {
     const seen = {}, out = [];
-    o.entries.forEach((x) => {
+    list.forEach((x) => {
         if (!x || typeof x !== 'object' || !YT_ID.test(String(x.id)) || seen[x.id] || out.length >= FOUND_MAX) return;
         if (x.ie_key && x.ie_key !== 'Youtube') return;   // a channel or a playlist in the results
         seen[x.id] = true;
@@ -136,8 +143,11 @@ function typeWords(text, key) {
 }
 
 /**
- * new YouTube({ run, now, log }): run(args, ms) resolves with { code, out, err, why } (why: 'start' when the program
- * did not start, 'time' when it was stopped after ms, 'big' when its output was too much).
+ * new YouTube({ run, now, log, direct, ready }): run(args, ms) resolves with { code, out, err, why } (why: 'start' when the program
+ * did not start, 'time' when it was stopped after ms, 'big' when its output was too much, 'stop' when stop() ended it).
+ * direct: direct.js, asked first; none: only run(). ready(): is yt-dlp installed.
+ *
+ * said: the last times, for the report: { search, address } as "YouTube 0.4 s (...)" or "yt-dlp 12.0 s".
  */
 class YouTube {
     constructor(o) {
@@ -148,10 +158,76 @@ class YouTube {
         this.kept = {};      // address -> { at, r }
         this.found = {};     // words -> { at, list }
         this.flying = {};    // address -> the promise already asking
+        this.first = {};     // address -> the short way's promise, asked ahead or by a resolve
+        this.long = {};      // address -> true: the short way's address did not play, so yt-dlp is asked
+        this.stops = {};     // address -> stops the yt-dlp asking for it
+        this.direct = o.direct || null;
+        this.ready = o.ready || (() => true);
+        this.said = { search: null, address: null };
     }
-    ask(args, ms) {
+    /** The short way's times and what came of it, to the log and the report: never the address, the id or the words. */
+    note(what, how, t0, t, end) {
+        const line = how + ' ' + (t ? D.timed(t) : ((this.now() - t0) / 1000).toFixed(1) + ' s') + (end ? ', ' + end : '');
+        this.said[what] = line;
+        this.log.info('youtube: ' + what + ': ' + line);
+    }
+    /**
+     * The short way for a link: { ok, url, ... } like resolve, { ok: false, net } without internet, or null when it has no
+     * answer and yt-dlp is to be asked. A connection that broke is tried once more: a phone's internet does that.
+     */
+    short(url, site) {
+        const id = !site && this.direct && !this.long[url] ? D.videoId(url) : null;
+        if (!id) return Promise.resolve(null);
+        if (this.first[url]) return this.first[url];
+        const p = this.twice('address', () => this.direct.address(id)).then((x) => {
+            delete this.first[url];
+            if (x.net) return { ok: false, net: true, why: NO_NET + ' Play tries again.' };
+            if (!x.v || !x.v.r.ok) return null;
+            const got = Object.assign({ way: 'direct' }, x.v.r);
+            this.kept[url] = { at: this.now(), r: got };
+            YouTube.trim(this.kept);
+            return got;
+        });
+        this.first[url] = p;
+        return p;
+    }
+    /** One question to the short way, once more when the connection broke: { v } its answer, { net } no internet, {} no answer. */
+    twice(what, ask) {
+        const t0 = this.now();
+        const go = (left) => {
+            let p;
+            try { p = Promise.resolve(ask()); } catch (e) { p = Promise.reject(e); }
+            return p.then((v) => {
+                const bad = v.r && !v.r.ok ? v.r.why : v.r || v.list ? null : 'answer ' + v.status + ' not understood';
+                this.note(what, 'YouTube', t0, v.t, bad);
+                return { v: v };
+            }, (e) => {
+                const broke = /^(ETIMEDOUT|ETIMEOUT|ECONNRESET|EPIPE)$/.test(String(e && e.code)) || /socket hang up|cut off/.test(String(e && e.message));
+                this.note(what, 'YouTube', t0, e && e.t, 'failed: ' + String((e && (e.code || e.message)) || e).slice(0, 60) + (e && e.step === 'name' ? ' (name)' : ''));
+                if (D.offline(e)) return { net: true };
+                if (!broke) return {};
+                return left > 0 ? go(left - 1) : { net: true };
+            });
+        };
+        return go(1);
+    }
+    /** A link opened on the screen: its address asked for before Play is pressed, the short way only (nothing is started). */
+    ahead(url, site) {
+        const had = this.kept[url];
+        if ((had && this.now() - had.at < RESOLVED_KEEP_MS) || this.flying[url]) return;
+        this.short(url, site).catch(() => { /* Play asks again */ });
+    }
+    /** Is yt-dlp being asked for this address (it takes longer: the page says so). */
+    slow(url) { return !!this.stops[url]; }
+    /** Nobody waits for this address any more: the yt-dlp asking for it ends, the head unit has other work. */
+    cancel(url) { const f = this.stops[url]; if (f) { delete this.stops[url]; f(); } }
+    ask(args, ms, onStop) {
         let p;
-        try { p = Promise.resolve(this.runIt(args, ms)); } catch (e) { p = Promise.resolve({ code: -1, out: '', err: String(e), why: 'start' }); }
+        try {
+            const ran = this.runIt(args, ms);
+            if (onStop && ran && typeof ran.stop === 'function') onStop(ran.stop);
+            p = Promise.resolve(ran);
+        } catch (e) { p = Promise.resolve({ code: -1, out: '', err: String(e), why: 'start' }); }
         return p.then((r) => r || { code: -1, out: '', err: '', why: 'start' }, (e) => ({ code: -1, out: '', err: String(e), why: 'start' }));
     }
     static trim(map) {
@@ -163,8 +239,23 @@ class YouTube {
         const t = this.now(), had = this.kept[url];
         if (had && t - had.at < RESOLVED_KEEP_MS) return Promise.resolve(had.r);
         if (this.flying[url]) return this.flying[url];
-        const p = this.ask(resolveArgs(url), RESOLVE_MS).then((r) => {
-            delete this.flying[url];
+        const p = this.short(url, site).then((got) => {
+            if (got) return got;
+            if (!this.ready()) return { ok: false, why: 'The YouTube part is not installed: install Video again from the MGU Store.', missing: true };
+            return this.through(url, site);
+        });
+        this.flying[url] = p;
+        const over = () => { if (this.flying[url] === p) delete this.flying[url]; };
+        p.then(over, over);
+        return p;
+    }
+    /** The address from yt-dlp. */
+    through(url, site) {
+        const t0 = this.now(), asked = this.ask(resolveArgs(url), RESOLVE_MS, (stop) => { this.stops[url] = stop; });
+        return asked.then((r) => {
+            delete this.stops[url];
+            this.note('address', 'yt-dlp', t0, null, r.why ? 'ended: ' + r.why : r.code ? 'exit ' + r.code : null);
+            if (r.why === 'stop') return { ok: false, why: 'Stopped.', stopped: true };
             if (r.why === 'start') return { ok: false, why: 'The YouTube part did not start.' };
             if (r.why === 'time') return { ok: false, why: (site ? 'The site' : 'YouTube') + ' did not answer in ' + RESOLVE_MS / 1000 + ' s. Play tries again.', net: true };
             const got = r.code === 0 ? parseResolved(r.out) : { ok: false };
@@ -178,18 +269,40 @@ class YouTube {
             this.log.warn('youtube: no address: ' + (errLine(r.err) || 'exit ' + r.code));
             return { ok: false, why: x.why, net: !!x.net, unsupported: !!x.unsupported };
         });
-        this.flying[url] = p;
-        return p;
     }
-    /** An address that did not play is asked for again the next time. */
-    forget(url) { delete this.kept[url]; }
+    /** An address that did not play is asked for again the next time, by yt-dlp when it came the short way: true then. */
+    forget(url) {
+        const had = this.kept[url];
+        delete this.kept[url];
+        if (!had || had.r.way !== 'direct') return false;
+        this.long[url] = true;
+        return true;
+    }
     /** Videos for the words: { ok, list } or { ok: false, why }. */
     search(words) {
         const w = cleanWords(words), t = this.now();
         if (!w) return Promise.resolve({ ok: false, why: 'Type what to look for.' });
         const had = this.found[w.toLowerCase()];
         if (had && t - had.at < SEARCH_KEEP_MS) return Promise.resolve({ ok: true, list: had.list });
+        const keep = (list) => {
+            this.found[w.toLowerCase()] = { at: this.now(), list: list };
+            YouTube.trim(this.found);
+            this.log.info('youtube: search, ' + list.length + ' found');
+            return { ok: true, list: list };
+        };
+        const first = this.direct ? this.twice('search', () => this.direct.search(w)) : Promise.resolve({});
+        return first.then((x) => {
+            if (x.net) return { ok: false, why: NO_NET + ' Search again.' };
+            const list = x.v && x.v.list ? entries(x.v.list) : null;
+            if (list && list.length) return keep(list);
+            return this.ready() ? this.searchLong(w, keep) : { ok: false, why: 'YouTube did not answer the search. It works again once Video is updated.' };
+        });
+    }
+    /** The search through yt-dlp. */
+    searchLong(w, keep) {
+        const t0 = this.now();
         return this.ask(searchArgs(w), SEARCH_MS).then((r) => {
+            this.note('search', 'yt-dlp', t0, null, r.why ? 'ended: ' + r.why : r.code ? 'exit ' + r.code : null);
             if (r.why === 'start') return { ok: false, why: 'The YouTube part did not start.' };
             if (r.why === 'time') return { ok: false, why: 'YouTube did not answer in ' + SEARCH_MS / 1000 + ' s. Search again.' };
             const list = r.code === 0 ? parseSearch(r.out) : null;
@@ -198,10 +311,7 @@ class YouTube {
                 const x = explain(r.err, false);
                 return { ok: false, why: x.net ? 'No internet: YouTube could not be asked.' : 'YouTube did not answer the search. It works again once Video is updated.' };
             }
-            this.found[w.toLowerCase()] = { at: this.now(), list: list };
-            YouTube.trim(this.found);
-            this.log.info('youtube: search, ' + list.length + ' found');
-            return { ok: true, list: list };
+            return keep(list);
         });
     }
 }
@@ -219,6 +329,7 @@ class Found {
             .map((q) => entry({ id: q[0], title: q[1], channel: q[2], duration: q[3] })));
     }
 }
+const NO_NET = 'No internet: YouTube could not be asked.';
 const DEMO_WORDS = 'g20 track day';
 
 /**
@@ -228,7 +339,8 @@ const DEMO_WORDS = 'g20 track day';
 function run(cmd, args, ms, spawn, wrap) {
     const w = wrap || ((name, fn) => fn);
     const file = Array.isArray(cmd) ? cmd[0] : cmd, pre = Array.isArray(cmd) ? cmd.slice(1) : [];
-    return new Promise((resolve) => {
+    let stop = () => {};
+    const p = new Promise((resolve) => {
         let out = '', err = '', done = false, cp = null, timer = null;
         const end = (code, why) => {
             if (done) return;
@@ -237,7 +349,7 @@ function run(cmd, args, ms, spawn, wrap) {
             resolve({ code: code, out: out, err: err, why: why });
         };
         try { cp = spawn('' + file, pre.concat(args), { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { err = String(e); end(-1, 'start'); return; }
-        const stop = (why) => { try { cp.kill(); } catch (e) { /* gone */ } end(-1, why); };
+        stop = (why) => { try { cp.kill(); } catch (e) { /* gone */ } end(-1, why); };
         timer = setTimeout(w('yt-dlp time', () => stop('time')), ms);
         cp.stdout.setEncoding('utf8');
         cp.stderr.setEncoding('utf8');
@@ -246,7 +358,9 @@ function run(cmd, args, ms, spawn, wrap) {
         cp.on('error', w('yt-dlp end', (e) => { err += String(e && e.message || e); end(-1, 'start'); }));
         cp.on('close', w('yt-dlp end', (code) => end(typeof code === 'number' ? code : -1, null)));
     });
+    p.stop = () => stop('stop');   // nobody waits for it any more
+    return p;
 }
 
 module.exports = { needs, resolveArgs, searchArgs, cleanWords, parseResolved, parseSearch, explain, errLine, typeWords, YouTube, Found, run, DEMO_WORDS,
-    FORMAT, FOUND_MAX, MAX_WORDS, RESOLVE_MS, SEARCH_MS, RESOLVED_KEEP_MS, SEARCH_KEEP_MS };
+    FORMAT, FOUND_MAX, MAX_WORDS, NO_NET, RESOLVE_MS, SEARCH_MS, RESOLVED_KEEP_MS, SEARCH_KEEP_MS };

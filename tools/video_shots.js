@@ -49,20 +49,50 @@ function frame(t, popup, pt) {
 }
 const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* the springs jump to their target after 500 ms */ } };
 let n = 0;
-function shot(name, v, t, popup, player) {
+function shot(name, v, t, popup, player, state) {
     settle();
+    const was = Object.assign({}, S);
+    Object.assign(S, state);
     V = Object.assign({}, V0, v);
-    S.player = Object.assign({ ready: true, id: null, active: false, state: 'paused', at: 0, dur: 0, live: false, says: null }, player);
+    S.player = Object.assign({ wait: false, ready: true, id: null, active: false, state: 'paused', at: 0, dur: 0, live: false, says: null }, player);
     frame(t || 0, popup);     // one frame first: the page sets where things glide to, the next frame draws them there
     settle();
     fs.writeFileSync(path.join(out, name + '.png'), frame(t || 0, popup));
     n++;
+    Object.keys(S).forEach((k) => { if (!(k in was)) delete S[k]; });
+    Object.assign(S, was);
 }
 shot('links', {});
 shot('add', { tab: 1 }, 1.2);
 shot('youtube', { tab: 2 });
 shot('type', { page: 'type', typed: { text: 'https://media.example.com/holiday', caps: false, sym: false, why: null, mode: 'link' } });
 shot('video', { page: 'video', sel: first.id }, 0, null, { id: first.id, active: true, state: 'paused', at: 673, dur: 1122 });
+// what the page looks like while a video is on its way and when it does not come, long names and the videos' own pictures:
+// for the check of the layout (fits.js), not for the README
+if (process.argv[2]) {
+    const live = { demo: false, settings: Object.assign({}, S.settings, { demo: 'off' }) }, video = { page: 'video', sel: first.id };
+    const long = new YT.Found([['Should you buy a USED BMW 3 Series (G20)? What goes WRONG, and what it costs', 'ReDriven', 1352], ['Miligram & Cuba Cabbal: Libela (Official Video 4K)', 'Miligram Official', 201],
+        ['BMW 330e (G20): A strong argument for moderate electrification.', 'MotoManTV and a very long name of a channel', 841], ['Short', 'A', 3725], ['Обзор BMW G20 после ста тысяч километров: все проблемы', 'Канал', 1500],
+        ['MERCEDES AMG GT 63 vs BMW M5 CS vs AUDI RS7 PERFORMANCE: DRAG RACE ON WET ROAD', 'CARS AND CARS', 61], ['Donaudampfschifffahrtsgesellschaft im Winter', 'B', 9], ['Live now', 'News', 0]]
+        .map((q, i) => ({ id: 'yt:aaaaaaaaaa' + i, url: 'https://www.youtube.com/watch?v=aaaaaaaaaa' + i, name: q[0], label: q[1], dur: q[2], live: !q[2], yt: true, kind: 'youtube', pos: 0 })));
+    const W2 = 320, H2 = 180, px = new Uint8Array(W2 * H2 * 4);
+    for (let i = 0; i < W2 * H2; i++) { const x = i % W2, y = (i / W2) | 0; px[i * 4] = x * 0.7; px[i * 4 + 1] = y; px[i * 4 + 2] = 150 - x * 0.3; px[i * 4 + 3] = 255; }
+    require(path.join(RT, 'record')).setImage(77, W2, H2, px);
+    const pic = (l) => (/[13]$/.test(l.id) ? null : { image: 77, w: W2, h: H2, back: [30, 25, 40, 255], data: px });
+    shot('youtube-long', { tab: 2 }, 0, null, null, Object.assign({ pic: pic, yt: Object.assign({}, S.yt, { list: long.list }) }, live));
+    const links = new M.Links();
+    long.list.forEach((l) => links.add({ url: l.url, name: l.name }, T0));
+    shot('links-long', {}, 0, null, null, Object.assign({}, live, { pic: pic, links: new M.Shelf(links, null, long) }));
+    shot('youtube-busy', { tab: 2 }, 0, null, null, Object.assign({}, live, { yt: Object.assign({}, S.yt, { busy: true, waited: 7 }) }));
+    const p = { id: first.id, active: true, at: 0, dur: 0 };
+    shot('finding', video, 0, null, Object.assign({ state: 'finding', wait: true, waited: 12, says: 'Finding the video another way, this takes longer...' }, p), live);
+    shot('opening', video, 0, null, Object.assign({ state: 'opening', wait: true, waited: 1, says: 'Opening the video...' }, p), Object.assign({ pic: pic }, live));
+    shot('retry', video, 0, null, Object.assign({ state: 'retry', wait: true, waited: 41, says: 'The connection went. Trying again in 10 s.' }, p), live);
+    shot('failed', video, 0, null, Object.assign({ state: 'failed', says: 'No connection: The server does not give this video to the car. Play tries again.' }, p), live);
+    shot('failed-driving', video, 0, null, Object.assign({ state: 'failed', says: 'No connection: The server does not give this video to the car. Play tries again.' }, p), Object.assign({}, live, { park: 'driving' }));
+    shot('finding-driving', video, 0, null, Object.assign({ state: 'finding', wait: true, waited: 12, says: 'Finding the video...' }, p), Object.assign({}, live, { park: 'driving' }));
+    shot('playing', video, 0, null, Object.assign({}, p, { state: 'playing', at: 73, dur: 1122, file: '/dev/shm/mgu-video-x' }), live);
+}
 shot('popup', { tab: 1 }, 2.4, P.INFO.phone);
 shot('popup-park', {}, 2.4, P.INFO.park);
 shot('help', { page: 'help' }, 2.2);

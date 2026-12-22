@@ -63,7 +63,9 @@ and through public ones (1.1.1.1 and 8.8.8.8) when the phone's refuse. Like any 
 servers see the internet address of the phone connection that asks, and nothing else about you or the car.
 
 No other Paget96 Garage app uses the internet at all; only Health and HUD declare it in their `app.json`. Video, still
-in development and not in the Store, plays the video links you add to it.
+in development and not in the Store, plays the video links you add to it. For YouTube it asks YouTube itself: the words
+you search for or the video you open go to youtubei.googleapis.com, the small pictures come from i.ytimg.com and the
+video from YouTube's own servers. Nobody is signed in, and the words are not kept in the car or written to the log.
 
 ## What the apps change on the car
 

@@ -51,13 +51,27 @@ test('open: the picture first (off until allowed), then the address and the plac
     assert.ok(r.pl.open(FILM, 125, r.t));
     assert.deepStrictEqual(r.last().sent, [{ cmd: 'picture', on: false }, { cmd: 'open', url: FILM.url, at: 125 }]);
     assert.strictEqual(r.pl.state, 'opening');
-    assert.strictEqual(r.pl.says(r.t), 'Opening...');
+    assert.strictEqual(r.pl.says(r.t), 'Opening the video...');
     r.last().say({ ev: 'playing', dur: 1122 });
     assert.strictEqual(r.pl.state, 'playing');
     assert.strictEqual(r.pl.dur, 1122);
     r.last().say({ ev: 'pos', at: 126.5 });
     assert.strictEqual(r.pl.at, 126.5);
     assert.strictEqual(r.pl.says(r.t), null);
+});
+test('a press while it waits to try again: tried at once, from the same place; while it opens nothing starts over', () => {
+    const r = rig();
+    r.pl.open(FILM, 125, r.t);
+    assert.ok(r.pl.waits()); r.pl.again(r.t);
+    assert.strictEqual(r.procs.length, 1, 'still the same try');
+    r.last().say({ ev: 'playing', dur: 600 });
+    assert.ok(!r.pl.waits());
+    r.last().say({ ev: 'error', why: 'The address did not answer.', net: true });
+    assert.strictEqual(r.pl.state, 'retry'); assert.ok(r.pl.waits());
+    r.pl.again(r.t);
+    assert.strictEqual(r.pl.state, 'opening');
+    const open = r.last().sent.filter((m) => m.cmd === 'open')[0];
+    assert.strictEqual(open.at, 125);
 });
 test('picture: sent when it changes, and to a new program before its address', () => {
     const r = rig();

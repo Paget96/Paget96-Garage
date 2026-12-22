@@ -6,12 +6,13 @@
  * pictures on a PC.
  *
  *   draw(cv, S, V, t, act)
- *     S:   { links (model.Links), status, statusColor, demo, now, date (the head unit's, else now), settings, park: 'parked' | 'driving' | 'unknown',
+ *     S:   { pic(l): a link's own picture or null (thumbs.js), links (model.Links), status, statusColor, demo, now, date (the head unit's, else now), settings, park: 'parked' | 'driving' | 'unknown',
  *            phone: { address, on, why }, added: { ok, why, name, at } | null,
- *            player: { ready, why, id, active, state, at, dur, live, says }, report,
+ *            player: { ready, why, id, active, state, at, dur, live, says,
+ *                      wait: on its way (the ring turns), waited: for how many seconds }, report,
  *            over: false while the controls are hidden over a playing picture (the whole screen), else they show
  *            yt: { ready, busy, why, query, searched, list } (the YouTube page: what the last search found) }
- *     V:   { page: 'main' | 'help' | 'settings' | 'video' | 'type', tab, filter, more, sel, topic, ask,
+ *     V:   { page: 'main' | 'help' | 'settings' | 'video' | 'type', tab, filter, more, found (the page of the videos found), sel, topic, ask,
  *            typed: { text, caps, sym, why, mode } (the address typed on the screen; mode 'search': YouTube's words) }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), demoOff(), filter(name), more(d), open(id), close(),
  *            fav(id), remove(id), play(id), skip(s), step(id, d), type(tab), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel(),
@@ -29,7 +30,7 @@ const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 const TITLE = 'VIDEO';
 const TABS = ['My links', 'Add a link', 'YouTube'];
 const lit = { literal: true }, right = { align: 'right', literal: true }, mid = { align: 'center', literal: true };
-const PER_PAGE = 8;
+const PER_PAGE = 8, FOUND_PAGE = 6;
 
 /* ---------- the pictures in place of a video's own (the player draws the real one) ---------- */
 
@@ -46,6 +47,15 @@ function scene(cv, x, y, w, h, n) {
     cv.circle(sx, sy, h * 0.08, UI.withAlpha('#ffe9c4', 0.95));
     cv.fillRect(x, y + Math.round(h * 0.62), w, h - Math.round(h * 0.62), s[3]);
     cv.fillRect(x, y + Math.round(h * 0.8), w, h - Math.round(h * 0.8), s[2]);
+}
+/** The video's own picture, whole, on its own dark colour, or the drawn scene until it is there (S.pic, thumbs.js). */
+function picture(cv, x, y, w, h, l, S) {
+    const im = S.pic ? S.pic(l) : null;
+    if (!im) { scene(cv, x, y, w, h, hash(l.id + l.url)); return; }
+    const k = Math.min(w / im.w, h / im.h), dw = im.w * k, dh = im.h * k;
+    if (dw < w - 1 || dh < h - 1) cv.fillRect(x, y, w, h, im.back);
+    if (cv.image) cv.image(im.image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    else if (cv.drawImage && im.data) cv.drawImage(im.data, im.w, im.h, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 function playMark(cv, x, y, r) {
     cv.circle(x, y, r, UI.withAlpha('#000000', 0.45));
@@ -65,10 +75,29 @@ function badge(cv, x, y, s, red) {
 
 /* ---------- My links ---------- */
 
-function tile(cv, x, y, w, h, l, act) {
-    const ph = h - 72;
+/**
+ * What stands under a tile's picture: the whole name (never cut, on as many lines as it needs) and its source under the
+ * last of them. { name: its lines, first, label: where they stand, h: how high it all is }.
+ */
+function under(cv, l, w) {
+    const f = UI.fitLines(cv, l.name, 20, lit, w - 36), n = f.lines.length, first = n > 1 ? 19 : 26, label = first + (n - 1) * f.pitch + (n > 1 ? 23 : 26);
+    // one word wider than the tile has no place to break: its line is drawn smaller
+    const wide = Math.max.apply(null, f.lines.map((s) => cv.textWidth(s, f.size, lit)));
+    if (wide > w - 36) f.size = f.size * (w - 36) / wide;
+    const from = UI.fitLines(cv, l.label, 16, lit, w - 36);
+    return { name: f, from: from, first: first, label: label, h: label + 13 + (from.lines.length - 1) * from.pitch };
+}
+/** The tiles of a page, four in a row; the pictures of one row are equally high, whatever the names under them need. */
+function tiles(cv, list, y, w, h, g, S, act) {
+    for (let r = 0; r * 4 < list.length; r++) {
+        const row = list.slice(r * 4, r * 4 + 4), feet = row.map((l) => under(cv, l, w)), foot = Math.max.apply(null, feet.map((f) => f.h));
+        row.forEach((l, i) => tile(cv, L + i * (w + g), y + r * (h + g), w, h, l, S, act, feet[i], foot));
+    }
+}
+function tile(cv, x, y, w, h, l, S, act, u, foot) {
+    const ph = Math.max(40, h - foot);
     UI.card(cv, x, y, w, h, '');
-    scene(cv, x + 10, y + 10, w - 20, ph - 10, hash(l.id + l.url));
+    picture(cv, x + 10, y + 10, w - 20, ph - 10, l, S);
     playMark(cv, x + w / 2, y + 5 + ph / 2, 22);
     if (l.live) badge(cv, x + w - 18, y + ph - 32, 'LIVE', true);
     else if (l.dur) badge(cv, x + w - 18, y + ph - 32, M.fmtTime(l.dur));
@@ -77,11 +106,34 @@ function tile(cv, x, y, w, h, l, act) {
         cv.roundRect(x + 10, y + ph - 4, Math.max(4, (w - 20) * M.clamp(l.pos / l.dur, 0, 1)), 4, 2, C.accent);
     }
     if (l.fav) star(cv, x + 32, y + 32, 11, C.amber);
-    // a long name goes on two lines, the first a little higher, and its source line moves down under it (never over it)
-    const nl = UI.fitText(cv, l.name, x + 18, y + ph + 26, 20, C.text, Object.assign({}, lit, { up: 9 }), w - 36);
-    cv.text(l.label, x + 18, y + ph + (nl > 1 ? 59 : 52), 16, C.dim, lit);
+    u.name.lines.forEach((s, i) => cv.text(s, x + 18, y + ph + u.first + i * u.name.pitch, u.name.size, C.text, lit));
+    u.from.lines.forEach((s, i) => cv.text(s, x + 18, y + ph + u.label + i * u.from.pitch, u.from.size, C.dim, lit));
     if (cv.target) cv.target(x, y, w, h, () => act.open(l.id), 'vlink|' + l.id);
 }
+/** One video as a row: its picture (16:9, whole), beside it the whole name and the channel. */
+function row(cv, x, y, w, h, l, S, act) {
+    UI.card(cv, x, y, w, h, '');
+    const ph = Math.round(h - 16), pw = Math.round(ph * 16 / 9), tx = x + 8 + pw + 18, tw = x + w - 14 - tx;
+    picture(cv, x + 8, y + 8, pw, ph, l, S);
+    playMark(cv, x + 8 + pw / 2, y + 8 + ph / 2, 18);
+    if (l.live) badge(cv, x + pw, y + ph - 24, 'LIVE', true);
+    else if (l.dur) badge(cv, x + pw, y + ph - 24, M.fmtTime(l.dur));
+    if (!l.live && l.dur && l.pos) {
+        cv.roundRect(x + 8, y + ph + 4, pw, 4, 2, UI.withAlpha('#ffffff', 0.3));
+        cv.roundRect(x + 8, y + ph + 4, Math.max(4, pw * M.clamp(l.pos / l.dur, 0, 1)), 4, 2, C.accent);
+    }
+    if (l.fav) star(cv, x + 26, y + 26, 10, C.amber);
+    const n = UI.fitLines(cv, l.name, 20, lit, tw), from = UI.fitLines(cv, l.label, 16, lit, tw);
+    // in the middle of the row's height, the name and the channel as one block
+    const all = n.lines.length * n.pitch + 4 + from.lines.length * from.pitch;
+    let ty = y + Math.max(6, (h - all) / 2) + n.pitch - 5;
+    n.lines.forEach((s) => { cv.text(s, tx, ty, n.size, C.text, lit); ty += n.pitch; });
+    ty += 2;
+    from.lines.forEach((s) => { cv.text(s, tx, ty, from.size, C.dim, lit); ty += from.pitch; });
+    if (cv.target) cv.target(x, y, w, h, () => act.open(l.id), 'vlink|' + l.id);
+}
+/** The page of the videos found that shows. */
+function foundAt(S, V) { return M.clamp(V.found || 0, 0, Math.max(0, Math.ceil(((S.yt && S.yt.list) || []).length / FOUND_PAGE) - 1)); }
 function pageLinks(cv, S, V, act) {
     const fs = S.links.filters(), f = fs.indexOf(V.filter) >= 0 ? V.filter : 'All', list = S.links.shown(f);
     const n = f === M.USB_FILTER ? list.length : S.links.list.length;
@@ -98,13 +150,27 @@ function pageLinks(cv, S, V, act) {
     }
     const pages = Math.ceil(list.length / PER_PAGE), p = M.clamp(V.more || 0, 0, pages - 1), shown = list.slice(p * PER_PAGE, p * PER_PAGE + PER_PAGE);
     const cols = 4, g = 14, top = T + 58, h = (UI.hh() - 58 - 14) / 2, w = (R - L - g * (cols - 1)) / cols;
-    shown.forEach((l, i) => tile(cv, L + (i % cols) * (w + g), top + Math.floor(i / cols) * (h + g), w, h, l, act));
+    // long names (a YouTube video's) leave a tile no room for its picture: the page is then rows, the names beside the pictures
+    if (shown.some((l) => under(cv, l, w).name.lines.length > 2)) {
+        const rh = (UI.hh() - 58 - 3 * 8) / 4, rw = (R - L - g) / 2;
+        shown.forEach((l, i) => row(cv, L + (i % 2) * (rw + g), top + Math.floor(i / 2) * (rh + 8), rw, rh, l, S, act));
+    } else tiles(cv, shown, top, w, h, g, S, act);
     if (pages > 1) {
         const by = T + 6;
         if (p > 0) UI.button(cv, R - 420, by, 'Back', () => act.more(-1), { key: 'vprev' });
         cv.text((p + 1) + ' of ' + pages, R - 300, by + 30, 17, C.dim, lit);
         if (p < pages - 1) UI.button(cv, R - 220, by, 'More', () => act.more(1), { key: 'vnext' });
     }
+}
+
+/** The links or videos whose pictures the page shows, in its order. */
+function onPage(S, V) {
+    if (V.page === 'video') { const l = S.links.get(V.sel); return l ? [l] : []; }
+    if (V.page !== 'main' || V.tab === 1) return [];
+    if (V.tab === 2) { const p = foundAt(S, V); return (S.yt && !S.yt.busy && !S.yt.why && S.yt.list || []).slice(p * FOUND_PAGE, p * FOUND_PAGE + FOUND_PAGE); }
+    const fs = S.links.filters(), list = S.links.shown(fs.indexOf(V.filter) >= 0 ? V.filter : 'All');
+    const p = M.clamp(V.more || 0, 0, Math.max(0, Math.ceil(list.length / PER_PAGE) - 1));
+    return list.slice(p * PER_PAGE, p * PER_PAGE + PER_PAGE);
 }
 
 /* ---------- Add a link ---------- */
@@ -152,29 +218,39 @@ function note(cv, x, y, w, h, title, a, b) {
     if (b) UI.fitText(cv, b, x + w / 2, y + h / 2 + 34, 18, C.dim, mid, w - 60);
 }
 function pageYouTube(cv, S, V, act) {
-    const y = S.yt || {}, on = !!y.ready, w = R - L, sw = 170, fw = w - sw - 14 - 210, words = y.query || '';
+    const y = S.yt || {}, on = !!y.ready, w = R - L, sw = 170, fw = w - sw - 14 - 230, words = y.query || '';
     cv.roundRect(L, T, fw, 46, 12, UI.withAlpha(C.text, 0.08));
     // without the YouTube part there is nothing to search with: the field then takes a YouTube link, so it is never dead
     const run = on ? act.search : () => act.type(2);
     UI.fitText(cv, words || (on ? 'Search YouTube' : 'Type a YouTube link'), L + 20, T + 31, 22, words ? C.text : C.dim, lit, fw - 40);
     if (cv.target) cv.target(L, T, fw, 46, run, 'vysfield', 12);
     UI.button(cv, L + fw + 14, T, on ? 'Search' : 'Type a link', run, { filled: true, key: 'vysearch', disabled: on && !!y.busy });
-    cv.text('without signing in', R, T + 30, 17, C.dim, right);
+    const list = y.list || [], pages = on && !y.busy && !y.why ? Math.ceil(list.length / FOUND_PAGE) : 0, p = foundAt(S, V);
+    if (pages > 1) {
+        // the next videos found, at the right end: Back keeps its place while there is nothing before
+        const wide = (t) => Math.ceil(cv.textWidth(t, 17, { font: 'label' })) + 48, x = R - wide('More');   // as UI.button() makes them
+        UI.button(cv, x, T, 'More', () => act.more(1), { key: 'vynext', disabled: p >= pages - 1 });
+        UI.button(cv, x - 10 - wide('Back'), T, 'Back', () => act.more(-1), { key: 'vyprev', disabled: p < 1 });
+    } else UI.fitText(cv, 'without signing in', R, T + 30, 17, C.dim, right, 220);
     const top = T + 58, h = UI.hh() - 58;
     if (!on) {
         note(cv, L, top, w, h, 'YouTube', 'YouTube search needs the Garage player, installed with Video from the MGU Store.', 'A YouTube link can be kept already: type it above, or send it from your phone in Add a link.');
         return;
     }
-    if (y.busy) { note(cv, L, top, w, h, 'YouTube', 'Looking on YouTube...', null); return; }
+    if (y.busy) {
+        note(cv, L, top, w, h, 'YouTube', 'Looking on YouTube...', y.waited > 1 ? y.waited + ' s' : null);
+        spinner(cv, L + w / 2, top + h / 2 - 66, 26, S.now, C.text);
+        return;
+    }
     if (y.why) { note(cv, L, top, w, h, 'YouTube', y.why, null); return; }
-    const list = y.list || [];
     if (!list.length) {
         note(cv, L, top, w, h, 'YouTube', y.searched ? 'Nothing found for "' + words + '".' : 'Tap Search and type what to look for.',
             'Nothing is signed in, and a video is kept in My links only when you save it.');
         return;
     }
-    const cols = 4, g = 14, th = (h - 14) / 2, tw = (w - g * (cols - 1)) / cols;
-    list.slice(0, PER_PAGE).forEach((l, i) => tile(cv, L + (i % cols) * (tw + g), top + Math.floor(i / cols) * (th + g), tw, th, l, act));
+    // two columns of rows, the picture whole on the left and the name beside it: a YouTube name is long
+    const g = 14, tw = (w - g) / 2, th = (h - 2 * 10) / 3;
+    list.slice(p * FOUND_PAGE, p * FOUND_PAGE + FOUND_PAGE).forEach((l, i) => row(cv, L + (i % 2) * (tw + g), top + Math.floor(i / 2) * (th + 10), tw, th, l, S, act));
 }
 
 /* ---------- Type a link: the keyboard on the car's screen, for the touch screen and the iDrive controller ---------- */
@@ -272,7 +348,8 @@ function transport(cv, cx, cy, S, l, act, col) {
     cv.text('-' + SKIP, x, cy + 8, 22, live ? UI.withAlpha(col, 0.35) : col, mid);
     at('vbk10', x, () => act.skip(-SKIP), ready && !live);
     cv.circle(cx, cy, 32, UI.withAlpha(col, 0.16));
-    if (paused) cv.fill([[cx - 11, cy - 18], [cx - 11, cy + 18], [cx + 19, cy]], col);
+    if (on && S.player.wait) spinner(cv, cx, cy, 24, S.now, col);
+    else if (paused) cv.fill([[cx - 11, cy - 18], [cx - 11, cy + 18], [cx + 19, cy]], col);
     else { cv.roundRect(cx - 15, cy - 17, 10, 34, 3, col); cv.roundRect(cx + 5, cy - 17, 10, 34, 3, col); }
     at('vpp', cx, () => act.play(l.id), ready);
     x = cx + g;
@@ -282,6 +359,12 @@ function transport(cv, cx, cy, S, l, act, col) {
     cv.fill([[x - 15, cy - 17], [x - 15, cy + 17], [x + 10, cy]], col); cv.fillRect(x + 12, cy - 17, 5, 34, col);
     at('vnextl', x, () => act.step(l.id, 1), ready);
     if (!ready && cv.alpha) cv.alpha(1);
+}
+/** The ring that turns while something is on its way; t: ms. */
+function spinner(cv, x, y, r, t, col) {
+    const a = (t % 1200) * 0.3, k = Math.max(3, r * 0.14);
+    cv.arc(x, y, r - k, r, 0, 360, UI.withAlpha(col, 0.18));
+    cv.arc(x, y, r - k, r, a, a + 90, C.accent, { round: true });
 }
 /** What the page says under the name: the player's own state first, then the park check, then where it continues. */
 function says(S, l) {
@@ -306,15 +389,28 @@ function pageFull(cv, S, V, act) {
     else if (S.player.file && !UI.video(cv, 0, 0, W, H, 0)) {
         UI.fitText(cv, 'The picture needs the Garage renderer: Settings, Renderer, Garage GPU. The sound goes on.', W / 2, H / 2, 22, white, mid, W - 160);
     }
+    // on its way, or not coming: the video's own picture, darkened, so it is plain which one
+    if (!S.demo && !S.player.file && S.pic && S.pic(l)) { picture(cv, 0, 0, W, H, l, S); cv.fillRect(0, 0, W, H, UI.withAlpha('#000000', 0.62)); }
     if (S.over === false) { if (cv.target) cv.target(0, 0, W, H, () => act.over(), 'vfover'); return; }
-    for (let i = 0; i < 6; i++) cv.fillRect(0, i * 14, W, 14, UI.withAlpha('#000000', 0.5 - i * 0.08));
+    const top = UI.railOn(cv) ? UI.RAIL_TOP : 0;
+    if (top) cv.fillRect(0, 0, W, top, UI.withAlpha('#000000', 0.5));
+    for (let i = 0; i < 6; i++) cv.fillRect(0, top + i * 14, W, 14, UI.withAlpha('#000000', 0.5 - i * 0.08));
     for (let i = 0; i < 8; i++) cv.fillRect(0, H - (i + 1) * 20, W, 20, UI.withAlpha('#000000', 0.62 - i * 0.07));
-    const cy = 44;
+    // under the car's own strip, which covers the top of the page beside the menu (the arrow, the name and what it says were
+    // drawn there, so a video on its way looked like a dead Play: the owner's car, 2026-12-22)
+    const cy = top + 44;
     cv.line(L + 20, cy - 14, L + 8, cy, 3, white); cv.line(L + 8, cy, L + 20, cy + 14, 3, white);
     if (cv.target) cv.target(L - 12, cy - 30, 64, 60, () => act.close(), 'vfback', 12);
     UI.fitText(cv, l.name, L + 44, cy + 9, 26, white, lit, W / 2);
-    const s = says(S, l);
-    if (s) UI.fitText(cv, s, R, cy + 8, 18, white, right, W / 2 - 80);
+    const s = says(S, l), p = S.player, mid0 = top + (H - 116 - top) / 2;
+    if (p.wait) {
+        spinner(cv, W / 2, mid0 - 34, 34, S.now, white);
+        UI.fitText(cv, s, W / 2, mid0 + 40, 24, white, mid, W - 160);
+        if (p.waited > 1) cv.text(p.waited + ' s', W / 2, mid0 + 74, 20, UI.withAlpha(white, 0.7), mid);
+    } else if (p.state === 'failed') {
+        const n = UI.fitText(cv, s, W / 2, mid0 - 24, 24, white, mid, W - 200);
+        UI.button(cv, W / 2 - 80, mid0 + 10 + (n - 1) * 30, 'Try again', () => act.play(l.id), { filled: true, key: 'vagain' });
+    } else if (s) UI.fitText(cv, s, R, cy + 8, 18, white, right, W / 2 - 80);
     controls(cv, L + 60, H - 116, R - L - 120, l, S, white);
     transport(cv, W / 2, H - 42, S, l, act, white);
 }
@@ -325,7 +421,7 @@ function pageVideo(cv, S, V, act, t) {
     UI.card(cv, L, T, w, h, parked ? l.name : 'Sound only while driving', { info: INFO.park });
     // fits the smallest page (about 305 high) and anchors the controls to the bottom on a taller one
     const pw = 260, ph = Math.round(pw * 9 / 16);
-    scene(cv, L + 24, T + 48, pw, ph, hash(l.id + l.url));
+    picture(cv, L + 24, T + 48, pw, ph, l, S);
     if (!parked) cv.fillRect(L + 24, T + 48, pw, ph, UI.withAlpha('#000000', 0.35));
     const tx = L + 24 + pw + 30, tw = R - 24 - tx;
     UI.fitText(cv, l.name, tx, T + 80, 30, C.text, lit, tw);
@@ -458,4 +554,4 @@ function draw(cv, S, V, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, full, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };
+module.exports = { draw, full, onPage, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };

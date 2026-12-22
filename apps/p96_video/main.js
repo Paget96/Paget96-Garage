@@ -13,8 +13,9 @@
  *   KombiIF.statusShowTimeDate            the cluster's clock, for the car's time zone (lib/cartime.js)
  *   ComfortFunctionIuK, FES               the ambient colour (the shared look)
  *
- * A YouTube link (and a site's) is first asked of yt-dlp for the address the player opens, and the YouTube page searches
- * through it without signing in (youtube.js). The search words are not logged or kept.
+ * A YouTube link (and a site's) first needs the address the player opens: YouTube itself is asked for it, and for a search
+ * (direct.js), then yt-dlp for what it does not answer (youtube.js). Nothing signs in; the search words are not logged or
+ * kept. A press on Play is never silent: the page says what it waits for and for how long, and why when it cannot play.
  *
  * The player (decoding, the picture to the renderer, the sound to its small service) and yt-dlp come with the Store tool
  * p96-player, which this app requires; without it Play and the YouTube page say so. player.js is how the app speaks to it,
@@ -35,6 +36,10 @@ const P = require('./pages');
 const { PhonePage } = require('./phone');
 const PL = require('./player');
 const YT = require('./youtube');
+const { Direct, videoId } = require('./direct');
+const { Thumbs } = require('./thumbs');
+const REC = require('./kit/record');
+const Jpeg = (function () { try { return require('./garage_jpeg'); } catch (e) { return require('../../lib/jpeg'); } })();
 const { Route } = require('./route');
 const Uplink = (function () { try { return require('./garage_uplink'); } catch (e) { return require('../../lib/uplink'); } })();
 const G = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();
@@ -149,18 +154,27 @@ mgu.run({
             if (now() - ytLookedAt > 10000) { ytLookedAt = now(); hasYt = fs.existsSync(YTDLP) && fs.existsSync(PYTHON); }
             return hasYt;
         };
-        const yt = new YT.YouTube({ log: log, now: now, run: (args, ms) => {
+        const straight = new Direct({ dns: dns, certs: CERTS, now: now });
+        const yt = new YT.YouTube({ log: log, now: now, direct: straight, ready: ytReady, run: (args, ms) => {
             const d = dns();
             return YT.run([PYTHON, YTDLP].concat(d.length ? ['--p96-dns', d.join(',')] : []), args, ms, spawn, safe);
         } });
-        let finding = null;   // { id, busy, why }: a link whose address is being asked of yt-dlp, or why it was not given
+        // the videos' small pictures, after the text and between the frames (thumbs.js)
+        const thumbs = new Thumbs({ steps: Jpeg.steps, set: REC.setImage, dir: path.join(ctx.dataDir, 'thumbs'), now: now, log: log, wrap: safe,
+            fetch: (id) => straight.request({ host: 'i.ytimg.com', path: '/vi/' + id + '/mqdefault.jpg', max: 200 * 1024, ms: 10000 }) });
+        setInterval(safe('thumbs', () => thumbs.tick()), 40);
+        let finding = null;   // { id, url, busy, why }: a link whose address is being asked for, or why it was not given
+        // from the press on Play to the first second played, for the page, the log and the report
+        const wait = { id: null, at: 0, last: null };
+        const began = (id) => { wait.id = id; wait.at = now(); };
+        const waited = () => (wait.id ? Math.floor((now() - wait.at) / 1000) : 0);
         const player = () => {
             if (!playerReady()) return { ready: false, why: 'The Garage player is not installed: install Video again from the MGU Store.' };
             if (finding) {
-                return { ready: true, id: finding.id, active: true, state: finding.busy ? 'finding' : 'failed', at: 0, dur: 0, live: false,
-                    says: finding.busy ? 'Finding the video...' : finding.why };
+                return { ready: true, id: finding.id, active: true, state: finding.busy ? 'finding' : 'failed', at: 0, dur: 0, live: false, wait: finding.busy, waited: waited(),
+                    says: !finding.busy ? finding.why : yt.slow(finding.url) ? 'Finding the video another way, this takes longer...' : 'Finding the video...' };
             }
-            return { ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at, dur: pl.dur, live: pl.live, file: pl.file, says: pl.says(now()) || noSound() };
+            return { wait: pl.waits(), waited: waited(), ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at, dur: pl.dur, live: pl.live, file: pl.file, says: pl.says(now()) || noSound() };
         };
         // where a link stopped, kept every 10 s while it plays and when it stops (only the car's own links, not the demo's)
         let keptAt = 0;
@@ -173,18 +187,15 @@ mgu.run({
                 if (force) save();
             }
         }
-        function stopPlayer() { finding = null; if (pl.id) { keep(true); pl.stop(); } }
-        /** Play a link from at: straight to the player, or first its address from yt-dlp (YouTube, a playlist, a site). */
+        function stopPlayer() { if (finding) yt.cancel(finding.url); finding = null; wait.id = null; if (pl.id) { keep(true); pl.stop(); } }
+        /** Play a link from at: straight to the player, or first its address (YouTube, a playlist, a site: youtube.js). */
         function start(l, at) {
+            if (wait.id !== l.id) began(l.id);
             const direct = () => { if (pl.open(l, at, now())) log.info('play: ' + l.kind + (at ? ', from the place it stopped' : '')); };
             if (!YT.needs(l.kind)) { direct(); return; }
             const site = l.kind === 'site';
-            if (!ytReady()) {
-                // a site's link may be a stream itself; YouTube needs the YouTube part
-                if (site) direct(); else finding = { id: l.id, busy: false, why: 'The YouTube part is not installed: install Video again from the MGU Store.' };
-                return;
-            }
-            const ask = finding = { id: l.id, busy: true, why: null };
+            if (site && !ytReady()) { direct(); return; }   // a site's link may be a stream itself
+            const ask = finding = { id: l.id, url: l.url, busy: true, why: null };
             yt.resolve(l.url, site).then((r) => {
                 if (finding !== ask) return;   // stopped, or another one started meanwhile
                 if (!r.ok && r.unsupported && site) { finding = null; direct(); return; }
@@ -192,7 +203,7 @@ mgu.run({
                 finding = null;
                 const from = r.live ? 0 : at;
                 if (pl.open({ id: l.id, url: r.url, audio: r.audio, ua: r.ua, live: r.live, dur: r.dur || l.dur }, from, now())) {
-                    log.info('play: ' + l.kind + ' through yt-dlp' + (from ? ', from the place it stopped' : ''));
+                    log.info('play: ' + l.kind + (r.way === 'direct' ? ' from YouTube' : ' through yt-dlp') + (from ? ', from the place it stopped' : ''));
                 }
             }).catch((e) => {
                 // an error never leaves "Finding the video..." on the screen (F249)
@@ -202,12 +213,12 @@ mgu.run({
         }
 
         /* ---------- the YouTube page: a search without signing in ---------- */
-        const ys = { busy: false, why: null, query: '', searched: false, seq: 0 };
+        const ys = { busy: false, why: null, query: '', searched: false, seq: 0, at: 0 };
         function search(words) {
             const w = YT.cleanWords(words);
-            if (!w || !ytReady()) return;
+            if (!w || !playerReady()) return;
             const ask = ++ys.seq;
-            ys.busy = true; ys.why = null; ys.query = w;
+            ys.busy = true; ys.why = null; ys.query = w; ys.at = now(); V.found = 0;
             yt.search(w).then((r) => {
                 if (ask !== ys.seq) return;
                 ys.busy = false; ys.searched = true;
@@ -220,7 +231,7 @@ mgu.run({
             });
         }
         const ytShown = () => (usingDemo() ? { ready: true, busy: false, why: null, query: YT.DEMO_WORDS, searched: true, list: shownLinks().found.list }
-            : { ready: ytReady(), busy: ys.busy, why: ys.why, query: ys.query, searched: ys.searched, list: found.list });
+            : { ready: playerReady(), busy: ys.busy, waited: Math.floor((now() - ys.at) / 1000), why: ys.why, query: ys.query, searched: ys.searched, list: found.list });
         let failedFor = null, halted = false;
         // the picture only while parked, the player's retries and the place it stopped: whether the screen shows or not.
         // Its errors count: tripped, the video stops and the picture goes, once, until Play is pressed (act.play)
@@ -236,16 +247,31 @@ mgu.run({
             pl.tick(t);
             UI.videoFile(parked ? pl.file : null);
             speakers();
-            // an address of yt-dlp's that does not play any more is asked for again on the next Play
-            if (pl.state === 'failed' && failedFor !== pl.url) { failedFor = pl.url; const l = shownLinks().get(pl.id); if (l) yt.forget(l.url); }
+            if (pl.state === 'playing' && wait.id) {
+                wait.last = ((t - wait.at) / 1000).toFixed(1) + ' s';
+                log.info('play: playing ' + wait.last + ' after the press');
+                wait.id = null;
+            } else if (pl.waits() && !wait.id) began(pl.id);   // the connection went while it played: how long it waits
+            // an address that does not play is asked for again: one that came the short way at once, by yt-dlp, from the
+            // same place; another on the next Play
+            if (pl.state === 'failed' && !finding && failedFor !== pl.url) {
+                failedFor = pl.url;
+                log.info('play: did not play: ' + pl.why);
+                const l = shownLinks().get(pl.id);
+                if (l && yt.forget(l.url) && ytReady()) start(l, pl.at);
+            }
             if (pl.busy()) keep(false);
             if (pl.state === 'ended') { keep(true); pl.state = 'idle'; }
         }, true), 250);
 
         /* ---------- the screen ---------- */
-        const V = { page: 'main', tab: 0, filter: 'All', more: 0, sel: null, topic: 0, ask: null, typed: null };
+        const V = { page: 'main', tab: 0, filter: 'All', more: 0, found: 0, sel: null, topic: 0, ask: null, typed: null };
         let shown = false, askAt = 0, touchedAt = 0;
-        const go = (i) => { V.page = 'main'; V.tab = (i + P.TABS.length) % P.TABS.length; V.sel = null; };
+        const go = (i) => {
+            V.page = 'main'; V.tab = (i + P.TABS.length) % P.TABS.length; V.sel = null;
+            // the YouTube page: the connection to YouTube is opened while the words are typed, so the search has it
+            if (V.tab === 2 && !usingDemo() && playerReady()) straight.warm().catch(() => { /* the search says what is wrong */ });
+        };
         const own = () => !usingDemo();
         const act = {
             tab: (i) => go(i),
@@ -256,14 +282,20 @@ mgu.run({
             set: (k, x) => settings.set(k, x, 'user'),
             demoOff: () => settings.set('demo', 'off', 'user'),
             filter: (f) => { V.filter = f; V.more = 0; },
-            more: (d) => { V.more = Math.max(0, V.more + d); },
-            open: (id) => { V.page = 'video'; V.sel = id; V.ask = null; },
+            more: (d) => { const k = V.tab === 2 ? 'found' : 'more'; V[k] = Math.max(0, V[k] + d); },
+            // a YouTube link opened: its address is asked for already, so Play has it
+            open: (id) => {
+                V.page = 'video'; V.sel = id; V.ask = null;
+                const l = shownLinks().get(id);
+                if (l && own() && playerReady() && YT.needs(l.kind)) yt.ahead(l.url, l.kind === 'site');
+            },
             close: () => { stopPlayer(); V.page = 'main'; V.sel = null; V.ask = null; },
             fav: (id) => { if (own() && links.favourite(id)) { dirty = true; save(); } else if (!own()) shownLinks().favourite(id); },
             remove: (id) => {
                 // a second tap within 4 s removes it: nothing goes by one touch
                 if (V.ask !== id || now() - askAt > 4000) { V.ask = id; askAt = now(); return; }
                 if (pl.id === id) pl.stop();
+                if (own()) { const gone = links.get ? links.get(id) : null; if (gone) thumbs.drop(videoId(gone.url)); }
                 if (own() ? links.remove(id) : shownLinks().remove(id)) { if (own()) { dirty = true; save(); } }
                 act.close();
             },
@@ -274,7 +306,9 @@ mgu.run({
                 const l = shownLinks().get(id);
                 if (!playerReady() || !l) return;
                 if (!finding && pl.id === l.id && (pl.state === 'playing' || pl.state === 'paused')) { pl.toggle(); return; }
-                if (finding && finding.id === l.id && finding.busy) return;   // its address is on the way
+                // on its way already: the page shows it, a second press must not start it all over
+                if (finding && finding.id === l.id && finding.busy) return;
+                if (!finding && pl.id === l.id && pl.waits()) { pl.again(now()); return; }
                 stopPlayer();
                 start(l, val('resume') !== false ? shownLinks().resumeAt(l.id) : 0);
             },
@@ -290,7 +324,7 @@ mgu.run({
                 if (to === id) { if (pl.id === id) pl.seek(0); return; }
                 const was = (pl.id === id && pl.busy()) || !!(finding && finding.id === id);
                 stopPlayer();
-                V.sel = to; V.ask = null;
+                act.open(to);
                 if (was) act.play(to);
             },
             // an address typed on the screen: the same check as one from the phone (model.js Links.add)
@@ -313,7 +347,7 @@ mgu.run({
             },
             // the YouTube page: the keyboard for the words (the last ones again), and one video found saved as a link
             search: () => {
-                if (!usingDemo() && !ytReady()) return;
+                if (!usingDemo() && !playerReady()) return;
                 V.page = 'type'; V.typed = { text: usingDemo() ? YT.DEMO_WORDS : ys.query, caps: false, sym: false, why: null, mode: 'search' };
             },
             saveFound: (id) => {
@@ -361,7 +395,7 @@ mgu.run({
 
         const keys = Object.keys(P.DEFAULTS);
         const t0 = now();
-        let last = 0;
+        let last = 0, picsAt = -1000;
         async function render() {
             const t = now(), fps = UI.frameFps(val('fps'), t);
             if (!shown || t - last < 1000 / fps - 4) return;
@@ -369,7 +403,8 @@ mgu.run({
             const st = {};
             keys.forEach((k) => { st[k] = val(k); });
             const d = usingDemo(), L2 = shownLinks();
-            const S = { links: L2, status: d || heard ? 'LIVE' : 'WAIT', statusColor: d || heard ? 'ok' : 'dim', demo: d, now: t, date: date(), settings: st,
+            const pics = d ? null : thumbs;
+            const S = { links: L2, pic: (l) => (pics ? pics.get(videoId(l.url)) : null), status: d || heard ? 'LIVE' : 'WAIT', statusColor: d || heard ? 'ok' : 'dim', demo: d, now: t, date: date(), settings: st,
                 // the demo shows the parked page without a speed, never while the car moves
                 park: d && park.state(t) === 'unknown' ? 'parked' : park.state(t), phone: { address: phone.address(), on: phone.running(),
                     why: phone.closed ? 'Too many wrong codes: open this page again for a new one.' : null },
@@ -377,9 +412,14 @@ mgu.run({
             // parked with the picture on: the controls go a few seconds after the last touch, and stay while it waits or says something
             if (!d && pl.state === 'playing' && pl.file && !S.player.says && t - touchedAt > OVER_MS) S.over = false;
             if (V.ask && t - askAt > 4000) V.ask = null;
+            // the pictures of what the page shows; a video on its way comes first, they wait for it
+            if (pics && t - picsAt > 250) {
+                picsAt = t;
+                pics.want(P.onPage(S, V).map((l) => ({ id: videoId(l.url), keep: !l.yt })).filter((x) => x.id), !!(finding && finding.busy) || pl.state === 'opening' || ys.busy);
+            }
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
-            const ps = S.player, pv = [ps.id, ps.state, S.over === false && P.full(S, V) ? 0 : Math.floor(ps.at || 0), ps.dur, ps.says, ps.file, S.over], yv = [S.yt.ready, S.yt.busy, S.yt.why, S.yt.query, ys.seq];
-            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv, yv,
+            const ps = S.player, pv = [ps.id, ps.state, S.over === false && P.full(S, V) ? 0 : Math.floor(ps.at || 0), ps.dur, ps.says, ps.file, S.over, ps.wait ? Math.floor(t / 125) : 0], yv = [S.yt.ready, S.yt.busy && Math.floor(t / 125), S.yt.why, S.yt.query, ys.seq, thumbs.seq];
+            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.found, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.phone.address, added && added.at, pv, yv,
                 L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(','), usbSeq]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

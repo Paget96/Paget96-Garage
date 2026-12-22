@@ -32,7 +32,7 @@
  */
 
 const STALL_MS = 10000;
-const OPEN_MS = 20000;      // a first answer over a phone's internet takes longer than the next piece
+const OPEN_MS = 30000;      // a first answer over a phone's internet, on a busy head unit, takes longer than the next piece
 const RETRY_MS = [2000, 5000, 10000, 20000, 30000];
 const SKIP_S = 10;
 const PREV_RESTART_S = 5;   // Previous within the first seconds goes to the link before, later to this one's start
@@ -155,9 +155,13 @@ class Player {
         if ((this.state === 'stalled' && t - this.stallAt > STALL_MS) || (this.state === 'opening' && t - this.stallAt > OPEN_MS)) this.lost(t, 'The video stopped coming.');
         else if (this.state === 'retry' && t >= this.retryAt) this.spawn(t);
     }
+    /** Play pressed while it waits for its next try: now, and the tries count from the start again. */
+    again(t) { if (this.state !== 'retry') return false; this.tries = 0; return this.spawn(t); }
+    /** Is it getting ready: nothing to see or hear yet, or not now. */
+    waits() { return this.state === 'opening' || this.state === 'stalled' || this.state === 'retry'; }
     /** What the page says, or null. */
     says(t) {
-        if (this.state === 'opening') return 'Opening...';
+        if (this.state === 'opening') return 'Opening the video...';
         if (this.state === 'stalled') return 'Waiting for the internet...';
         if (this.state === 'retry') return 'The connection went. Trying again in ' + Math.max(1, Math.ceil((this.retryAt - t) / 1000)) + ' s.';
         if (this.state === 'failed') return this.why;
