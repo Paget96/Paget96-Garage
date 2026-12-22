@@ -82,6 +82,9 @@ const APP_ROWS = [
     { key: 'arrowGap', label: 'Arrows wider', hint: 'Further apart, or closer together with a minus', type: 'choice', default: 0, options: ARROW_STEPS([-80, 20], 20) },
     { key: 'arrowSize', label: 'Arrow size', type: 'choice', default: 100, options: [70, 80, 90, 100, 110, 120, 130, 140, 150, 160].map((v) => [v, v + ' %']) },
     { key: 'arrowBright', label: 'Arrow brightness', hint: 'Full green can dazzle at night', type: 'choice', default: 70, options: [30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v, v + ' %']) },
+    // T785: Auto Hold and the blind spot warning
+    { key: 'blindMark', label: 'Blind spot', hint: 'A bar beside each turn arrow while a car is next to you, red when you indicate towards it', type: 'bool', default: true },
+    { key: 'holdMark', label: 'Auto Hold', hint: 'AUTO H on the HUD while Auto Hold keeps the car standing', type: 'bool', default: true },
     { key: 'speedLimit', label: 'Speed limit', hint: 'From an OpenStreetMap map in the car. No cameras', type: 'bool', default: false },
     { key: 'limitOver', label: 'Limit in red over', hint: 'How far over the limit the sign turns red', type: 'choice', default: 10, options: [[5, '5 km/h'], [10, '10 km/h'], [15, '15 km/h'], [20, '20 km/h']] },
 ];

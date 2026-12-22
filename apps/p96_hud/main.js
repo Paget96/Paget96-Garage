@@ -44,6 +44,7 @@ const LowTyre = require('./lowtyre');
 const { GearHold, letterOf } = require('./gearletter');
 const { DigitHold } = require('./digits');
 const Ind = require('./indicator');
+const HB = require('./holdblind');
 const MH = require('./modehud');
 const SNAP = require('./snapshot');
 const EX = require('./example');
@@ -202,12 +203,22 @@ mgu.run({
         ui.onVisible((name, on) => { if (name === 'MAIN') shown = on; });
         if (ui.isVisible('MAIN')) shown = true;
 
-        // the turn signal (indicator.js, T213): listened to only; its raw values logged so one drive confirms them
-        const indicator = new Ind.Indicator(log);
+        // the turn signal (indicator.js, T213, T771): listened to only; its raw values logged so one drive confirms them.
+        // On a clock that only goes forward: the head unit sets its own clock during a drive
+        const steady = () => { const h = process.hrtime(); return h[0] * 1e3 + h[1] / 1e6; };
+        const indicator = new Ind.Indicator(log, { file: ctx.dataDir ? path.join(ctx.dataDir, 'turnpace.json') : null });
         ctx.signals.watch('de.bmw.body.Light', '1', {
-            StatusFunctionsIndicators: (v) => indicator.feed('side', v, now()),
-            StatusFunctionsIndicators2: (v) => indicator.feed('pulse', v, now()),
+            StatusFunctionsIndicators: (v) => indicator.feed('side', v, steady()),
+            StatusFunctionsIndicators2: (v) => indicator.feed('pulse', v, steady()),
         }, log).catch((e) => log.warn('turn signal: ' + (e && e.message || e)));
+        // Auto Hold and the blind spot warning (holdblind.js, T785)
+        const marks = new HB.Marks(log);
+        ctx.signals.watch('de.bmw.chassis.VehicleStabilizationManagement', '1', {
+            StandStillFunction: (v) => marks.hold(v, steady()),
+        }, log).catch((e) => log.warn('Auto Hold: ' + (e && e.message || e)));
+        ctx.signals.watch('de.bmw.dass.driverassistanceapplications.LateralCollisionAvoidance', '1', {
+            lateralCollisionAvoidanceQualifiers: (v) => marks.blind(v, steady()),
+        }, log).catch((e) => log.warn('blind spot: ' + (e && e.message || e)));
         const ARROW_KEYS = ['turnArrows', 'arrowColor', 'arrowOther', 'arrowY', 'arrowGap', 'arrowSize', 'arrowBright'];
         let arrowPreview = 0;
         const arrowSettings = () => { const o = {}; ARROW_KEYS.forEach((k) => { o[k] = val(k); }); return o; };
@@ -221,7 +232,12 @@ mgu.run({
             // the turn arrows (T213): the car's signal, or both lit for a while after a change of their settings, standing
             const live = car.carPresent() && !usingDemo(), kmh = live ? car.data().speed : null;
             const placing = now() < arrowPreview && !(typeof kmh === 'number' && kmh >= Ind.PREVIEW_KMH);
-            f.arrows = Ind.arrowsOf(live ? indicator.view(now()) : null, arrowSettings(), placing);
+            f.arrows = Ind.arrowsOf(live ? indicator.view(steady()) : null, arrowSettings(), placing);
+            // Auto Hold and the blind spot (T785), at the arrows' place; shown with them while placing
+            const mk = live ? marks.view(steady(), kmh) : { hold: false, blind: null }, as = arrowSettings();
+            f.hold = val('holdMark') !== false && mk.hold;
+            f.blind = val('blindMark') === false ? null : mk.blind || (placing ? { left: 'warn', right: 'warn' } : null);
+            f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap };
             return f;
         }
         // the temperatures when they matter (T196, T367), the gear held through a shift with its letter (T397)
@@ -465,7 +481,7 @@ mgu.run({
             tab: (i) => go(i), help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
             topic: (i) => { st.topic = i; },
             // a change to the turn arrows lights both for PREVIEW_MS so their place is seen (only standing, frame())
-            set: (k, v) => { settings.set(k, v, 'user'); if (ARROW_KEYS.indexOf(k) >= 0) arrowPreview = v === false ? 0 : now() + Ind.PREVIEW_MS; },
+            set: (k, v) => { settings.set(k, v, 'user'); if (ARROW_KEYS.indexOf(k) >= 0 || k === 'blindMark') arrowPreview = v === false ? 0 : now() + Ind.PREVIEW_MS; },
             nudge: (k, d) => {
                 // no further than this car's HUD goes: a press always moves the picture
                 const pl = place(), g = placeGroup();

@@ -129,7 +129,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <table>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/ambient-light.gif" width="400" alt="Ambient light"></td>
-<td><b>1. Ambient light</b><br><br>Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car's own colour gives the lights back to the car.<br><br>Turn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.</td>
+<td><b>1. Ambient light</b><br><br>Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car's own colour gives the lights back to the car.<br><br>Turn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.<br><br>Roof: the small lights by the reading lights take their colour from the car itself. Open Roof, switch it on and they follow the cabin in the nearest of the car's twelve colours.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/saved-looks.gif" width="400" alt="Saved looks"></td>

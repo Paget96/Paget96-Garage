@@ -106,7 +106,7 @@ test('reset drops the road and the map', () => {
 
 test('the sign is drawn in Drive, Turn and Minimal; red ring for mapped, grey for inferred, red number over', () => {
     const base = { gear: 3, rpm: 2500, shift: 6000, redline: 6500, max: 7000, speed: 48, readouts: [{ label: 'Oil', value: '90', unit: '°C' }], turn: {}, lap: {} };
-    const at = { drive: [730, 122], turn: [700, 126], minimal: [700, 132] };
+    const at = { drive: [730, 108], turn: [700, 112], minimal: [700, 108] };
     Object.keys(at).forEach((layout) => {
         const red = (s) => {
             const cv = new Canvas(H.IW, H.IH);

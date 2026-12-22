@@ -111,13 +111,18 @@ Minimal or hidden, from the car's own drive mode (lib/drivemode.js). A new mode 
 most once in 20 s; a mode the car stops sending at switch-off keeps the last. A route's turn card still comes in any
 layout but hidden. Not tried on a car yet.
 
-Turn arrows (settings, on by default): two arrows at the sides of the picture while the indicator flashes, the flashing one
-in step with the car (each flash starts on the car's own pulse, `de.bmw.body.Light` StatusFunctionsIndicators2, a 640 ms
-timer between them; no pulse for 1.5 s puts them out), the other steady and dim; hazards light both. Not on Track. Colour
-(green, white, yellow, orange, light blue), the other arrow (gray, white, off), up or down, wider, size and brightness;
-after a change both light for 15 s while the car stands, so their place is seen. The side is read from names in the
-value (left, right, hazards, off) and a control 8 as the hazards; other numbers are only logged until a drive shows what
-they mean, so on a car that sends only numbers no arrow shows yet. Not tried on a car yet.
+Turn arrows (settings, on by default): two arrows at the sides of the picture while the indicator flashes, the other one
+steady and dim; hazards light both. Not on Track. They start with the car's first message (`de.bmw.body.Light`,
+StatusFunctionsIndicators and 2) and flash by themselves until the car says off, so a car that says it only once keeps them
+flashing. Where the car speaks at every flash they follow it, the car's own pace is learned and kept, a failed bulb's quick
+pace is followed, and a lost off ends them after three flashes. Both BMW's long names and iDrive 8's short ones are
+understood, and the numbers. Colour (green, white, yellow, orange, light blue), the other arrow (gray, white, off), up or
+down, wider, size and brightness; after a change both light for 15 s while the car stands, so their place is seen. Not
+tried on a car yet.
+
+Blind spot (settings, on by default): an orange bar beside the arrow while a car is next to you, red and wider when you
+indicate towards it, from the car's own lane change warning. Auto Hold (settings, on by default): AUTO H in green at the
+top while Auto Hold keeps the car standing. Both only on a car that has them and sends them; not tried on a car yet.
 
 Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them, the drive mode named in its colour: Sport red, Comfort silver, Eco Pro teal; at 98 % of the red line a dim red wash in the rev counter and SHIFT under BMW's gear, gone only under 93 % so it never flickers; the rev counter's ring flashes once for 230 ms on a change between two numbered gears, never through P, R or N) or six values between BMW's dials (oil, coolant, the gearbox oil where the car sends it and gone a minute after it stops, torque, side and forward g, outside, the first six the car has; then the tyre pressures, and every 4 s the tyre temperatures in their place where the car sends them; a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear, the message window and a G20's gear window low on the panel are cut out of every layer, each layer checked against what the car keeps for itself at load (T228), and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px, and pure black from y 636 down, so the cluster's own boxes and warning strip low on the panel are never drawn under (F243). Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). A cluster that takes our picture away 5 times in 5 s gets none for 5 minutes, then one more try, and after that none until the drive mode changes (F295). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
 

@@ -79,7 +79,15 @@ assert.strictEqual(Ind.sideOf({ l: 'LEFT', r: 'RIGHT' }), 'both');
 assert.strictEqual(Ind.sideOf({ control: 8, pulse: 1 }), 'both');
 assert.strictEqual(Ind.sideOf({ control: 0 }), 'none');
 assert.strictEqual(Ind.sideOf({ x: 'OFF' }), 'none');
-assert.strictEqual(Ind.sideOf({ control: 3 }), null, 'a number not known');
+assert.strictEqual(Ind.sideOf({ control: 3 }), 'left');
+assert.strictEqual(Ind.sideOf({ control: 77 }), null, 'a number not known');
+// what cars were seen to send (T771): BMW's long names, iDrive 8's short ones, the numbers, the heartbeats that mean off
+const V = (c, a) => ({ controlIndicateDirection: c, activeFunctionIndicateDirection: a });
+[['TIPP_BLINKEN_RECHTS_EIN', 'TIPPBLINKEN_RECHTS', 'right'], ['DAUER_BLINKEN_LINKS_EIN', 'DAUERBLINKEN_LINKS', 'left'], ['BEIDSEITIGES_BLINKEN_EIN', 'WARNBLINKEN', 'both'],
+    ['RECHTS', 'DAUERBLINKEN', 'right'], ['RECH', 'TIPPBLINKEN', 'right'], ['LINKS', 'TIPPBLINKEN', 'left'], ['BLINKEN_AUS', 'BLINKEN_AUS', 'none'], [0, 0, 'none'],
+    ['TIPP_BLINKEN_LINKS_AUS', 'BLINKEN', 'none'], [4, 'DAUERBLINKEN', 'right'], [1, 9, 'left'], [8, 1, 'both'], [0, 22, 'left'], ['BLINKEN', 'QUITTIERUNG_LINKS', 'none']]
+    .forEach((c) => assert.strictEqual(Ind.sideOf(V(c[0], c[1])), c[2], c.join(' ')));
+assert.strictEqual(Ind.sideOf(V('BLINKEN', 'BLINKEN')), null, 'BLINKEN alone names no side');
 assert.strictEqual(Ind.sideOf(null), null);
 const lines = [];
 const ind = new Ind.Indicator({ info: (s) => lines.push(s) });
@@ -88,16 +96,62 @@ ind.feed('side', { s: 'LEFT' }, 1000);
 assert.deepStrictEqual(ind.view(1000), { side: 'left', lit: true }, 'starts lit');
 assert.strictEqual(ind.view(1000 + Ind.CYCLE_MS * 0.75).lit, false, 'dark in the second half of a cycle');
 assert.strictEqual(ind.view(1000 + Ind.CYCLE_MS * 1.25).lit, true, 'a timer without pulses');
-// pulses re-anchor the flashes; none for STALE_MS puts it out
-ind.feed('pulse', { s: 'LEFT', p: 1 }, 1500);
-assert.strictEqual(ind.view(1510).lit, true);
-assert.strictEqual(ind.view(1500 + Ind.STALE_MS + 1), null, 'stale');
+// one message and its repeat 80 ms later, then nothing: it goes on flashing until the car says off (T771)
+{
+    const one = new Ind.Indicator(null), R = V('DAUER_BLINKEN_RECHTS_EIN', 'DAUERBLINKEN_RECHTS');
+    one.feed('side', R, 1000); one.feed('pulse', R, 1080);
+    for (let k = 0; k < 40; k++) { assert.strictEqual(one.view(1000 + k * 640 + 100).lit, true, 'flash ' + k); assert.strictEqual(one.view(1000 + k * 640 + 500).lit, false); }
+    one.feed('side', V('BLINKEN_AUS', 'BLINKEN_AUS'), 30000);
+    assert.strictEqual(one.view(30000), null);
+    // a tap whose off was lost ends by itself
+    one.feed('side', V('TIPP_BLINKEN_LINKS_EIN', 'TIPPBLINKEN_LINKS'), 40000);
+    assert.ok(one.view(40000 + Ind.TAP_MS - 1)); assert.strictEqual(one.view(40000 + Ind.TAP_MS + 1), null);
+}
+// a car that says it at every flash: followed, its pace kept only after two signals agree, a lost off ends it
+{
+    const file = require('path').join(require('os').tmpdir(), 'p96-turnpace-' + process.pid + '.json');
+    const c = new Ind.Indicator(null, { file }), L = V('LINKS', 'DAUERBLINKEN'), OFF = V('AUS', 'BLINKEN_AUS');
+    const run = (t0, gaps) => { let t = t0; c.feed('side', L, t); gaps.forEach((g) => { t += g; c.feed('side', L, t); c.feed('pulse', L, t + 80); }); return t; };
+    let t = run(1000, [702, 700, 698, 700, 701]);
+    assert.strictEqual(c.view(t + 100).lit, true); assert.strictEqual(c.view(t + 500).lit, false);
+    assert.ok(c.view(t + 1500)); assert.strictEqual(c.view(t + 80 + 3 * 700 + 50), null, 'a lost off');
+    c.feed('side', OFF, t + 3000); assert.strictEqual(c.kept, 640, 'one signal alone changes nothing');
+    t = run(20000, [520, 540, 530, 520, 530]); c.feed('side', OFF, t + 300);
+    assert.strictEqual(c.kept, 640, 'a busy start does not agree with the one before');
+    t = run(40000, [700, 700, 701, 699, 700]); c.feed('side', OFF, t + 300);
+    t = run(50000, [700, 702, 699, 700, 700]); c.feed('side', OFF, t + 300);
+    assert.ok(Math.abs(c.kept - 700) <= 2, 'kept ' + c.kept);
+    // a failed bulb flashes twice as fast: followed, never kept
+    t = run(60000, [350, 350, 350, 350, 350, 350]);
+    assert.strictEqual(c.view(t + 100).lit, true); assert.strictEqual(c.view(t + 250).lit, false); assert.strictEqual(c.view(t + 400).lit, true);
+    c.feed('side', OFF, t + 400); assert.ok(Math.abs(c.kept - 700) <= 2);
+}
+// left straight to right starts lit; a late message does not pull the flash back
+{
+    const c = new Ind.Indicator(null);
+    c.feed('side', V('LINKS', 0), 1000); c.feed('side', V('RECHTS', 0), 1400);
+    assert.deepStrictEqual(c.view(1410), { side: 'right', lit: true });
+}
+// Auto Hold and the blind spot (T785)
+const HB = require('../apps/p96_hud/holdblind');
+{
+    const m = new HB.Marks(null), W = (l, r) => ({ qualifierLaneChangeWarning: 1, statusLaneChangeWarning: { statusLaneChangeWarningLeft: l, statusLaneChangeWarningRight: r } });
+    assert.deepStrictEqual(m.view(0, 0), { hold: false, blind: null });
+    m.hold({ statusAutoH: 1 }, 0); assert.strictEqual(m.view(0, 0).hold, false, 'switched on is not holding');
+    m.hold({ statusAutoH: 2 }, 0); assert.strictEqual(m.view(0, 0).hold, true); assert.strictEqual(m.view(0, 20).hold, false, 'never while driving');
+    m.hold({ statusAutoH: 'AUTOH_AKTIVIERT_UND_HAELT_FAHRZEUG_NICHT' }, 0); assert.strictEqual(m.view(0, 0).hold, false);
+    m.hold({ statusAutoH: 'AUTOH_AKTIVIERT_UND_HAELT_FAHRZEUG' }, 0); assert.strictEqual(m.view(0, 0).hold, true);
+    m.blind(W(1, 0), 100); assert.deepStrictEqual(m.view(200, 90).blind, { left: 'warn', right: null });
+    m.blind(W('NO_WARNING_LEFT', 'ACUTE_WARNING_RIGHT'), 100); assert.deepStrictEqual(m.view(200, 90).blind, { left: null, right: 'acute' });
+    assert.strictEqual(m.view(200, 4).blind, null); assert.strictEqual(m.view(100 + HB.BLIND_MS + 1, 90).blind, null);
+    m.blind(W(0, 0), 300); assert.strictEqual(m.view(400, 90).blind, null); m.blind(null, 300); assert.strictEqual(m.view(400, 90).blind, null);
+}
 ind.feed('side', { s: 'OFF' }, 5000);
 assert.strictEqual(ind.view(5000), null);
-ind.feed('side', { control: 3 }, 6000);
+ind.feed('side', { control: 77 }, 6000);
 assert.ok(lines.some((l) => /not understood/.test(l)), 'an unknown value is logged');
 assert.strictEqual(lines.filter((l) => /control/.test(l)).length, 1);
-ind.feed('side', { control: 3 }, 6100);
+ind.feed('side', { control: 77 }, 6100);
 assert.strictEqual(lines.filter((l) => /control/.test(l)).length, 1, 'the same raw value logged once');
 // what is drawn: the flashing side lit or dim, the other dim; off when turned off; the placing preview both lit
 const S = P.DEFAULTS;

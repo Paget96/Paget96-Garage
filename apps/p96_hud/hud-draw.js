@@ -30,6 +30,7 @@
  *       letter: null | 'D' | 'S' | 'M' (the drive letter before the gear, T397),
  *       tyre: null | { wheels, value, unit, tone } (a tyre off its pressure, lowtyre.js, T197: Drive and Minimal),
  *       arrows: null | the turn signal arrows (turnArrows below, indicator.js, T213),
+ *       blind: null | { left, right: 'warn' | 'acute' | null }, hold: Auto Hold keeps the car (holdblind.js, T785),
  *       lightStyle: 'segments' | 'stages' (the Track layout's shift lights, T433), blink4: the 4 Hz flash at the limit,
  *       down: null | [4, 3] the gears to shift down to while braking with hand shifting (downshift.js, T118),
  *       launch: null | { label, time, delta } (the launch time for 5 s, over every layout, launch.js, T118),
@@ -261,7 +262,7 @@ function drive(cv, f) {
     // the sign takes the fourth readout's place, a low tyre (T197) the one before it
     const ty = f.tyre ? 1 : 0, sg = hasSign(f) ? 1 : 0;
     const rs = (f.readouts || []).slice(0, 4 - sg - ty), at = [cx - 330, cx - 170, cx + 170, cx + 330];
-    if (sg) sign(cv, at[3], 122, 44, f.limit);
+    if (sg) sign(cv, at[3], 108, 44, f.limit);
     if (ty) tyrePic(cv, at[3 - sg], 72, f.tyre);
     rs.forEach((r, i) => readout(cv, at[i], 82, r));
     // a thin line between two filled places, and beside the gear when both sides have something
@@ -303,7 +304,7 @@ function turn(cv, f) {
     const name = t.plates && t.plates.length ? t.name : t.road;
     if (name && drawable(name, 24)) T(cv, name, rx, 160, 24, P.sub);
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
-    if (hasSign(f)) sign(cv, cx + 300, 126, 40, f.limit);
+    if (hasSign(f)) sign(cv, cx + 300, 112, 40, f.limit);
     gearText(cv, cx - 270, 266, 64, f, 0);    // too small for the downshift arrows
     tach(cv, cx - 220, 252, 470, 14, f);
     coldWord(cv, cx - 220, 290, f);
@@ -328,6 +329,22 @@ function turnArrows(cv, a) {
         cv.fillRect(x0, cy - h * 0.2, h * 0.8, h * 0.4, cc);
     });
 }
+
+/**
+ * The blind spot (T785): a slim bar behind each arrow's tail, further in than the arrow so the rim's fade never dims it:
+ * orange for a car beside, red and wider when the indicator is on towards it. At the arrows' place, also without them.
+ */
+function blindBars(cv, b, a) {
+    const h = 36 * (Number(a && a.size) || 100) / 100, cy = ARROW_Y - (Number(a && a.dy) || 0), g = Number(a && a.gap) || 0;
+    [['left', ARROW_TIP - g + h * 1.8 + 8, 1], ['right', DW - ARROW_TIP + g - h * 1.8 - 8, -1]].forEach((s) => {
+        const st = b[s[0]];
+        if (!st) return;
+        const w = st === 'acute' ? 11 : 7;
+        cv.roundRect(s[2] > 0 ? s[1] : s[1] - w, cy - h * 0.65, w, h * 1.3, 3, st === 'acute' ? P.high : P.mid);
+    });
+}
+/** Auto Hold keeps the car (T785): the cluster's words in green, above everything, where no layout has anything. */
+function holdWord(cv) { T(cv, 'AUTO H', 400, 46, 24, P.good, { font: 'bold', align: 'center' }); }
 
 /** The rim fade: every pixel's light times an ellipse that is 1 in the middle and 0 at the picture's edge. */
 let MASK = null, EDGE = null;
@@ -373,7 +390,7 @@ function minimal(cv, f) {
     if (f.tyre) tyrePic(cv, cx - 300, 66, f.tyre);
     T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
     T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
-    if (hasSign(f)) sign(cv, cx + 300, 132, 44, f.limit);
+    if (hasSign(f)) sign(cv, cx + 300, 108, 44, f.limit);
     ticks(cv, cx - 280, 214, 560, f);
     coldWord(cv, cx, 300, f, 'center');
 }
@@ -438,6 +455,8 @@ function draw(canvas, f) {
     (LAYOUTS[f.layout] || drive)(scaled(canvas), f);
     // the turn arrows over every layout but Track (its lap tiles sit where they would)
     if (f.arrows && f.layout !== 'track') turnArrows(scaled(canvas), f.arrows);
+    if (f.blind && f.layout !== 'track') blindBars(scaled(canvas), f.blind, f.marksAt);
+    if (f.hold && f.layout !== 'track') holdWord(scaled(canvas));
     fade(canvas);
     return canvas;
 }
