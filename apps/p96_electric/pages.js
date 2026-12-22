@@ -167,7 +167,7 @@ const INFO = {
         text: 'The battery is many cells in a row; the weakest one sets the limit. A healthy pack keeps them within a few tens of mV at rest; a cell far below the others is worth a workshop\'s look. Lowest in amber, highest in green.' },
     temp: { label: 'Battery temperature', title: 'Cell temperatures', draw: A.packArt,
         text: 'The cells\' lowest, highest and average temperature, and the coolant. A cold battery gives less power and range; above about 40 °C the car limits charging power.' },
-    health: { label: 'Health', title: 'Battery health (SOH)', draw: A.packArt,
+    health: { label: 'State of health', title: 'Battery health (SOH)', draw: A.packArt,
         text: 'How much a full charge holds compared with new, from the battery unit (a hybrid) or its usable kWh against new (an electric car). Read once a week; the line shows it month by month.' },
     limits: { label: 'Limits', title: 'What the battery allows now', draw: A.flowArt,
         text: 'The most power the battery unit allows out (driving) and in (charging, regen) right now. Cold or nearly full, the limits drop.' },
@@ -237,7 +237,11 @@ function bars(cv, x, y, w, h, vals, opts) {
             const col = opts.colors && opts.colors[i] ? opts.colors[i] : opts.color || C.orange;
             cv.roundRect(cx - bw / 2, top, bw, hh, Math.min(bw / 2, hh / 2), col);
         }
-        if (opts.labels && opts.labels[i] != null && opts.labels[i] !== '') cv.text(String(opts.labels[i]), cx, y + h - 4, 13, C.dim, { align: 'center', literal: true });
+        if (opts.labels && opts.labels[i] != null && opts.labels[i] !== '') {
+            // the last label ('today', longer in another language) stays inside the card
+            const s = String(opts.labels[i]), half = cv.textWidth(s, 13, lit) / 2;
+            cv.text(s, Math.min(cx, x + w - half + 2), y + h - 4, 13, C.dim, { align: 'center', literal: true });
+        }
     });
 }
 /** A label and a value on one row, a thin line under it. */
@@ -478,10 +482,10 @@ function pageBattery(cv, S) {
         sub: 'cells ' + f(U.temp(b.min)) + ' to ' + deg(b.max) + (isNum(v.coolant) ? ', coolant ' + deg(v.coolant) : ''), color: b.max >= 45 ? 'bad' : b.max >= 38 || b.min <= 0 ? 'warm' : 'ok' });
     else empty(cv, rx, y0, x1 - rx, ch, 'Battery temperature', no('cellT'), null, INFO.temp);
     const hist = (S.sohHist || []).map((q) => q[1]);
-    if (isNum(S.soh)) UI.stat(cv, rx, y0 + ch + 14, x1 - rx, ch, { label: 'Health', value: S.soh, decimals: 0, unit: '%', info: INFO.health,
+    if (isNum(S.soh)) UI.stat(cv, rx, y0 + ch + 14, x1 - rx, ch, { label: 'State of health', value: S.soh, decimals: 0, unit: '%', info: INFO.health,
         sub: 'holds ' + f(M.holdsKwh(S.kind, S.newKwh, S.soh, v.usable), 1) + ' kWh' + (hist.length > 1 ? ', ' + f(hist[0], 1) + ' % in ' + (S.sohHist[0][0] % 100) + '/' + Math.floor(S.sohHist[0][0] / 100) : ''),
         history: hist.length > 1 ? hist : null, minSpan: 2, spanLabel: hist.length > 1 ? '-' + monthsOf(S.sohHist) + ' mo' : null, nowLabel: 'now', color: S.soh >= 80 ? 'ok' : S.soh >= 70 ? 'warm' : 'bad' });
-    else empty(cv, rx, y0 + ch + 14, x1 - rx, ch, 'Health', no('soh'), null, INFO.health);
+    else empty(cv, rx, y0 + ch + 14, x1 - rx, ch, 'State of health', no('soh'), null, INFO.health);
     const lm = v.limits || {};
     if (S.has('limits')) UI.stat(cv, rx, y0 + 2 * (ch + 14), x1 - rx, ch, { label: 'Limits now', value: lm.dischargeKw, decimals: 0, unit: 'kW out', info: INFO.limits,
         sub: 'in (charging, regen) ' + f(lm.chargeKw) + ' kW', color: 'info' });
@@ -542,7 +546,7 @@ function page48(cv, S) {
     const cx0 = x0 + lw + 14, ch = Math.floor((H - 14) / 2), kw = isNum(b.v) && isNum(b.a) ? b.v * b.a / 1000 : null, y1 = y0 + ch + 14;
     row(y0, [
         (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Voltage', value: b.v, decimals: 1, unit: 'V', info: INFO.b48, color: 'ok', sub: f(b.a, 1) + ' A, ' + f(kw, 2) + ' kW' + (isNum(b.a) ? (b.a < -1 ? ', charging' : b.a > 1 ? ', supplying' : ', idle') : '') }),
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Health', value: b.soh, decimals: 0, unit: '%', info: INFO.b48, color: 'ok', sub: 'temperature ' + deg(b.temp) + (isNum(b.capNow) ? ', ' + f(b.capNow, 1) + ' of ' + f(b.capNom, 1) + ' Ah' : '') }),
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'State of health', value: b.soh, decimals: 0, unit: '%', info: INFO.b48, color: 'ok', sub: 'temperature ' + deg(b.temp) + (isNum(b.capNow) ? ', ' + f(b.capNow, 1) + ' of ' + f(b.capNom, 1) + ' Ah' : '') }),
     ], cx0, x1);
     row(y1, [
         (x, w) => (dc ? UI.stat(cv, x, y1, w, H - ch - 14, { label: 'Converter', value: M.dcMode(dc.mode), info: INFO.b48, color: 'info',
