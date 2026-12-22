@@ -1383,7 +1383,9 @@ mgu.run({
                 if (V.unit != null && M.isEngine(V.unit) && units.some((u) => u.addr === V.unit) && ticked.indexOf(V.unit) < 0) ticked = ticked.concat([V.unit]);
                 const h = {
                     tick: (a) => { ticked = ticked.indexOf(a) >= 0 ? ticked.filter((x) => x !== a) : ticked.concat([a]); show(); },
-                    all: () => { ticked = M.clearDefaults(units, mem); show(); },
+                    // All units ticks every unit, the engine unit too (his car 2026-12-22: E-Sys cleared all, we would not); pressed
+                    // again with everything ticked, it goes back to all but the engine
+                    all: () => { const every = M.clearAll(units, mem); ticked = every.every((a) => ticked.indexOf(a) >= 0) && every.some(M.isEngine) ? M.clearDefaults(units, mem) : every; show(); },
                     cancel: closeDialog,
                     run: () => (mem === 'info' ? doClearInfo : doClear)(units.filter((u) => ticked.indexOf(u.addr) >= 0)),
                 };

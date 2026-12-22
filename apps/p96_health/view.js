@@ -545,7 +545,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
 
 /**
  * The Clear faults dialog (D19, I22): every unit with a fault in its fault memory with a tick, the engine unit unticked
- * until the user ticks it, and the readiness warning only while it is ticked.
+ * until the user ticks it or presses All units, and the readiness warning only while it is ticked.
  * units: [{ addr, dtcs }] with faults; ticked: addresses; h: { tick(addr), all(), cancel(), run() }.
  */
 function clearDialog(units, ticked, h, mem) {
@@ -560,9 +560,12 @@ function clearDialog(units, ticked, h, mem) {
         // left: the units
         const lw = UI.pw(470);
         cv.text(info ? 'UNITS WITH NOTES' : 'UNITS WITH FAULTS', x, y + 14, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
-        const aw = Math.ceil(cv.textWidth('All but the engine', 15, { font: 'bold' })) + 30;
+        // All units ticks every unit; with all of them ticked the same button offers all but the engine
+        const every = units.every((u) => ticked.indexOf(u.addr) >= 0) && units.some((u) => M.isEngine(u.addr));
+        const al = every ? 'All but the engine' : 'All units';
+        const aw = Math.ceil(cv.textWidth(al, 15, { font: 'bold' })) + 30;
         ctlFace(cv, x + lw - aw, y - 6, aw, 30, 'ctl');
-        cv.text('All but the engine', x + lw - aw / 2, y + 14, 15, C.accent, { font: 'bold', align: 'center', literal: true });
+        cv.text(al, x + lw - aw / 2, y + 14, 15, C.accent, { font: 'bold', align: 'center', literal: true });
         if (cv.target) cv.target(x + lw - aw, y - 6, aw, 30, h.all, 'clearall', 15);
         // every unit, in a list a finger scrolls (an info memory is kept by many units)
         const sc = UI.scroller(cv, 'clearunits|' + m, x - 4, y + 30, lw + 8, hh - 64, units.length * 46);

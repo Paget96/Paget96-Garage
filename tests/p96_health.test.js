@@ -631,10 +631,12 @@ test('readiness: never part of the score; History gets reset, ready again and th
     assert.deepStrictEqual(M.readinessChanges(now, mil).map((c) => c.text), ['Engine light came on']);
     assert.deepStrictEqual(M.readinessChanges(null, now), []);
 });
-test('clear dialog: the engine unit is not ticked, also not by All but the engine; the others are', () => {
+test('clear dialog: the engine unit is not ticked by default, All units ticks it too', () => {
     const units = DEMO.units().filter((u) => u.dtcs.some((d) => d.mem === 'fault'));
     units.push({ addr: 0x13, dtcs: [{ code: '111111', status: 8, mem: 'fault' }] }, { addr: 0x29, dtcs: [{ code: '222222', status: 8, mem: 'info' }] });
     assert.deepStrictEqual(M.clearDefaults(units), [0x40]);
+    assert.deepStrictEqual(M.clearAll(units).sort(), [0x12, 0x13, 0x40].sort());
+    assert.ok(M.clearAll(units, 'info').indexOf(0x29) >= 0 && M.clearAll(units, 'info').indexOf(0x13) < 0);
     assert.ok(M.isEngine(0x12) && M.isEngine(0x13) && !M.isEngine(0x40));
     assert.strictEqual(M.clearWarning([0x40]), null);
     assert.strictEqual(M.clearWarning([]), null);
@@ -660,7 +662,7 @@ test('clear dialog drawn: the warning only while the engine unit is ticked; tick
     const units = DEMO.units().filter((u) => u.dtcs.some((d) => d.mem === 'fault'));
     let ticked = M.clearDefaults(units);
     const h = { tick: (a) => { ticked = ticked.indexOf(a) >= 0 ? ticked.filter((x) => x !== a) : ticked.concat([a]); },
-        all: () => { ticked = M.clearDefaults(units); }, cancel: () => {}, run: () => {} };
+        all: () => { const every = M.clearAll(units); ticked = every.every((a) => ticked.indexOf(a) >= 0) && every.some(M.isEngine) ? M.clearDefaults(units) : every; }, cancel: () => {}, run: () => {} };
     const drawn = () => { const c = textCanvas(); UI.dialog(c.cv, VIEW.clearDialog(units, ticked, h), 0, { a: 1 }); return c; };
     const warned = (c) => c.texts.some((t) => /READINESS GOES BACK/.test(t));
     let c = drawn();
@@ -668,6 +670,13 @@ test('clear dialog drawn: the warning only while the engine unit is ticked; tick
     assert.ok(!warned(c), 'no warning while the engine unit is not ticked');
     assert.ok(c.texts.indexOf('needs its own tick') >= 0);
     assert.ok(c.texts.indexOf('Clear 1 fault in 1 unit?') >= 0, c.texts.join('|'));
+    assert.ok(c.texts.indexOf('All units') >= 0, 'the button ticks every unit, as E-Sys clears all');
+    c.targets.filter((q) => q.key === 'clearall')[0].fn();
+    c = drawn();
+    assert.deepStrictEqual(ticked.slice().sort(), M.clearAll(units).sort());
+    assert.ok(warned(c) && c.texts.indexOf('All but the engine') >= 0);
+    c.targets.filter((q) => q.key === 'clearall')[0].fn();
+    assert.deepStrictEqual(ticked, [0x40]);
     c.targets.filter((q) => q.key === 'tick|' + 0x12)[0].fn();
     c = drawn();
     assert.ok(warned(c), 'the warning shows once the engine unit is ticked');

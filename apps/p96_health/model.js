@@ -1233,6 +1233,11 @@ function clearDefaults(units, mem) {
     const m = mem || 'fault';
     return (units || []).filter((u) => !isEngine(u.addr) && u.dtcs.some((d) => d.mem === m)).map((u) => u.addr);
 }
+/** Every unit that holds something in that memory, the engine unit too: the All units button (as E-Sys clears all, 2026-12-22). */
+function clearAll(units, mem) {
+    const m = mem || 'fault';
+    return (units || []).filter((u) => u.dtcs.some((d) => d.mem === m)).map((u) => u.addr);
+}
 const CLEAR_ENGINE_WARNING = 'Clearing the engine unit also sets its emission readiness monitors (catalyst, oxygen sensors, misfire, ' +
     'fuel system and the others) back to not ready and erases its freeze frames. They come back only after a drive cycle: ' +
     'a cold start and a mix of town and steady driving, often over a few days. Until then an emissions test can fail. ' +
@@ -1446,5 +1451,5 @@ module.exports = {
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
-    parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearWarning, CLEAR_ENGINE_WARNING,
+    parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearAll, clearWarning, CLEAR_ENGINE_WARNING,
 };
