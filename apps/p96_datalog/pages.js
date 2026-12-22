@@ -196,6 +196,13 @@ function traceOver(run, name, end) {
 /** Text in a cell, right aligned. */
 const rtext = (cv, s, x, y, size, c, font) => cv.text(s, x, y, size, c, { align: 'right', font: font || 'label', literal: true });
 const ltext = (cv, s, x, y, size, c, font, w) => UI.fitText(cv, s, x, y, size, c, { font: font || 'label', literal: true }, w);
+/** A row 'name ... value' in w: the value first, the name in the room left of it, both a step smaller where they would meet. */
+function pairText(cv, name, value, x, y, w, ns, vs, vfont) {
+    const o = (f) => ({ font: f, literal: true }), free = () => w - 14 - cv.textWidth(value, vs, o(vfont));
+    while (vs > 15 && cv.textWidth(name, ns, o('label')) > free()) { vs -= 1; ns = Math.min(ns, vs); }
+    rtext(cv, value, x + w, y, vs, C.text, vfont);
+    UI.fitText(cv, name, x, y, ns, C.dim, { font: 'label', literal: true, up: 8 }, free());
+}
 
 /* ---------- the frame around every page ---------- */
 
@@ -768,8 +775,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
     const top = y + 206, pitch = Math.min(38, (h - 226) / Math.max(1, rows.length - 1));
     rows.forEach((r, i) => {
         const ry = top + i * pitch;
-        ltext(cv, r[0], x + 20, ry, 18, C.dim);
-        rtext(cv, r[1], x + w - 20, ry, 20, C.text, 'bold');
+        pairText(cv, r[0], r[1], x + 20, ry, w - 40, 18, 20, 'bold');
         if (i < rows.length - 1) cv.fillRect(x + 20, ry + pitch / 2 - 2, w - 40, 1, C.hair);
     });
     if (running) {
@@ -810,7 +816,8 @@ function runTable(cv, m, x, y, w, runs, opts) {
             // where the air column leaves no room, the short word (the tap still explains it)
             const roomy = cols[5] - 20 - cols[4] >= 190;
             // the info mark drawn as the app's own (i), not a letter that read as part of the word ("soaki", UI pass 2026-12-10)
-            const px = roomy ? cols[5] - 20 : cols[5] + 30, pw = UI.pill(cv, px, ry - 24, roomy ? 'heat soak' : 'soak', 'warm');
+            const word = roomy ? 'heat soak' : 'soak', end = ab ? x + w - 92 - 18 - 36 : x + w - 40;
+            const px = Math.min(roomy ? cols[5] - 20 : cols[5] + 30, end - UI.pillWidth(cv, word)), pw = UI.pill(cv, px, ry - 24, word, 'warm');
             cv.arc(px + pw + 16, ry - 9, 10, 11.5, 0, 360, C.amber);
             cv.text('i', px + pw + 16, ry - 3.5, 15, C.amber, { font: 'label', align: 'center', literal: true });
             if (cv.target) cv.target(cols[5] - 30, ry - 32, 140, 46, () => UI.openInfo(INFO.heatSoak), 'dlsoak|' + r.at, 18);
@@ -1211,17 +1218,23 @@ function wastegateCard(cv, m, x, y, w, h) {
     UI.card(cv, x, y, w, h, 'Wastegate', { info: INFO.wastegate });
     const pos = isNum(v.wastegate) ? UI.glide('dlwg', v.wastegate) : null;
     const vw = cv.text(isNum(pos) ? String(Math.round(pos)) : '--', x + 20, y + 80, 48, isNum(pos) ? C.text : C.dim, { font: 'num', literal: true });
-    ltext(cv, '% open', x + 28 + vw, y + 76, 18, C.dim);
-    cv.text(M.wastegateState(v.wastegate), x + w - 20, y + 76, 17, isNum(v.wastegate) ? WG_COL : C.dim, { font: 'bold', align: 'right', literal: true });
+    // the word beside the number only where the state at the right leaves it room (a longer language)
+    const word = M.wastegateState(v.wastegate), ww = cv.text(word, x + w - 20, y + 76, 17, isNum(v.wastegate) ? WG_COL : C.dim, { font: 'bold', align: 'right', literal: true });
+    cv.text(cv.textWidth('% open', 18, { literal: true }) + vw + ww + 60 <= w ? '% open' : '%', x + 28 + vw, y + 76, 18, C.dim, { literal: true });
     if (m.has('wastegate2')) {
         // two turbos, each with its wastegate: bank 1 and bank 2, a bar each
         UI.bar(cv, x + 20, y + 88, w - 40, 8, isNum(v.wastegate) ? v.wastegate / 100 : 0, WG_COL, 'dlwg' + Math.round(x));
         UI.bar(cv, x + 20, y + 102, w - 40, 8, isNum(v.wastegate2) ? v.wastegate2 / 100 : 0, WG_COL, 'dlwg2' + Math.round(x));
     } else UI.bar(cv, x + 20, y + 94, w - 40, 10, isNum(v.wastegate) ? v.wastegate / 100 : 0, WG_COL, 'dlwg' + Math.round(x));
     const sm = wastegateSamples(m);
-    ltext(cv, 'closed', x + 20, y + 122, 12, C.dim);
-    cv.text(m.has('wastegate2') ? 'bank 1, bank 2 ' + (isNum(v.wastegate2) ? Math.round(v.wastegate2) + ' %' : '--') : isNum(v.wgDuty) ? 'actuator ' + Math.round(v.wgDuty) + ' %' : sm.from, x + w / 2, y + 122, 12, C.dim, { align: 'center', literal: true });
-    cv.text('open', x + w - 20, y + 122, 12, C.dim, { align: 'right', literal: true });
+    const mid = m.has('wastegate2') ? 'bank 1, bank 2 ' + (isNum(v.wastegate2) ? Math.round(v.wastegate2) + ' %' : '--') : isNum(v.wgDuty) ? 'actuator ' + Math.round(v.wgDuty) + ' %' : sm.from;
+    // the ends of the bar named where the three fit side by side
+    const tw3 = (s) => cv.textWidth(s, 12, { literal: true }), side = Math.max(tw3('closed'), tw3('open'));
+    cv.text(mid, x + w / 2, y + 122, 12, C.dim, { align: 'center', literal: true });
+    if (tw3(mid) / 2 + side + 28 <= w / 2) {
+        cv.text('closed', x + 20, y + 122, 12, C.dim, { literal: true });
+        cv.text('open', x + w - 20, y + 122, 12, C.dim, { align: 'right', literal: true });
+    }
     const story = M.wastegateStory(sm.pairs, sm.target);
     // a run starts at the launch: how it sits at idle comes from the last minute
     if (story.idle === null && sm.from === 'last run') story.idle = M.wastegateStory(m.h1.boost.map((b, i) => [b, m.h1.wastegate[i]])).idle;
@@ -1250,8 +1263,8 @@ function pageBoost(cv, m) {
     const tw = cv.text(fix(U.press(target), U.pressD), x + 20, T + 92, 46, C.text, { font: 'num', literal: true });
     ltext(cv, U.pressU + ' target', x + 40 + tw, T + 88, 18, C.dim);
     const peak = last ? last.boostPeak : null, reach = last ? M.timeToTarget(last.trace, target, 2) : null;
-    ltext(cv, 'peak last run ' + (isNum(peak) ? fix(U.press(peak), U.pressD) + ' ' + U.pressU : '--'), x + 20, T + 130, 18, C.text);
-    ltext(cv, !last ? 'no run yet' : isNum(reach) ? 'reached target in ' + reach.toFixed(1) + ' s' : 'did not reach the target', x + 20, T + 158, 17, !last ? C.dim : isNum(reach) ? C.green : C.amber);
+    ltext(cv, 'peak last run ' + (isNum(peak) ? fix(U.press(peak), U.pressD) + ' ' + U.pressU : '--'), x + 20, T + 130, 18, C.text, null, tpw - 40);
+    ltext(cv, !last ? 'no run yet' : isNum(reach) ? 'reached target in ' + reach.toFixed(1) + ' s' : 'did not reach the target', x + 20, T + 158, 17, !last ? C.dim : isNum(reach) ? C.green : C.amber, null, tpw - 40);
     if (wg) wastegateCard(cv, m, L + 4 * (cw + gap), T, R - (L + 4 * (cw + gap)), ch);
     // pressure over the last run, else the last minute; the wastegate on its own axis on the right (0 to 100 %)
     let series, xl, label;
@@ -1605,7 +1618,7 @@ function pageBottleneck(cv, m, t) {
     live.forEach((q, i) => {
         const lx = x + 24 + i * lwid;
         ctlFace(cv, lx, lyB - 44, lwid - 10, 44, 'field');
-        ltext(cv, q[1], lx + 12, lyB - 27, 12, C.dim);
+        ltext(cv, q[1], lx + 12, lyB - 27, 12, C.dim, null, lwid - 30);
         ltext(cv, bnValue(U, q[2], v[q[0]]), lx + 12, lyB - 8, 17, C.text, 'bold');
     });
 }
@@ -1653,7 +1666,7 @@ function pageTemps(cv, m) {
         if (isNum(r[2])) rtext(cv, Math.round(U.temp(UI.glide('dltemp|' + r[1], r[2]))) + ' ' + U.tempU, L + lw - 20, ry, 22, C.text, 'bold');
         else rtext(cv, '--', L + lw - 20, ry, 22, C.dim, 'bold');
         UI.bar(cv, L + UI.pw(272), ry + 14, lw - 292, 10, isNum(r[2]) ? (r[2] - lo) / (z.max - lo) : 0, M.zone(r[1], r[2]), 'dltb' + r[1]);
-        if (r[1] === 'coolant') { const c = coolingWords(m, U); if (c) ltext(cv, c, L + UI.pw(272), ry, 15, C.dim, null, lw - UI.pw(272) - 130); }
+        if (r[1] === 'coolant') { const c = coolingWords(m, U); if (c) UI.fitText(cv, c, L + UI.pw(272), ry, 15, C.dim, { font: 'label', literal: true, up: 16 }, lw - UI.pw(272) - 130); }
     });
     const cx = L + lw + 14, cw = R - cx, h = m.h10;
     UI.chart(cv, cx, T, cw, UI.hh(), [
@@ -1921,7 +1934,9 @@ function runDetail(cv, m, x, y, w, h, run, s) {
     const by = y + h - 46;
     let bx = cx;
     // four buttons in the half: a smaller letter and gap where the half is narrow, so the last one stays inside
-    const narrow = cw < 440, bs = narrow ? 15 : undefined, gp = narrow ? 10 : 12;
+    const names = ['Back', ui.logSplits ? 'Charts' : 'Splits', ui.cmpA === run.at ? 'Run A' : 'Set as A', ui.cmpB === run.at ? 'Run B' : 'Set as B'];
+    const wide = names.reduce((s, q) => s + cv.textWidth(q, 17, { font: 'label' }) + 60, -12);
+    const narrow = cw < 440 || wide > cw, bs = narrow ? 14 : undefined, gp = narrow ? 8 : 12;
     bx += UI.button(cv, bx, by, 'Back', () => { ui.logRun = null; ui.logSplits = false; }, { key: 'dlback', size: bs }) + gp;
     bx += UI.button(cv, bx, by, ui.logSplits ? 'Charts' : 'Splits', () => { ui.logSplits = !ui.logSplits; }, { key: 'dlsplits', filled: !!ui.logSplits, size: bs }) + gp;
     bx += UI.button(cv, bx, by, ui.cmpA === run.at ? 'Run A' : 'Set as A', () => { ui.cmpA = run.at; if (ui.cmpB === run.at) ui.cmpB = null; }, { key: 'dlA', filled: ui.cmpA === run.at, size: bs }) + gp;
@@ -1941,8 +1956,11 @@ function pageCompare(cv, m) {
     }
     const cA = L + UI.pw(250), cB = L + UI.pw(380), cD = L + lw - 20;
     const tag = (r, col, cx) => {
-        cv.roundRect(cx - 98, T + 44, 18, 6, 3, col);
-        rtext(cv, dayName(r.at, now).replace('Today', 'today') + ' ' + clock(r.at), cx, T + 52, 13, C.dim);
+        const s = dayName(r.at, now).replace('Today', 'today') + ' ' + clock(r.at);
+        // the day named only where it fits its column, else the time alone
+        const said = cv.textWidth(s, 13, { font: 'label', literal: true }) <= 78 ? s : clock(r.at);
+        rtext(cv, said, cx, T + 52, 13, C.dim);
+        cv.roundRect(cx - cv.textWidth(said, 13, { font: 'label', literal: true }) - 24, T + 44, 18, 6, 3, col);
     };
     rtext(cv, 'A', cA, T + 80, 18, C.blue, 'bold'); rtext(cv, 'B', cB, T + 80, 18, C.orange, 'bold'); rtext(cv, 'B - A', cD, T + 80, 16, C.dim, 'bold');
     tag(a, C.blue, cA); tag(b, C.orange, cB);
@@ -1963,8 +1981,8 @@ function pageCompare(cv, m) {
     const pitch = Math.min(40, (UI.hh() - 180) / rows.length);
     rows.forEach((r, i) => {
         const ry = T + 118 + i * pitch, d = isNum(r[1]) && isNum(r[2]) ? r[2] - r[1] : null;
-        ltext(cv, r[0], L + 20, ry, 17, C.dim);
         const dec = r[3] < 0 ? 1 : 2;
+        ltext(cv, r[0], L + 20, ry, 17, C.dim, null, cA - L - 34 - cv.textWidth(fix(r[1], dec), 19, { font: i < 2 ? 'bold' : 'label', literal: true }));
         rtext(cv, fix(r[1], dec), cA, ry, 19, C.text, i < 2 ? 'bold' : 'label');
         rtext(cv, fix(r[2], dec), cB, ry, 19, C.text, i < 2 ? 'bold' : 'label');
         const better = isNum(d) && (r[3] > 0 ? d < -0.005 : d > 0.05), worse = isNum(d) && (r[3] > 0 ? d > 0.005 : d < -0.05);
@@ -2122,7 +2140,7 @@ function pageClips(cv, m, t) {
         if (sel) UI.listBand(cv, L + 18, ry, lw - 28, 60);
         ltext(cv, dayName(c.at, now) + ', ' + clock(c.at) + '  ' + (CLIP_WHY[c.reason] || c.reason), L + 26, ry + 27, 19, C.text, 'bold', lw - 160);
         ltext(cv, 'top ' + fix(U.speed(p.speed), 0) + ' ' + U.speedU + ', brake ' + fix(p.brake, 2) + ' g' + (isNum(p.boost) ? ', boost ' + fix(U.press(p.boost), U.pressD) + ' ' + U.pressU : ''), L + 26, ry + 50, 15, C.dim, null, lw - 52);
-        rtext(cv, fix(p.g, 2) + ' g', L + lw - 26, ry + 38, 22, sel ? C.green : C.text, 'bold');
+        rtext(cv, fix(p.g, 2) + ' g', L + lw - 26, ry + 27, 22, sel ? C.green : C.text, 'bold');
         if (cv.target) cv.target(L + 10, ry, lw - 20, 60, () => { ui.clipAt = c.at; ui.clipPlay = null; }, 'dlclip|' + c.at, 20);
     });
     if (clips.length > per) {

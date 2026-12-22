@@ -75,9 +75,9 @@ function bar(cv, x, y, w, part, col) {
 }
 /** Name, number and a bar of how much of the most it is. */
 function meter(cv, x, y, w, name, value, unit, part, col, d) {
-    cv.text(name, x, y, 15, C.sub, { font: 'label', literal: true });
     const t = isNum(value) ? value.toFixed(d || 0) : '--';
-    cv.text(t + unit, x + w, y, 20, C.strong, { font: 'bold', align: 'right', literal: true });
+    const vw = cv.text(t + unit, x + w, y, 20, C.strong, { font: 'bold', align: 'right', literal: true });
+    UI.fitText(cv, name, x, y, 15, C.sub, { font: 'label', literal: true, up: 8 }, w - vw - 10);
     bar(cv, x, y + 10, w, part, col || C.accent);
 }
 /** Half a dial round the number: 0 in the middle, 90 at each end, the best slide's angle marked both ways. */

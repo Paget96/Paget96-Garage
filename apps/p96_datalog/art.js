@@ -456,7 +456,7 @@ function warmEtaArt(cv, x, y, w, h, t) {
     for (let u = now; u < reach - 0.01; u += 0.04) cv.line(X(u), Y(temp(now) + rate * (u - now)), X(Math.min(reach, u + 0.02)), Y(temp(now) + rate * (Math.min(reach, u + 0.02) - now)), 2.5, C.dim);
     cv.circle(X(now), Y(temp(now)), 6, C.amber);
     lbl(cv, 'now', X(now), top + bh + 24, C.text, 14, true);
-    lbl(cv, 'warm in about ' + Math.max(1, Math.round((reach - now) * 12)) + ' min', X(reach), top + bh + 24, C.amber, 14, true);
+    lbl(cv, 'warm in about ' + Math.max(1, Math.round((reach - now) * 12)) + ' min', X(reach), top + bh + 46, C.amber, 14, true);
     cv.line(X(reach), Y(90) + 6, X(reach), top + bh + 6, 1.5, C.dim);
 }
 
