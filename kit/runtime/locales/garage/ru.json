@@ -4538,5 +4538,16 @@
  "Process: {0}": "Процесс: {0}",
  "Head unit up: {0}": "Головное устройство работает: {0}",
  "Folder: {0}": "Папка: {0}",
- "not known here": "здесь неизвестно"
+ "not known here": "здесь неизвестно",
+ "This car flashes the high beam only": "Эта машина мигает только дальним светом",
+ "Light shows cannot play on this car yet: its body controller is not known.": "Шоу пока не работают: блок кузова этой машины неизвестен.",
+ "Controller detected, lamp control unverified": "Блок найден, управление лампами не проверено",
+ "not with this car's body controller": "блок кузова этой машины этого не умеет",
+ "no headlight or lamp output control found": "управление фарами или выходами ламп не найдено",
+ "the car is not known to stand still": "неизвестно, стоит ли машина",
+ "the car is moving": "машина движется",
+ "the car is locked and left": "машина закрыта и оставлена",
+ "no speed from the car yet": "скорости от машины пока нет",
+ "the car's speed stopped coming": "скорость от машины перестала поступать",
+ "the lights rest {0} s more": "лампы отдыхают ещё {0} с"
 }

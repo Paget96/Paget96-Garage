@@ -285,8 +285,10 @@ mgu.run({
         } });
         // the light shows: the ready made ones and the user's own (profiles.js), shown a group at a time
         const PFILE = path.join(ctx.dataDir, 'profiles.json'), store = PF.load(PFILE);
-        // (a high beam only controller: no left and right)
-        const listOf = (g) => PF.inGroup(g, store).filter((p) => (p.pattern !== 'fogSides' || (lamps && lamps.fogSides === true)) && !(p.pattern === 'alternate' && lamps && lamps.only));
+        // a body controller that flashes the high beam only (a BCP_SP21, strobe.js): Flash alone is shown, without left and
+        // right; the other groups and the user's own shows would all be refused
+        const flashOnly = () => armed() && !!(lamps && lamps.only);
+        const listOf = (g) => PF.inGroup(g, store).filter((p) => (p.pattern !== 'fogSides' || (lamps && lamps.fogSides === true)) && !(p.pattern === 'alternate' && flashOnly()));
         let presets = listOf('Party');
         const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', customOpen: false, custom: settings.get('customColour') || null, regionColours: {}, strips: [], paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: true, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
             flash: { pattern: 'both', rate: 'normal' }, playAt: null };
@@ -910,6 +912,15 @@ mgu.run({
          */
         if (armed() && (V.ours || V.modes.on)) link();
 
+        // the shows listed follow what the car can play, once that is known and when Demo data is switched
+        let onlyWas = false;
+        const syncShows = () => {
+            const only = flashOnly();
+            if (only === onlyWas || V.playAt != null) return;
+            onlyWas = only;
+            act.group(only ? 'Flash' : V.group);
+        };
+
         function values(t) {
             const p = presets[V.preset] || presets[0];
             const beatF = V.playAt != null || !armed() ? ((t - (V.playAt || t0)) / PF.msOf(p, store)) % PF.BEATS : 0, beat = Math.floor(beatF);
@@ -921,7 +932,7 @@ mgu.run({
                 looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,
                     on: V.looks.map((lk) => !!lk && LK.same(lk, V.scene, V.regionColours, V.modes)) }, modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, strips: V.strips,paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, changes: CV.changes || null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
-                lamps: { kind: lamps ? lamps.kind : null, running: (lamps && lamps.running) || (V.run ? 'sequence' : null), note: V.note || (lamps ? lamps.note : null), noteType: V.note ? 'warn' : lamps ? lamps.noteType : null },
+                lamps: { kind: lamps ? lamps.kind : null, flashOnly: flashOnly(), unknown: armed() && !!(lamps && lamps.unverified), running: (lamps && lamps.running) || (V.run ? 'sequence' : null), note: V.note || (lamps ? lamps.note : null), noteType: V.note ? 'warn' : lamps ? lamps.noteType : null },
             };
         }
 
@@ -1050,8 +1061,9 @@ mgu.run({
             keys.forEach((k) => { st.settings[k] = val(k); });
             st.demo = usingDemo(); st.now = t;
             st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
+            syncShows();
             // draw only what changed (D36): the page's state and the view (V: the car's turn, regions, the show playing)
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note]], ['view', 'live']);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, [bmw, slots.slot, slots.busy, slots.error, slots.before, carAmbient], lights && [lights.state, lights.lights.length, lights.error], driveMode.now(), !!(search && search.busy), lamps && [lamps.running, lamps.note, lamps.kind, lamps.unverified]], ['view', 'live']);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

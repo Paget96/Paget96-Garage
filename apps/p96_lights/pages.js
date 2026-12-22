@@ -215,6 +215,8 @@ function gateLine(v, what) {
         if (a.comfortNear && (a.blind || a.error)) return ['The Comfort tool is running. Cabin not changing? Close its ambient light.', C.amber];
         if (a.blind) return ['Not confirmed by the car. Cabin not changing? Try BMW colours.', C.amber];
     }
+    // a body controller whose lamp functions are not known (strobe.js unverified): nothing is sent to it, no Play
+    if (what !== 'ambient' && v.lamps && v.lamps.unknown) return ['Light shows cannot play on this car yet: its body controller is not known.', C.amber];
     if (what !== 'ambient' && v.moving !== false) return [v.moving ? 'Only while the car stands still.' : 'Waiting for the car\'s speed: stand still with the engine on.', C.amber];
     if (v.lamps && v.lamps.note) return [v.lamps.note, v.lamps.noteType === 'warn' ? C.amber : C.dim];
     return null;
@@ -571,7 +573,9 @@ function pageParty(cv, v, st, t, act) {
     // right: the shows, ready made or yours, in two columns; a ready one is copied into Yours to be edited
     const x = L + lw + 14, w = R - x, mine = v.group === 'Yours';
     UI.card(cv, x, T, w, UI.hh(), 'Light shows', { info: INFO.party });
-    UI.segmented(cv, x + w - 20, T + 70, PF.GROUPS.concat([['Yours', 'Yours (' + (v.mineCount || 0) + ')']]), v.group || 'Party', act.group, 'lgroup');
+    const only = !!(v.lamps && v.lamps.flashOnly), unknown = !!(v.lamps && v.lamps.unknown);
+    if (only) cv.text('This car flashes the high beam only', x + 20, T + 76, 16, C.dim, lit);
+    else UI.segmented(cv, x + w - 20, T + 70, PF.GROUPS.concat([['Yours', 'Yours (' + (v.mineCount || 0) + ')']]), v.group || 'Party', act.group, 'lgroup');
     if (mine && !list.length) cv.text('None yet: pick a ready made show and tap Copy and edit', x + 20, T + 130, 16, C.dim, lit);
     const per = Math.ceil(list.length / 2), cw = (w - 30) / 2, rh = Math.min(48, (UI.hh() - 180) / Math.max(1, per));
     list.forEach((q, i) => {
@@ -584,9 +588,9 @@ function pageParty(cv, v, st, t, act) {
     // Play, Pause (keeps the beat, Play goes on from it) and Stop; editing while nothing plays
     const running = v.lamps && (v.lamps.running === 'sequence' || v.lamps.running === 'strobe'), paused = v.paused != null, by = T + UI.hh() - 64;
     let bx = x + 20;
-    bx += UI.button(cv, bx, by, running || (v.playing && !v.armed) ? 'Pause' : paused ? 'Go on' : 'Play', running || (v.playing && !v.armed) ? act.pause : act.play, { key: 'lplay', filled: true }) + 12;
+    if (!unknown) bx += UI.button(cv, bx, by, running || (v.playing && !v.armed) ? 'Pause' : paused ? 'Go on' : 'Play', running || (v.playing && !v.armed) ? act.pause : act.play, { key: 'lplay', filled: true }) + 12;
     if (running || paused || v.playing) bx += UI.button(cv, bx, by, 'Stop', act.stop, { key: 'lstop' }) + 12;
-    else if (act.edit) UI.button(cv, bx, by, p.ready ? 'Copy and edit' : 'Edit', act.edit, { key: 'ledit' });
+    else if (act.edit && !only) UI.button(cv, bx, by, p.ready ? 'Copy and edit' : 'Edit', act.edit, { key: 'ledit' });
     // how fast it goes: every show, a ready made one too (kept apart, the show stays as it came)
     UI.stepper(cv, x + w - 20, by + 22, v.msOf ? v.msOf(p) : p.beatMs, { unit: 'ms', decimals: 0, key: 'lspd', onMinus: () => act.speed(-1), onPlus: () => act.speed(1) });
     // from beat to beat: a flash, or a fade in and out (the Flow always fades)
