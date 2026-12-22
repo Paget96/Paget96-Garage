@@ -102,5 +102,8 @@ Settings, Preferred connections. (apps #79, #94; Store #320, #331, #349)
 - **When the Store cannot install an app** and its message is cut off ("AppManager::installPackage ... nothing is
   installed"): the same ZIP holds the whole message in journal/store-install.txt, if the head unit has not restarted
   since. Run it right after the failed install.
+- **When the head unit refuses an app and the reason is still not known** (iDrive 8 mostly): `python
+  tools/unit_signals.py root@<the head unit's address>` prints, app by app, which car signals the unit does not have.
+  It reads one file and changes nothing. Paste what it prints into your issue.
 - **With SSH:** an app's log is in `/var/opt/public/oap/oap_<uid>/data/<app>.log`; the renderer's lines come from
   `journalctl -b | grep mgu-renderd`. (apps #42)
