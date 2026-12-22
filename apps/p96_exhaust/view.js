@@ -394,7 +394,7 @@ function ruleBody(S, V, A) {
             cv.text('is', x, ry + 28, 18, C.dim, { literal: true });
             choice(cv, x + 34, ry + 2, 110, 40, 'above', c.op === 'above', C.accent, () => A.op('above'), 'op|above', 16);
             choice(cv, x + 154, ry + 2, 110, 40, 'below', c.op === 'below', C.accent, () => A.op('below'), 'op|below', 16);
-            UI.stepper(cv, x + 500, ry + 22, null, { text: R.valueText(c), key: 'cval', onMinus: () => A.step(-1), onPlus: () => A.step(1) });
+            UI.stepper(cv, x + 500, ry + 22, null, { text: R.valueText(c), key: 'cval', w: 220, onMinus: () => A.step(-1), onPlus: () => A.step(1) });
             const h1 = R.hystOf(c);
             if (h1) cv.text('back after it ' + (c.op === 'above' ? 'drops ' : 'rises ') + R.amountText(c.kind, h1, true) + ' (no flapping)', x + 530, ry + 28, 15, C.dim, { literal: true });
         }

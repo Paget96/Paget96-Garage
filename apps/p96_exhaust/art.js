@@ -380,8 +380,8 @@ const ART = {
         const waves = (oy, k0, col, a0) => { for (let k = 0; k < k0; k++) cv.arc(X(308) + k * 16 * S, Y(oy), (16 + k * 10) * S, (19 + k * 10) * S, 60, 120, withA(col, a0 - k * 0.3), { round: true }); };
         if (open) waves(-34, 3, C.green, 1);
         waves(48, 1, C.amber, 0.5);
-        cv.text(open ? 'OPEN: most of it straight through the tube and the flap, the rest still through the chambers: loud' : 'CLOSED: all of it through the chambers of the rear silencer: quiet',
-            cx, y + h - 40, 18, open ? C.green : C.amber, { font: 'bold', align: 'center', literal: true });
+        UI.fitText(cv, open ? 'OPEN: most of it straight through the tube and the flap, the rest still through the chambers: loud' : 'CLOSED: all of it through the chambers of the rear silencer: quiet',
+            cx, y + h - 40, 18, open ? C.green : C.amber, { font: 'bold', align: 'center', literal: true, up: 10 }, w - 40);
     },
     engine(cv, x, y, w, h, t) {
         const cx = x + w / 2, cy = y + h / 2 + 20, r = 120, p = 0.5 + 0.45 * Math.sin(t * 1.3);
