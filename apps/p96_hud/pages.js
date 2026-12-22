@@ -60,6 +60,8 @@ const APP_ROWS = [
     { key: 'modeEco', label: 'HUD in Eco Pro', hint: 'Eco Pro, and the hybrids\' and electric cars\' saving modes', type: 'choice', default: 'same', options: MODE_CHOICES },
     { key: 'modeSport', label: 'HUD in Sport', type: 'choice', default: 'same', options: MODE_CHOICES },
     { key: 'modeSportPlus', label: 'HUD in Sport plus', type: 'choice', default: 'same', options: MODE_CHOICES },
+    // T786: an M car's M MODE SPORT and TRACK, where BMW draws its own revs on the HUD; shown once the car has said it has it
+    { key: 'modeM', label: 'HUD in M MODE', hint: 'In SPORT and TRACK BMW draws its own revs on the HUD: ours over them, or hidden', type: 'choice', default: 'same', options: [['same', 'As set'], ['hidden', 'Hidden']] },
     // T199: each drive mode keeps its own size and position, set on the Position tab while in that mode
     { key: 'placePerMode', label: 'Place per drive mode', hint: 'Each drive mode keeps its own size and position: set them on Position while in that mode', type: 'bool', default: false },
     // T118: the time from a standstill to 100 km/h (60 mph), for 5 s over the picture, against the drive's best
@@ -179,6 +181,7 @@ function glassLine(glass, s) {
         : g === 'held: starting' ? ['Waiting for the car to be ready to drive', C.amber]
         : g === 'held: call' ? ['Giving way to a ringing call', C.amber]
         : g === 'held: mode' ? ['Hidden in this drive mode (Settings, HUD in each mode)', C.dim]
+        : g === 'held: mmode' ? ['Hidden in M MODE: BMW\'s own revs are on the HUD', C.dim]
         : g === 'held: kill file' ? ['Off: the file DISABLE is in the app\'s folder', C.amber]
         : g === 'held: errors' ? ['Stopped after repeated errors: turn Show on the HUD off and on', C.red]
         // F381: the cluster's display service gone; only a sleeping car brings it back (F369: no HUD place for apps)
@@ -416,6 +419,7 @@ function unitsOf(get) {
 }
 
 const PAGES = [pageHud, pagePosition, pageSetup];
+const NO_M_ROWS = APP_ROWS.filter((r) => r.key !== 'modeM');
 function draw(cv, f, st, t, act) {
     const sv = st.settings || {}, u = unitsOf((k) => sv[k]);
     f = shown(f, u);
@@ -425,7 +429,7 @@ function draw(cv, f, st, t, act) {
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, APP_ROWS, st.settings, act.set, { title: TITLE, appLabel: 'HUD', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, st.mCar || sv.modeM === 'hidden' ? APP_ROWS : NO_M_ROWS, st.settings, act.set, { title: TITLE, appLabel: 'HUD', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);

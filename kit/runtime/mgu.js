@@ -181,7 +181,15 @@ class Settings {
     static writeWhole(file, text) {
         const tmp = file + '.' + process.pid + '.tmp';
         const fd = fs.openSync(tmp, 'w');
-        try { fs.writeSync(fd, String(text)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }      // on the disk first (F215)
+        try {
+            // a disk nearly full can take only a part of it without an error: go on until it is whole or refused
+            const buf = Buffer.from(String(text), 'utf8');
+            for (let at = 0; at < buf.length;) at += fs.writeSync(fd, buf, at, buf.length - at);
+            fs.fsyncSync(fd);                                                                       // on the disk first (F215)
+        } catch (e) {
+            try { fs.unlinkSync(tmp); } catch (x) { /* gone */ }                                    // a full disk gets its space back
+            throw e;
+        } finally { fs.closeSync(fd); }
         fs.renameSync(tmp, file);
         let dir = null;
         try { dir = fs.openSync(require('path').dirname(file), 'r'); fs.fsyncSync(dir); } catch (e) { /* a folder cannot be flushed here */ }

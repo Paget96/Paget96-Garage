@@ -5,7 +5,7 @@
 // Before, nothing was written again until the clock caught up, and the same colour asked again was skipped until Stop all.
 //   node tests/p96_lights_clock.test.js
 const assert = require('assert');
-const { Lights, forwardClock, RENEW_MS } = require('../apps/p96_lights/lights');
+const { Lights, forwardClock, RENEW_MS, MOVE_HOLD_S } = require('../apps/p96_lights/lights');
 
 const rest = (ms) => new Promise((r) => setTimeout(r, ms));
 const colour = (rgb) => ({ kind: 'solid', upper: { rgb: rgb, bright: 80 }, lower: { rgb: rgb, bright: 80 } });
@@ -18,6 +18,9 @@ const colour = (rgb) => ({ kind: 'solid', upper: { rgb: rgb, bright: 80 }, lower
     both(2000); assert.strictEqual(clock() - t0, 3500, 'and time goes on from there');
     wall += 60000; assert.strictEqual(clock() - t0, 63500, 'a step forward counts (the head unit slept)');
     console.log('ok   the clock never goes back');
+
+    // the gateway can turn a moving colour's writes away for 21 s; renewed 3 s before that, it must still hold
+    assert.ok(MOVE_HOLD_S >= 25, 'a moving colour outlasts a busy gateway');
 
     // the Lights writer's own default clock, over a wall clock the test moves
     const real = Date.now;

@@ -179,7 +179,7 @@ class Glass {
             if (s !== this.state) { this.state = s; this.log.info('hud: ' + s); }
             this._why(String(state), s);
         });
-        this.cr.on('status', (text) => this.ready.heard(text, this.now));
+        this.cr.on('status', (text) => { this.ready.heard(text, this.now); if (this.onStatus) this.onStatus(text); });
         // why it will not draw (F350): a car the service cannot identify answers the hello with an error and its reason and
         // never says hello, and a layer can end in error; the page shows that reason, not "waiting for cluster-render"
         this.cr.on('refused', (op, ref, reason) => {
@@ -206,6 +206,8 @@ class Glass {
         });
         this.cr.connect();
     }
+    /** Asks cluster-render for its status; the answer goes to onStatus (mmode.js, T786). */
+    askStatus() { if (this.cr && this.cr.ready) this.cr.status(); }
     /** The last minute into the log (lib/lastminute.js, T587), at most once a minute per reason. */
     _dump(reason) { if (this.lm) this.lm.dump(reason); }
     _drop() { this.pendAt = null; if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; this.own = false; }

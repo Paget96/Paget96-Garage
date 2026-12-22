@@ -11,6 +11,8 @@
  *   toggle(p, beat, fn)    lit(p, beat) -> Set of fn
  */
 const fs = require('fs');
+// a power cut or a full disk keeps the sequences saved before (kit/runtime/durable.js, F215)
+const durable = (function () { try { return require('./kit/durable'); } catch (e) { return require('../../kit/runtime/durable'); } })();
 
 const BEATS = 16, SLOTS = 6;
 const LIGHTS = [
@@ -45,7 +47,7 @@ function load(file) {
 }
 
 function save(file, list) {
-    try { fs.writeFileSync(file, JSON.stringify(list)); return true; } catch (e) { return false; }
+    try { durable.writeWhole(file, JSON.stringify(list)); return true; } catch (e) { return false; }
 }
 
 function toggle(p, beat, fn) {

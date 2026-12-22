@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.222",
+  "version": "0.1.223",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -56,7 +56,8 @@
     },
     "de.bmw.infotainment.misc.MDrive": {
       "_optional": "the gearbox programme (M) and, with the paddles, whether the driver shifts by hand: only then the shift cue learns the driver's reaction and the gears to shift down to show while braking; listened to only",
-      "dataDisplayGearbox": "s"
+      "dataDisplayGearbox": "s",
+      "controlDisplayMSystems": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS2": {
       "_optional": "the car's g along and across, for the cluster's six values",
@@ -330,6 +331,7 @@
     {"key": "modeSport", "label": "HUD in Sport", "type": "choice", "default": "same", "options": [["same", "As set"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
     {"key": "placePerMode", "label": "Place per drive mode", "type": "bool", "default": false},
     {"key": "modeSportPlus", "label": "HUD in Sport plus", "type": "choice", "default": "same", "options": [["same", "As set"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
+    {"key": "modeM", "label": "HUD in M MODE", "type": "choice", "default": "same", "options": [["same", "As set"], ["hidden", "Hidden"]]},
     {"key": "launchTime", "label": "Launch time", "type": "bool", "default": true},
     {"key": "engineWarn", "label": "Engine warnings", "type": "bool", "default": true},
     {"key": "powerMark", "label": "Less power mark", "type": "bool", "default": true},

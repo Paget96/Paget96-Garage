@@ -12,7 +12,7 @@
  * whose lights all want one colour gets one write (a whole-car colour is 2 writes instead of 19), and a bus with two
  * colours on it a write a light (_plan). The 6E answer does not prove a light took it: a still colour's writes
  * are sent once more AGAIN_MS after the last of them (no read-back: two reads would hold the gateway for seconds). A
- * still colour holds 60 s and is written again every 40 s, a moving one holds 5 s. carColour() gives every light back
+ * still colour holds 60 s and is written again every 40 s, a moving one holds 30 s. carColour() gives every light back
  * to the car (NAD 0 off, sent once more).
  * flash(rgb, ms) lays a colour over everything for a moment; overlay(key, test, at) lays one over the lights test(light)
  * picks until overlay(key, null) - at(ms, on) with on flipping each frame, so a blink is as fast as the writes go (the turn signal's glow, an open door; the rest keep the scene, or the car's own
@@ -38,7 +38,9 @@ const { BDC, BUSES, BDC_G11, recordSize, parseStatus, writeFrame, releaseFrame }
 const S = require('./scenes');
 const GD = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();
 
-const HOLD_S = 60, RENEW_MS = 40000, MOVE_HOLD_S = 5, MOVE_RENEW_MS = 3000;
+// a moving colour outlasts the gateway turning us away: it can be busy for 20 s and more soon after the head unit comes
+// into use, and our own pause after failed writes is 10 s; at 5 s the cabin fell back to the car's colour meanwhile
+const HOLD_S = 60, RENEW_MS = 40000, MOVE_HOLD_S = 30, MOVE_RENEW_MS = 3000;
 const PAUSE_MS = 10000, FAILS = 4, RELEASE_TRIES = 3;
 // the head unit's link turned the writes away as busy (another app's request on it): asked again after 1 s, not 10 s,
 // and again and again until the colour is in, whenever in the drive (owner 2026-12-12: "postoji sansa da nece raditi")
@@ -555,7 +557,7 @@ class Lights extends EventEmitter {
             }
             while (this._frame.todo.length) {
                 const it = this._frame.todo.shift();
-                // renewed in time for its hold, which may be a shorter one than now's (#197: a blink's writes hold 5 s,
+                // renewed in time for its hold, which may be a shorter one than now's (#197: a blink's writes held 5 s then,
                 // and the still colour after it was renewed only after 40 s: the car's own colour in between)
                 const due = it.need.some((l) => { const had = this._last.get(l); return !same(it.want, had) || now - had.at > Math.min(renew, had.hold * 1000 - 2000); });
                 if (!due) continue;
