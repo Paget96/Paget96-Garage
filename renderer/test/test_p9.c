@@ -69,6 +69,26 @@ int main(void) {
         CHECK(gfx_glyph_pages() == 1 && p[3] > 250, "one app leaving keeps the atlas the other still draws with");
         gfx_client_free(&b);
         CHECK(gfx_glyph_pages() == 0, "the last one leaving frees it");
+        /* F196: the same id and size with other pixels is another build of the font, never shared. App a's atlas is
+           empty where app b's is full: each draws its own. */
+        {
+            uint8_t *empty = calloc(64, 64);
+            memset(&a, 0, sizeof a); memset(&b, 0, sizeof b); a.name = "a"; b.name = "b";
+            CHECK(gfx_atlas(&a, 7, 64, 64, empty) == 0 && gfx_atlas(&b, 7, 64, 64, alpha) == 0, "two builds of one font are both taken");
+            CHECK(a.atlas[0].slot != b.atlas[0].slot, "the same id and size with other pixels is not shared");
+            draw(&b, ops, sizeof ops / 4);
+            px(16, 16, p);
+            CHECK(p[3] > 250, "the second app draws with its own pixels");
+            draw(&a, ops, sizeof ops / 4);
+            px(16, 16, p);
+            CHECK(p[3] < 5, "and the first with its own");
+            gfx_client c2; memset(&c2, 0, sizeof c2); c2.name = "c";
+            gfx_atlas(&c2, 7, 64, 64, alpha);
+            CHECK(c2.atlas[0].slot == b.atlas[0].slot, "a third app with the second one's pixels shares with it");
+            gfx_client_free(&a); gfx_client_free(&b); gfx_client_free(&c2);
+            CHECK(gfx_glyph_pages() == 0, "all gone, nothing left");
+            free(empty);
+        }
         free(alpha);
     }
 

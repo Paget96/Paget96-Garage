@@ -42,7 +42,7 @@ static GLuint atlas_tex, ramp_tex;
    many apps or large fonts text stopped drawing ("glyph atlas texture full") until the renderer restarted. */
 #define GLYPH_TEXTURES 256
 #define GLYPH_BYTES (64u << 20)
-static struct { uint32_t id; int page, x, y, w, h, refs; } glyphs[GLYPH_TEXTURES];
+static struct { uint32_t id, crc; int page, x, y, w, h, refs; } glyphs[GLYPH_TEXTURES];
 #define GLYPH_PAGES (GLYPH_BYTES / (ATLAS_W * ATLAS_H))
 static struct { GLuint tex; int entries; } glyph_pages[GLYPH_PAGES];
 static uint8_t ramp_used[RAMP_H];                        /* rows an app's ramp holds (freed with the app's resources) */
@@ -222,16 +222,36 @@ int gfx_init(void) {
 
 /* ---------------- resources ---------------- */
 
+/* CRC-32 (IEEE) of an atlas's coverage bytes: what tells two builds of a font with the same id and size apart (F196) */
+static uint32_t crc32_bytes(const uint8_t *p, size_t n) {
+    static uint32_t table[256];
+    if (!table[1]) {
+        for (uint32_t i = 0; i < 256; i++) {
+            uint32_t v = i;
+            for (int k = 0; k < 8; k++) v = (v >> 1) ^ (0xEDB88320u & (0u - (v & 1u)));
+            table[i] = v;
+        }
+    }
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0; i < n; i++) crc = table[(crc ^ p[i]) & 255u] ^ (crc >> 8);
+    return crc ^ 0xFFFFFFFFu;
+}
+
 int gfx_atlas(gfx_client *c, uint32_t id, int w, int h, const uint8_t *alpha) {
     for (int i = 0; i < c->natlas; i++) if (c->atlas[i].id == id) return 0;    /* already have it */
     if (c->natlas >= 64 || w < 1 || h < 1 || w > ATLAS_W / 2 || h > ATLAS_H || !alpha) {
         snprintf(err, sizeof err, "atlas %u: invalid size or too many", id); return -1;
     }
-    /* an atlas with the same content key (id) and size another client holds is shared */
+    /* An atlas another client holds is shared only when its id, its size and its pixels are the same. The id is a hash
+       of the font's family, size and cache key, not of the glyphs: two apps with different builds of one font (one
+       updated after a font was baked again, one not yet) carry the same id and size, and the second one drew with the
+       first one's pixels, wrong letters (F196). So the coverage bytes are compared by their CRC-32 too; an atlas that
+       differs takes a slot of its own. */
+    uint32_t crc = crc32_bytes(alpha, (size_t)w * (size_t)h);
     int slot = -1;
     for (int i = 0; i < GLYPH_TEXTURES; i++) {
         if (!glyphs[i].refs) { if (slot < 0) slot = i; continue; }
-        if (glyphs[i].id == id && glyphs[i].w == w && glyphs[i].h == h) { slot = i; break; }
+        if (glyphs[i].id == id && glyphs[i].w == w && glyphs[i].h == h && glyphs[i].crc == crc) { slot = i; break; }
     }
     if (slot < 0) { snprintf(err, sizeof err, "glyph texture count limit"); return -1; }
     if (!glyphs[slot].refs) {
@@ -276,7 +296,7 @@ int gfx_atlas(gfx_client *c, uint32_t id, int w, int h, const uint8_t *alpha) {
             if (!glyph_pages[page].entries) { glDeleteTextures(1, &glyph_pages[page].tex); glyph_pages[page].tex = 0; }
             snprintf(err, sizeof err, "glyph texture allocation failed"); return -1;
         }
-        glyphs[slot].id = id; glyphs[slot].page = page;
+        glyphs[slot].id = id; glyphs[slot].crc = crc; glyphs[slot].page = page;
         glyphs[slot].x = x; glyphs[slot].y = y; glyphs[slot].w = w; glyphs[slot].h = h;
         glyph_pages[page].entries++;
     }
