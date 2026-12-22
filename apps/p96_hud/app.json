@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.235",
+  "version": "0.1.236",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -353,6 +353,8 @@
     {"key": "blindMark", "label": "Blind spot", "type": "bool", "default": true},
     {"key": "holdMark", "label": "Auto Hold", "type": "bool", "default": true},
     {"key": "hazardMark", "label": "Road ahead", "type": "bool", "default": true},
+    {"key": "hudKey", "label": "By a held key", "type": "choice", "default": "off", "options": [["off", "Off"], ["onoff", "HUD on / off"], ["layout", "Next layout"]]},
+    {"key": "openAction", "label": "When the app opens", "type": "choice", "default": "none", "options": [["none", "Nothing"], ["onoff", "HUD on / off"], ["layout", "Next layout"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]},
     {"key": "pressUnit", "label": "Pressure", "type": "choice", "default": "match", "options": [["match", "Match units"], ["bar", "bar"], ["psi", "psi"], ["kpa", "kPa"]]},
     {"key": "torqueUnit", "label": "Torque", "type": "choice", "default": "match", "options": [["match", "Match units"], ["nm", "Nm"], ["lbft", "lb-ft"]]}

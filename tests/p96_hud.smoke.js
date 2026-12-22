@@ -31,11 +31,12 @@ const signals = {
 const send = (iface, field, v) => (watchers[iface] || []).forEach((w) => { if (w[field]) w[field](v); });
 const store = { hudOn: 'on', hudLayout: 'drive' }, changes = [];
 const settings = { get: (k) => store[k], set: (k, v) => { store[k] = v; changes.forEach((f) => f(k)); }, onChange: (f) => changes.push(f) };
+const visible = [];
 const say = (s) => logs.push(String(s));
 const ctx = {
     log: { info: say, warn: say, error: say }, settings: settings, signals: signals, dataDir: path.join(dir, 'data'),
     spec: JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')),
-    ui: { image: () => Promise.resolve(), onClick() {}, onVisible() {}, isVisible: () => false }, canvas: (w, h) => new Recorder(w, h),
+    ui: { image: () => Promise.resolve(), onClick() {}, onVisible(f) { visible.push(f); }, isVisible: () => false }, canvas: (w, h) => new Recorder(w, h),
     loop: () => ({ kick() {} }), onTab() {}, hideButton() {},
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -73,6 +74,12 @@ process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
     await sleep(150);
     assert.strictEqual(last.hold, true); assert.strictEqual(last.blind, null); assert.strictEqual(last.hazard, null);
     settings.set('holdMark', false); await sleep(100); assert.strictEqual(last.hold, false);
+    // opened from a favourite button (When the app opens): the HUD goes, comes back, and says so on the glass
+    const open = () => { visible.forEach((f) => f('MAIN', true)); visible.forEach((f) => f('MAIN', false)); };
+    open(); assert.strictEqual(store.hudOn, 'on', 'off by default');
+    settings.set('openAction', 'layout'); open(); assert.strictEqual(store.hudLayout, 'track'); await sleep(500);
+    assert.strictEqual(last.flap.title, 'Layout: Track');
+    settings.set('openAction', 'onoff'); open(); assert.strictEqual(store.hudOn, 'off'); open(); assert.strictEqual(store.hudOn, 'on');
     sent.forEach((q) => assert.ok([0x22, 0x01, 0x06, 0x09, 0x19, 0x3E].indexOf(q.serviceID) >= 0, 'not a read: ' + q.serviceID));
     const bad = logs.filter((s) => /TypeError|ReferenceError|is not a function/.test(s));
     assert.deepStrictEqual(bad, []);

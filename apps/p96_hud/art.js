@@ -117,4 +117,15 @@ function clusterArt(cv, x, y, w, h, t) {
     say(cv, tiles ? 'six values between BMW\'s dials' : 'our dials: amber over the safe revs while cold', x + w / 2, y + h - 14, DIMC);
 }
 
-module.exports = { clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3), hybridArt, lanesArt };
+/** A wheel key held for 2 seconds (the ring fills), let go, and the HUD goes or comes back. */
+function keyArt(cv, x, y, w, h, t) {
+    const p = t % 6, held = p > 1 && p < 3, on = Math.floor(t / 6) % 2 === 0 ? p < 3 : p >= 3, g = glass(x, y + 70, w, h - 70), cx = x + w / 2, cy = y + 38;
+    PV.draw(cv, g.x, g.y, g.w, g.h, on ? frame(t, 'drive') : { layout: 'minimal' }, on ? PLACE : NONE);
+    cv.roundRect(cx - 60, cy - 22, 120, 44, 12, UI.withAlpha(held ? C.accent : C.text, held ? 0.35 : 0.1));
+    cv.roundRect(cx - 60, cy + 28, 120, 6, 3, UI.withAlpha(C.text, 0.12));
+    if (held) cv.roundRect(cx - 60, cy + 28, Math.max(6, 60 * (p - 1)), 6, 3, C.accent);
+    cv.text(held ? 'hold' : 'key', cx, cy + 7, 18, held ? C.text : C.soft, { font: 'bold', align: 'center', literal: true });
+    say(cv, held ? 'hold for 2 seconds' : p < 1 ? 'the car stands' : on ? 'the HUD is on' : 'the HUD is off', x + w / 2, y + h - 14);
+}
+
+module.exports = { keyArt, clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3), hybridArt, lanesArt };

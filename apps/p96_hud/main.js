@@ -37,6 +37,8 @@ const { BattShare } = (function () { try { return require('./garage_battshare');
 const MC = require('./mapscard');
 const RM = require('./regenmark');
 const FL = require('./flapmark');       // what the exhaust flap did after its wheel key
+const HK = require('./hudkey');         // the HUD from a wheel key the driver picked, or a favourite button
+const Sleep = require('./kit/sleep');
 const CE = require('./centre');
 const { ShownSpeed } = require('./shownspeed');
 const { CarSign } = require('./carsign');
@@ -152,8 +154,10 @@ mgu.run({
             })().catch((e) => { log.warn('intake air: ' + (e && e.message ? e.message : e)); }).then(() => { airBusy = false; });
         };
         const launchTarget = () => (P.unitsOf(val).speedU === 'mph' ? 60 * 1.609344 : 100);
+        let sampleAt = -Infinity;
         car.onSample((d, tMs) => {
             if (usingDemo()) return;
+            sampleAt = Steady.now();
             shiftCue.feed(tMs, d.rpm);
             engineWarn.feed(tMs, { rpm: d.rpm, coolant: d.coolant, oil: d.oil });
             const warmNow = Cold.guard(rev(), { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, settled: warm.settled() }, 'petrol').cold === null;
@@ -194,8 +198,6 @@ mgu.run({
             finally { finding = false; }
         }
         setInterval(guard.wrap('engine', findEngine), 5000);
-        ui.onVisible((name, on) => { if (name === 'MAIN') shown = on; });
-        if (ui.isVisible('MAIN')) shown = true;
 
         // the turn signal (indicator.js, T213, T771): listened to only; its raw values logged so one drive confirms them.
         // On a clock that only goes forward: the head unit sets its own clock during a drive
@@ -524,12 +526,43 @@ mgu.run({
 
         // the exhaust flap's sign (flapmark.js): looked for only while Exhaust has its key on; the card's connection is kept
         // ready on the cluster while no HUD picture is up, the glass and our own cluster picture take the words from frame()
+        /*
+         * The HUD by a wheel key the driver picked, or by opening the app from a favourite button (hudkey.js). What it did
+         * shows where the flap's sign does, and on this app's own page. The keys are read only (22 E4 B4 on the body unit).
+         */
+        const carState = Sleep.of(ctx.signals, log);
+        let keyLink = null, keySign = null, keySignAt = 0;
+        const runHud = (action) => {
+            const n = HK.next(action, { hudOn: val('hudOn'), hudLayout: H.layoutOf(val('hudLayout')), modeHas: !usingDemo() && car.carPresent() && !!modeLayout(), route: val('navTurn') !== false && car.carPresent() && !!nav.view() });
+            if (!n) return;
+            if (n.key) settings.set(n.key, n.value, 'user');
+            keySign = n.words; keySignAt = Steady.now();
+            log.info('hud: ' + n.words.title + ' (' + action + ')');
+        };
+        const hudKey = new HK.HudKey({ log: log, file: path.join(ctx.dataDir, 'wheelkey.json'), fs: fs, now: () => Steady.now(),
+            action: () => val('hudKey'), demo: usingDemo, run: runHud,
+            live: () => !keyLink || keyLink.available,
+            car: () => ({ speed: Steady.now() - sampleAt < 2500 ? (car.data() || {}).speed : null, cond: carState.state, awake: carState.ignition() !== false }),
+            read: async () => {
+                if (!keyLink) { const l = new ReadOnlyDiag(ctx.signals, log); await l.init(); keyLink = l; }
+                return keyLink.read(0x40, 0xE4B4, 1600);
+            } });
+        setInterval(guard.wrap('wheel key', () => hudKey.tick()), HK.TICK_MS);
+        setInterval(guard.wrap('wheel key table', () => hudKey.tell()), 1000);
+        const setShown = (on) => {
+            if (on === shown) return;
+            shown = on;
+            if (!on) { hudKey.page.close(); return; }
+            const act0 = HK.actionOf(val('openAction'));
+            if (act0) { st.page = 'main'; st.tab = 0; runHud(act0); }
+        };
         const flapMark = new FL.FlapMark(log);
         let flapAsk = null, flapTurn = 0, flapSaid = null;
         setInterval(guard.wrap('flap sign', () => {
             const live = registered && !guard.tripped() && !usingDemo() && car.carPresent();
             if (flapTurn++ % 4 === 0) flapAsk = live ? FL.asked() : null;
-            const want = live && !!flapAsk && flapAsk.show, n = want ? FL.take() : null, w = n ? FL.words(n) : null;
+            const mine = keySign && Steady.now() - keySignAt < HK.SIGN_MS ? keySign : null, keyed = live && (hudKey.active() || !!mine), flapWant = live && !!flapAsk && flapAsk.show;
+            const want = flapWant || keyed, n = flapWant && !mine ? FL.take() : null, w = mine && live ? mine : n ? FL.words(n) : null;
             const at = FL.place(String(glass.says() || ''), glass.mode), own = panelOn();
             flapSign = w;
             if (!want || own || at !== 'cluster') flapMark.show(false); else if (w) flapMark.show(true, w); else flapMark.warm();
@@ -537,14 +570,22 @@ mgu.run({
         }, true), 250);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
-        st.report = Report.forApp(ctx);
+        st.report = Report.forApp(ctx); st.keys = hudKey.page;
+        ui.onVisible(guard.wrap('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
+        if (ui.isVisible('MAIN')) setShown(true);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };
         const LIM = { hudSize: [60, 140], hudX: [-200, 200], hudY: [-160, 160] };
         const act = {
             tab: (i) => go(i), help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
             topic: (i) => { st.topic = i; },
             // a change to the turn arrows lights both for PREVIEW_MS so their place is seen (only standing, frame())
-            set: (k, v) => { settings.set(k, v, 'user'); if (ARROW_KEYS.indexOf(k) >= 0 || k === 'blindMark') arrowPreview = v === false ? 0 : now() + Ind.PREVIEW_MS; },
+            set: (k, v) => {
+                if (k === 'hudKeyPick') { hudKey.open(v); return; }
+                settings.set(k, v, 'user');
+                // no key is assumed: switched on without one, the window that picks it opens
+                if (k === 'hudKey' && HK.actionOf(v) && (!hudKey.key || hudKey.look())) hudKey.open('pick');
+                if (ARROW_KEYS.indexOf(k) >= 0 || k === 'blindMark') arrowPreview = v === false ? 0 : now() + Ind.PREVIEW_MS;
+            },
             nudge: (k, d) => {
                 // no further than this car's HUD goes: a press always moves the picture
                 const pl = place(), g = placeGroup();
@@ -608,11 +649,12 @@ mgu.run({
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
             st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
+            st.keyName = hudKey.name; st.keyClash = HK.actionOf(val('hudKey')) ? hudKey.clash : null; st.keyList = hudKey.hold.supported; st.keySig = hudKey.page.sig();
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.keyName, st.keyClash, st.keyList, st.keySig, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

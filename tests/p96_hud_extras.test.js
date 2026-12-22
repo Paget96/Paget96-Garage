@@ -364,6 +364,7 @@ assert.strictEqual(P.DEFAULTS.gearLetter, false);
 const app = require('../apps/p96_hud/app.json');
 P.APP_ROWS.forEach((r) => {
     const s = app.settings.find((x) => x.key === r.key);
+    if (r.button) { assert.ok(!s, r.key + ' opens a window, it is not a stored setting'); return; }
     assert.ok(s, r.key + ' in app.json');
     assert.deepStrictEqual(s.default, r.default, r.key + ': the same default in app.json');
     if (r.options) assert.deepStrictEqual(s.options, r.options, r.key + ': the same choices in app.json');

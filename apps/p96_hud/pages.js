@@ -92,6 +92,10 @@ const APP_ROWS = [
     { key: 'arrowY', label: 'Arrows up or down', hint: 'From the middle of the picture', type: 'choice', default: 0, options: ARROW_STEPS([-80, 80], 20) },
     { key: 'arrowGap', label: 'Arrows wider', hint: 'Further apart, or closer together with a minus', type: 'choice', default: 0, options: ARROW_STEPS([-80, 20], 20) },
     { key: 'arrowSize', label: 'Arrow size', type: 'choice', default: 100, options: [70, 80, 90, 100, 110, 120, 130, 140, 150, 160].map((v) => [v, v + ' %']) },
+    // the HUD from the steering wheel (hudkey.js): off until turned on, and no key is assumed
+    { key: 'hudKey', group: 'Wheel key', label: 'By a held key', hint: 'Standing still: hold the key for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off', options: [['off', 'Off'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
+    { key: 'hudKeyPick', group: 'Wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', button: true, type: 'choice', default: 'try', options: [['try', 'None yet'], ['pick', 'Choose']] },
+    { key: 'openAction', group: 'Wheel key', label: 'When the app opens', hint: 'Put HUD on a favourite button: one press does this', type: 'choice', default: 'none', options: [['none', 'Nothing'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
     { key: 'arrowBright', label: 'Arrow brightness', hint: 'Full green can dazzle at night', type: 'choice', default: 70, options: [30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v, v + ' %']) },
     // T785: Auto Hold and the blind spot warning
     { key: 'blindMark', label: 'Blind spot', hint: 'A bar beside each turn arrow while a car is next to you, red when you indicate towards it', type: 'bool', default: true },
@@ -131,6 +135,8 @@ const TOPICS = [
     { title: 'Minimal', draw: ART.minimalArt, text: 'The gear and the speed, with the revs as a fine scale under them. For when less is more.' },
     { title: 'Plug-in hybrids', draw: ART.hybridArt, note: 'Off until you turn it on. Not tried on a car yet.',
         text: 'Hybrid values in Settings, for plug-in hybrids and electric cars: the battery\'s charge and the driving mode under the revs.\n\nWhile the engine is off the revs make place for the electric power: blue to the right as the motor drives, green to the left as it charges, and EV in place of the revs. With the Paget96 Garage app Electric running the power shows in kW too.\n\nA car without a plug-in battery shows nothing new.' },
+    { title: 'From the steering wheel', draw: ART.keyArt, note: 'Off until you turn it on. Not tried on a car yet.',
+        text: 'By a held key, in Settings: HUD on / off, or Next layout. Choose shows which key the car saw; OK keeps it. Standing with the ignition on, hold it for about 2 seconds and let go. It works with the app closed too.\n\nWhile you drive it does nothing. A key another Garage app uses is refused.\n\nNo such key on your wheel: put HUD on one of the car\'s favourite buttons and set When the app opens.' },
     { title: 'Calls come first', draw: ART.glassArt,
         text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
     { title: 'Where it sits', draw: ART.positionArt,
@@ -420,9 +426,16 @@ const PAGES = [pageHud, pagePosition, pageSetup];
 /** The settings for this car: a row for something only some cars send stays away until this one has sent it. */
 const hides = (sv, st) => ({ modeM: !st.mCar && sv.modeM !== 'hidden', oncomingArrow: !st.laneCar && sv.oncomingArrow !== true });
 let rowsKey = '', rowsNow = APP_ROWS;
+/** The wheel key's rows as this car has them: the key's name, plain words where another app has it or the car lists none. */
+function keyRow(r, st) {
+    if (r.key === 'hudKeyPick') return Object.assign({}, r, { options: [['try', st.keyName || 'None yet'], ['pick', 'Choose']] });
+    if (r.key !== 'hudKey') return r;
+    return st.keyList === false ? Object.assign({}, r, { hint: 'This car does not list its wheel keys. Put HUD on a favourite button instead: When the app opens' })
+        : st.keyClash ? Object.assign({}, r, { hint: 'Another Garage app uses this key now, so it does nothing here. Choose another key' }) : r;
+}
 function rowsFor(sv, st) {
-    const h = hides(sv, st), key = Object.keys(h).filter((k) => h[k]).join();
-    if (key !== rowsKey) { rowsKey = key; rowsNow = APP_ROWS.filter((r) => !h[r.key]); }
+    const h = hides(sv, st), key = Object.keys(h).filter((k) => h[k]).concat([st.keyName, st.keyClash, st.keyList]).join();
+    if (key !== rowsKey) { rowsKey = key; rowsNow = APP_ROWS.filter((r) => !h[r.key]).map((r) => keyRow(r, st)); }
     return rowsNow;
 }
 function draw(cv, f, st, t, act) {
@@ -440,6 +453,7 @@ function draw(cv, f, st, t, act) {
         head(cv, st, act);
         PAGES[st.tab || 0](cv, f, st, act);
     }
+    UI.dialogHold(cv, 'hudkey', st.keys ? st.keys.dialog(UI) : null, t);
     UI.overlay(cv, t);
 }
 
