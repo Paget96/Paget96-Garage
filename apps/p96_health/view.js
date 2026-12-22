@@ -763,13 +763,13 @@ function selfCheckPage(cv, S, V, A) {
     UI.card(cv, X0, TOP, X1 - X0, hh, 'Self check', { info: info('selfcheck') });
     // the button, top right: Check, or Checking while it runs
     const label = c.running ? 'Checking...' : c.rows ? 'Check again' : 'Check', bw = Math.ceil(cv.textWidth(label, 18, { font: 'bold' })) + 48;
-    const bx = X1 - 20 - bw, by = TOP + 14;
+    const bx = X1 - 64 - bw, by = TOP + 14;   // left of the (i), never on it
     ctlFace(cv, bx, by, bw, 44, 'ctl');
     cv.text(label, bx + bw / 2, by + 29, 18, c.running ? C.dim : C.accent, { font: 'bold', align: 'center', literal: true });
     if (cv.target && !c.running) cv.target(bx, by, bw, 44, A.selfCheck, 'selfcheck', 24);
     const sub = c.at ? 'Checked ' + M.dateText(c.at) + ', ' + UI.T.hhmm(c.at) + '. Take a photo of this page for support.'
         : 'Twelve checks of the head unit, the car link and the internet, in about 8 s. The internet ones ask only our own pages, nothing about the car.';
-    UI.fitText(cv, sub, X0 + 20, TOP + 74, 15, C.dim, { literal: true }, X1 - X0 - 60 - bw);
+    UI.fitText(cv, sub, X0 + 20, TOP + 74, 15, C.dim, { literal: true }, X1 - X0 - 104 - bw);
     if (!rows.length) {
         cv.text(c.running ? 'Checking...' : 'Tap Check to run it.', X0 + 20, TOP + 130, 18, C.dim, { literal: true });
         return;
@@ -1783,25 +1783,29 @@ function diagPage(cv, S, V, A) {
     UI.card(cv, x2, TOP, w2, hh, 'Found', { info: info('diagFound') });
     let y = TOP + 72;
     const fl = g.findings.slice(0, 3);
-    // a long finding takes two lines (fitText wraps it)
-    fl.forEach((f) => { UI.fitText(cv, f.text, x2 + 20, y, 14, col(f.level), { literal: true }, w2 - 40); y += cv.textWidth(f.text, 14) > w2 - 40 ? 44 : 24; });
+    // every text here takes as many lines as it needs and what follows moves down by them (in Russian most take two)
+    const text = (str, size) => { const L = UI.fitLines(cv, str, size, { literal: true }, w2 - 40); return { str, size, more: (L.lines.length - 1) * L.pitch }; };
+    const put = (tx, ty, c) => UI.fitText(cv, tx.str, x2 + 20, ty, tx.size, c, { literal: true }, w2 - 40);
+    fl.forEach((f) => { const tx = text(f.text, 14); put(tx, y, col(f.level)); y += 24 + tx.more; });
     if (fl.length) y += 12;
     if (!g.caught.length) {
         cv.text(g.learning ? 'Learning how this car usually behaves.' : 'Nothing off its usual line yet.', x2 + 20, y + 8, 16, C.dim, { literal: true });
         return;
     }
+    let full = false;
     g.caught.forEach((c) => {
-        if (y > TOP + hh - 40) return;
-        const rep = c.times >= 3 || c.repeat;
-        cv.text(M.dateText(c.t) + ', ' + UI.T.hhmm(c.t), x2 + 20, y, 13, C.dim, { literal: true });
-        if (rep) cv.text('REPEATS', x2 + w2 - 20, y, 12, col('bad'), { font: 'bold', align: 'right', spacing: 1, literal: true });
-        UI.fitText(cv, c.name + ', ' + diagBucket(c.bucket, U) + (c.check === 'freeze' ? '' : ', ' + Math.abs(c.peakZ).toFixed(1) + ' spreads ' + (c.peakZ < 0 ? 'under' : 'over')), x2 + 20, y + 19, 14, C.text, { literal: true }, w2 - 40);
+        const head = text(c.name + ', ' + diagBucket(c.bucket, U) + (c.check === 'freeze' ? '' : ', ' + Math.abs(c.peakZ).toFixed(1) + ' spreads ' + (c.peakZ < 0 ? 'under' : 'over')), 14);
         // the first check off its line is the strongest sign; a value that moved before it may be the cause, or just driving
         const at = (m) => ' (' + (m.at / 1000).toFixed(1) + ' s)', ck = c.movers.filter((m) => m.kind === 'check' && m.at <= 500)[0];
         const pre = c.movers.filter((m) => m.kind === 'channel' && m.at <= (ck ? ck.at : 500))[0];
-        const line = (ck ? 'First: ' + DG.moverName(ck) + at(ck) : '') + (pre ? (ck ? '. Before it: ' : 'First: ') + DG.moverName(pre) + at(pre) : '');
-        if (line) UI.fitText(cv, line, x2 + 20, y + 37, 13, C.soft, { literal: true }, w2 - 40);
-        y += line ? 62 : 46;
+        const str = (ck ? 'First: ' + DG.moverName(ck) + at(ck) : '') + (pre ? (ck ? '. Before it: ' : 'First: ') + DG.moverName(pre) + at(pre) : '');
+        const line = str ? text(str, 13) : null, tall = 19 + head.more + (line ? 18 + line.more : 0);
+        if (full || y + tall > TOP + hh - 12) { full = true; return; }   // an entry that does not fit whole is not begun
+        cv.text(M.dateText(c.t) + ', ' + UI.T.hhmm(c.t), x2 + 20, y, 13, C.dim, { literal: true });
+        if (c.times >= 3 || c.repeat) cv.text('REPEATS', x2 + w2 - 20, y, 12, col('bad'), { font: 'bold', align: 'right', spacing: 1, literal: true });
+        put(head, y + 19, C.text);
+        if (line) put(line, y + 37 + head.more, C.soft);
+        y += tall + (line ? 25 : 27);
     });
 }
 
