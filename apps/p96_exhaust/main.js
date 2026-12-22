@@ -45,6 +45,7 @@ const Sleep = (function () { try { return require('./kit/sleep'); } catch (e) { 
 const Durable = (function () { try { return require('./kit/durable'); } catch (e) { return require('../../kit/runtime/durable'); } })();   // saves survive a power cut (T580, F402)
 const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
 const { DriveMode } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
+const PIN = (function () { try { return require('./garage_pin'); } catch (e) { return require('../../lib/pin'); } })();     // the optional PIN lock (T264)
 const G = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();   // own timers guarded (F286)
 
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', VI = 'de.bmw.infrastructure.VehicleInformation';
@@ -707,6 +708,13 @@ mgu.run({
             demoOff: () => { settings.set('demo', 'off', 'user'); changed(); },
             helpTopic: (i) => { V.helpSel = i; changed(); },
             setting: (k, x) => {
+                if (k === PIN.ROW.key) { lock.set(x); return changed(); }
+                // disarming hands the flap back, and the shared rows (units, theme, language) change nothing on the car: no PIN
+                if (VIEW.OWN_KEYS.indexOf(k) < 0 || (k === 'arm' && x === 'off')) return A.settingNow(k, x);
+                lock.run(() => A.settingNow(k, x));
+                changed();
+            },
+            settingNow: (k, x) => {
                 if (k === 'arm' && x === 'on' && !armed()) return askArm();
                 if (k === 'arm' && x === 'off' && armed()) return disarm();
                 settings.set(k, x, 'user');
@@ -771,6 +779,16 @@ mgu.run({
                 changed();
             },
         };
+        /*
+         * The PIN lock (lib/pin.js, T264): off until the driver sets a PIN in Settings. Locked, OPEN, CLOSE, the rules and
+         * the flap's settings ask for it first; looking around never does, nor AUTO, which gives the flap back to the rules
+         * and the car. What was set before goes on as set: the rules, the favourite button, the Cancel key (flapMode).
+         */
+        const lock = V.lock = PIN.fileLock(path.join(ctx.dataDir || '.', 'pin.json'), () => Steady.now(), log);
+        const flapMode = A.flapMode;
+        lock.guard(A, ['tab', 'noticeOff', 'help', 'settings', 'back', 'demoOff', 'helpTopic', 'setting', 'settingNow', 'flapSide', 'flapMode', 'ruleScroll', 'closeDialog', 'openDialog', 'setup']);
+        A.flapMode = (m, all) => { if (m === 'AUTO') return flapMode(m, all); lock.run(() => flapMode(m, all)); changed(); };
+        setInterval(safe('pin', () => lock.tick()), 1000);
         function askArm() {
             openDialog({ label: 'Flap control', labelColor: 'warm', h: 400, title: 'Arm the flap control?',
                 text: 'From now on the app commands the real exhaust flap, the way a workshop tester does: BMW\'s own flap control on the engine unit, OPEN, CLOSE and hand back (CAR). The rules on the Flap page decide in AUTO.\n\nCAR always hands it back to the car. The engine unit takes back a command it is not sent again within about 20 s.',
@@ -794,11 +812,12 @@ mgu.run({
             lastFrame = now;
             S = build();
             V.values = values();
+            V.values[PIN.ROW.key] = lock.on ? 'on' : 'off';
             // draw only what changed (D36): the page's state (V without its values); moving values and animations keep drawing
             // the moving numbers in the signature, rounded: a new value draws on the next frame, not after the 200 ms rest
             const vv = S.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
             const live = Object.keys(vv).sort().map((k) => r1(vv[k]));
-            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView], ['values']);
+            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView, lock.sig()], ['values', 'lock']);
             if (!UI.frameDue(sig, now)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             const pages = M.pagesFor(S.caps, S.engine), names = M.tabsFor(S.engine);
@@ -837,7 +856,7 @@ mgu.run({
                 // back after a minute or more: Home, the flap's buttons in reach (owner 2026-11-27 22:20, proposed (claude))
                 if (hiddenAt && Steady.now() - hiddenAt > 60000 && V.mode === 'main' && !V.dialog) V.page = M.HOME;
                 openAction();
-            } else { V.dialog = null; save(); hiddenAt = Steady.now(); }
+            } else { V.dialog = null; lock.hidden(); save(); hiddenAt = Steady.now(); }
             changed();
         }
         /** The app opened: what the settings say a press on its favourite button does to the flap. */
@@ -848,7 +867,7 @@ mgu.run({
             const m = act === 'open' ? 'OPEN' : act === 'close' ? 'CLOSED' : cur === 'OPEN' ? 'AUTO' : 'OPEN';
             V.page = M.HOME; V.mode = 'main';
             log.info('opened: the flap set to ' + m + ' (' + act + ')');
-            A.flapMode(m);
+            flapMode(m);
         }
         /** The flap on the Cancel key: read only while the setting is on, the car stands and its flap is known. */
         const cancelKey = new CK.CancelKey({ log: log,
@@ -858,7 +877,7 @@ mgu.run({
             onHold: (action) => {
                 const mo = modes(), m = CK.nextMode(action, mo.both || mo[control.sides()[0]] || 'AUTO');
                 log.info('Cancel held: the flap set to ' + m);
-                A.flapMode(m, true);
+                flapMode(m, true);
             } });
         setInterval(safe('cancel key', () => cancelKey.tick()), CK.TICK_MS);
         ui.onVisible(safe('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));

@@ -312,6 +312,17 @@ function nameParts(cv, parts, x, w, cy, t) {
     cv.text(q.name, x + w / 2, cy + r + 30, 20, C.text, { font: 'bold', align: 'center', literal: true });
 }
 const ART = {
+    // OPEN is tapped, the four digits go in, the lock opens (smaller where the picture is a low strip, as in Russian)
+    pin(cv, x, y, w, h, t) {
+        const p = t % 6, n = Math.max(0, Math.min(4, Math.floor((p - 1) / 0.6))), open = p > 3.8, k = Math.min(1, (h - 44) / 230), cx = x + w / 2, cy = y + (h - 34) / 2 + 4 * k;
+        cv.arc(cx, cy - (open ? 72 : 60) * k, 15 * k, 23 * k, 270, 450, C.text);
+        cv.roundRect(cx - 34 * k, cy - 60 * k, 68 * k, 50 * k, 10 * k, C.text);
+        for (let i = 0; i < 4; i++) {
+            cv.roundRect(cx + (i * 66 - 128) * k, cy + 14 * k, 58 * k, 58 * k, 10 * k, C.glassFill);
+            if (i < n) cv.circle(cx + (i * 66 - 99) * k, cy + 43 * k, 9 * k, C.text);
+        }
+        cv.text(open ? 'the PIN is right' : 'OPEN tapped: the PIN first', cx, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
     path(cv, x, y, w, h, t) {
         const thin = w < 700, cy = y + h / 2 - 10, parts = exhaustPath(cv, x + 20, x + w - 10, cy, { t: t, temps: { cat: 640, opf: 560 }, flap: 'OPEN', labels: !thin, numbers: !thin });
         if (thin) nameParts(cv, parts, x, w, cy, t);

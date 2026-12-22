@@ -157,6 +157,8 @@ if (CAR) {
     // there is no arming step any more (owner 2026-12-02, D35): the picture is How to use on how the app commands the flap
     shot('arm', () => { V.mode = 'help'; V.helpSel = 3; });
     shot('help', () => { V.mode = 'help'; V.helpSel = 0; });
+    { const { Pin } = require('../lib/pin'); V.lock = new Pin({ now: () => 0, load: () => ({ salt: 'a', hash: 'b' }), save() {} }); V.lock.ask('open'); V.lock.key('1'); V.lock.key('2');
+    shot('pin', () => {}); V.lock = null; }
     shot('settings', () => { V.mode = 'settings'; });
     // every info popup, from the page its card is on
     const PAGE_OF = { path: 0, egt: 0, opfLoad: 0, flapCard: 0, engine: 0, flap: 1, rules: 1, week: 2, changes: 2, opf: 3, regen: 3, regens: 3,

@@ -5797,5 +5797,7 @@
  "6 at the reserve": "на резерве: 6",
  "7 at the reserve": "на резерве: 7",
  "8 at the reserve": "на резерве: 8",
- "9 at the reserve": "на резерве: 9"
+ "9 at the reserve": "на резерве: 9",
+ "Settings, PIN lock (off by default): choose a 4 digit PIN and type it twice. From then on OPEN, CLOSE, the rules and the flap's settings ask for it, once, until you leave the app.\n\nLooking around never asks, and neither does AUTO. What you set before goes on by itself: the rules, a favourite button, the Cancel key.\n\nForgot the PIN on the pad turns the lock off after 30 minutes with the app running.": "«Настройки», «Блокировка PIN» (по умолчанию выключена): выберите 4-значный PIN и введите его дважды. С этого момента «Открыть», «Закрыть», правила и настройки заслонки спрашивают его один раз, пока вы не выйдете из приложения.\n\nПросмотр PIN не спрашивает, как и «Авто». Всё, что вы настроили раньше, работает само: правила, избранная кнопка, кнопка Cancel.\n\n«Забыл PIN» выключает блокировку через 30 минут работы приложения.",
+ "OPEN tapped: the PIN first": "нажато «Открыть»: сначала PIN"
 }

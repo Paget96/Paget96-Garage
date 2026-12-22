@@ -34,6 +34,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | How the app commands the flap | ![](../../docs/media/p96_exhaust/arm.png) |
 | Info popup (every card has an (i)) | ![](../../docs/media/p96_exhaust/popup.png) |
 | How to use | ![](../../docs/media/p96_exhaust/help.png) |
+| PIN lock: the pad OPEN brings up while it is locked | ![](../../docs/media/p96_exhaust/pin.png) |
 | Settings | ![](../../docs/media/p96_exhaust/settings.png) |
 
 Every card's info popup is in [docs/media/p96_exhaust/popups/](../../docs/media/p96_exhaust/popups/).
@@ -160,8 +161,14 @@ is set through MHD's own control, which holds while driving; a car without MHD r
 way, as before. Its last command hands the flap back to the tune (2F 02 00); one MHD user's flap stopped opening in Sport
 after that, not proven: if yours does, switch the setting off), Keep CLOSED up to (3 000, 4 000, 5 000 rpm or never), Flap by
 Cancel hold (off by default), on a car with two flaps, Left flap is
-(bank 1 or 2), and on a diesel, Regeneration ends near (3, 6, 9 or 12 g of soot, 6 by default: a regeneration's
+(bank 1 or 2), PIN lock (off by default), and on a diesel, Regeneration ends near (3, 6, 9 or 12 g of soot, 6 by default: a regeneration's
 progress and time left are counted down to it).
+
+**PIN lock:** a 4 digit PIN, typed twice when it is switched on. OPEN, CLOSE, the rules and the flap's settings then ask for
+it, once, until the app leaves the screen. Looking around and AUTO never ask. Rules, a favourite button and the Cancel key
+that you set before go on as set. Five wrong tries, then a minute's wait, also over a restart. Forgot the PIN switches the
+lock off after the app ran for 30 minutes. Only a salted hash is kept on the head unit, never in the log or a report. It
+stops a passenger's fingers, not a thief.
 
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
 with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
@@ -222,24 +229,28 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>9. Your setup</b><br><br>Setup records what your exhaust has. The car finds some of it by itself; pick the rest. The drawing and the tips follow it.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/pin-lock.gif" width="400" alt="PIN lock"></td>
+<td><b>10. PIN lock</b><br><br>Settings, PIN lock (off by default): choose a 4 digit PIN and type it twice. From then on OPEN, CLOSE, the rules and the flap's settings ask for it, once, until you leave the app.<br><br>Looking around never asks, and neither does AUTO. What you set before goes on by itself: the rules, a favourite button, the Cancel key.<br><br>Forgot the PIN on the pad turns the lock off after 30 minutes with the app running.<br><br><b>After 5 wrong tries the pad waits a minute. The PIN stays on this head unit and is not in a report.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
-<td><b>10. What the car must report</b><br><br>Engine speed, speed, gear, coolant, the drive mode and the outside temperature come from the car's own broadcasts. Soot, ash, filter load and temperature, the exhaust temperature, the exhaust camshaft and the load come from the engine unit while the app is open. With it closed and the engine running, only the filter, the exhaust temperature and what your flap rules need are read.<br><br>A page or rule appears only when your car reports what it needs. The Flap page needs an electric flap the engine unit answers for; the app asks it when it first opens.</td>
+<td><b>11. What the car must report</b><br><br>Engine speed, speed, gear, coolant, the drive mode and the outside temperature come from the car's own broadcasts. Soot, ash, filter load and temperature, the exhaust temperature, the exhaust camshaft and the load come from the engine unit while the app is open. With it closed and the engine running, only the filter, the exhaust temperature and what your flap rules need are read.<br><br>A page or rule appears only when your car reports what it needs. The Flap page needs an electric flap the engine unit answers for; the app asks it when it first opens.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>11. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/which-cars.gif" width="400" alt="Which cars"></td>
-<td><b>12. Which cars</b><br><br>Every BMW with an engine where the MGU Store runs. Four, six and eight cylinders, one or two turbos: the drawing shows the car's own cylinders, turbos and pipes. A V8 with two engine units has two flaps, one per bank, each driven by its own unit.<br><br>Petrol cars have an OPF (petrol particulate filter, from about 2018 in Europe). Diesels have a DPF and, with SCR, an AdBlue tank: the filter page is then the DPF page, and the AdBlue level shows when the car reports it. A plug-in hybrid shows the engine values while the engine runs.<br><br>An electric car has no exhaust: the app says so and reads nothing.</td>
+<td><b>13. Which cars</b><br><br>Every BMW with an engine where the MGU Store runs. Four, six and eight cylinders, one or two turbos: the drawing shows the car's own cylinders, turbos and pipes. A V8 with two engine units has two flaps, one per bank, each driven by its own unit.<br><br>Petrol cars have an OPF (petrol particulate filter, from about 2018 in Europe). Diesels have a DPF and, with SCR, an AdBlue tank: the filter page is then the DPF page, and the AdBlue level shows when the car reports it. A plug-in hybrid shows the engine values while the engine runs.<br><br>An electric car has no exhaust: the app says so and reads nothing.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>13. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>14. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>14. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>15. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

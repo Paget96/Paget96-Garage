@@ -46,6 +46,7 @@ fs.writeFileSync(path.join(dir, 'garage_drivemode.js'), fs.readFileSync(path.joi
 fs.writeFileSync(path.join(dir, 'garage_ambient.js'), fs.readFileSync(path.join(ROOT, 'lib', 'ambient.js')));
 fs.writeFileSync(path.join(dir, 'garage_guard.js'), fs.readFileSync(path.join(ROOT, 'lib', 'guard.js')));
 fs.writeFileSync(path.join(dir, 'garage_regenshare.js'), fs.readFileSync(path.join(ROOT, 'lib', 'regenshare.js')));
+fs.writeFileSync(path.join(dir, 'garage_pin.js'), fs.readFileSync(path.join(ROOT, 'lib', 'pin.js')));
 // every string drawn, so a test can look at the words on the page
 const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
@@ -273,6 +274,43 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
     settings.set('openAction', 'none');
     visible('MAIN', false);
     await sleep(300);
+    // the PIN lock (lib/pin.js): off by default; on and locked, CLOSE waits for the PIN, AUTO and the favourite button do not
+    {
+        const pin = async (d) => { for (const k of d.split('')) { await frameWith('p96pin|' + k); await tap('p96pin|' + k); } };
+        const gone = async () => { for (const end = Date.now() + 5000; Date.now() < end;) if (!(await frame()).targets.some((q) => /^p96(pin|dlg)/.test(q.key))) return; };
+        const closes = () => flapSent().filter((s) => s === '12 2F 60 FD 03 23 28').length;
+        const sentBy = async (want, what) => { for (let i = 0; i < 50 && closes() < want; i++) await sleep(100); assert.strictEqual(closes() >= want, true, what); };
+        const lockRow = async (i) => { await tap('p96settings'); await frame(); await tap('p96sec|settings|PIN lock'); await frameWith('p96seg|set|pinLock|' + i); await tap('p96seg|set|pinLock|' + i); };
+        visible('MAIN', true); drive(2400); await sleep(300);
+        await lockRow(1);
+        await pin('1234'); await tap('p96dlg|1'); await pin('1234'); await tap('p96dlg|1'); await gone();
+        visible('MAIN', false); await sleep(100);
+        settings.set('openAction', 'open');
+        const byButton = flapSent().length;
+        visible('MAIN', true); await sleep(400);
+        assert.strictEqual(flapSent()[byButton], '12 2F 60 FD 03 03 E8', 'locked: the favourite button did not open the flap');
+        settings.set('openAction', 'none');
+        await frameWith('mode|CLOSED');
+        const n = closes();
+        await tap('mode|CLOSED'); await sleep(1000);
+        assert.strictEqual(closes(), n, 'locked: CLOSE was sent without the PIN');
+        await pin('4321'); await tap('p96dlg|2'); await sleep(300);
+        assert.strictEqual(closes(), n, 'CLOSE was sent after a wrong PIN');
+        await pin('1234'); await tap('p96dlg|2');
+        await sentBy(n + 1, 'the CLOSE tapped was not sent after the PIN');
+        await gone();
+        // locked again by leaving: AUTO does not ask
+        visible('MAIN', false); await sleep(100); visible('MAIN', true); await frameWith('mode|AUTO');
+        await tap('mode|AUTO');
+        assert.ok(!(await frame()).targets.some((q) => /^p96pin/.test(q.key)), 'AUTO asked for the PIN');
+        assert.ok(!/1234/.test(JSON.stringify(store)) && !infos.some((s) => /1234|4321/.test(s)), 'the PIN is in the settings or the log');
+        // off again, with the PIN; the flap back to OPEN for what follows
+        await lockRow(0);
+        await pin('1234'); await tap('p96dlg|2'); await gone();
+        await tap('p96settings'); await frameWith('mode|OPEN'); await tap('mode|OPEN'); await sleep(300);
+        assert.ok(!(await frame()).targets.some((q) => /^p96pin/.test(q.key)), 'off: OPEN asked for the PIN');
+        visible('MAIN', false); await sleep(300);
+    }
     // the flap by Cancel hold (I505), the app closed: nothing read while it is Off or the car moves; standing, 2 s and let go
     {
         const keyReads = () => sent.filter((s) => s === '40 22 E4 B4').length;

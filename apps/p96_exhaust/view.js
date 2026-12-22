@@ -24,6 +24,7 @@ const T = require('./texts');
 const ART = require('./art');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
+const PIN = need('./garage_pin', '../../lib/pin');
 const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 // the same size as every other app (owner 2026-12-01 22:46: one look; it was 1.5 times bigger)
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
@@ -856,6 +857,7 @@ const APP_ROWS = [
     { key: 'cancelFlap', group: 'Flap control', label: 'Flap by Cancel hold', hint: 'Standing still: hold the cruise control\'s Cancel for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['toggle', 'Open / auto'], ['openclose', 'Open / close']] },
     { key: 'leftIs', group: 'Flap control', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
+    Object.assign({}, PIN.ROW, { group: 'PIN lock' }),
     // the one Units choice of every Garage app (lib/units.js, T52)
     // a diesel's regeneration: the soot it is taken to end near, for its progress and time left (I131; 6 g from one upstream app)
     { key: 'regenEnd', group: 'Particulate filter', label: 'Regeneration ends near', hint: 'The soot a diesel\'s regeneration is taken to end at: its progress and time left', type: 'choice', default: '6',
@@ -863,10 +865,12 @@ const APP_ROWS = [
     UNITS.ROW,
     // bar, psi or kPa for the pressures it shows, shared with the other Garage apps; saved data stays in bar (T245, T721)
 ].concat(UNITS.PRESS_ROW ? [UNITS.PRESS_ROW] : []);
+// the settings that change what the flap does, behind the PIN lock
+const OWN_KEYS = ['arm', 'hold', 'mhdFlap', 'closeLimit', 'openAction', 'cancelFlap', 'leftIs', 'demo', 'demoCar'];
 /** A pressure is shown: the diesel engine page's rail and boost, the filter page's pressure across it (T721). */
 const showsPressure = (S) => has(S, 'rail') || has(S, 'boost') || has(S, 'dp1');
 function appRowsFor(S) {
-    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === UNITS.PRESS_KEY ? showsPressure(S) : r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' || r.key === 'cancelFlap' ? has(S, 'flap') : true)));
+    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === UNITS.PRESS_KEY ? showsPressure(S) : r.key === 'regenEnd' ? !!(S.engine && S.engine.filter === 'dpf') : r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' || r.key === 'cancelFlap' || r.key === PIN.ROW.key ? has(S, 'flap') : true)));
 }
 
 /* ---------- one frame ---------- */
@@ -894,8 +898,9 @@ function draw(cv, S, V, A, t) {
         if (!V.dialog) noticeStrip(cv, S, A);
     }
     if (V.dialog) UI.dialog(cv, V.dialog.d, t, { a: V.dialog.a == null ? 1 : V.dialog.a });
+    UI.dialogHold(cv, 'expin', V.lock ? V.lock.dialog(UI) : null, t);
     UI.overlay(cv, t);
 }
 
 const carBox = { box: null };
-module.exports = { flapShown, flapSays, carBox, draw, APP_ROWS, appRowsFor, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };
+module.exports = { flapShown, flapSays, carBox, draw, OWN_KEYS, APP_ROWS, appRowsFor, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };
