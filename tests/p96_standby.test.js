@@ -635,6 +635,52 @@ test('parking note: the card comes after a kept drive, with the ignition off or 
     // a broken saved note is dropped
     assert.strictEqual(new PK.Parked({ text: 'x' }).shown(), null);
 });
+test('the clock is set during a drive: the drive keeps its fuel and its parking note, a refuelling is timed steadily', () => {
+    const T = require('../apps/p96_standby/trips'), hour = 3600000, d = new M.Drives(), b = new T.Book(null), p = new PK.Parked();
+    let t = Date.UTC(2026, 10, 2, 8);
+    const step = (s, v) => {
+        for (let i = 0; i < s; i++) {
+            t += 1000;
+            const was = d.cur;
+            d.feed(t, v, null, null);
+            if (d.moved) { b.moved(d.moved.from, d.moved.by); p.moved(d.moved.from, d.moved.by); d.moved = null; }
+            if (d.cur && d.cur !== was) b.mark(d.cur);
+        }
+    };
+    b.level(40, t, 0, 0);
+    step(60, 60);
+    p.park(d.cur); p.write('L2');
+    t -= hour; step(1, 0);
+    b.level(39, t, 0, 1);
+    p.feed(t, d.cur, 5);
+    assert.strictEqual(p.shown().text, 'L2', 'the note stays');
+    const c = d.cur; d.finish();
+    assert.ok(b.add(c));
+    assert.strictEqual(b.list[0].l, 1, 'the fuel of the drive');
+    // a clock jumping ahead by hours does not make a wobble a refuelling, one set back does not hide one
+    b.level(50, t, 0, 10000); b.level(50, t + 5 * hour, 0, 11000);
+    assert.strictEqual(b.fill, null);
+    b.level(50, t - 5 * hour, 0, 200000);
+    assert.strictEqual(b.fill.l, 11);
+});
+test('Now playing: a grey placeholder in the cover file goes when the real cover is there (F510)', async () => {
+    const settle = () => new Promise((r) => setTimeout(r, 20));
+    let bytes = Buffer.from([1, 2, 3]), n = 0;
+    const c = new NP.Cover(() => { n++; return Promise.resolve(bytes); }), song = { title: 'One', artist: 'B', album: 'LP', cover: '/tmp/c.jpg' };
+    c.want(song, 1000); await settle();
+    assert.ok(!c.img && c.error);
+    bytes = COVER_JPEG;
+    c.want(song, 2000); await settle();
+    assert.strictEqual(n, 1, 'not yet');
+    c.want(song, 3100); await settle();
+    assert.ok(c.img && c.error === null, 'read again');
+    const v = c.ver;
+    c.want(song, 6100); await settle();
+    assert.strictEqual(n, 3);
+    assert.strictEqual(c.ver, v, 'the same file: nothing is drawn again');
+    c.want(song, 60000); await settle();
+    assert.strictEqual(n, 3, 'and no more reads for this song');
+});
 test('parking note: the keyboard types, spaces once, deletes and stops at 100 characters; nothing odd is kept', () => {
     let t = '';
     const press = (s, k) => UI.keyPress(s, k, PK.MAX);

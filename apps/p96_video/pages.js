@@ -6,7 +6,7 @@
  * pictures on a PC.
  *
  *   draw(cv, S, V, t, act)
- *     S:   { links (model.Links), status, statusColor, demo, now, settings, park: 'parked' | 'driving' | 'unknown',
+ *     S:   { links (model.Links), status, statusColor, demo, now, date (the head unit's, else now), settings, park: 'parked' | 'driving' | 'unknown',
  *            phone: { address, on, why }, added: { ok, why, name, at } | null,
  *            player: { ready, why, id, active, state, at, dur, live, says }, report,
  *            over: false while the controls are hidden over a playing picture (the whole screen), else they show
@@ -441,7 +441,7 @@ function draw(cv, S, V, t, act) {
         UI.background(cv);
         UI.tabs(cv, TABS, V.tab || 0, { w: tabsWidth(cv), onSelect: act.tab });
         UI.title(cv, TITLE, null, null, { clock: false });
-        if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, S.now);
+        if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, S.date || S.now);
         UI.header(cv, { status: S.status, statusColor: S.statusColor, demo: !!S.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
         if (V.page === 'video') pageVideo(cv, S, V, act, t);
         else if (V.page === 'type') pageType(cv, S, V, act);

@@ -21,6 +21,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 
 const AM = 'org.genivi.am.commandinterface.CommandControl', RO = 'org.genivi.am.routinginterface.RoutingControlObserver';
 const NAME = 'CarLifeMedia', SOURCE = 287, SPEAKERS = 1024;
@@ -58,6 +59,7 @@ class Route {
         return this.ready;
     }
     async _find() {
+        let no = false;
         for (let k = 0; k < 30 && !this.stopped; k++) {
             try {
                 const p = await this.sig.proxy(AM, '1');
@@ -69,12 +71,15 @@ class Route {
                 return true;
             } catch (e) {
                 // an answer that cannot change while the app runs (no config, not supported here) is not asked again (F277)
-                if (never(e)) { this.log.info('sound: no audio manager here: ' + words(e)); break; }
+                if (never(e)) { this.log.info('sound: no audio manager here: ' + words(e)); no = true; break; }
                 if (k === 0) this.log.info('sound: the audio manager is not there yet: ' + words(e));
                 await later(this.findMs);
             }
         }
-        if (!this.am) this.state = 'off here';
+        if (this.am) return true;
+        // one that only did not answer yet is looked for again at the next start() (a video that plays)
+        this.state = 'off here';
+        if (!no) this.ready = null;
         return false;
     }
     async _leftOver(list) {
@@ -95,10 +100,10 @@ class Route {
     /** One step at a time: joins, looks whether the join is still ours, or leaves. */
     _go() {
         if (this.working || !this.am) return;
-        const t = Date.now();
+        const t = Steady.now();
         let step = null;
         if (this.on && this.id === null && t - this.refusedAt >= this.againMs) step = this._join();
-        else if (this.on && this.id !== null && Math.abs(t - this.lookAt) >= this.lookMs) step = this._look(t);
+        else if (this.on && this.id !== null && t - this.lookAt >= this.lookMs) step = this._look(t);
         else if (!this.on && this.id !== null && t - this.refusedAt >= this.againMs) step = this._leave();
         if (!step) return;
         this.working = step.catch((e) => { this.log.warn('sound: ' + words(e)); }).then(() => { this.working = null; });
@@ -135,7 +140,7 @@ class Route {
         }
     }
     _refused(why) {
-        this.state = 'refused'; this.refusedAt = Date.now();
+        this.state = 'refused'; this.refusedAt = Steady.now();
         if (this.why !== why) this.log.warn('sound: no join to the speakers: ' + why);
         this.why = why;
     }
@@ -153,11 +158,11 @@ class Route {
         if (err !== OK || typeof id !== 'number') { this._refused('the audio manager answered ' + (err !== OK ? 'error ' + err : JSON.stringify(r))); return; }
         this.id = id;
         if (this.note) try { fs.writeFileSync(this.note, JSON.stringify({ id: id })); } catch (e) { /* no folder */ }
-        for (const t0 = Date.now(); Date.now() - t0 < this.joinMs && this.on;) {
+        for (const t0 = Steady.now(); Steady.now() - t0 < this.joinMs && this.on;) {
             const c = await this._mine();
             if (c && joinedState(c.connectionState)) {
-                this.state = 'joined'; this.why = null; this.lookAt = Date.now();
-                this.log.info('sound: joined to the speakers in ' + (Date.now() - t0) + ' ms');
+                this.state = 'joined'; this.why = null; this.lookAt = Steady.now();
+                this.log.info('sound: joined to the speakers in ' + (Steady.now() - t0) + ' ms');
                 return;
             }
             await later(STEP_MS);
@@ -189,7 +194,7 @@ class Route {
                 try { there = !!(await this._mine()); } catch (x) { /* not known */ }
                 if (!there) break;
                 // the note stays: tried again, and closed at the next start at the latest
-                this.refusedAt = Date.now();
+                this.refusedAt = Steady.now();
                 this.log.warn('sound: the join did not close: ' + words(e));
                 return;
             }

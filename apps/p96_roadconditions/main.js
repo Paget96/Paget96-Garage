@@ -18,6 +18,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const mgu = require('./kit/mgu');
+const Steady = require('./kit/steady');   // a clock that never goes back
 const UI = require('./garage_ui');
 const Bus = require('./garage_bus');
 const Report = require('./garage_report');
@@ -40,7 +41,7 @@ mgu.run({
             const v = settings.get(k);
             return v !== undefined && v !== null ? v : P.DEFAULTS[k];
         };
-        const now = () => Date.now();
+        const now = () => Steady.now();   // for how long ago; st.date is the page's clock
         UI.T.source(() => val('timeZone'));   // times shown in the car's zone (Display card, Time zone)
 
         /* ---------- live values ---------- */
@@ -113,11 +114,11 @@ mgu.run({
         let last = 0;
         async function render() {
             const t = now(), fps = UI.frameFps(val('fps'), t);
-            if (t >= last && t - last < 1000 / fps - 4) return;      // (t before last: the clock was set back)
+            if (t - last < 1000 / fps - 4) return;
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || heard;
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = t;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = t; st.date = Date.now();
             // draw only what changed (D36)
             const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo]);
             if (!UI.frameDue(sig, t)) return;

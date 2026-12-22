@@ -8,7 +8,7 @@
  *
  *   draw(cv, v, st, t, act)
  *     v:   { outside, speed, night, temps: [{ t, c }], points: [{ t, straight, steerSd, latSd }], has(key) }
- *     st:  { page: 'main' | 'help' | 'settings', tab, topic, settings, status, statusColor, demo, now, report (lib/report.js Flow) }
+ *     st:  { page: 'main' | 'help' | 'settings', tab, topic, settings, status, statusColor, demo, now, date (the head unit's, else now), report (lib/report.js Flow) }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(key, v), demoOff() }
  *     t:   seconds, for the illustrations
  */
@@ -364,7 +364,7 @@ function draw(cv, v, st, t, act) {
         UI.tabs(cv, TABS, st.tab || 0, { w: tabsWidth(cv), onSelect: act.tab });
         UI.title(cv, TITLE, null, null, { clock: false });
         // the small clock under the name, on the app's own time; in the Standard layout the car's own clock shows instead
-        if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, st.now);
+        if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, st.date || st.now);
         UI.header(cv, { status: st.status, statusColor: st.statusColor, demo: !!st.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
         PAGES[st.tab || 0](cv, v, st, evaluate(v, st.now, st.settings));
     }

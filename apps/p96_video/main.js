@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const mgu = require('./kit/mgu');
+const Steady = require('./kit/steady');   // a clock that never goes back
 const durable = require('./kit/durable');   // a save that survives a power cut (F402)
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
@@ -65,7 +66,7 @@ mgu.run({
         const safe = (name, fn, stop) => g.wrap(name, fn, stop);
         UI.attach(ctx);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
-        const now = () => Date.now();
+        const now = () => Steady.now(), date = () => Date.now();   // how long ago, and the date kept with a link
         UI.T.source(() => val('timeZone'));
         const usingDemo = () => UI.demoOn(val('demo'));
 
@@ -113,7 +114,7 @@ mgu.run({
         /* ---------- the phone page, only while Add a link is on the screen ---------- */
         let added = null;
         const phone = new PhonePage({ log: log, folders: M.FOLDERS, wrap: safe, onAdd: (o) => {
-            const r = links.add(o, now());
+            const r = links.add(o, date());
             added = { ok: r.ok, why: r.why, name: r.ok ? r.link.name : '', at: now() };
             if (r.ok) { dirty = true; save(); log.info('link added by phone: ' + r.link.kind); }
             return { ok: r.ok, why: r.why, name: r.ok ? r.link.name : '' };
@@ -127,7 +128,7 @@ mgu.run({
             return hasPlayer;
         };
         const dns = () => uplinkDns(ctx.dataDir), penv = Object.assign({}, process.env, { SSL_CERT_FILE: CERTS });
-        const pl = new PL.Player({ log: log, dns: dns, wrap: safe,
+        const pl = new PL.Player({ log: log, now: now, dns: dns, wrap: safe,
             start: () => (playerReady() ? PL.program(PLAYER, spawn, penv, (l) => log.info('player: ' + l), safe) : null) });
         // the speakers: asked for only while something plays; taken by another source, the video pauses
         let taken = false;
@@ -167,7 +168,7 @@ mgu.run({
             const t = now();
             if (!pl.id || usingDemo() || (!force && t - keptAt < 10000)) return;
             keptAt = t;
-            if (shelf.position(pl.id, pl.state === 'ended' ? pl.dur : pl.at, pl.live ? 'live' : pl.dur, t)) {
+            if (shelf.position(pl.id, pl.state === 'ended' ? pl.dur : pl.at, pl.live ? 'live' : pl.dur, date())) {
                 if (/^usb:/.test(pl.id)) usbDirty = true; else dirty = true;
                 if (force) save();
             }
@@ -303,7 +304,7 @@ mgu.run({
                 const e = V.typed;
                 if (!e || !e.text) return;
                 if (e.mode === 'search') { act.typeCancel(); if (!usingDemo()) search(e.text); return; }
-                const r = shownLinks().add({ url: e.text }, now());
+                const r = shownLinks().add({ url: e.text }, date());
                 if (!r.ok) { e.why = r.why; return; }
                 if (own()) { dirty = true; save(); log.info('link typed: ' + r.link.kind); }
                 added = { ok: true, why: null, name: r.link.name, at: now() };
@@ -318,7 +319,7 @@ mgu.run({
             saveFound: (id) => {
                 const l = shownLinks().get(id);
                 if (!l || !l.yt) return;
-                const r = shownLinks().add({ url: l.url, name: l.name }, now());
+                const r = shownLinks().add({ url: l.url, name: l.name }, date());
                 if (r.ok && own()) { dirty = true; save(); log.info('link saved from YouTube'); }
             },
         };
@@ -363,18 +364,18 @@ mgu.run({
         let last = 0;
         async function render() {
             const t = now(), fps = UI.frameFps(val('fps'), t);
-            if (!shown || (t >= last && t - last < 1000 / fps - 4)) return;
+            if (!shown || t - last < 1000 / fps - 4) return;
             last = t;
             const st = {};
             keys.forEach((k) => { st[k] = val(k); });
             const d = usingDemo(), L2 = shownLinks();
-            const S = { links: L2, status: d || heard ? 'LIVE' : 'WAIT', statusColor: d || heard ? 'ok' : 'dim', demo: d, now: t, settings: st,
+            const S = { links: L2, status: d || heard ? 'LIVE' : 'WAIT', statusColor: d || heard ? 'ok' : 'dim', demo: d, now: t, date: date(), settings: st,
                 // the demo shows the parked page without a speed, never while the car moves
                 park: d && park.state(t) === 'unknown' ? 'parked' : park.state(t), phone: { address: phone.address(), on: phone.running(),
                     why: phone.closed ? 'Too many wrong codes: open this page again for a new one.' : null },
                 added: added, player: player(), report: report, yt: ytShown() };
             // parked with the picture on: the controls go a few seconds after the last touch, and stay while it waits or says something
-            if (!d && pl.state === 'playing' && pl.file && !S.player.says && Math.abs(t - touchedAt) > OVER_MS) S.over = false;
+            if (!d && pl.state === 'playing' && pl.file && !S.player.says && t - touchedAt > OVER_MS) S.over = false;
             if (V.ask && t - askAt > 4000) V.ask = null;
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
             const ps = S.player, pv = [ps.id, ps.state, S.over === false && P.full(S, V) ? 0 : Math.floor(ps.at || 0), ps.dur, ps.says, ps.file, S.over], yv = [S.yt.ready, S.yt.busy, S.yt.why, S.yt.query, ys.seq];

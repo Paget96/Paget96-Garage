@@ -319,7 +319,7 @@ class Drives {
         // with it, so its time stays what went by
         if (prev && (t < prev[0] - 1000 || t - prev[0] > JUMP_MS || (!sane(prev[0]) && sane(t)))) {
             const dt = t - prev[0], c = this.cur;
-            if (c) { c.start += dt; c.end += dt; c.track.forEach((q) => { q[0] += dt; }); }
+            if (c) { this.moved = { from: c.start, by: dt }; c.start += dt; c.end += dt; c.track.forEach((q) => { q[0] += dt; }); }
             prev = null;
         }
         const moving = speed > MOVING;

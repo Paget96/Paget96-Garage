@@ -35,6 +35,7 @@ const path = require('path');
 const mgu = require('./kit/mgu');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const Sleep = require('./kit/sleep');
+const Steady = require('./kit/steady');   // a clock that never goes back
 const durable = require('./kit/durable');   // a save that survives a power cut (F402)
 const UI = require('./garage_ui');
 const E = require('./garage_engine');
@@ -68,9 +69,9 @@ mgu.run({
             const v = settings.get(k);
             return v !== undefined && v !== null ? v : P.DEFAULTS[k];
         };
-        const now = () => Date.now();
-        // the read pacing runs on a steady clock: the head unit's own clock can be set back by years (F401)
-        const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };
+        // now() for how long ago something was and mono() for the read pacing: the head unit's own clock can be set back by
+        // years (F401, kit/steady.js). date(): the head unit's date, for what is saved, shown or read by another app
+        const now = () => Steady.now(), date = () => Date.now(), mono = () => Steady.mono();
         UI.T.source(() => val('timeZone'));   // times shown in the car's zone (Display card, Time zone)
 
         /* ---------- saved: what this car reports, today's drives ---------- */
@@ -256,7 +257,7 @@ mgu.run({
         let coverErr = null;
         const playing = (t) => {
             const p = player.shown(t, (src) => !!(media[src] && media[src].available));
-            if (st.page === 'main' && P.TABS[st.tab] === P.PLAYING_TAB) cover.want(p);   // read only while the page shows
+            if (st.page === 'main' && P.TABS[st.tab] === P.PLAYING_TAB) cover.want(p, t);   // read only while the page shows
             if (cover.error !== coverErr) { coverErr = cover.error; if (coverErr) log.info('cover: ' + coverErr); }
             if (p) p.coverImg = cover.img;
             return p;
@@ -273,29 +274,37 @@ mgu.run({
 
         /* ---------- the 12 V voltage: one read, only while Clock or Glance is shown ---------- */
         const source = new Volts.Volts();
-        let link = null, linkFailed = false, voltAt = 0, reading = false;
-        const wantVolts = () => shown && st.page === 'main' && (st.tab === 0 || st.tab === 1) && !live.left && !usingDemo() && !linkFailed;
+        let link = null, linkWait = 0, voltAt = 0, voltsT = 0, reading = false;
+        const wantVolts = () => shown && st.page === 'main' && (st.tab === 0 || st.tab === 1) && !live.left && !usingDemo();
         // shared with our other apps (lib/battshare.js): a reading one of them put in the last 3 s is taken instead of
         // asking the car, and the car is asked only while no other app of ours is asking it (T710, I217)
         const share = new BS.BattShare({ app: 'p96_standby' });
-        const BUSY_RETRY_MS = 1000;
+        const BUSY_RETRY_MS = 1000, LINK_RETRY_MS = 60000, VOLTS_OLD_MS = 60000;
+        const gotVolts = (v) => { put('volts', v); voltsT = now(); };
+        // a voltage the car no longer answers for is not shown as the present one
+        const noVolts = () => { if (live.volts !== null && now() - voltsT > VOLTS_OLD_MS) live.volts = null; };
         async function readVolts() {
             if (reading || !wantVolts() || (voltAt && mono() - voltAt < VOLT_MS)) return;
             reading = true; voltAt = mono();
             try {
                 const got = share.take();
-                if (got && M.isNum(got.readings.volts)) { put('volts', got.readings.volts); return; }
+                if (got && M.isNum(got.readings.volts)) { gotVolts(got.readings.volts); return; }
                 // another app is asking now: try again in a second, its reading is there by then
                 if (!share.claim()) { voltAt = mono() - VOLT_MS + BUSY_RETRY_MS; return; }
                 try {
                     if (!link) {
-                        link = new ReadOnlyDiag(ctx.signals, log);
-                        try { await link.init(); } catch (e) { linkFailed = true; log.warn('engine unit link: ' + e); return; }
+                        // right after the car starts the link may not be there yet: tried again each minute, not given up
+                        if (linkWait && mono() < linkWait) { noVolts(); return; }
+                        const l = new ReadOnlyDiag(ctx.signals, log);
+                        try { await l.init(); link = l; } catch (e) {
+                            if (!linkWait) log.warn('engine unit link: ' + e);
+                            linkWait = mono() + LINK_RETRY_MS; noVolts(); return;
+                        }
                     }
                     const v = await source.read((unit, did) => link.read(unit, did));
-                    if (M.isNum(v)) { put('volts', v); share.put({ volts: v, source: source.source ? source.source.id : null }); }
+                    if (M.isNum(v)) { gotVolts(v); share.put({ volts: v, source: source.source ? source.source.id : null }); } else noVolts();
                 } finally { share.release(); }
-            } catch (e) { log.warn('12 V read: ' + e); }
+            } catch (e) { log.warn('12 V read: ' + e); noVolts(); }
             finally { reading = false; }
         }
 
@@ -309,45 +318,48 @@ mgu.run({
             parked.park(d);        // the drive was kept: the parking note's card comes (if it has not yet)
         }
         setInterval(safe('clock', () => {
-            const t = now();
+            const t = now(), dt = date();
             if (!usingDemo()) {
                 const was = drives.cur;
                 // a speed the car stopped sending is not fed on: a drive cut off while moving ends instead of adding km
-                drives.feed(t, speedNow(t), live.outside, live.fuelAvg);
+                drives.feed(dt, speedNow(t), live.outside, live.fuelAvg);
+                // the clock was set and the drive under way moved with it: its fuel and its parking note stay its own
+                const mv = drives.moved;
+                if (mv) { drives.moved = null; book.moved(mv.from, mv.by); parked.moved(mv.from, mv.by); }
                 const c = drives.cur;
-                if (booking()) book.level(live.fuelL, t, c ? c.km : 0);
+                if (booking()) book.level(live.fuelL, dt, c ? c.km : 0, t);
                 if (c && c !== was) { book.mark(c); c.odo0 = live.odo; }
                 if (c) c.odo1 = live.odo;
                 if (was && !c) ended(was);
-                parked.feed(t, drives.cur, live.cond);
+                parked.feed(dt, drives.cur, live.cond);
                 // the valet log: the speed as the drives take it, the engine speed while the car still talks
-                if (valet.on) valet.feed(t, speedNow(t), t - busAt <= BUS_QUIET_MS && t - rpmAt <= SPEED_OLD_MS ? live.rpm : null);
+                if (valet.on) valet.feed(dt, speedNow(t), t - busAt <= BUS_QUIET_MS && t - rpmAt <= SPEED_OLD_MS ? live.rpm : null);
                 if (parked.dirty || valet.dirty) save();    // the card came or went, a limit passed: kept at once, the head unit may switch off soon
             }
             const m = mono();
             if (!histAt || m - histAt >= HIST_MS) {
                 histAt = m;
-                const d = usingDemo() ? M.Demo.values(t, demoCar()) : live;
-                ['outside', 'volts'].forEach((k) => { hist[k].push(M.isNum(d[k]) ? d[k] : null); if (hist[k].length > HIST_N) hist[k].shift(); });
+                const d = usingDemo() ? M.Demo.values(dt, demoCar()) : live;
+                ['outside', 'volts'].forEach((k) => { hist[k].push(M.isNum(d[k]) && !(k === 'volts' && d === live && t - voltsT > VOLTS_OLD_MS) ? d[k] : null); if (hist[k].length > HIST_N) hist[k].shift(); });
                 hist.seq++;
             }
             readVolts();
             // the Electric app's charge, range and charging (a plug-in hybrid or an electric car); never there on a petrol car
-            if (!shareAt || m - shareAt >= 10000) { shareAt = m; live.electric = E.electricShare(fs, t); if (live.electric) { seen.mark('electric'); lastCar = t; } }
+            if (!shareAt || m - shareAt >= 10000) { shareAt = m; live.electric = E.electricShare(fs, dt); if (live.electric) { seen.mark('electric'); lastCar = t; } }
         }), 250);
         setInterval(safe('save', () => { if (drives.cur || drives.list.length) dirty = true; save(); }), 60000);
 
         /* ---------- the parking note: the car's, or the demo's (in memory only) ---------- */
         function park() {
             if (!usingDemo()) return parked;
-            if (!demoPark) demoPark = new PK.Parked({ start: 1, at: now() - 25 * 60000, km: 14.2, text: '' });
+            if (!demoPark) demoPark = new PK.Parked({ start: 1, at: date() - 25 * 60000, km: 14.2, text: '' });
             return demoPark;
         }
         const parkShown = () => (val('parkNote') !== false ? park().shown() : null);
         /** The valet log: the car's, or the demo's (in memory only). */
         function vlt() {
             if (!usingDemo()) return valet;
-            if (!demoValet) demoValet = VL.demo(now());
+            if (!demoValet) demoValet = VL.demo(date());
             return demoValet;
         }
         const limits = () => ({ speed: val('valetSpeed'), rpm: val('valetRpm'), dist: val('valetDist') });
@@ -355,11 +367,12 @@ mgu.run({
         /* ---------- the values the pages draw ---------- */
         function values(t) {
             if (usingDemo()) {
-                const d = M.Demo.values(t, demoCar());
-                if (!demoDrives) demoDrives = M.Demo.drives(t);
+                const dt = date();
+                const d = M.Demo.values(dt, demoCar());
+                if (!demoDrives) demoDrives = M.Demo.drives(dt);
                 d.outsideHist = hist.outside.length > 1 ? hist.outside : [d.outside + 1.5, d.outside];
                 d.voltsHist = hist.volts.length > 1 ? hist.volts : [d.volts, d.volts];
-                d.book = M.Demo.book(t, demoCar()); d.drives = demoDrives; d.histSeq = hist.seq;
+                d.book = M.Demo.book(dt, demoCar()); d.drives = demoDrives; d.histSeq = hist.seq;
                 d.parked = parkShown();
                 d.valet = vlt().report();
                 d.playing = NP.demo(t);
@@ -412,9 +425,9 @@ mgu.run({
                 if (p.mode === 'new') { st.pin = { mode: 'again', text: '', first: p.text, msg: '' }; return; }
                 if (p.mode === 'again') {
                     if (p.text !== p.first) { st.pin = { mode: 'new', text: '', first: null, msg: 'The two differed' }; return; }
-                    v.start(p.text, limits(), now()); st.pin = null; save(); return;
+                    v.start(p.text, limits(), date()); st.pin = null; save(); return;
                 }
-                const r = v.stop(p.text, now(), mono());
+                const r = v.stop(p.text, date(), mono());
                 if (r === 'ok') { st.pin = null; save(); return; }
                 save();    // the wrong try is kept (F455): a restart gives no fresh tries
                 p.text = '';
@@ -447,23 +460,20 @@ mgu.run({
         const keys = Object.keys(P.DEFAULTS);
         let last = 0;
         async function render() {
-            const t = now(), fps = UI.frameFps(val('fps'), t);
-            if (t >= last && t - last < 1000 / fps - 4) return;      // (t before last: the clock was set back)
+            const t = now(), dt = date(), fps = UI.frameFps(val('fps'), t);
+            if (t - last < 1000 / fps - 4) return;
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo();
             const on = d || carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = t;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = dt;
             st.hasWheel = !d && wheel.has();
-            // the clock was set back (F401): the menu's delay and the wheel's message count from now, not for the hours it went back
-            if (lastTap > t) lastTap = t;
-            if (st.wheelMsg && st.wheelMsg.t > t) st.wheelMsg.t = t;
             if (st.wheelMsg && t - st.wheelMsg.t > 4500) st.wheelMsg = null;
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
-            st.nightP = UI.anim('sbnight', M.isNight(String(st.settings.night), d ? null : live.carNight, UI.T.carTime(t)) ? 1 : 0, 1500);
+            st.nightP = UI.anim('sbnight', M.isNight(String(st.settings.night), d ? null : live.carNight, UI.T.carTime(dt)) ? 1 : 0, 1500);
             // draw only what changed (D36): the page's state; values that move show within REST_MS, then keep drawing
             // the seconds and the blinking colon: a frame on every new second, not up to REST_MS late
-            const tick = st.page === 'main' && st.tab === 0 && st.settings.secs !== 'none' ? Math.floor(t / 1000) : 0;
+            const tick = st.page === 'main' && st.tab === 0 && st.settings.secs !== 'none' ? Math.floor(dt / 1000) : 0;
             // Now playing: the light drifts while a song plays (two steps a second, as the page backgrounds do), the bar and
             // the words show on each change
             const np = st.page === 'main' && P.TABS[st.tab] === P.PLAYING_TAB ? (d ? NP.demo(t) : playing(t)) : null;

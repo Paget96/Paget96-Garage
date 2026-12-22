@@ -20,10 +20,6 @@ function ui() {
     try { return require('./garage_ui'); }              // inside a built app
     catch (e) { return require('../../lib/ui'); }        // in the repo
 }
-function kit(name) {
-    try { return require('./kit/' + name); }
-    catch (e) { return require('../../kit/runtime/' + name); }
-}
 const UI = ui();
 const A = require('./art');
 const M = require('./model');

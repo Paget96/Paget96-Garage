@@ -109,6 +109,8 @@ class Valet {
     feed(t, speed, rpm) {
         if (!this.on || !isNum(t)) return;
         const prev = this.last;
+        // the clock was set back: an excess under way moves with it, so its length stays what went by
+        if (this.lastT !== null && t < this.lastT - 1000) this.events.forEach((e) => { if (e.end === null) e.at += t - this.lastT; });
         if (isNum(speed) && speed >= 0) {
             this.last = [t, speed];
             if (prev && t > prev[0] && t - prev[0] <= GAP_MS) this.km += (prev[1] + speed) / 2 * (t - prev[0]) / 3600000;

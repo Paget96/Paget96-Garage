@@ -7,6 +7,8 @@
  *
  *   const b = new Book(saved, carTime)
  *   b.level(litres, t, liveKm)     the tank, as the car sends it (whole litres)
+ *                                  (m: a steady clock in ms, so a clock set meanwhile neither hides nor makes a refuelling)
+ *   b.moved(from, by)              the clock was set: the drive that began at from now began by ms later
  *   b.mark(drive)                  a drive has just begun: remembers the fuel burnt so far
  *   b.add(drive)                   a drive ended (model.js Drives: start, end, km, odo0, odo1); the same one twice counts once
  *   b.months(now, n) b.since(now, liveKm) b.list   newest drive last
@@ -48,14 +50,15 @@ class Book {
         this.dirty = false;
     }
     key(t) { const d = this.carTime(t); return String(d.getFullYear() * 100 + d.getMonth() + 1); }
-    level(l, t, liveKm) {
+    level(l, t, liveKm, m) {
         if (!isNum(l)) return;
+        if (!isNum(m)) m = t;
         this.tank = true;
         const was = this.l;
         if (was === null) { this.l = l; this.dirty = true; return; }
         if (l - was >= REFUEL_L) {
-            if (!this.rise) { this.rise = { t: t }; return; }
-            if (t - this.rise.t < STEADY_MS) return;
+            if (!this.rise) { this.rise = { m: m }; return; }
+            if (m - this.rise.m < STEADY_MS) return;
             this.rise = null; this.l = l; this.dirty = true;
             this.fill = { t: t, km: this.km + (liveKm || 0), burnt: this.burnt, l: Math.round(l - was) };
             return;
@@ -63,6 +66,7 @@ class Book {
         this.rise = null;
         if (l !== was) { this.burnt += was - l; this.l = l; this.dirty = true; }
     }
+    moved(from, by) { if (this.begun && this.begun.s === from) this.begun.s += by; }
     mark(d) { this.begun = { s: d.start, burnt: this.burnt }; }
     add(d) {
         if (!d || !isNum(d.start) || !(d.km > 0) || this.list.some((x) => x.s === d.start)) return false;

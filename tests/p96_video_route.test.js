@@ -154,6 +154,12 @@ test('an answer that cannot change is not asked again: no pause, no 30 tries (F2
     const d = car({ none: true }), r = rig(d, { findMs: 1 });
     await r.route.start();
     assert.ok(d.proxies > 1, 'a unit not there yet is asked again');
+    // it gave up for now only: the next video looks again
+    const n = d.proxies;
+    await r.route.start();
+    assert.ok(d.proxies > n, 'looked for again');
+    await q.route.start();
+    assert.strictEqual(c.proxies, 1, 'one that will never answer is not');
     q.end(); r.end();
 });
 test('app.json has exactly the methods used; the answer codes', () => {

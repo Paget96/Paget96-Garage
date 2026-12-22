@@ -43,6 +43,11 @@ class Parked {
         this.note = { start: d.start, at: d.end, km: d.km, text: '' };
         this.dirty = true;
     }
+    /** The clock was set while the drive that began at from is under way: its note moves by ms with it. */
+    moved(from, by) {
+        const n = this.note;
+        if (n && n.start === from) { n.start += by; n.at += by; this.dirty = true; }
+    }
     /** Each clock tick: cur the drive under way (or null), cond the car's condition (or null). */
     feed(t, cur, cond) {
         const n = this.note;

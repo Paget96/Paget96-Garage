@@ -18,6 +18,8 @@
  * object spread, no class fields.
  */
 
+const crypto = require('crypto');
+
 const IFACE = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
 /** The car's sources: Bluetooth (two phones), CarPlay, Android Auto, USB. */
 const SOURCES = ['ExternalDeviceBtA', 'ExternalDeviceBtB', 'CarPlayMedia', 'AndroidAutoProjected', 'ExternalDeviceUsbFrontA'];
@@ -134,11 +136,14 @@ class Player {
  * song, never in a frame's draw. Only the song shown is read, a file over 2 MB is not, and a picture that cannot be
  * read leaves the sleeve in the album's colours. load(path) -> a Promise of the file's bytes (main.js: the file system;
  * the tests: a stand-in).
- *   want(song)   the song shown (or null): a new cover file or a new song starts its read, the old picture goes
+ *   want(song, t)  the song shown (or null) at t (ms, a steady clock): a new cover file or a new song starts its read, the
+ *                old picture goes. At a song change the car may put a grey placeholder (or leave the last cover) in the file
+ *                for up to 3 s (F510), so it is read again after AGAIN_MS; the picture changes only when the file did
  *   img          { w, h, data, ver } once decoded, else null; ver counts the pictures, for the frame signature
  *   error        why the last cover did not show, in words, or null
  */
 const COVER_MAX_BYTES = 2 * 1024 * 1024;
+const AGAIN_MS = [2000, 5000];
 const COVER_PX = 300;          // the longest side kept: the sleeve is at most 300 wide
 function jpeg() {
     try { return require('./garage_jpeg'); }            // inside a built app
@@ -162,27 +167,39 @@ function coverColours(img) {
     });
 }
 class Cover {
-    constructor(load) { this.load = load; this.key = ''; this.img = null; this.error = null; this.ver = 0; }
-    want(song) {
+    constructor(load) { this.load = load; this.key = ''; this.img = null; this.error = null; this.ver = 0; this.sum = null; this.again = []; this.at = 0; this.busy = false; }
+    want(song, t) {
         const path = song && song.cover ? song.cover : '';
         const key = path ? path + '|' + (song.album || '') + '|' + (song.artist || '') + '|' + (song.album ? '' : song.title || '') : '';
-        if (key === this.key) return;
-        this.key = key; this.error = null;
-        if (this.img) { this.img = null; this.ver++; }
-        if (!path) return;
-        const done = (img, error) => {
+        if (key !== this.key) {
+            this.key = key; this.error = null; this.sum = null; this.at = t; this.again = path && isNum(t) ? AGAIN_MS.slice() : [];
+            if (this.img) { this.img = null; this.ver++; }
+            if (path) this.read(path, key);
+        } else if (this.again.length && !this.busy && t - this.at >= this.again[0]) {
+            this.again = this.again.filter((ms) => t - this.at < ms);
+            this.read(path, key);
+        }
+    }
+    read(path, key) {
+        this.busy = true;
+        const done = (img, error, sum) => {
             if (this.key !== key) return;               // another song came meanwhile
-            this.img = img; this.error = error; this.ver++;
+            this.busy = false;
+            if (error && this.img) return;              // a second look that failed takes no picture away
+            this.img = img; this.error = error; this.sum = sum || null; this.ver++;
         };
         let p;
         try { p = Promise.resolve(this.load(path, COVER_MAX_BYTES)); } catch (e) { p = Promise.reject(e); }
         p.then((buf) => {
             if (!buf || !buf.length) return done(null, 'the cover file is empty');
             if (buf.length > COVER_MAX_BYTES) return done(null, 'the cover file is over 2 MB');
+            const sum = crypto.createHash('sha1').update(buf).digest('hex');
+            if (this.key === key && sum === this.sum) { this.busy = false; return undefined; }     // the same picture still
             const r = jpeg().decode(buf, { max: COVER_PX });
             if (r.error) return done(null, r.error);
-            done({ w: r.w, h: r.h, data: r.data, ver: this.ver + 1, colours: coverColours(r) }, null);
-        }, (e) => done(null, 'the cover file did not open: ' + (e && e.code ? e.code : e && e.message ? e.message : e)));
+            done({ w: r.w, h: r.h, data: r.data, ver: this.ver + 1, colours: coverColours(r) }, null, sum);
+            return undefined;
+        }).catch((e) => done(null, 'the cover file did not open: ' + (e && e.code ? e.code : e && e.message ? e.message : e)));
     }
 }
 

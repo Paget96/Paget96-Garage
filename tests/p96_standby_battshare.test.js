@@ -31,13 +31,14 @@ function standby(volts) {
     const o = { asked: 0, put: [], clock: 100000, tmp: tmp };
     const env = {
         BS, M, VOLT_MS: 10000, log: { warn() {}, info() {} }, ctx: { signals: {} },
-        mono: () => o.clock, wantVolts: () => true, put: (k, v) => o.put.push([k, v]),
-        ReadOnlyDiag: function () { this.init = () => Promise.resolve(); this.read = () => Promise.resolve('62 ..'); },
-        source: { read: () => { o.asked++; return Promise.resolve(volts); }, source: { id: 'dme' } },
+        mono: () => o.clock, wantVolts: () => true, put: (k, v) => { o.put.push([k, v]); o.live[k] = v; },
+        now: () => o.clock, live: o.live = { volts: null },
+        ReadOnlyDiag: function () { this.init = () => { o.inits = (o.inits || 0) + 1; return o.noLink ? Promise.reject(new Error('not yet')) : Promise.resolve(); }; this.read = () => Promise.resolve('62 ..'); },
+        source: { read: () => { o.asked++; return Promise.resolve(o.silent ? null : volts); }, source: { id: 'dme' } },
     };
     const names = Object.keys(env);
     // eslint-disable-next-line no-new-func
-    const f = new Function(names.join(','), 'let link = null, linkFailed = false, voltAt = 0, reading = false;\n' + m[1] +
+    const f = new Function(names.join(','), 'let link = null, linkWait = 0, voltAt = 0, voltsT = 0, reading = false;\n' + m[1] +
         '\nreturn { read: readVolts, voltAt: () => voltAt, share: share };');
     Object.assign(o, f.apply(null, names.map((k) => env[k])));
     return o;
@@ -51,6 +52,26 @@ test('a fresh reading of another of our apps is taken, the car is not asked', ()
         assert.strictEqual(s.asked, 0);
         assert.deepStrictEqual(s.put, [['volts', 12.7]]);
     });
+});
+
+test('no link right after the start: asked again after a minute, not given up; a voltage nobody answers for goes after a minute', () => {
+    const s = standby(12.4);
+    s.noLink = true;
+    return s.read().then(() => { s.clock += 11000; return s.read(); }).then(() => {
+        assert.strictEqual(s.inits, 1, 'not each 10 s');
+        s.noLink = false; s.clock += 60000;
+        return s.read();
+    }).then(() => {
+        assert.strictEqual(s.inits, 2);
+        assert.strictEqual(s.live.volts, 12.4);
+        s.silent = true; s.clock += 11000;
+        return s.read();
+    }).then(() => {
+        assert.strictEqual(s.live.volts, 12.4, 'one miss keeps it');
+        s.clock += 61000;
+        fs.readdirSync(s.tmp).forEach((f) => { try { fs.unlinkSync(path.join(s.tmp, f)); } catch (e) { /* a folder */ } });   // the shared reading is long old by then
+        return s.read();
+    }).then(() => assert.strictEqual(s.live.volts, null));
 });
 
 test('no reading and nobody asking: Standby asks the car, puts it for the others and lets its claim go', () => {
