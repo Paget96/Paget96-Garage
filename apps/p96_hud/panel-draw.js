@@ -16,6 +16,7 @@
  *   f = { look: 'theme' | 'tiles', speed, speedUnit, limit, rpm, max, redline, cold: null | { rpm }, oil, coolant,
  *         outside, tempUnit, accent: null | [r, g, b, a] (accentOf), mode, modeClass: 'sport' | 'comfort' | 'eco' | null, attack (attackOf), slam (gearSlam), tiles: [{ label, value, unit, warn, kind: 'arc' | 'bar' | 'num', k }], tyres }
  *         tyres: { p, target, unit, lowBy, temps: null | { FL, FR, RL, RR, unit } (shown in place of the pressures) }
+ *         window: true while the phone's map is drawn under the centre (MAP, T784): the centre is clear there }
  *   A value of null is not known: its row or tile is not drawn, never a made-up number.
  *
  * Node 8: no optional chaining, no object spread, no class fields.
@@ -33,6 +34,12 @@ const CUTS = [
     { id: 3, x: 1380, y: 660, w: 90, h: 60 },      // a G20's gear window low on the panel (viewmask.js, T228): covered, BMW
                                                    // brings its fallback gear box; ours is black there anyway
 ];
+/**
+ * The phone's map between the dials (T784): its place on the panel, the part of Maps on cluster's 1088 x 480 picture that
+ * goes there (its middle, in the same shape, so nothing is stretched), and where its own turn card may be.
+ */
+const MAP = { at: { x: 704, y: 128, w: 512, h: 384 }, src: { x: 224, y: 0, w: 640, h: 480 }, card: { card_x: 960, card_top: 148, card_w: 400, card_bottom: 496 } };
+const MAP_FADE = 26, MAP_ROUND = 34;      // the map fades into the black round it, its corners round
 const MIN_TEXT = 24, MIN_LINE = 3;
 
 const BLACK = [0, 0, 0, 255], ICE = [232, 241, 255, 255], DIM = [127, 147, 174, 255], FAINT = [42, 54, 72, 255];
@@ -212,8 +219,54 @@ function centreTiles(cv, f) {
         else { const sw = cv.textWidth(s, 34, { literal: true, font: 'num' }); T(cv, s, cx + w[1], cy + w[2], 34, c, { font: 'num' }); T(cv, unit, cx + w[1] + sw + 6, cy + w[2], 24, DIM); }
     });
 }
+/** What stays under the map: a low tyre first, then what is past its limit, then the rest in its order; [label, value, colour]. */
+function mapLine(f) {
+    const out = [], ty = f.tyres;
+    if (ty && ty.p && ty.target) {
+        const low = ['FL', 'FR', 'RL', 'RR'].filter((w) => num(ty.p[w]) && num(ty.target[w]) && ty.p[w] < ty.target[w] - (num(ty.lowBy) ? ty.lowBy : 0.2)).sort((a, b) => ty.p[a] - ty.p[b])[0];
+        if (low) out.push(['Tyre', ty.p[low].toFixed(1) + ' ' + (ty.unit || 'bar'), 1]);
+    }
+    if (f.look === 'tiles') {
+        const have = (f.tiles || []).filter((q) => q && num(q.value));
+        have.filter((q) => q.warn).concat(have.filter((q) => !q.warn)).forEach((q) => out.push([q.label, (q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value))) + (q.unit ? ' ' + q.unit : ''), q.warn ? 1 : 0]));
+    } else {
+        const u = ' ' + (f.tempUnit || '°C');
+        if (num(f.oil)) out.push(['Oil', Math.round(f.oil) + u, f.cold ? 1 : 0]);
+        if (num(f.coolant)) out.push(['Coolant', Math.round(f.coolant) + u, 0]);
+        if (num(f.outside)) out.push(['Outside', Math.round(f.outside) + u, 0]);
+    }
+    return out;
+}
+/** The centre with a clear window for the phone's map, faded into the black round it, and one line of values under it. */
+let HOLE = null;
+function hole(w, h) {
+    if (HOLE) return HOLE;
+    HOLE = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        // how far inside the rounded window this pixel is
+        const dx = Math.min(x + 0.5, w - x - 0.5), dy = Math.min(y + 0.5, h - y - 0.5);
+        const d = dx < MAP_ROUND && dy < MAP_ROUND ? MAP_ROUND - Math.sqrt((MAP_ROUND - dx) * (MAP_ROUND - dx) + (MAP_ROUND - dy) * (MAP_ROUND - dy)) : Math.min(dx, dy);
+        const k = Math.max(0, Math.min(1, d / MAP_FADE));
+        HOLE[y * w + x] = Math.round(255 * (1 - k * k * (3 - 2 * k)));
+    }
+    return HOLE;
+}
+function centreMap(cv, f) {
+    const r = REGIONS.centre, m = MAP.at, x0 = m.x - r.x, y0 = m.y - r.y, a = hole(m.w, m.h);
+    for (let y = 0; y < m.h; y++) for (let x = 0, i = ((y0 + y) * cv.w + x0) * 4 + 3, j = y * m.w; x < m.w; x++, i += 4, j++) cv.d[i] = a[j];
+    // as many values as fit, each with its label, spread over the width
+    const lo = { literal: true }, no = { literal: true, font: 'num' }, gap = 34, line = [];
+    let used = 0;
+    mapLine(f).forEach((q) => {
+        const lw = cv.textWidth(q[0], 24, lo), w = lw + 10 + cv.textWidth(q[1], 30, no);
+        if (line.length < 3 && used + w + (line.length ? gap : 0) <= cv.w - 16) { used += w + (line.length ? gap : 0); line.push([q, lw, w]); }
+    });
+    let x = (cv.w - used) / 2;
+    line.forEach((q) => { const c = q[0][2] ? EMB : ICE; T(cv, q[0][0], x, 440, 24, q[0][2] ? EMB : DIM); T(cv, q[0][1], x + q[1] + 10, 440, 30, c, { font: 'num' }); x += q[2] + gap; });
+}
 function centre(cv, f) {
     cv.clear(BLACK);
+    if (f.window) { centreMap(cv, f); return; }
     if (f.look === 'tiles') centreTiles(cv, f); else centreTheme(cv, f);
 }
 
@@ -227,4 +280,4 @@ function draw(name, cv, f) {
     return cv;
 }
 
-module.exports = { draw, attackOf, gearSlam, modeColour, accentOf, COLOURS, REGIONS, CUTS, PANEL, MIN_TEXT, MIN_LINE, FLOOR_Y };
+module.exports = { draw, mapLine, MAP, attackOf, gearSlam, modeColour, accentOf, COLOURS, REGIONS, CUTS, PANEL, MIN_TEXT, MIN_LINE, FLOOR_Y };

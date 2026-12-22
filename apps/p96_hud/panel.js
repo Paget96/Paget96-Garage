@@ -10,12 +10,19 @@
  * ours, and one picture for each region (left, centre, right), opaque. BMW's gear and its Check Control window are cut
  * out of every layer (the renderer's cutout), so BMW's own show through; the lamps are BMW's and lie over ours.
  *
+ * The phone's map (T784): Maps on cluster draws it, we only name the place (the renderer's 'host'). The renderer puts it
+ * just over our black picture (exclusive, so nothing below it counts) and under the centre region, which is clear there
+ * once the map is really drawn in it, and never before: without a map the centre looks as always. Taken back with 'unhost',
+ * and by itself when our picture goes or the app ends.
+ *
  * Safety, as for the HUD (F245, F255, F228): no shader, no video; nothing until the car's display has been up a while
  * (ready.js); never when the renderer cannot cut out (an older renderer, iDrive 8): then BMW's gear and messages would
  * be under ours, and nothing is shown. The whole pictures go one at a time, a second apart, never 1920 x 720 at once.
  *
  *   const p = new Panel(log);
  *   p.show(on, f, now)   on: draw it now; f: panel-draw.js's frame; now: only for tests
+ *   f.map                { live, inside }: the driver wants the phone's map between the dials (phonemap.js, T784); absent: no
+ *   p.mapSays()          'off' | 'old' (the renderer cannot) | 'none' (no phone's map) | 'wait' | 'on'
  *   p.says()             'off' | 'wait' | 'blocked' | 'nocut' | what the renderer says of the panel ('shown', ...)
  *   p.close()
  *
@@ -90,11 +97,15 @@ function layersOf() {
 /** cluster-render's client, with the hello's cutout flag kept and the cut-outs sent (that client is not ours to change). */
 class PanelRender extends ClusterRender {
     _event(ev) {
-        if (ev && ev.ev === 'hello') this.cuts = ev.cutout === 1;
+        if (ev && ev.ev === 'hello') { this.cuts = ev.cutout === 1; this.hosts = ev.host_layers === 1; this.hostCard = ev.host_card === 1; this.hostedNow = false; }
+        if (ev && ev.ev === 'hosting' && ev.target === 'map') { this.hostedNow = ev.state === 'live'; this.emit('hosting', ev.state, ev.reason || ''); }
         if (ev && ev.ev === 'error' && ev.op === 'cutout') this.cuts = false;
         return super._event(ev);
     }
     cutout(c) { this._send({ op: 'cutout', target: 'panel', id: c.id, x: c.x, y: c.y, w: c.w, h: c.h }); }
+    /** The phone's map in r, its middle src of it; card: where its own turn card may be. */
+    host(r, src, card) { this._send(Object.assign({ op: 'host', into: 'panel', target: 'map', shown: 1, x: r.x, y: r.y, w: r.w, h: r.h, src_x: src.x, src_y: src.y, src_w: src.w, src_h: src.h }, this.hostCard ? card : null)); }
+    unhost() { this.hostedNow = false; if (this.ready) this._send({ op: 'unhost', into: 'panel', target: 'map' }); }
     uncut(c) { this._send({ op: 'cutout', target: 'panel', id: c.id }); }
 }
 
@@ -102,6 +113,7 @@ class PanelRender extends ClusterRender {
 function keyOf(n, f) {
     if (n === 'left') return JSON.stringify([f.speed === null || f.speed === undefined ? null : Math.round(f.speed), f.speedUnit, f.limit && f.limit.value, f.accent]);
     if (n === 'right') return JSON.stringify([typeof f.rpm === 'number' ? Math.round(f.rpm / 50) : null, f.max, f.redline, f.cold && f.cold.rpm, !!f.attack, !!f.slam, f.accent]);
+    if (f.window) return JSON.stringify(['map', f.accent, D.mapLine(f)]);
     return JSON.stringify([f.look, f.accent, f.mode, f.modeClass, f.oil, f.coolant, f.outside, f.tempUnit, !!f.cold, f.tiles, f.tyres]);
 }
 
@@ -111,6 +123,7 @@ class Panel {
         this.cr = null; this.ready = new Ready({ target: 'panel', upMs: UP_PANEL_MS }); this.may = ''; this.state = 'off'; this.capKb = null; this.sentLog = [];
         this.layers = {}; this.bg = 0; this.cut = false; this.lastAt = 0; this.wholeAt = -Infinity; this.now = 0;
         this.cv = {}; this.prev = {}; this.whole = {}; this.keys = {}; this.flash = new FlashGuard(); this.mode = null;
+        this.asked = false; this.mapNo = false; this.mapWant = null;
         NAMES.forEach((n) => { const r = D.REGIONS[n]; this.cv[n] = new Canvas(r.w, r.h); this.prev[n] = new Canvas(r.w, r.h); });
         // our layers against what the car keeps for itself (viewmask.js, T228): warnings only, the tests keep it empty
         VM.check(layersOf(), D.CUTS).forEach((w) => log.warn('cluster: ' + w));
@@ -120,7 +133,7 @@ class Panel {
         if (this.cr) return;
         this.cr = this._client();
         this.cr.onFail = (where, e) => this.log.warn('cluster: cluster-render ' + where + ' failed: ' + (e && e.message || e));   // F205
-        this.cr.on('ready', () => { this._drop(); this.ready.reset(this.now); this.log.info('cluster: connected to cluster-render (' + this.cr.targets + (this.cr.cuts ? '' : ', cannot cut out') + ')'); });
+        this.cr.on('ready', () => { this.asked = false; this.mapNo = false; this._drop(); this.ready.reset(this.now); this.log.info('cluster: connected to cluster-render (' + this.cr.targets + (this.cr.cuts ? '' : ', cannot cut out') + ')'); });
         this.cr.on('disconnected', () => this.log.warn('cluster: cluster-render went away, reconnecting'));
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'panel') return;
@@ -132,9 +145,11 @@ class Panel {
         this.cr.on('status', (text) => this.ready.heard(text, this.now));
         this.cr.on('refused', (op, ref, reason) => {
             this.log.warn('cluster: refused ' + op + ': ' + reason);
+            if (op === 'host') { this.asked = false; this.mapNo = true; }     // not asked again on this connection
             // a refused cut-out: BMW's gear or messages could be under ours, so nothing stays
             if (op === 'cutout') { this._drop(); this.flash.hit(this.now, this.mode); }
         });
+        this.cr.on('hosting', (state, why) => this.log.info('cluster: the phone\'s map ' + (state === 'live' ? 'has its place between the dials' : 'waits: ' + why)));
         this.cr.on('budget', (capKb) => { this.capKb = capKb > 0 ? capKb : null; });
         // held off until the next ignition (F194): the client sends nothing more, the page says why
         this.cr.on('quarantine', (reason) => {
@@ -145,11 +160,12 @@ class Panel {
     }
     _drop() {
         if (this.cr) {
+            if (this.asked) this.cr.unhost();
             NAMES.forEach((n) => { if (this.layers[n]) this.cr.drop(this.layers[n]); });
             if (this.bg) this.cr.drop(this.bg);
             if (this.cut && this.cr.ready) D.CUTS.forEach((c) => this.cr.uncut(c));
         }
-        this.layers = {}; this.bg = 0; this.cut = false; this.keys = {};
+        this.layers = {}; this.bg = 0; this.cut = false; this.keys = {}; this.asked = false;
         NAMES.forEach((n) => { this.whole[n] = true; });
     }
     close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
@@ -165,6 +181,21 @@ class Panel {
             this.layers[n] = this.cr.image({ target: 'panel', klass: 'content', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: FPS });
             this.whole[n] = true;
         });
+    }
+
+    /** Asks for the phone's map between the dials, or gives it back; true when the centre may be clear for it now. */
+    _map(m) {
+        this.mapWant = m || null;
+        const want = !!m && m.live && this.cr.hosts === true && !this.mapNo && !this.whole.centre;
+        if (want !== this.asked) {
+            this.asked = want;
+            if (want) { this.cr.set(this.bg, { exclusive: true }); this.cr.host(D.MAP.at, D.MAP.src, D.MAP.card); } else { this.cr.unhost(); this.cr.set(this.bg, { exclusive: false }); }
+        }
+        return want && this.cr.hostedNow === true && m.inside;
+    }
+    mapSays() {
+        if (!this.mapWant || !this.bg || !this.cr) return 'off';
+        return !this.cr.hosts || this.mapNo ? 'old' : !this.mapWant.live ? 'none' : this.cr.hostedNow && this.mapWant.inside ? 'on' : 'wait';
     }
 
     show(on, f, now) {
@@ -183,6 +214,7 @@ class Panel {
             return;
         }
         if (!this.bg) this._make();
+        f = Object.assign({}, f, { window: this._map(f && f.map) });
         if (now - this.lastAt < 1000 / FPS - 2) return;
         this.lastAt = now;
         NAMES.forEach((n) => {

@@ -38,6 +38,7 @@ const { CarSign } = require('./carsign');
 const { Limit } = require('./limit');
 const { MapGet } = require('./mapget');
 const { Panel, freshTyres } = require('./panel');
+const { PhoneMap } = require('./phonemap');
 const { attackOf, gearSlam, accentOf } = require('./panel-draw');
 const { Guard, KILL_NAME } = require('./guard');
 const { ShiftCue } = require('./shiftcue');
@@ -415,7 +416,7 @@ mgu.run({
             statusTyreTemperature: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.t = { FL: Bus.tyreTemp(v.actualValueTemperatureTyreFLH), FR: Bus.tyreTemp(v.actualValueTemperatureTyreFRH), RL: Bus.tyreTemp(v.actualValueTemperatureTyreRLH), RR: Bus.tyreTemp(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.target = { FL: Bus.tyreBar(v.targetPressureTyreFLH), FR: Bus.tyreBar(v.targetPressureTyreFRH), RL: Bus.tyreBar(v.targetPressureTyreRLH), RR: Bus.tyreBar(v.targetPressureTyreRRH) }; },
         }, log, { pollMs: 10000 }).catch((e) => log.warn('tyres: ' + (e && e.message || e)));
-        const panel = new Panel(log);
+        const panel = new Panel(log), phoneMap = new PhoneMap();
         let redAttack = false;     // the red line reached on our cluster page, with hysteresis (T317)
         const slamState = { gear: null, until: 0 };     // the one shot flash between two numbered gears (T317)
         /** What the cluster shows now (panel-draw.js), from the car's values only: an unknown value is left out. */
@@ -457,7 +458,10 @@ mgu.run({
         };
         setInterval(guard.wrap('cluster', () => {
             const on = registered && !guard.tripped() && panelOn();
-            panel.show(on, on ? panelFrame(now()) : null);
+            // the phone's map between our dials (T784): looked for only while our picture is up and wants it
+            const wantMap = on && val('clusterMap') === true, f = on ? panelFrame(now()) : null;
+            if (wantMap) { phoneMap.look(Steady.now()); f.map = phoneMap.state(Steady.now()); } else phoneMap.close();
+            panel.show(on, f);
         }, true), 1000 / 15);
         // the cold engine mark (T215): BMW's cluster, our oil, only while the HUD is off or shown (F214: the HUD wins)
         const coldMark = new CM.ColdMark(log), turnMark = new TM.TurnMark(log), mapsCard = new MC.MapsCard(log), regenMark = new RM.RegenMark(log), centre = new CE.Centre(log), centreTrend = new CE.Trend();
@@ -580,12 +584,12 @@ mgu.run({
             const pl = place(), pg = placeGroup();
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
-            st.mCar = mMode.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now()); st.mapLine = val('speedLimit') === true || val('hudLayout') === 'map' ? mapLine() : null; st.limitFix = val('speedLimit') === true && !d ? limit.marked() : null;
+            st.mCar = mMode.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now()); st.mapLine = val('speedLimit') === true || val('hudLayout') === 'map' ? mapLine() : null; st.limitFix = val('speedLimit') === true && !d ? limit.marked() : null;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.mapLine, st.limitFix, st.placeMode, st.mCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.mapLine, st.limitFix, st.placeMode, st.mCar, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

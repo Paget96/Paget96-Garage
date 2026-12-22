@@ -67,7 +67,7 @@ function fakeRenderer(cuts) {
     const cr = new EventEmitter(), live = new Set(), cutouts = [], sent = [];
     let ref = 0;
     Object.assign(cr, { ready: false, targets: 'panel:1920x720 hud:800x480', cuts: cuts, connect() {}, close() {}, set() {}, status() {},
-        image(o) { live.add(++ref); sent.push(['image', ref, o]); return ref; }, drop(r) { live.delete(r); },
+        image(o) { live.add(++ref); sent.push(['image', ref, o]); return ref; }, host(r, src, card) { sent.push(['host', r, src, card]); }, unhost() { cr.hostedNow = false; sent.push(['unhost']); }, drop(r) { live.delete(r); },
         pixels(r, rects, px) { sent.push(['pixels', r, rects ? rects.length : 'whole', px.length]); return true; },
         cutout(c) { cutouts.push(c.id); sent.push(['cutout', c.id]); }, uncut(c) { cutouts.splice(cutouts.indexOf(c.id), 1); } });
     return { cr, live, cutouts, sent, come() { cr.ready = true; cr.emit('ready'); } };
@@ -220,4 +220,47 @@ console.log('ok   p96_hud panel: gear slam only between numbered gears');
     p.show(true, Object.assign({}, fs2, { modeClass: 'comfort' }), t + 1000);
     assert.strictEqual(p.says(), 'flashing', 'the 5 minute rest is not ended by a mode change');
     console.log('ok   p96_hud panel: taken away again and again, it rests (F295)');
+}
+
+// T784: the phone's map between the dials: asked for only when there is one, the centre clear only while it is drawn there
+{
+    const p = new PN.Panel({ info() {}, warn() {} }), r = fakeRenderer(true), sets = [];
+    r.cr.set = (ref, o) => sets.push([ref, o]); r.cr.hosts = true;
+    p._client = () => r.cr;
+    const centreHole = () => p.prev.centre.d[((200) * D.REGIONS.centre.w + 256) * 4 + 3];
+    const run = (from, to, map) => { for (let t = from; t < to; t += 100) p.show(true, Object.assign({ map: map }, f), t); };
+    const NOMAP = { live: false, inside: false }, LIVE = { live: true, inside: false }, IN = { live: true, inside: true };
+    const count = (n) => r.sent.filter((s) => s[0] === n).length;
+    p.show(true, f, 0); r.come(); r.cr.emit('status', 'dcsm: Dcsm2 available for 300 s');
+    run(100, 4000, NOMAP);
+    assert.strictEqual(count('host'), 0, 'no map: no place asked for'); assert.strictEqual(p.mapSays(), 'none'); assert.strictEqual(centreHole(), 255);
+    run(4000, 5000, LIVE);
+    assert.strictEqual(count('host'), 1, 'asked once'); assert.deepStrictEqual(sets, [[1, { exclusive: true }]], 'over our black picture, not under it');
+    assert.strictEqual(centreHole(), 255, 'not drawn there yet: the values stay'); assert.strictEqual(p.mapSays(), 'wait');
+    r.cr.hostedNow = true; run(5000, 5500, LIVE); assert.strictEqual(centreHole(), 255, 'the place given, no map in it yet');
+    run(5500, 6500, IN); assert.strictEqual(centreHole(), 0, 'the map shows through'); assert.strictEqual(p.mapSays(), 'on');
+    run(6500, 7500, NOMAP); assert.strictEqual(count('unhost'), 1); assert.strictEqual(centreHole(), 255, 'the phone gone: the values again');
+    assert.deepStrictEqual(sets[sets.length - 1], [1, { exclusive: false }]);
+    run(7500, 8500, LIVE); assert.strictEqual(count('host'), 2);
+    r.cr.emit('refused', 'host', 0, 'no'); run(8500, 9500, LIVE); assert.strictEqual(count('host'), 2, 'refused: not asked again'); assert.strictEqual(p.mapSays(), 'old');
+    p.show(false); assert.strictEqual(r.live.size, 0);
+    console.log('ok   p96_hud panel: the phone\'s map between the dials');
+}
+// its place: inside the centre region, clear of what BMW keeps, the picture's own shape; off: taken back
+{
+    const m = D.MAP.at, s = D.MAP.src, c = D.REGIONS.centre, k = D.MAP.card;
+    assert.ok(m.x >= c.x && m.y >= c.y && m.x + m.w <= c.x + c.w && m.y + m.h <= c.y + c.h);
+    D.CUTS.concat([{ x: 730, y: 0, w: 460, h: 128 }]).forEach((q) => assert.ok(m.x + m.w <= q.x || q.x + q.w <= m.x || m.y + m.h <= q.y || q.y + q.h <= m.y, 'clear of BMW\'s places'));
+    assert.strictEqual(m.w / m.h, s.w / s.h); assert.ok(s.x + s.w <= 1088 && s.y + s.h <= 480);
+    assert.ok(k.card_x - k.card_w / 2 >= m.x && k.card_x + k.card_w / 2 <= m.x + m.w && k.card_top >= m.y && k.card_bottom <= m.y + m.h);
+    const line = D.mapLine({ look: 'tiles', tiles: [{ label: 'Oil', value: 90, unit: '°C' }, { label: 'Coolant', value: 118, unit: '°C', warn: true }, { label: 'Torque', value: null }],
+        tyres: { p: { FL: 2.4, FR: 2.1, RL: 2.4, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar' } });
+    assert.deepStrictEqual(line, [['Tyre', '2.1 bar', 1], ['Coolant', '118 °C', 1], ['Oil', '90 °C', 0]]);
+    const P2 = new PN.PanelRender('x'), said = []; P2._send = (o) => said.push(o);
+    P2._event({ ev: 'hello', targets: 'panel:1920x720', cutout: 1, host_layers: 1 }); P2.host(m, s, k);
+    assert.deepStrictEqual(said.pop(), { op: 'host', into: 'panel', target: 'map', shown: 1, x: 704, y: 128, w: 512, h: 384, src_x: 224, src_y: 0, src_w: 640, src_h: 480 });
+    P2._event({ ev: 'hosting', target: 'map', state: 'live' }); assert.strictEqual(P2.hostedNow, true);
+    P2.unhost(); assert.strictEqual(P2.hostedNow, false); assert.deepStrictEqual(said.pop(), { op: 'unhost', into: 'panel', target: 'map' });
+    P2._event({ ev: 'hello', targets: 'panel:1920x720', cutout: 1 }); assert.strictEqual(P2.hosts, false, 'an older renderer');
+    console.log('ok   p96_hud panel: the map\'s place and what stays under it');
 }

@@ -29,12 +29,27 @@ const shots = {
         tiles: [tiles[0], tiles[1], { label: 'Gearbox', value: 71, unit: '°C', kind: 'arc', k: 0.46 }, tiles[2], tiles[3], tiles[4]],
         tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar',
             temps: { FL: 31, FR: 32, RL: 29, RR: 30, unit: '°C' } } }),
+    // the phone's map between the dials (T784); the map itself is Maps on cluster's: an example drawn here
+    'panel-map': Object.assign({}, base, { window: true, cold: null, oil: 96 }),
 };
+/** An example map in the map's place, as the picture under ours: streets, a park, water, the route and the car. */
+function exampleMap(all) {
+    const m = D.MAP.at, cv = new Canvas(m.w, m.h), road = [58, 70, 88, 255], big = [84, 98, 120, 255], route = [76, 156, 255, 255];
+    cv.clear([24, 31, 42, 255]);
+    cv.convex([[0, 0], [150, 0], [96, 118], [0, 150]], [26, 52, 44, 255]);
+    cv.convex([[360, 384], [512, 300], [512, 384]], [22, 48, 78, 255]);
+    [[-20, 60, 540, 120], [-20, 190, 540, 236], [-20, 322, 540, 330], [70, -20, 40, 400], [180, -20, 170, 400], [400, -20, 430, 400], [330, -20, 344, 400]].forEach((l) => cv.line(l[0], l[1], l[2], l[3], 9, road));
+    cv.line(256, 400, 262, 212, 20, big); cv.line(262, 212, 540, 236, 20, big);
+    cv.line(257, 300, 262, 212, 12, route); cv.line(262, 212, 415, 225, 12, route); cv.line(415, 225, 405, -10, 12, route);
+    cv.circle(257, 300, 22, [255, 255, 255, 255]); cv.convex([[257, 282], [271, 313], [257, 305], [243, 313]], [38, 120, 240, 255]);
+    all.blit({ d: cv.d, w: m.w, h: m.h }, m.x, m.y);
+}
 // the display's shape under the hood (the corners are hidden)
 const hood = (x, y) => (y < 273 - x * 273 / 340) || (y < (x - 1580) * 240 / 340);
 Object.keys(shots).forEach((n) => {
     const all = new Canvas(D.PANEL.w, D.PANEL.h);
     all.clear([0, 0, 0, 255]);
+    if (shots[n].window) exampleMap(all);
     Object.keys(D.REGIONS).forEach((k) => {
         const r = D.REGIONS[k], cv = new Canvas(r.w, r.h);
         D.draw(k, cv, shots[n]);
