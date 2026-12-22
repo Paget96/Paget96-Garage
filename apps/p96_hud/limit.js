@@ -25,6 +25,8 @@ const Steady = (function () { try { return require('./kit/steady'); } catch (e) 
  */
 const fs = require('fs');
 const path = require('path');
+// a saved file is on the disk before it counts (kit/runtime/durable.js, F215)
+const durable = (function () { try { return require('./kit/durable'); } catch (e) { return require('../../kit/runtime/durable'); } })();
 const S = (function () { try { return require('./garage_speedlimit'); } catch (e) { return require('../../lib/speedlimit'); } })();
 
 const STEP_MS = 500;           // twice a second at most
@@ -165,7 +167,7 @@ class Limit {
         const i = this.fixes.indexOf(k);
         if (i >= 0) this.fixes.splice(i, 1); else { this.fixes.push(k); if (this.fixes.length > MAX_FIXES) this.fixes.shift(); }
         if (this.fixFile) {
-            try { const tmp = this.fixFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.fixes)); fs.renameSync(tmp, this.fixFile); }
+            try { durable.writeWhole(this.fixFile, JSON.stringify(this.fixes)); }
             catch (e) { this.log.warn('speed limit: correction not saved: ' + (e.message || e)); }
         }
         return i < 0;

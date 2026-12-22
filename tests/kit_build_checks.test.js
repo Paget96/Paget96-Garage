@@ -84,4 +84,30 @@ assert.ok(reads.length > 0 && reads.every((s) => s === "'locales', 'garage'"), '
 // app.json "internet": true reaches the package: the Store's uplink reads mguInternet (Video played nothing without it)
 const bsrc = fs.readFileSync(path.join(ROOT, 'kit', 'tools', 'build.py'), 'utf8');
 assert.ok(/if spec\.get\('internet'\) is True:\s+pkg\['mguInternet'\] = True/.test(bsrc));
+// the screen description agrees with itself (F446 c): a repeated id, a component the JSON lacks and a state id that is
+// no container each stop the build; what build_ui makes passes
+const desc = py([
+    'spec = json.load(open("apps/p96_hud/app.json", encoding="utf-8"))',
+    'xml, ui, strings, states = build.build_ui(spec)',
+    'build.check_description(xml, ui, states)',
+    'out = ["ok"]',
+    'import copy, re',
+    'first = re.search(r\'<component id="(\\d+)"\', xml).group(1)',
+    'cases = [(xml.replace(\'<component id="%s"\' % first, \'<component id="1"\', 1), ui, states)]',
+    'u2 = copy.deepcopy(ui); k = next(k for k, v in u2["containers"].items() if v.get("components")); u2["containers"][k]["components"].pop(next(iter(u2["containers"][k]["components"])))',
+    'cases.append((xml, u2, states))',
+    'cases.append((xml, ui, dict(states, NOPE=99999)))',
+    'for c in cases:',
+    '    try:',
+    '        build.check_description(*c); out.append("passed")',
+    '    except SystemExit as e:',
+    '        out.append(str(e)[:90])',
+    'print(json.dumps(out))',
+]);
+assert.strictEqual(desc.status, 0, desc.err);
+const dres = JSON.parse(desc.out);
+assert.strictEqual(dres[0], 'ok');
+assert.ok(/used twice/.test(dres[1]), dres[1]);
+assert.ok(/components/.test(dres[2]), dres[2]);
+assert.ok(/no container/.test(dres[3]) || /state id/.test(dres[3]), dres[3]);
 console.log('ok - kit_build_checks');

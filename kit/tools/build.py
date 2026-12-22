@@ -438,6 +438,36 @@ def build_ui(spec, language='en', hmi='ID7'):
 FIND_MAX = 6
 
 
+def check_description(xml, ui, state_ids):
+    """Stops the build when the screen description disagrees with itself (F446 c): every container, layout group
+    and component id of application.xml is used once (Ids counts up, so a repeat means a hand-made id met a counted
+    one), the containers and components of uiDescription.json are the ones of the XML, each component under its
+    own container, and every screen's state id is a container. The unit takes a description with a repeated id and
+    then sends the app's updates to the wrong element."""
+    seen, containers, where, cur = {}, [], {}, None
+    for tag, i in re.findall(r'<(container|layoutGroup|component)\s+id="([^"]*)"', xml):
+        if i in seen:
+            raise SystemExit('screen description: id %s is used twice (%s and %s)' % (i, seen[i], tag))
+        seen[i] = tag
+        if tag == 'container':
+            cur = i
+            containers.append(i)
+        elif tag == 'component':
+            where[i] = cur
+    json_c = {str(k): set(str(c) for c in (v.get('components') or {})) for k, v in ui['containers'].items()}
+    if set(json_c) != set(containers):
+        raise SystemExit('screen description: the XML has containers %s, the JSON %s'
+                         % (sorted(containers, key=int), sorted(json_c, key=int)))
+    for cid, comps in json_c.items():
+        xml_c = set(i for i, c in where.items() if c == cid)
+        if comps != xml_c:
+            raise SystemExit('screen description: container %s has components %s in the XML, %s in the JSON'
+                             % (cid, sorted(xml_c, key=int), sorted(comps, key=int)))
+    for name, cid in state_ids.items():
+        if cid is not None and str(cid) not in json_c:
+            raise SystemExit('screen description: screen %s has state id %s, which is no container' % (name, cid))
+
+
 def find_rule(iface, rule):
     """An interface's "_find" in app.json, checked on every build (also the PC's), so a wrong one stops the build here
     and never on the head unit: {"names": [patterns, best first], "mode": "rs", "max": 6}. A field whose name differs
@@ -844,6 +874,9 @@ def build(app_id, language='en', preview_only=False):
     manifest = manifest_for(json.loads(json.dumps(spec)))
     found = {}
     missing = fit_to_unit(manifest, spec, found=found)
+    if not os.path.isfile(UNIT_CATALOG):
+        # said, not silent (F446 d): on a PC nothing compares the interfaces with a unit; the Store does at install
+        print('  no unit interface list here (%s): the interfaces of app.json are not compared with a unit' % UNIT_CATALOG)
     for iface, names in found.items():
         print('  found on this unit for %s: %s' % (iface, ', '.join(names)))
     for what, loses in missing.items():
@@ -854,6 +887,8 @@ def build(app_id, language='en', preview_only=False):
     # its own slot names: the iDrive 7 description numbers more cells (the drop-downs' rows)
     unicode_resources(uidesc8, strings8, language, 'SID_CN_STATIC8_', app_id=app_id)
     assert state_ids8 == state_ids, 'iDrive 8 description must keep the iDrive 7 state ids'
+    check_description(xml, uidesc, state_ids)
+    check_description(xml8, uidesc8, state_ids8)
     strings.update(strings8)
     if len(strings) > 1024:
         raise ValueError('HMI string bundle exceeds the verified 1024-resource budget (iDrive 7 + 8)')

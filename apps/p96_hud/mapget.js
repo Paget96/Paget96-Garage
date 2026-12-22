@@ -249,6 +249,8 @@ class MapGet {
             gz.end();
             await unpacked;
             if (hash.digest('hex') !== p.sha256) throw new Error('the file did not arrive whole');
+            // on the disk before it takes the map's name: a switch off just after must not leave an empty map (F215)
+            try { const fd = fs.openSync(part, 'r+'); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } } catch (e) { /* a file system that cannot flush */ }
             fs.renameSync(part, final);
         } catch (e) {
             try { gz.destroy && gz.destroy(); out.destroy && out.destroy(); } catch (x) { /* closed */ }
