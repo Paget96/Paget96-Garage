@@ -285,7 +285,7 @@ function home(cv, S, V, A, t) {
     }
     // AUTO, OPEN, CLOSE: every flap together (owner 2026-11-27 22:37)
     const fy = wy + ws + (big ? 96 : 66), lit = f.mode;      // left to the car (a new install): none lit, as no rule runs until Auto is picked
-    UI.optionField(cv, X0, fy, [['AUTO', 'Auto'], ['OPEN', 'Open'], ['CLOSED', 'Close']], lit, (m) => A.flapMode(m),
+    UI.optionField(cv, X0, fy, [['AUTO', 'AUTO'], ['OPEN', 'OPEN'], ['CLOSED', 'CLOSE']], lit, (m) => A.flapMode(m),
         { key: 'mode', keyOf: (m) => 'mode|' + m, upper: true, size: big ? 21 : 18, h: big ? 64 : 50, minW: big ? 170 : 130, pad: 18, gap: 24 });
     // three values flat on the page, thin lines between
     const tiles = [];
@@ -334,7 +334,7 @@ function homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw) {
     const at = (k) => ({ x: x + (k % cols) * (cw + gx), y: TOP + Math.floor(k / cols) * (th + gy) });
     list.slice(0, shown).forEach((r, k) => {
         const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
-        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + r.name,
+        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + UI.litText(r.name),
             // on Home the lit tile and its green line say it holds now: no "active now:" taking a line of its own
             sub: R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
             on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
@@ -344,7 +344,7 @@ function homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw) {
     else {
         const more = list.length - shown, on = list.slice(shown).filter((r) => r.on).length;
         UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: 'flap', outline: true, title: more + ' more rule' + (more === 1 ? '' : 's'),
-            sub: (on ? on + ' on, ' : '') + 'every rule and Add a rule are on All rules', onPress: () => A.tab(1), key: 'morerules' });
+            sub: (on ? on + ' on, ' : '') + 'open All rules to add one', onPress: () => A.tab(1), key: 'morerules' });
     }
 }
 function rulesCard(cv, S, V, A, x, w, top, hgt) {
@@ -362,7 +362,7 @@ function rulesCard(cv, S, V, A, x, w, top, hgt) {
     list.forEach((r, k) => {
         const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
         if (!sc.shows(p.y, th)) return;
-        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + r.name,
+        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + UI.litText(r.name),
             sub: (lit ? 'active now: ' : '') + R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
             on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
     });
@@ -430,35 +430,38 @@ function flapLog(cv, S, V, A, t) {
     const lw = UI.pw(620), wk = M.flapWeek(S.flapWeekLog || S.flapLog, S.at);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'This week', { info: info('week') });
     const bx = X0 + 20, bw = lw - 40, segs = [['OPEN', C.green, 'Open'], ['CLOSED', C.amber, 'Closed'], ['OEM', C.dim, 'Car decides']];
+    // (a low page, iDrive 8: the lines closer, so the four rules stay on it)
+    const low = UI.hh() < 400, lp = low ? 30 : 40, hy = 126 + 2 * lp + (low ? 34 : 58);
     let xx = bx;
     if (wk.total > 0) segs.forEach((s) => {
         const ww = UI.glide('ex|wk|' + s[0], bw * wk.ms[s[0]] / wk.total, null, 10);
-        if (ww > 12) cv.roundRect(xx, TOP + 64, ww - 6, 32, 16, s[1]);
+        // one thin bar in three parts, as every bar of the kit (three fat pills before, 2026-12-23)
+        if (ww > 6) cv.roundRect(xx, TOP + 74, ww - 4, 10, 3, s[1]);
         xx += ww;
     });
-    else cv.roundRect(bx, TOP + 64, bw, 32, 16, C.track);
+    else cv.roundRect(bx, TOP + 74, bw, 10, 3, C.track);
     segs.forEach((s, i) => {
-        const yy = TOP + 132 + i * 40;
+        const yy = TOP + 126 + i * lp;
         cv.circle(bx + 6, yy - 6, 6, s[1]);
         cv.text(s[2], bx + 24, yy, 18, C.text, { literal: true });
         cv.text(wk.total ? M.hm(wk.ms[s[0]]) + '  (' + Math.round(100 * wk.ms[s[0]] / wk.total) + ' %)' : '--', bx + bw, yy, 17, C.text, { align: 'right', literal: true });
     });
-    cv.text('By rule', bx, TOP + 272, 15, C.dim, { font: 'bold', literal: true });
+    UI.tableHead(cv, 'By rule', bx, TOP + hy);
     const top = wk.rules.slice(0, 4), max = top.length ? top[0].ms : 1;
     top.forEach((r, i) => {
-        const yy = TOP + 298 + i * 24;
-        // name, bar, time: the bar takes what the name and the time leave
-        const nw = Math.round(bw * 0.38), tw = 90;
-        UI.fitText(cv, r.name, bx, yy, 15, C.text, { literal: true }, nw - 10);
-        UI.bar(cv, bx + nw, yy - 9, bw - nw - tw, 8, r.ms / max * 0.9, C.orange, 'wkr|' + i);
-        cv.text(M.hm(r.ms), bx + bw, yy, 15, C.dim, { align: 'right', literal: true });
+        const yy = TOP + hy + 32 + i * Math.min(34, Math.max(24, Math.floor((UI.hh() - hy - 44) / Math.max(1, top.length - 1))));
+        // name, bar, time: the bar takes what the name and the time leave (a plain fact: the second colour, no state)
+        const nw = Math.round(bw * 0.38), tw = 110;
+        UI.fitText(cv, r.name, bx, yy, 17, C.text, { literal: true }, nw - 10);
+        UI.bar(cv, bx + nw, yy - 9, bw - nw - tw, 8, r.ms / max * 0.9, C.sub, 'wkr|' + i);
+        cv.text(M.hm(r.ms), bx + bw, yy, 17, C.text, { align: 'right', literal: true });
     });
-    if (!top.length) cv.text('No rule held the flap this week.', bx, TOP + 300, 15, C.dim, { literal: true });
+    if (!top.length) cv.text('No rule held the flap this week.', bx, TOP + hy + 32, 15, C.dim, { literal: true });
     const rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, TOP, rw, UI.hh(), 'Last changes', { info: info('changes') });
     const ch = (S.flapLog || []).slice(0, 5);
     ch.forEach((c, i) => {
-        const yy = TOP + 48 + i * 62;
+        const yy = TOP + 48 + i * Math.max(52, Math.min(62, Math.floor((UI.hh() - 52) / 5)));
         cv.text(M.clock(c.t), rx + 20, yy + 30, 17, C.dim, { font: 'bold', literal: true });
         UI.pill(cv, rx + 98, yy + 12, actionWord(c.action), ACT_COL[c.action], false);
         UI.fitText(cv, c.rule || c.reason, rx + 218, yy + 24, 19, C.text, { font: 'bold', literal: true }, rw - 260);
@@ -666,7 +669,7 @@ function care(cv, S, V, A, t) {
     const max = Math.max(1, Math.max.apply(null, dv.counts)), cw = Math.floor(bw / 5), base = TOP + h1 - 34, top = TOP + 96, bh = base - top - 20;
     dv.counts.forEach((n, i) => {
         const h = UI.glide('ex|drv|' + i, n / max * bh, null, 10), x = bx + i * cw;
-        if (h > 4) cv.roundRect(x + 16, base - h, cw - 32, h, 10, i < 2 ? C.amber : C.green);
+        if (h > 4) UI.chartBar(cv, x + 16, base - h, cw - 32, h, i < 2 ? C.amber : C.green);
         cv.text(String(n), x + cw / 2, base - h - 8, 15, n ? C.text : C.dim, { font: 'bold', align: 'center', literal: true });
         cv.text(dv.labels[i], x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
     });
@@ -677,9 +680,8 @@ function care(cv, S, V, A, t) {
     const rx = X0 + lw + gap, rw = X1 - rx, row = Math.floor((hh - 66) / items.length);
     UI.card(cv, rx, TOP, rw, hh, 'What keeps the ' + fname() + ' healthy', { info: info('drives') });
     items.forEach((it, i) => {
-        const y = TOP + 58 + i * row, col = careCol(it.state), mark = it.state === 'ok' ? 'v' : it.state === 'watch' ? '!' : it.state === 'tip' ? 'i' : '-';
-        cv.circle(rx + 34, y + 16, 12, col);
-        cv.text(mark, rx + 34, y + 21, 14, C.dark, { font: 'bold', align: 'center', literal: true });
+        const y = TOP + 58 + i * row, col = careCol(it.state);
+        UI.mark(cv, rx + 34, y + 16, 12, it.state === 'ok' || it.state === 'watch' || it.state === 'tip' ? it.state : '-', col);
         cv.text(it.title, rx + 58, y + 22, 18, C.text, { font: 'bold', literal: true });
         cv.text(it.word, rx + rw - 24, y + 22, 16, col, { font: 'bold', align: 'right', literal: true });
         UI.fitText(cv, it.detail, rx + 58, y + 44, 14, C.soft, { literal: true }, rw - 82);
@@ -732,7 +734,7 @@ function cold(cv, S, V, A, t) {
     const mins = warm.length ? Math.round(warm[warm.length - 1][0] / 60) : 5;
     const xl = ['start']; for (let k = 1; k <= mins; k++) xl.push(k + ' min');
     UI.chart(cv, X0, TOP, lw, UI.hh(), series, { label: (S.warmWhen || 'Last cold start') + ': catalyst warm-up', info: info('warmup'), min: U.temp(0), max: U.temp(warmTop(egtS)), yTicks: 5, yUnit: U.tempU,
-        xLabels: xl, fill: false, legend: 'right',
+        xLabels: xl, fill: false, legend: 'right', legendW: 290,
         note: lo != null ? 'Catalyst working after ' + Math.floor(lo / 60) + ' min ' + (lo % 60) + ' s (about ' + deg(M.LIGHT_OFF) + '). Until then the engine runs a bit richer and louder.' : 'Waiting for a cold start.' });
     const rx = X0 + lw + 14, rw = X1 - rx, offs = (S.lightOffs || []).map((s) => s / 60);
     if (has(S, 'egt')) UI.stat(cv, rx, TOP, rw, Math.floor((UI.hh() - 14) / 2), { label: 'Catalyst ready in', value: lo != null ? Math.floor(lo / 60) + ':' + ('0' + (lo % 60)).slice(-2) : null, unit: 'min',
@@ -741,7 +743,7 @@ function cold(cv, S, V, A, t) {
     UI.card(cv, rx, cy, rw, chh, 'Cold starts', { info: info('coldstarts') });
     const vw = cv.text(String(cw.count), rx + 20, cy + 98, 48, C.text, { font: 'num', literal: true });
     cv.text('this week', rx + 32 + vw, cy + 94, 18, C.dim, { literal: true });
-    cv.text(cw.short ? cw.short + ' of them under 5 min' : 'none of them under 5 min', rx + 20, cy + chh - 18, 16, cw.short ? C.amber : C.green, { literal: true });
+    cv.text(cw.short ? cw.short + ' of them under 5 min' : 'none of them under 5 min', rx + 20, cy + 126, 16, cw.short ? C.amber : C.sub, { literal: true });
 }
 
 /* ---------- Sound ---------- */
@@ -768,17 +770,20 @@ function better(cv, S, V, A, t) {
     UI.card(cv, X0, TOP, lw, UI.hh(), 'Better sound, no changes to the car', { info: info('tips') });
     tp.list.forEach((x, i) => {
         // three tips at most: room for a text of two lines under each
-        const yy = TOP + 76 + i * 104, c = x.ok === true ? C.green : x.ok === false ? C.amber : C.dim;
-        cv.circle(X0 + 32, yy, 13, c);
-        cv.text(x.ok === true ? 'v' : x.ok === false ? '!' : '?', X0 + 32, yy + 6, 15, C.dark, { font: 'bold', align: 'center', literal: true });
-        cv.text(x.title, X0 + 60, yy + 7, 21, C.text, { font: 'bold', literal: true });
-        UI.fitText(cv, x.text, X0 + 60, yy + 31, 16, C.dim, { literal: true }, lw - 100);
+        // (the rows share the card's height, the name in the size of a card's name and the words at 17: three small
+        // lines stood in the top half of the card before, 2026-12-23)
+        const rh = Math.max(96, Math.min(132, Math.floor((UI.hh() - 64) / Math.max(1, tp.list.length))));
+        const yy = TOP + 84 + i * rh, c = x.ok === true ? C.green : x.ok === false ? C.amber : C.dim;
+        UI.mark(cv, X0 + 36, yy, 16, x.ok === true ? 'ok' : x.ok === false ? 'watch' : '?', c);
+        cv.text(x.title, X0 + 68, yy + 8, 23, C.text, { font: 'label', literal: true });
+        UI.wrap(cv, x.text, 17, lw - 108).slice(0, 3).forEach((ln, k) => cv.text(ln, X0 + 68, yy + 38 + k * 24, 17, C.sub, { literal: true }));
+        if (i < tp.list.length - 1) rule(cv, X0 + 68, yy + rh - 30, lw - 108);
     });
     const rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, TOP, rw, UI.hh(), 'Sound score now', { info: info('score') });
     UI.ring(cv, rx + rw / 2, TOP + 200, 100, { value: tp.score, min: 0, max: 100, decimals: 0, text: tp.score == null ? '--' : null,
         unit: tp.ready + ' of ' + tp.list.length + ' ready', color: 'accent', scale: [0, 25, 50, 75, 100] });
-    cv.text('An estimate from the conditions on the left, not a measurement.', rx + rw / 2, TOP + UI.hh() - 24, 14, C.dim, { align: 'center', literal: true });
+    UI.wrap(cv, 'An estimate from the conditions on the left, not a measurement.', 17, rw - 40).forEach((ln, k, a) => cv.text(ln, rx + rw / 2, TOP + UI.hh() - 20 - (a.length - 1 - k) * 23, 17, C.dim, { align: 'center', literal: true }));
 }
 
 /* ---------- History ---------- */
@@ -819,24 +824,29 @@ const SETUP_SHORT = { highflow: 'High flow', none: 'None', aftermarket: 'Afterma
  */
 function setupPage(cv, S, V, A, t) {
     const fd = S.setupFound || {}, s = Object.assign({}, M.SETUP_DEFAULT, S.setup || {}), H = UI.hh();
-    const rh = 56, foot = 34, lw = UI.pw(470);
+    const rh = 62, foot = 34, lw = UI.pw(470);
     // the parts in a list a finger scrolls (owner 2026-12-09 05:03)
-    const sc = UI.scroller(cv, 'setup', X0 - 6, TOP + 40, X1 - X0 + 12, H - foot - 50, M.SETUP.length * rh);
+    const sc = UI.scroller(cv, 'setup', X0 - 6, TOP + 48, X1 - X0 + 12, H - foot - 58, M.SETUP.length * rh);
+    // the page's name and its (i) as on every card (the (i) was a place to tap with nothing drawn, and under the
+    // scrolling list's edge it was gone on iDrive 8's lower page, 2026-12-23)
+    UI.card(cv, X0, TOP, X1 - X0, H, 'What is fitted', { info: info('setup'), infoIcon: true });
     sc.begin();
-    UI.infoTarget(cv, X0, TOP, lw - 20, 40, info('setup'));
     M.SETUP.forEach((p, k) => {
-        const cy = TOP + 40 + k * rh + rh / 2 - sc.off;
+        const cy = TOP + 48 + k * rh + rh / 2 - sc.off;
         if (!sc.shows(cy - rh / 2, rh)) return;
-        UI.drawIcon(cv, SETUP_ICON[p.key] || 'pipe', X0 + 14, cy, 22, C.soft);
-        UI.fitText(cv, p.name, X0 + 40, cy + 7, 19, C.text, { literal: true }, lw - 60);
+        UI.drawIcon(cv, SETUP_ICON[p.key] || 'pipe', X0 + 32, cy, 22, C.soft);
         const auto = p.key === 'opf' ? fd.opf : p.key === 'cat' ? fd.cat : p.key === 'flaps' ? fd.flaps != null : false;
         const opts = p.choices.map((c) => [c[0], SETUP_SHORT[c[0]] || c[1]]);
-        const r = UI.optionField(cv, X0 + lw, cy, opts, s[p.key], (v) => A.setup(p.key, v), { key: 'setup|' + p.key, upper: true, size: 15, h: 50, minW: 92, pad: 12, gap: 12 });
+        // as a row of Settings: the name on the left with what the engine unit says under it, the choice at the right edge
+        const fo = { key: 'setup|' + p.key, upper: true, size: 15, h: 46, minW: 92, pad: 12, gap: 12 }, fw = UI.fieldWidth(cv, opts, fo);
         const tag = auto ? (p.key === 'flaps' ? 'engine unit: ' + fd.flaps + ' answer' + (fd.flaps === 1 ? 's' : '') : p.key === 'opf' ? 'engine unit reports soot' : 'engine unit reports it') : '';
-        if (tag && r.x + r.w + 20 + cv.textWidth(tag, 15) <= X1) cv.text(tag, r.x + r.w + 20, cy + 6, 15, C.green, { literal: true });
+        UI.fitText(cv, p.name, X0 + 60, cy + (tag ? -3 : 7), 20, C.text, { literal: true }, X1 - fw - X0 - 100);
+        if (tag) cv.text(tag, X0 + 60, cy + 19, 17, C.sub, { literal: true });
+        UI.optionField(cv, X1 - 20 - fw, cy, opts, s[p.key], (v) => A.setup(p.key, v), fo);
+        if (k < M.SETUP.length - 1) rule(cv, X0 + 20, cy + rh / 2 - 1, X1 - X0 - 40);
     });
     sc.end();
-    UI.fitText(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', X0, TOP + H - 10, 14, C.dim, { literal: true }, X1 - X0);
+    UI.fitText(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', X0 + 20, TOP + H - 10, 14, C.dim, { literal: true }, X1 - X0 - 40);
 }
 
 /* ---------- How to use, Settings ---------- */

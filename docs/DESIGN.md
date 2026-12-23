@@ -149,6 +149,34 @@ frame surface as every kit widget: the GPU renderer at 60 fps, or the software c
 | `niceRange(lo, hi, n)`, `fmtTick(v, step)`, `wrap(cv, text, size, width)`, `anim(key, target, ms)`, `glide(key, v)` | helpers for new widgets |
 | `spark`, `glass`, `glowRoundRect`, `glowArc`, `glowText` | the parts, for new widgets |
 
+## One way for the parts every page has (2026-12-23)
+
+- **Card order.** Name, number with its unit, the line that explains it right under the number, then the chart with its
+  time labels at the foot. `stat()` does this; a card drawn by hand keeps the same order, never the line or the
+  number at the card's foot. The line is a plain fact in `C.sub`; green, amber and red only when it is a state.
+- **A wrap ends on a full line.** `wrap()` evens its lines, so the last one is never one short word. Text that is
+  too long wraps at its size; it is not drawn smaller to stay on one line.
+- **Bars and marks.** A bar of a bar chart is `chartBar()`, a numbered or ticked point in a list is `mark()`. A
+  share of a whole is one thin bar in parts with a legend under it, not fat pills.
+- **One action row.** `actionRow(cv, x0, x1, y, items)`: what goes back or gives up at the left, every other action
+  at the right, the one main action filled. A view switch is no action: it stays a tab or a choice in the head.
+- **Table heads.** `tableHead()`: 14 px, regular, dim, written as a sentence; never capitals or bold.
+- **Notices.** A flat field with the state's 4 px bar at its left edge; no tinted banner, no frame round a card.
+- **Dialog height.** `dialogHeight()` gives a dialog the height its rows need; dialogs, popups and `hh()` count the
+  room the screen really shows (a page one level down on iDrive 8 is lower), so nothing ends under the screen. A
+  popup too long for that room moves its head up and its note beside Got it before any letter gets smaller.
+- **Settings hints.** A row shows at most two lines of its hint; the pane beside the list shows the whole of it.
+- **How to use.** The words always stay in the card: the picture above them gives way first, then the line pitch.
+- **One word for one thing.** A state has one name on every page ("heat soak", never also "soak"), and a
+  translation uses the page's own name for it.
+- **A card title of two lines.** `stat()` moves its number, line and chart down by the second line; a title that
+  has a short form (`SHORT_LABEL` in lib/ui.js: "Fuel rail", "Battery temp.", "NOx out") takes it before it wraps.
+  A line under the number that would leave the card is written beside the number instead.
+- **Name and value lists.** Rows at a pitch of 34 px or more with the hairline in the middle of the gap
+  (`listRule` in Datalog's pages.js), never close under or over the letters; the same on every page that shows the list.
+- **Steppers.** 180 px wide (`STEP_W`), so a value with its unit ("0.10 bar") stays on one line.
+- **Chart legends** sit 20 px above the card's foot; a wide first time label starts at the axis, not under the lowest number.
+
 ## One text size scale, read from the seat
 
 Owner, 2026-12-09 03:16 and 03:28: the same sizes in every app, nothing too small to read from the driver's seat, and the

@@ -27,11 +27,12 @@ if (process.env.GARAGE_FRAME !== 'off') {
     const GAP = 6, TOP = 100;
     // the menu's width in the kit's page px: the rail and our back column, drawn ZOOM times bigger (lib/ui.js zoom()),
     // read when a frame is drawn (an app's view sets its zoom after this loads)
-    const RAIL = () => Math.round((220 + 70) * UI.ZOOM);
+    // and as wide as lib/ui.js has it now, also a level down (railPlace() writes it into look.bare): a fixed 220 + 70 here
+    // drew the page at another scale and height than the car, and cut the menu's left edge with the < off (2026-12-23)
+    const RAIL = () => (UI.look.bare && UI.look.bare.rail) || Math.round(UI.railW() * UI.ZOOM);
     /*
-     * Where the page goes. iDrive 7: drawn 1:1 (the software canvas blends scaled layers badly; the car scales the same
-     * picture by 1.031) under the 76 px status strip, the back arrow column the app's own. iDrive 8: as the kit places
-     * it there, scaled.
+     * Where the page goes: as the kit places it (display.js barePlace), scaled, under the status strip, the back arrow
+     * column the app's own.
      */
     const geom = () => {
         if (ID8) {
@@ -44,8 +45,8 @@ if (process.env.GARAGE_FRAME !== 'off') {
             const p = DISP.barePlace(1920, 720, hm, { column: false, rail: UI.look.bare ? UI.look.bare.rail : RAIL(), top: TOP });
             return { SW: 1920, SH: 720, S: p.scale, OX: p.ox, OY: p.oy, EXTRA: p.extra, STRIP: 88, BAR: 720 };
         }
-        const SH = 720, STRIP = 76, OY = STRIP + GAP - TOP;
-        return { SW: RAIL() + 1600, SH, S: 1, OX: RAIL(), OY, EXTRA: Math.floor(SH - GAP - OY - 520), STRIP, BAR: SH };
+        const H7 = DISP.HMI7, p = DISP.barePlace(1920, 720, H7, { column: true, rail: RAIL(), top: TOP });
+        return { SW: 1920, SH: 720, S: p.scale, OX: p.ox, OY: p.oy, EXTRA: p.extra, STRIP: H7.status.h, BAR: 720 };
     };
     let g = geom();
     UI.useRail(true);

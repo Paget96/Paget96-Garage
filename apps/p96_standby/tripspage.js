@@ -14,7 +14,7 @@ function bars(cv, x, y, w, h, vals, names) {
     vals.forEach((v, i) => {
         const cx = x + slot * (i + 0.5), bh = v > 0 ? Math.max(4, v / top * ph) : 0, now = i === vals.length - 1;
         cv.fillRect(cx - bw / 2, y + 24 + ph, bw, 1, C.hair);
-        if (bh) cv.roundRect(cx - bw / 2, y + 24 + ph - bh, bw, bh, Math.min(6, bh / 2), now ? C.accent : UI.withAlpha(C.accent, 0.45));
+        if (bh) UI.chartBar(cv, cx - bw / 2, y + 24 + ph - bh, bw, bh, now ? C.accent : UI.withAlpha(C.accent, 0.45));
         cv.text(v > 0 ? String(Math.round(v)) : '0', cx, y + 16 + ph - bh, 15, now ? C.text : C.dim, { align: 'center', font: 'bold', literal: true });
         cv.text(names[i], cx, y + h - 4, 15, now ? C.text : C.dim, { align: 'center', literal: true });
     });
@@ -68,27 +68,43 @@ function draw(cv, v, st, o) {
         cv.text('Counts from the next time you refuel', rx + rw / 2, fy + fh / 2 + 20, 18, C.dim, { align: 'center', literal: true });
         return;
     }
-    const t = dist(s.km, 0).split(' '), big = fy + Math.min(112, fh - 60);
-    cv.text(t[0], rx + 20, big, 46, C.text, bold);
-    cv.text(t[1], rx + 28 + cv.textWidth(t[0], 46, { font: 'bold' }), big, 20, C.dim, lit);
-    cv.text(s.per100 !== null ? 'about ' + f1(s.per100) + ' l/100 km' : 'l/100 km from 5 litres on', rx + rw - 20, big, s.per100 !== null ? 22 : 16, s.per100 !== null ? C.text : C.dim, { font: s.per100 !== null ? 'bold' : undefined, align: 'right', literal: true });
+    // the number, its consumption right under it (as the line under every card's number), the tank's facts on the foot
+    const t = dist(s.km, 0).split(' '), tight = fh < 146, bs = tight ? 36 : 46, big = fy + (tight ? 68 : 86);
+    cv.text(t[0], rx + 20, big, bs, C.text, bold);
+    cv.text(t[1], rx + 28 + cv.textWidth(t[0], bs, { font: 'bold' }), big, 20, C.dim, lit);
+    UI.fitText(cv, s.per100 !== null ? 'about ' + f1(s.per100) + ' l/100 km' : 'l/100 km from 5 litres on', rx + 20, big + (tight ? 21 : 26), 17, s.per100 !== null ? C.sub : C.dim, lit, rw - 40);
     const d = o.carTime(s.t);
-    UI.fitText(cv, 'since ' + DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ', ' + Math.round(s.l) + ' l used, ' + s.filled + ' l filled', rx + 20, fy + fh - 18, 16, C.dim, lit, rw - 40);
+    UI.fitText(cv, 'since ' + DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ', ' + Math.round(s.l) + ' l used, ' + s.filled + ' l filled', rx + 20, fy + fh - (tight ? 10 : 16), 16, C.dim, lit, rw - 40);
 }
 
-/** The popup's drawing: drives written into a list one by one, their km growing the month's bar. */
+/**
+ * The popup's drawing, in two even halves: on the left the drives written into a list one by one, on the right the months
+ * as bars, this month's growing by each drive's km.
+ */
 function art(cv, x, y, w, h, t) {
-    const km = [14, 6, 22, 31], n = Math.min(4, Math.floor((t % 6) / 1.2) + 1), bx = x + w - 130, base = y + h - 60;
+    const km = [14, 6, 22, 31], n = Math.min(4, Math.floor((t % 6) / 1.2) + 1), half = w / 2, top = y + Math.max(30, (h - 250) / 2);
     let sum = 0;
-    km.slice(0, n).forEach((k, i) => {
+    // the list: a row per drive, its line, the newest in the accent
+    const lx = x + half / 2 - 90, lw = 180;
+    km.forEach((k, i) => {
+        const yy = top + 36 + i * 46, on = i < n;
+        if (i) cv.fillRect(lx, yy - 30, lw, 1, C.hair);
+        if (!on) return;
         sum += k;
-        cv.circle(x + 60, y + 60 + i * 44, 6, C.accent);
-        cv.text(k + ' km', x + 84, y + 67 + i * 44, 22, C.text, bold);
+        cv.circle(lx + 8, yy - 7, 6, i === n - 1 ? C.accent : UI.withAlpha(C.accent, 0.45));
+        cv.text(k + ' km', lx + lw, yy, 22, C.text, { font: 'bold', align: 'right', literal: true });
     });
-    const bh = (h - 130) * sum / 73;
-    cv.roundRect(bx, base - bh, 64, bh, 8, C.accent);
-    cv.text(String(sum), bx + 32, base - bh - 12, 22, C.text, { font: 'bold', align: 'center', literal: true });
-    cv.text('this month', bx + 32, base + 26, 15, C.dim, { align: 'center', literal: true });
+    cv.fillRect(x + half, top, 1, 210, C.hair);
+    // the months: four gone by and this one
+    const past = [58, 81, 66, 73], vals = past.concat([sum]), slot = Math.min(58, (half - 60) / vals.length), bw = slot * 0.62;
+    const bx = x + half + (half - slot * vals.length) / 2, base = top + 186, ph = 140;
+    vals.forEach((v, i) => {
+        const cx = bx + slot * (i + 0.5), bh = Math.max(4, ph * v / 81), now = i === vals.length - 1;
+        cv.roundRect(cx - bw / 2, base - bh, bw, bh, 6, now ? C.accent : UI.withAlpha(C.accent, 0.45));
+        if (now) cv.text(String(v), cx, base - bh - 10, 20, C.text, { font: 'bold', align: 'center', literal: true });
+    });
+    cv.fillRect(bx, base + 1, slot * vals.length, 1, C.hair);
+    cv.text('this month', bx + slot * (vals.length - 0.5), base + 26, 15, C.dim, { align: 'right', literal: true });
 }
 
 module.exports = { draw, art };

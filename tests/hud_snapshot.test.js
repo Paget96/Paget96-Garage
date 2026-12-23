@@ -34,6 +34,6 @@ try {
 
 // the page draws the action only on the Test pattern, and main.js hands it the lines
 const pages = fs.readFileSync(path.join(APP, 'pages.js'), 'utf8'), main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
-assert.ok(/textAction\([^\n]*'Save these lines', act\.snapshot/.test(pages), 'Save these lines on the Test page');
+assert.ok(/footButton\([^\n]*'Save these lines', act\.snapshot/.test(pages), 'Save these lines on the Test page');
 assert.ok(/snapshot: \(\) => \{[\s\S]{0,200}SNAP\.saveDiag\(path\.join\(ctx\.dataDir, 'diag'\), st\.diag/.test(main), 'main.js saves st.diag');
 console.log('hud_snapshot ok');

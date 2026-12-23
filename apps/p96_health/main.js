@@ -1734,7 +1734,7 @@ mgu.run({
             if (res.cleared.length) change('info', M.clearedWhat('Info', res.cleared));
             let text = back.length ? 'Notes again at once in: ' + back.map(M.unitName).join(', ') + '. A unit writes a note again while what it noted still holds.' : unread.length ? '' : 'Nothing came back.';
             if (unread.length) text += (text ? '\n\n' : '') + 'No answer after the clear: ' + unread.map(M.unitName).join(', ') + '. Scan again to see if a fault came back.';
-            if (res.failed.length) text += '\n\nNot cleared: ' + res.failed.map((f) => M.unitName(f.addr) + ' (' + f.why + ')').join(', ') + '.';
+            if (res.failed.length) text += '\n\nNot cleared: ' + res.failed.map((f) => M.unitName(f.addr) + ' (' + UI.litText(f.why) + ')').join(', ') + '.';
             openDialog({ label: res.cleared.length ? 'Info memory cleared' : 'Not cleared', labelColor: back.length || unread.length || res.failed.length ? 'warm' : 'ok', h: 330,
                 title: 'Cleared ' + res.cleared.length + ' of ' + units.length + (units.length === 1 ? ' unit' : ' units'), text: text,
                 buttons: [{ label: 'OK', kind: 'primary', run: closeDialog }] });

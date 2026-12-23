@@ -311,7 +311,14 @@ function pageAmbient(cv, v, st, t, act) {
     // what the car's own menu says now, and which lights the body controller has (read from the car)
     const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.blind ? 'Lights not listed by the car: one colour for the whole cabin' : v.ambient && v.ambient.n ? v.ambient.n + (v.ambient.n === 1 ? ' light found' : ' lights found') : null;
     if (v.night) UI.fitText(cv, 'Night: the ambient light is off', L + 20, T + 58, 15, C.text, lit, lw - 40);
-    else if (carSet || found) UI.fitText(cv, [carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit, lw - 40);
+    else if (carSet && found) {
+        // the two facts with a drawn dot between them (a full stop in loose spaces before 2026-12-23), on two lines
+        // when one is too narrow for both
+        const aw = Math.ceil(cv.textWidth(carSet, 15, lit)), fw2 = Math.ceil(cv.textWidth(found, 15, lit)), one = aw + 34 + fw2 <= lw - 80;
+        cv.text(carSet, L + 20, T + 58, 15, C.sub, lit);
+        if (one) cv.circle(L + 20 + aw + 17, T + 52, 2.5, C.sub);
+        cv.text(found, one ? L + 20 + aw + 34 : L + 20, one ? T + 58 : T + 80, 15, C.sub, lit);
+    } else if (carSet || found) UI.fitText(cv, carSet || found, L + 20, T + 58, 15, C.sub, lit, lw - 40);
     const am = v.ambient || {};
     let bx = L + 20;
     if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) bx += UI.button(cv, bx, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' }) + 12;
@@ -352,8 +359,11 @@ function pageAmbient(cv, v, st, t, act) {
         if (wx + ww > x + w - 20) { wx = x + 20; rows++; }
         wx += ww + 8;
     });
-    const spare = UI.hh() - 182 - 46 - (rows - 1) * 38 - 46 - (listed ? 0 : 18), TIGHT = spare < 90;
-    const CP = TIGHT ? 32 : 38, CH = TIGHT ? 28 : 30, BOT = TIGHT ? 54 : 64, BR = TIGHT ? 44 : 48;
+    // with room to spare (iDrive 7 in a short language): the chips a size bigger to hit from the seat, and Effect,
+    // Brightness and the bottom buttons an even gap apart (they stood packed under an empty band, 2026-12-23)
+    const WIDE = UI.hh() - 210 - 46 - (rows - 1) * 44 - 52 - (listed ? 0 : 18) >= (fadeCs ? 190 : 100);
+    const spare = UI.hh() - 182 - 46 - (rows - 1) * 38 - 46 - (listed ? 0 : 18), TIGHT = !WIDE && spare < 90;
+    const CP = WIDE ? 44 : TIGHT ? 32 : 38, CH = WIDE ? 36 : TIGHT ? 28 : 30, BOT = TIGHT ? 54 : 64, BR = WIDE ? 64 : TIGHT ? 44 : 48;
     regs.forEach((r) => {
         const menu = r[0] === 'roofmenu', shows = menu && rf.on && rf.slot && rf.colours ? rf.colours[rf.slot - 1] : null;
         const own = menu ? (shows ? { rgb: shows } : null) : chipOwn(r[0], rc2, shown), ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
@@ -365,14 +375,14 @@ function pageAmbient(cv, v, st, t, act) {
         cx0 += ww + 8;
     });
     // (the line about BMW's set its own row: it ran over the colours on iDrive 8, 2026-12-12)
-    const gy = cy0 + (TIGHT ? 38 : 46) + (listed ? 0 : 18);
+    const gy = cy0 + (WIDE ? 52 : TIGHT ? 38 : 46) + (listed ? 0 : 18);
     if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy - 14, 12, C.dim, { align: 'right', literal: true });
     // the room down to Effect: the colours as round lenses in one row (as the car's own colour choice), or the palette
     // with Fade on the whole cabin two rows more (its colours and the speed): the colours above get smaller, with no names
     // with three rows of chips (Russian, 2026-12-15) the two Fade rows pushed Brightness under the bottom buttons:
     // then the speed goes on the colours' row, right of them
     const RG = fadeCs ? (TIGHT ? 24 : 26) : TIGHT ? 30 : 34;
-    const ROOM = TIGHT ? T + UI.hh() - BOT - 6 - 22 - BR - RG - gy : T + UI.hh() - 74 - 74 - 34 - gy, oneRow = !!fadeCs && (TIGHT || ROOM - 92 < 52);
+    const ROOM = TIGHT ? T + UI.hh() - BOT - 6 - 22 - BR - RG - gy : T + UI.hh() - 74 - 74 - 34 - (WIDE ? 30 : 0) - gy, oneRow = !!fadeCs && (TIGHT || ROOM - 92 < 52);
     const EXTRA = fadeCs ? (TIGHT ? 42 : oneRow ? 46 : 92) : 0;
     const AH = Math.max(TIGHT ? (fadeCs ? 44 : 76) : fadeCs ? 52 : 90, ROOM - EXTRA);
     const fsel = fadeCs ? Math.max(0, Math.min(fadeCs.length - 1, v.fadeSel || 0)) : 0;
@@ -383,7 +393,7 @@ function pageAmbient(cv, v, st, t, act) {
     else {
         const tiles = COLOURS.concat([['Custom', v.custom || CUSTOM_START, true]]), n = tiles.length, cw = (w - 40) / n;
         // (with Fade, under the line about BMW's set of regions while the car has not listed its own: a little lower and smaller)
-        const r = fadeCs ? Math.max(16, Math.min(listed ? 24 : 20, cw / 2 - 10, AH / 2 - 4)) : Math.max(18, Math.min(30, cw / 2 - 10, (AH - 34) / 2));
+        const r = fadeCs ? Math.max(16, Math.min(listed ? 24 : 20, cw / 2 - 10, AH / 2 - 4)) : Math.max(18, Math.min(WIDE ? 32 : 30, cw / 2 - (WIDE ? 7 : 10), (AH - 34) / 2));
         const cy = fadeCs ? gy + AH / 2 + (listed ? 0 : 10) : gy + Math.max(r + 6, (AH - 30) / 2);
         tiles.forEach((c, i) => {
             const cx = x + 20 + cw * (i + 0.5);
@@ -482,12 +492,12 @@ function pageLooks(cv, v, x, w, act) {
         : ['Up to 8 looks. Save the cabin puts what it shows now into the place picked, else the first empty one.', C.dim];
     UI.fitText(cv, line[0], x + 20, ly, 15, line[1], lit, w - 40);
     const by = T + hh - 64, filled = sel != null && !!list[sel];
-    let bx = x + 20;
-    bx += UI.button(cv, bx, by, 'Done', () => act.looksOpen(false), { key: 'llooksdone' }) + 12;
-    bx += UI.button(cv, bx, by, filled ? 'Save over it' : 'Save the cabin', act.looksSave, { key: 'llookssave', filled: true }) + 12;
-    UI.button(cv, bx, by, 'Rename', act.looksRename, { key: 'llooksname', disabled: !filled });
-    const dw = Math.ceil(cv.textWidth('Delete', 17, { font: 'label' })) + 48;
-    UI.button(cv, x + w - 20 - dw, by, 'Delete', act.looksDelete, { key: 'llooksdel', disabled: !filled });
+    // one action row: Done (back) on the left, the main action filled on the right, the other two left of it
+    UI.button(cv, x + 20, by, 'Done', () => act.looksOpen(false), { key: 'llooksdone' });
+    let br = x + w - 20;
+    br -= btnAt(cv, br, by, filled ? 'Save over it' : 'Save the cabin', act.looksSave, 'llookssave', { filled: true }) + 12;
+    br -= btnAt(cv, br, by, 'Rename', act.looksRename, 'llooksname', { disabled: !filled }) + 12;
+    btnAt(cv, br, by, 'Delete', act.looksDelete, 'llooksdel', { disabled: !filled });
 }
 
 /** The dialog to name a look: the shared keyboard (lib/ui.js keyboard), Cancel and Save. e = { text }. */
@@ -654,18 +664,18 @@ function pageParty(cv, v, st, t, act) {
         drawCarView(cv, t, vb, cabinLights, (l) => { const b = Math.round(100 * CVW.flowAt(CVW.lightU(l), w)); return b < 5 ? null : { rgb: rgb, bright: b }; },
             Object.assign({}, v.view || { pitch: 0, roll: 0 }, { rhd: UI.rhd(), exterior: true, flow: w, lampCol: LAMP_COL }));
     } else drawCarView(cv, t, vb, cabinLights, () => (amb && ambB >= 5 ? { rgb: amb, bright: ambB } : null), Object.assign({}, v.view || { pitch: 0, roll: 0 }, { rhd: UI.rhd(), exterior: true, lamps: on }));
-    // the beats under the car: the one playing now lit
-    const bw = (lw - 40) / PF.BEATS;
-    for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? UI.withAlpha(C.accent, 0.38) : C.row);   // in the page's blues, no grey (owner 2026-12-01 23:38)
-    const g = gateLine(v, 'sequence');
-    if (g) UI.fitText(cv, g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit, lw - 40);
-    const sw = stopAll(cv, v, L + lw - 20, T + 52, act);
+    // the card's foot: Stop all and Read coding on the right as its action row, the beats left of them
+    // (Read coding hung loose under the title, 2026-12-23)
+    const fy = T + UI.hh() - 66, sw = stopAll(cv, v, L + lw - 20, fy, act);
     // the same Read coding as on Outside (owner 2026-12-04 03:31: both pages need what the car's units say), to the
     // same reading page
-    if (act.coding) {
-        const rw = Math.ceil(cv.textWidth('Read coding', 17, { font: 'bold' })) + 44;
-        UI.button(cv, L + lw - 20 - (sw ? sw + 12 : 0) - rw, T + 52, 'Read coding', act.coding, { key: 'lcoding2' });
-    }
+    const rcw = act.coding ? btnAt(cv, L + lw - 20 - (sw ? sw + 12 : 0), fy, 'Read coding', act.coding, 'lcoding2') : 0;
+    const used = (sw ? sw + 12 : 0) + (rcw ? rcw + 16 : 0), sbw = lw - 40 - used;
+    // the beats under the car: the one playing now lit
+    const bw = sbw / PF.BEATS;
+    for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? UI.withAlpha(C.accent, 0.38) : C.row);   // in the page's blues, no grey (owner 2026-12-01 23:38)
+    const g = gateLine(v, 'sequence');
+    if (g) UI.fitText(cv, g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit, sbw);
     // right: the shows, ready made or yours, in two columns; a ready one is copied into Yours to be edited
     const x = L + lw + 14, w = R - x, mine = v.group === 'Yours';
     UI.card(cv, x, T, w, UI.hh(), 'Light shows', { info: INFO.party });
@@ -673,7 +683,7 @@ function pageParty(cv, v, st, t, act) {
     if (only) cv.text('This car flashes the high beam only', x + 20, T + 76, 16, C.dim, lit);
     else UI.segmented(cv, x + w - 20, T + 70, PF.GROUPS.concat([['Yours', 'Yours (' + (v.mineCount || 0) + ')']]), v.group || 'Party', act.group, 'lgroup');
     if (mine && !list.length) cv.text('None yet: pick a ready made show and tap Copy and edit', x + 20, T + 130, 16, C.dim, lit);
-    const per = Math.ceil(list.length / 2), cw = (w - 30) / 2, rh = Math.min(48, (UI.hh() - 180) / Math.max(1, per));
+    const per = Math.ceil(list.length / 2), cw = (w - 30) / 2, rh = Math.min(48, (UI.hh() - 180 - (p.kind !== 'flow' && p.kind !== 'flash' ? 44 : 0)) / Math.max(1, per));
     list.forEach((q, i) => {
         const cx = x + 10 + Math.floor(i / per) * (cw + 10), yy = T + 100 + (i % per) * rh, sel = i === (v.preset || 0);
         if (sel) UI.listBand(cv, cx + 8, yy, cw - 8, rh - 4);
@@ -681,16 +691,21 @@ function pageParty(cv, v, st, t, act) {
         cv.text((v.msOf ? v.msOf(q) : q.beatMs) + ' ms', cx + cw - 16, yy + rh / 2 + 3, 13, C.dim, { align: 'right', literal: true });
         if (cv.target) cv.target(cx, yy, cw, rh - 4, () => act.pick(i), 'lpre|' + (q.id || i), 16);
     });
+    // one action row: Stop, or Copy and edit, on the left; on the right Play (the main action, filled), the speed left of it
     // Play, Pause (keeps the beat, Play goes on from it) and Stop; editing while nothing plays
-    const running = v.lamps && (v.lamps.running === 'sequence' || v.lamps.running === 'strobe'), paused = v.paused != null, by = T + UI.hh() - 64;
-    let bx = x + 20;
-    if (!unknown) bx += UI.button(cv, bx, by, running || (v.playing && !v.armed) ? 'Pause' : paused ? 'Go on' : 'Play', running || (v.playing && !v.armed) ? act.pause : act.play, { key: 'lplay', filled: true }) + 12;
-    if (running || paused || v.playing) bx += UI.button(cv, bx, by, 'Stop', act.stop, { key: 'lstop' }) + 12;
-    else if (act.edit && !only) UI.button(cv, bx, by, p.ready ? 'Copy and edit' : 'Edit', act.edit, { key: 'ledit' });
+    const running = v.lamps && (v.lamps.running === 'sequence' || v.lamps.running === 'strobe'), paused = v.paused != null, by = T + UI.hh() - 66;
+    let rx = x + w - 20, bx = x + 20;
+    if (!unknown) rx -= btnAt(cv, rx, by, running || (v.playing && !v.armed) ? 'Pause' : paused ? 'Go on' : 'Play', running || (v.playing && !v.armed) ? act.pause : act.play, 'lplay', { filled: true }) + 12;
     // how fast it goes: every show, a ready made one too (kept apart, the show stays as it came)
-    UI.stepper(cv, x + w - 20, by + 22, v.msOf ? v.msOf(p) : p.beatMs, { unit: 'ms', decimals: 0, key: 'lspd', onMinus: () => act.speed(-1), onPlus: () => act.speed(1) });
-    // from beat to beat: a flash, or a fade in and out (the Flow always fades)
-    if (p.kind !== 'flow' && p.kind !== 'flash') UI.segmented(cv, x + w - 200, by + 22, [['flash', 'Flash'], ['smooth', 'Smooth']], smooth ? 'smooth' : 'flash', (k) => act.smooth(k === 'smooth'), 'lsmooth');
+    UI.stepper(cv, rx, by + 22, v.msOf ? v.msOf(p) : p.beatMs, { unit: 'ms', decimals: 0, key: 'lspd', onMinus: () => act.speed(-1), onPlus: () => act.speed(1) });
+    rx -= 160 + 12;
+    if (running || paused || v.playing) bx += UI.button(cv, bx, by, 'Stop', act.stop, { key: 'lstop' }) + 12;
+    else if (act.edit && !only) bx += UI.button(cv, bx, by, p.ready ? 'Copy and edit' : 'Edit', act.edit, { key: 'ledit' }) + 12;
+    // from beat to beat: a flash, or a fade in and out (the Flow always fades): in the row where it fits, else over the speed
+    if (p.kind !== 'flow' && p.kind !== 'flash') {
+        const sgw = ['Flash', 'Smooth'].reduce((a, q) => a + Math.ceil(cv.textWidth(q, 19, { font: 'bold' })) + 34, 24), inRow = rx - bx >= sgw;
+        UI.segmented(cv, inRow ? rx : x + w - 20, inRow ? by + 22 : by - 34, [['flash', 'Flash'], ['smooth', 'Smooth']], smooth ? 'smooth' : 'flash', (k) => act.smooth(k === 'smooth'), 'lsmooth');
+    }
 }
 
 /** A show of yours, beat by beat: a row per light and one for the cabin's colour, tap a beat to switch it. */
@@ -840,8 +855,14 @@ function pageOutside(cv, v, st, t, act) {
     // right: the settings as the car's popup rows (title, what the car has now in mint, the choice), then the buttons
     const x = L + UI.pw(820) + 14, w = R - x;
     UI.textTabs(cv, x, T, w, ['Settings', 'Lamps now'], v.outTab || 0, act.outTab, 'louttab');
+    const bw = btnAt(cv, x + w, T + UI.hh() - 66, 'Read coding', act.coding, 'lcoding');
     if (!v.outTab) {
-        const rh = Math.min(72, (UI.hh() - 150) / OUTSIDE.length);
+        // the note stands left of Read coding, from the foot up, so the rows take the column's height (the note lay
+        // across the column over the button, and the rows were pressed together, 2026-12-23)
+        const note = UI.wrap(cv, 'Kept, not sent yet: writing needs this car\'s coding read first, then each change gets a backup, a read back and an undo.', 14, w - bw - 20);
+        const nt = T + UI.hh() - 20 - (note.length - 1) * 20;
+        note.forEach((ln, i) => cv.text(ln, x + 4, nt + i * 20, 14, C.amber, lit));
+        const rh = Math.min(78, (Math.min(nt - 30, T + UI.hh() - 82) - T - 56) / OUTSIDE.length);
         OUTSIDE.forEach((r, i) => {
             const y = T + 56 + i * rh, cur = o[r.key], mid = y + rh / 2;
             if (i) cv.fillRect(x, Math.round(y), w, 1, C.hair);
@@ -853,8 +874,6 @@ function pageOutside(cv, v, st, t, act) {
             UI.fitText(cv, r.label, x + 4, mid - (two ? 13 : 4), 18, C.text, { font: 'label', literal: true }, room);
             UI.fitText(cv, hint, x + 4, mid + (two ? 7 : 18), 14, C.sub, lit, room);
         });
-        UI.wrap(cv, 'Kept, not sent yet: writing needs this car\'s coding read first, then each change gets a backup, a read back and an undo.', 14, w)
-            .forEach((ln, i) => cv.text(ln, x, T + UI.hh() - 82 + i * 18, 14, C.amber, lit));
     } else {
         const live = v.live || {}, rows = (live.rows || []).slice(0, 8);
         if (!rows.length) cv.text(live.note || 'Reading...', x + 4, T + 90, 16, C.sub, lit);
@@ -865,13 +884,17 @@ function pageOutside(cv, v, st, t, act) {
             cv.text(r[1], x + w - 4, y, 17, r[2] ? C.green : C.sub, { font: 'bold', align: 'right', literal: true });
         });
     }
-    const by = T + UI.hh() - 50;
-    const cw = Math.ceil(cv.textWidth('Read coding', 17, { font: 'bold' })) + 44;
-    UI.button(cv, x + w - cw, by, 'Read coding', act.coding, { key: 'lcoding' });
 }
 
 /* ---------- Reading the coding (coding.js): reads only, every read kept ---------- */
 
+/** A button with its right edge at right; returns its width. One action row on every page: back or cancel on the
+ *  left, the main action filled on the right, the others left of it. */
+function btnAt(cv, right, y, label, fn, key, opts) {
+    const bw = Math.ceil(cv.textWidth(label, 17, { font: 'label' })) + 48;
+    UI.button(cv, right - bw, y, label, fn || null, Object.assign({ key: key }, opts || {}));
+    return bw;
+}
 function qrLib() { try { return require('./garage_qr'); } catch (e) { return require('../../lib/qr'); } }
 const QR_ROOM = 700;           // bytes a code carries: version 20 or so, big enough modules for a photo of the car's screen (1200 was too dense to read back)
 
@@ -887,10 +910,9 @@ function pageCoding(cv, v, st, t, act) {
         UI.wrap(cv, 'Take a photo of each code, in any order, and send the photos. Together they hold the whole read; nothing leaves the car any other way.', 17, w - 40)
             .forEach((ln, i) => cv.text(ln, x + 20, T + 70 + i * 24, 17, C.text, lit));
         const by = T + hh - 64;
-        UI.button(cv, x + 20, by, 'Previous', () => act.codingPage(-1), { key: 'lcprev' });
-        UI.button(cv, x + 160, by, 'Next', () => act.codingPage(1), { key: 'lcnext', filled: true });
-        const dw = Math.ceil(cv.textWidth('Done', 17, { font: 'bold' })) + 44;
-        UI.button(cv, x + w - 20 - dw, by, 'Done', act.codingClose, { key: 'lcdone' });
+        UI.button(cv, x + 20, by, 'Done', act.codingClose, { key: 'lcdone' });
+        const nw = btnAt(cv, x + w - 20, by, 'Next', () => act.codingPage(1), 'lcnext', { filled: true });
+        btnAt(cv, x + w - 32 - nw, by, 'Previous', () => act.codingPage(-1), 'lcprev');
         return;
 
     }
@@ -904,9 +926,8 @@ function pageCoding(cv, v, st, t, act) {
             .forEach((ln, i) => cv.text(ln, L + 20, T + 164 + i * 24, 17, C.dim, lit));
         UI.wrap(cv, 'Nothing in the car changes, and nothing found before is lost. You can stop it at any time and go on later.', 17, R - L - 60)
             .forEach((ln, i) => cv.text(ln, L + 20, T + 234 + i * 24, 17, C.dim, lit));
-        UI.button(cv, L + 20, T + hh - 64, 'Start the full search', act.codingFull, { key: 'lcfullgo', filled: true });
-        const kw = Math.ceil(cv.textWidth('Back', 17, { font: 'bold' })) + 44;
-        UI.button(cv, R - 20 - kw, T + hh - 64, 'Back', () => act.codingAsk(false), { key: 'lcaskback' });
+        UI.button(cv, L + 20, T + hh - 64, 'Back', () => act.codingAsk(false), { key: 'lcaskback' });
+        btnAt(cv, R - 20, T + hh - 64, 'Start the full search', act.codingFull, 'lcfullgo', { filled: true });
         return;
     }
     UI.card(cv, L, T, lw, hh, run && s.full ? 'Full search: everything from the beginning' : 'Read the coding');
@@ -939,13 +960,12 @@ function pageCoding(cv, v, st, t, act) {
     const note = c.note || (s && s.note);
     if (note) UI.fitText(cv, note, L + 20, T + (s && s.dump && !s.running ? 214 : run ? 284 : 260), 16, C.amber, lit, lw - 40);
     const by = T + hh - 64;
-    if ((s && s.running) || c.waiting) UI.button(cv, L + 20, by, c.waiting ? 'Cancel' : 'Stop', act.codingStop, { key: 'lcstop' });
+    UI.button(cv, L + 20, by, 'Back', act.codingClose, { key: 'lcback' });
+    if ((s && s.running) || c.waiting) btnAt(cv, L + lw - 20, by, c.waiting ? 'Cancel' : 'Stop', act.codingStop, 'lcstop');
     else {
-        UI.button(cv, L + 20, by, 'Read now', act.codingRead, { key: 'lcread', filled: true });
-        if (act.codingAsk) UI.button(cv, L + 36 + Math.ceil(cv.textWidth('Read now', 17, { font: 'bold' })) + 44, by, 'Full search', () => act.codingAsk(true), { key: 'lcfull' });
+        const rw = btnAt(cv, L + lw - 20, by, 'Read now', act.codingRead, 'lcread', { filled: true });
+        if (act.codingAsk) btnAt(cv, L + lw - 32 - rw, by, 'Full search', () => act.codingAsk(true), 'lcfull');
     }
-    const cw = Math.ceil(cv.textWidth('Back', 17, { font: 'bold' })) + 44;
-    UI.button(cv, L + lw - 20 - cw, by, 'Back', act.codingClose, { key: 'lcback' });
     // right: the reads kept, newest first, and the codes to send the newest
     UI.card(cv, x, T, w, hh, 'Kept in the app');
     // what changed since the read before: how a setting's place is found (read, change it with a coding app, read again)
@@ -964,7 +984,7 @@ function pageCoding(cv, v, st, t, act) {
         cv.text(String(d.at || '').replace('T', ' ').slice(0, 16), x + 20, y, 16, C.text, lit);
         cv.text(d.found == null ? '' : d.found + ' records', x + w - 20, y, 16, C.dim, { align: 'right', literal: true });
     });
-    if (list.length && !(s && s.running)) UI.button(cv, x + 20, by, 'Show as QR codes', act.codingShow, { key: 'lcshow' });
+    if (list.length && !(s && s.running)) btnAt(cv, x + w - 20, by, 'Show as QR codes', act.codingShow, 'lcshow');
 }
 
 /* ---------- helpers ---------- */
@@ -972,7 +992,17 @@ function pageCoding(cv, v, st, t, act) {
 const CUSTOM_START = [255, 70, 160];
 /** The OS X look of a colour (D30, the car's own colour choice): a round lens lit from the top left, its glow, a ring
  * round the one chosen, the name under it; Custom has the colour wheel as its ring. */
+/**
+ * The colour Ice has its own line in the language files, "Ice (colour)" (Road Conditions' "Ice" is black ice, which is a
+ * different word in Russian); English and a language without that line show the plain "Ice".
+ */
+function colourName(name) {
+    if (name !== 'Ice') return name;
+    const k = 'Ice (colour)', t = UI.litText(k);
+    return t === k ? name : t;
+}
 function colourBall(cv, cx, cy, r, name, rgb, sel, custom, bare) {
+    name = colourName(name);
     // OS X's colour discs (the owner's photo 20:45): a flat disc of the colour, lit softly from above (no glossy
     // spot), a faint halo of its own light; the chosen one inside a thin white ring with a gap; Custom a ring of
     // every hue round the colour picked

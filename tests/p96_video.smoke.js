@@ -135,7 +135,7 @@ async function phoneAddress() {
     assert.strictEqual(r.status, 200, r.body);
     assert.strictEqual((await post(8096, 'k=' + k + '&url=' + encodeURIComponent('https://www.netflix.com/watch/1'))).status, 400);
     const after = await read();
-    assert.ok(/their video is encrypted/.test(after), after);
+    assert.ok(/their video is encrypted/.test(after.replace(/ \| /g, ' ')), after);   // the words may stand on two lines
     // typed on the screen: a protected one is refused and stays on the page, a good one is saved
     await tap('p96button|vtype');
     for (const k of ['vtp|https://', 'vtk|n', 'vtk|e', 'vtk|t', 'vtk|f', 'vtk|l', 'vtk|i', 'vtk|x', 'vtp|.com']) await tap(k);

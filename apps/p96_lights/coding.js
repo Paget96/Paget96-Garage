@@ -408,7 +408,7 @@ function progress(st, now) {
         if (p.state === 'done') return 'Done, ' + p.found + ' found';
         if (p.state === 'missing') return 'Not in this car';
         if (p.state === 'stopped') return 'Stopped, goes on next time';
-        if (p.state === 'next') return 'Next';
+        if (p.state === 'next') return 'waiting';
         return (p.state === 'search' ? 'Searching, ' : p.state === 'known' ? 'Reading, ' : 'Asking, ') + Math.round(partOf(p) * 100) + ' %, ' + p.found + ' found';
     };
     return { now: now1, part: cur ? partOf(cur) : all, all: all, left: left, units: plan.map((p) => ({ name: p.name, says: says(p), on: p === cur })) };

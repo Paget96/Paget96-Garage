@@ -676,7 +676,7 @@ test('clear dialog drawn: the warning only while the engine unit is ticked; tick
     const h = { tick: (a) => { ticked = ticked.indexOf(a) >= 0 ? ticked.filter((x) => x !== a) : ticked.concat([a]); },
         all: () => { const every = M.clearAll(units); ticked = every.every((a) => ticked.indexOf(a) >= 0) && every.some(M.isEngine) ? M.clearDefaults(units) : every; }, cancel: () => {}, run: () => {} };
     const drawn = () => { const c = textCanvas(); UI.dialog(c.cv, VIEW.clearDialog(units, ticked, h), 0, { a: 1 }); return c; };
-    const warned = (c) => c.texts.some((t) => /READINESS GOES BACK/.test(t));
+    const warned = (c) => c.texts.some((t) => /readiness goes back/i.test(t));
     let c = drawn();
     assert.deepStrictEqual(ticked, [0x40]);
     assert.ok(!warned(c), 'no warning while the engine unit is not ticked');

@@ -79,10 +79,14 @@ function lanesArt(cv, x, y, w, h, t) {
 }
 /** Off, Test, On: what is on the glass with each. */
 function showArt(cv, x, y, w, h, t) {
-    const k = Math.floor(t / 3) % 3, g = glass(x, y + 44, w, h - 44), cw = (w - 24) / 3;
+    // a low, wide room (the How to use page with a long text): the three words stand left of the glass, which then has the
+    // room's whole height; under them it was a smudge (2026-12-23)
+    const k = Math.floor(t / 3) % 3, wide = h < 230 && w > 620, sw = wide ? Math.min(330, w * 0.3) : w;
+    const gh = h, gw = Math.min(w - sw - 24, gh * 2);
+    const g = wide ? { x: x + sw + 24 + (w - sw - 24 - gw) / 2, y: y, w: gw, h: gh } : glass(x, y + 44, w, h - 44), cw = (sw - 24) / 3, cy = wide ? y + h / 2 - 40 : y + 4;
     ['Off', 'Test', 'On'].forEach((s, i) => {
-        cv.roundRect(x + i * (cw + 12), y + 4, cw, 36, 9, UI.withAlpha(i === k ? C.accent : C.text, i === k ? 0.2 : 0.07));
-        cv.text(s, x + i * (cw + 12) + cw / 2, y + 28, 17, i === k ? C.accent : C.soft, { font: 'bold', align: 'center', literal: true });
+        cv.roundRect(x + i * (cw + 12), cy, cw, 36, 9, UI.withAlpha(i === k ? C.accent : C.text, i === k ? 0.2 : 0.07));
+        cv.text(s, x + i * (cw + 12) + cw / 2, cy + 24, 17, i === k ? C.accent : C.soft, { font: 'bold', align: 'center', literal: true });
     });
     PV.draw(cv, g.x, g.y, g.w, g.h, k === 2 ? frame(t, 'drive') : { layout: 'minimal' }, k === 2 ? PLACE : NONE);
     if (k === 1) {
@@ -90,7 +94,7 @@ function showArt(cv, x, y, w, h, t) {
         cv.strokeRoundRect(fx, fy, fw, fh, 8, 2.5, C.green);
         cv.line(fx + fw / 2 - 14, fy + fh / 2, fx + fw / 2 + 14, fy + fh / 2, 2.5, C.green); cv.line(fx + fw / 2, fy + fh / 2 - 14, fx + fw / 2, fy + fh / 2 + 14, 2.5, C.green);
     }
-    say(cv, ['shown in the app only', 'a frame on the glass, to set the place', 'your picture on the glass'][k], x + w / 2, y + h - 14);
+    say(cv, ['shown in the app only', 'a frame on the glass, to set the place', 'your picture on the glass'][k], wide ? x + sw / 2 : x + w / 2, wide ? cy + 68 : y + h - 14);
 }
 /** The start: the car's display comes, half a minute later the picture. */
 function startArt(cv, x, y, w, h, t) {

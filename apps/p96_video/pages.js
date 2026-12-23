@@ -116,16 +116,16 @@ function tile(cv, x, y, w, h, l, S, act, u, foot) {
 /** One video as a row: its picture (16:9, whole), beside it the whole name and the channel. */
 function row(cv, x, y, w, h, l, S, act) {
     UI.card(cv, x, y, w, h, '');
-    const ph = Math.round(h - 16), pw = Math.round(ph * 16 / 9), tx = x + 8 + pw + 18, tw = x + w - 14 - tx;
-    picture(cv, x + 8, y + 8, pw, ph, l, S);
-    playMark(cv, x + 8 + pw / 2, y + 8 + ph / 2, 18);
-    if (l.live) badge(cv, x + pw, y + ph - 24, 'LIVE', true);
-    else if (l.dur) badge(cv, x + pw, y + ph - 24, M.fmtTime(l.dur));
+    const ph = Math.round(h - 8), pw = Math.round(ph * 16 / 9), tx = x + 4 + pw + 18, tw = x + w - 14 - tx;
+    picture(cv, x + 4, y + 4, pw, ph, l, S);
+    playMark(cv, x + 4 + pw / 2, y + 4 + ph / 2, 18);
+    if (l.live) badge(cv, x + pw - 4, y + ph - 26, 'LIVE', true);
+    else if (l.dur) badge(cv, x + pw - 4, y + ph - 26, M.fmtTime(l.dur));
     if (!l.live && l.dur && l.pos) {
-        cv.roundRect(x + 8, y + ph + 4, pw, 4, 2, UI.withAlpha('#ffffff', 0.3));
-        cv.roundRect(x + 8, y + ph + 4, Math.max(4, pw * M.clamp(l.pos / l.dur, 0, 1)), 4, 2, C.accent);
+        cv.roundRect(x + 4, y + ph, pw, 4, 2, UI.withAlpha('#ffffff', 0.3));
+        cv.roundRect(x + 4, y + ph, Math.max(4, pw * M.clamp(l.pos / l.dur, 0, 1)), 4, 2, C.accent);
     }
-    if (l.fav) star(cv, x + 26, y + 26, 10, C.amber);
+    if (l.fav) star(cv, x + 22, y + 22, 10, C.amber);
     const n = UI.fitLines(cv, l.name, 20, lit, tw), from = UI.fitLines(cv, l.label, 16, lit, tw);
     // in the middle of the row's height, the name and the channel as one block
     const all = n.lines.length * n.pitch + 4 + from.lines.length * from.pitch;
@@ -183,7 +183,7 @@ function pageAdd(cv, S, V, act, t) {
     UI.card(cv, L, T, lw, h, 'Scan with your phone', { info: INFO.phone });
     const a = S.phone && S.phone.address;
     if (a) {
-        const q = QR.encode(a, { ecl: 'M' }), px = Math.max(2, Math.floor((h - 120) / (q.size + 8))), qw = (q.size + 8) * px;
+        const q = QR.encode(a, { ecl: 'M' }), px = Math.max(2, Math.min(Math.floor((h - 120) / (q.size + 8)), Math.floor((lw - 40) / (q.size + 8)))), qw = (q.size + 8) * px;   // inside the card, 20 px each side
         cv.roundRect(L + (lw - qw) / 2, T + 54, qw, qw, 12, '#ffffff');
         QR.draw(cv, q, L + (lw - qw) / 2, T + 54, px, { light: null });   // its quiet zone is the plate's edge
         cv.text('phone and car on the same Wi-Fi', L + lw / 2, T + h - 20, 17, C.dim, mid);
@@ -195,7 +195,8 @@ function pageAdd(cv, S, V, act, t) {
     UI.card(cv, x, T, w, h, 'What plays', { info: INFO.kinds });
     const rows = [['YouTube', 'a video, a playlist or a channel'], ['Video files', 'MP4, MKV, WebM, from a link or a USB stick'], ['Live streams', 'm3u8'],
         ['Whole lists', 'm3u, each entry its own video']];
-    const RS = 40;
+    // the rows share the room over the action row at the card's foot
+    const RS = Math.max(40, Math.min(54, (h - 66 - 24 - 82) / 5));
     rows.forEach((r, i) => {
         cv.circle(x + 32, T + 82 + i * RS, 6, C.green);
         cv.text(r[0], x + 50, T + 89 + i * RS, 20, C.text, lit);
@@ -204,12 +205,15 @@ function pageAdd(cv, S, V, act, t) {
     cv.circle(x + 32, T + 82 + 4 * RS, 6, C.red);
     UI.fitText(cv, 'Netflix, HBO, Disney+, Prime and other protected services do not play.', x + 50, T + 89 + 4 * RS, 17, C.dim, lit, w - 74);
     // without a phone: the address typed on the screen
-    UI.button(cv, x + 22, T + 89 + 4 * RS + 18, 'Type the link', () => act.type(1), { key: 'vtype' });
+    const tb = Math.ceil(cv.textWidth('Type the link', 17, { font: 'label' })) + 48;
+    UI.button(cv, x + w - 20 - tb, T + h - 66, 'Type the link', () => act.type(1), { key: 'vtype' });
     const ad = S.added;
     if (ad && S.now - ad.at < 20000) {
-        const col = ad.ok ? C.green : C.amber;
-        cv.roundRect(x + 22, T + h - 74, w - 44, 52, 10, UI.withAlpha(col, 0.18));
-        UI.fitText(cv, ad.ok ? 'Saved: ' + ad.name : ad.why, x + 40, T + h - 41, 18, C.text, lit, w - 80);
+        const col = ad.ok ? C.green : C.amber, nw = w - 44 - tb - 14;
+        // as high as its lines need, on the button's line, the words in its middle
+        const said = ad.ok ? 'Saved: ' + ad.name : ad.why, fl = UI.fitLines(cv, said, 18, lit, nw - 36), more = (fl.lines.length - 1) * fl.pitch, nh = Math.max(52, 28 + more);
+        cv.roundRect(x + 22, T + h - 18 - nh, nw, nh, 10, UI.withAlpha(col, 0.18));
+        UI.fitText(cv, said, x + 40, T + h - 18 - nh / 2 - more / 2 + 6, 18, C.text, lit, nw - 36);
     }
 }
 
@@ -231,7 +235,7 @@ function pageYouTube(cv, S, V, act) {
     const list = y.list || [], pages = on && !y.busy && !y.why ? Math.ceil(list.length / FOUND_PAGE) : 0, p = foundAt(S, V);
     if (pages > 1) {
         // the next videos found, at the right end: Back keeps its place while there is nothing before
-        const wide = (t) => Math.ceil(cv.textWidth(t, 17, { font: 'label' })) + 48, x = R - wide('More');   // as UI.button() makes them
+        const wide = (t) => Math.ceil(cv.textWidth(UI.litText(t), 17, { font: 'label' })) + 48, x = R - wide('More');   // as UI.button() makes them
         UI.button(cv, x, T, 'More', () => act.more(1), { key: 'vynext', disabled: p >= pages - 1 });
         UI.button(cv, x - 10 - wide('Back'), T, 'Back', () => act.more(-1), { key: 'vyprev', disabled: p < 1 });
     } else UI.fitText(cv, 'without signing in', R, T + 30, 17, C.dim, right, 220);
@@ -288,7 +292,9 @@ function typedSays(text, why, mode) {
     return ['Kept as: ' + k.label, C.green];
 }
 function pageType(cv, S, V, act) {
-    const e = V.typed || { text: '' }, w = R - L, bw = 330, fw = w - bw - 14;
+    const e = V.typed || { text: '' }, w = R - L, wide = (t) => Math.ceil(cv.textWidth(UI.litText(t), 17, { font: 'label' })) + 48;   // as UI.button() makes them
+    // the two buttons end on the right margin in every language, the field has the rest
+    const bw = wide('Cancel') + 12 + wide(e.mode === 'search' ? 'Search' : 'Save'), fw = w - bw - 14;
     cv.roundRect(L, T, fw, 56, 12, UI.withAlpha(C.text, 0.08));
     cv.strokeRoundRect(L, T, fw, 56, 12, 1.5, C.accent);
     const shown = tailFit(cv, e.text, 24, fw - 44), tw = e.text ? cv.textWidth(shown, 24, raw) : 0;
@@ -439,12 +445,13 @@ function pageFull(cv, S, V, act) {
         const n = UI.fitText(cv, s, cx, mid0 - 24, 24, white, mid, a.w - 200);
         UI.button(cv, cx - 80, mid0 + 10 + (n - 1) * 30, 'Try again', () => act.play(l.id), { filled: true, key: 'vagain' });
     } else if (s) UI.fitText(cv, s, inR, cy + 8, 18, white, right, a.w / 2 - 120);
-    controls(cv, inL + 8, y1 - 116, inR - inL - 16, l, S, white);
+    // the bar and its times stand on the page margin both sides (nothing in them is pressed, so the car's Back column is free for them)
+    controls(cv, a.x + L, y1 - 116, a.w - 2 * L, l, S, white);
     transport(cv, cx, y1 - 42, S, l, act, white);
     // what a press gives: the whole picture with black beside it, or the whole screen with its edges cut
     if (!sameShape(a, vw, vh)) {
         const say = fill ? 'Whole picture' : 'Fill the screen', bw = Math.ceil(cv.textWidth(say, 17, { font: 'label' })) + 48;
-        UI.button(cv, inR - 8 - bw, y1 - 64, say, () => act.shape(fill ? 'fit' : 'fill'), { key: 'vshape' });
+        UI.button(cv, inR - bw, y1 - 64, say, () => act.shape(fill ? 'fit' : 'fill'), { key: 'vshape' });
     }
 }
 
@@ -472,16 +479,18 @@ function pageVideo(cv, S, V, act, t) {
     const h = UI.hh(), w = R - L, parked = shows(S);
     UI.card(cv, L, T, w, h, parked ? l.name : 'Sound only while driving', { info: INFO.park });
     // fits the smallest page (about 305 high) and anchors the controls to the bottom on a taller one
-    const pw = 260, ph = Math.round(pw * 9 / 16);
+    const ph = Math.round(Math.max(146, Math.min(236, h - 48 - 132))), pw = Math.round(ph * 16 / 9);
     picture(cv, L + 24, T + 48, pw, ph, l, S);
     if (!parked) cv.fillRect(L + 24, T + 48, pw, ph, UI.withAlpha('#000000', 0.35));
     const tx = L + 24 + pw + 30, tw = R - 24 - tx;
     UI.fitText(cv, l.name, tx, T + 80, 30, C.text, lit, tw);
     cv.text(l.label, tx, T + 106, 18, C.dim, lit);
     const say = says(S, l);
-    if (say) UI.fitText(cv, say, tx, T + 136, 19, C.text, lit, tw);
-    const by = T + 150;
+    // a line that needs two lines (a longer language) moves the buttons and the bar down, so nothing lies on it
+    const sn = say ? UI.fitText(cv, say, tx, T + 134, 19, C.text, lit, tw) : 1, more = Math.max(0, (Number(sn) || 1) - 1);
+    const by = T + 150 + more * 22;
     let bx = tx;
+    bx += UI.button(cv, bx, by, l.yt ? 'Back to YouTube' : 'Back to my links', () => act.close(), { key: 'vback' }) + 12;
     // a video on the stick is the stick's: no star and nothing removed from it; one YouTube found is saved or not
     if (l.yt) {
         const kept = !!(S.links.kept && S.links.kept(l.url));
@@ -490,8 +499,7 @@ function pageVideo(cv, S, V, act, t) {
         bx += UI.button(cv, bx, by, l.fav ? 'Unfavourite' : 'Favourite', () => act.fav(l.id), { key: 'vfav' }) + 12;
         bx += UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' }) + 12;
     }
-    UI.button(cv, bx, by, l.yt ? 'Back to YouTube' : 'Back to my links', () => act.close(), { key: 'vback' });
-    controls(cv, L + 24, Math.max(T + 215, T + h - 110), w - 48, l, S);
+    controls(cv, L + 24, Math.max(T + 215 + more * 14, T + h - 110), w - 48, l, S);
     transport(cv, L + w / 2, T + h - 34, S, l, act);
 }
 

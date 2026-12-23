@@ -34,5 +34,5 @@ const only = page('Flash', { running: null, flashOnly: true });
 assert.ok(/This car flashes the high beam only/.test(only) && PLAY.test(only), only);
 assert.ok(!GROUPS.test(only) && !/Yours/.test(only) && !EDIT.test(only), only);
 const unknown = page('Party', { running: null, unknown: true });
-assert.ok(/its body controller is not known/.test(unknown) && !PLAY.test(unknown), unknown);
+assert.ok(/its body controller is not known/.test(unknown.replace(/ \| /g, ' ')) && !PLAY.test(unknown), unknown);
 console.log('ok   the Shows page offers only what the car can play');

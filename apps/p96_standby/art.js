@@ -126,6 +126,30 @@ function batteryArt(cv, x, y, w, h, t) {
     cv.text('resting: 12.4 V and more is healthy, under 12.2 V charge it', cx, y + h - 26, 15, C.dim, lit);
 }
 
+/**
+ * The high-voltage battery: a flat pack of cells under the floor, filling from where the charge began towards the
+ * charge target (the white line), the charge in % under it. No words, so it reads the same in every language.
+ */
+function packArt(cv, x, y, w, h, t) {
+    const cx = x + w / 2, cy = y + h / 2 - 24, bw = Math.min(380, w - 80), bh = 120, n = 8, p = 12, g = 6;
+    const x0 = cx - bw / 2, y0 = cy - bh / 2, cw = (bw - 2 * p - (n - 1) * g) / n;
+    const from = 37, to = 80, soc = from + (to - from) * ease(Math.min(1, ((t / 9) % 1) * 1.25));
+    cv.strokeRoundRect(x0, y0, bw, bh, 18, 4, K.GREY);
+    cv.roundRect(x0 + bw + 5, cy - 22, 10, 44, 5, K.GREY);
+    for (let i = 0; i < n; i++) {
+        const lo = i * 100 / n, f = Math.max(0, Math.min(1, (soc - lo) / (100 / n))), ix = x0 + p + i * (cw + g);
+        cv.roundRect(ix, y0 + p, cw, bh - 2 * p, 7, K.DARK);
+        if (f > 0.08) cv.roundRect(ix, y0 + p, Math.max(8, cw * f), bh - 2 * p, 7, lo + 100 / n <= from ? UI.withAlpha(C.green, 0.55) : C.green);
+    }
+    const tx = x0 + p + (bw - 2 * p) * to / 100;
+    cv.fillRect(tx - 1, y0 - 10, 3, bh + 20, C.text);
+    // the bolt above the pack, steady: this is the battery that takes the charge
+    const bx = cx, by = y0 - 46;
+    cv.stroke([[bx + 8, by - 24], [bx - 10, by + 2], [bx + 2, by + 2], [bx - 8, by + 26], [bx + 12, by - 4], [bx, by - 4], [bx + 8, by - 24]], 3, C.green);
+    cv.text(Math.round(soc) + ' %', cx, y0 + bh + 54, 30, C.text, { font: 'num', align: 'center', literal: true });
+    cv.text('+' + Math.round(soc - from) + ' %', cx, y0 + bh + 84, 18, C.green, { font: 'bold', align: 'center', literal: true });
+}
+
 /** Range: a road running away, the fuel needle falling slowly. */
 function rangeArt(cv, x, y, w, h, t) {
     const cx = x + w / 2, hz = y + 70, base = y + h - 60;
@@ -353,4 +377,4 @@ function weatherArt(cv, x, y, w, h, t) {
     });
 }
 
-module.exports = { sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, keyArt, climateArt, dayArt, driveArt, valetArt };
+module.exports = { sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, packArt, rangeArt, doorsArt, heatArt, keyArt, climateArt, dayArt, driveArt, valetArt };

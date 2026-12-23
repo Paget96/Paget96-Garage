@@ -132,7 +132,7 @@ function kick(opts) {
     const r = new Recorder(1920, 720), out = [], text = r.text;
     r.text = function (s) { out.push(String(s)); return text.apply(this, arguments); };
     P.draw(r, m, 1);
-    assert(out.some((s) => s === 'CHANGE') && out.some((s) => s === '2 > 3') && out.some((s) => /^No kickdown yet/.test(s)), 'the Shifts page: ' + out.join(' | '));
+    assert(out.some((s) => s === 'Change') && out.some((s) => s === '2 > 3') && out.some((s) => /^No kickdown yet/.test(s)), 'the Shifts page: ' + out.join(' | '));
     console.log('ok   the Shifts page shows the upshifts, the kickdowns, the oil bands and the pull per gear (T200)');
 }
 {

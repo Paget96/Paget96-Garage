@@ -31,6 +31,6 @@ const main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
 const pages = fs.readFileSync(path.join(APP, 'pages.js'), 'utf8');
 assert.ok(/D\.frameAt\(3600, rev\(\)\)[^\n]*layout: 'turn'/.test(main), 'the demo numbers with the turn card, never the car');
 assert.ok(/val\('hudOn'\) !== 'test' && example\.step/.test(main), 'Test pattern wins over the example');
-assert.ok(/textAction\([^\n]*'Show an example', act\.example/.test(pages), 'Show an example on the HUD page');
+assert.ok(/footButton\([^\n]*'Show an example', act\.example/.test(pages), 'Show an example on the HUD page');
 assert.ok(/Show an example/.test(fs.readFileSync(path.join(APP, 'README.md'), 'utf8')), 'How to use names it');
 console.log('hud_example: ok');

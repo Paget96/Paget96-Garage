@@ -214,7 +214,7 @@ test('the page says which unit is read and where, each unit\'s turn, and how lon
     const one = searching[searching.length - 1];
     assert.deepStrictEqual(one.units.map((u) => u.name), ['Body controller', 'Left headlight', 'Right headlight', 'Engine unit']);
     assert.ok(one.units[0].on && /^Searching, \d+ %, \d+ found$/.test(one.units[0].says), one.units[0].says);
-    assert.deepStrictEqual(one.units.slice(1).map((u) => u.says), ['Next', 'Next', 'Next']);
+    assert.deepStrictEqual(one.units.slice(1).map((u) => u.says), ['waiting', 'waiting', 'waiting']);
     assert.ok(one.part > 0 && one.part <= 1 && one.all > 0 && one.all < 1);
     assert.strictEqual(one.left, null, 'no time left said before the pace is known');
     const end = C.progress(r.state, 0);

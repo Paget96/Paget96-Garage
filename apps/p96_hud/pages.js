@@ -130,7 +130,7 @@ const INFO = {
             'An app shows here once it has been opened since the car started. Nothing is sent to the car and no button of the car is used.' },
 };
 const TOPICS = [
-    { title: 'Put it on the glass', draw: ART.showArt, note: 'New, seen on one car so far: start with Test.',
+    { title: 'Put it on the glass', draw: ART.showArt, wide: true, note: 'New, seen on one car so far: start with Test.',
         text: 'On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there. Test ends by itself once the car drives or after 90 s, and the HUD goes to On.\n\nShow an example, under the picture on the HUD page, puts a sample turn card and values on the glass for 10 s, so you can set the place against a real looking picture. It is a sample, never your car\'s values: it ends at once when the car moves, and a second tap ends it.\n\nWhile Test is on, the page shows the frame the HUD gets and seven lines on how it went: a photo of them helps a report, and Save these lines keeps them as a file in the app\'s data folder (diag, the newest 10; no position, no VIN).\n\nEverything is light: black is clear glass, and the picture fades out towards the edge of the HUD\'s window.' },
     { title: 'Target, Wings, Tape', draw: ART.sportArt, note: 'New, not tried on a car yet.',
         text: 'Three sport layouts. Each shows the gear, the revs up to your shift point and four values: torque, pedal, side force and oil. A value your car does not send leaves its place to the next one.\n\nTarget: the revs run to the number of the next gear. Wings: two blades close in on the gear. Tape: the scale slides under a fixed mark.\n\nAmber means shift soon, all amber shift now, red the limit.\n\nAt night the same picture is darker and calmer: warm greys, thinner lines, and the shift mark swells slowly. Day and night look, in Settings, follows your car or stays on one.' },
@@ -181,8 +181,9 @@ function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
     cv.roundRect(x + 8, y + 8, w - 16, ih, 6, [3, 10, 24, 235]);
     if (cv.image) cv.image(TILE_ID[id], x + 8, y + 8, w - 16, ih);
     if (on) cv.strokeRoundRect(x, y, w, h, 8, 2, C.accent);
-    cv.text(name, x + 14, y + ih + 34, 18, on ? C.accent : C.text, { font: 'bold', literal: true });
-    if (sub) UI.fitText(cv, sub, x + 14, y + ih + 56, 14, C.sub || C.dim, lit, w - 28);
+    // the name in the regular letters of every tile title, a size over its line, so the two read as name and note
+    UI.fitText(cv, name, x + 14, y + ih + 34, 20, on ? C.accent : C.text, { font: 'label', literal: true }, w - 28);
+    if (sub) UI.fitText(cv, sub, x + 14, y + ih + 58, 14, C.sub || C.dim, lit, w - 28);
     if (cv.target) cv.target(x, y, w, h, onPress, 'hudlay|' + id, 10);
 }
 
@@ -243,21 +244,30 @@ function testSample(cv, x, y, w, h, st) {
     lines.forEach((ln, i) => UI.fitText(cv, ln, x, y + ph + 22 + i * step, 13, i === 4 && /confirmed/.test(ln) ? C.green : C.text, lit, w));
 }
 
+/** A card's action: a button with its right edge at right; a label longer than room goes left of it no further. Returns its width. */
+function footButton(cv, right, y, label, fn, key, room) {
+    const bw = Math.min(room, Math.ceil(cv.textWidth(label, 17, { font: 'label' })) + 48);
+    UI.button(cv, right - bw, y, label, fn || null, { key: key });
+    return bw;
+}
 function pageHud(cv, f, st, act) {
     const s = st.settings, lw = UI.pw(760), hh = UI.hh();
     UI.card(cv, L, T, lw, hh, 'On the glass', { info: INFO.glass });
+    // the card's one action is a button in its bottom right corner, as on every page (a line of blue words before
+    // 2026-12-23); what the glass and the cluster say now stands left of it, from the card's foot up
+    let bw;
     if (s.hudOn === 'test') {
         testSample(cv, L + 20, T + 56, lw - 40, hh - 150, st);
         // the seven lines kept as a file (T387, I342); after a press, where they went
-        UI.textAction(cv, L + 20, T + hh - 52, 'go', st.snapSaid || 'Save these lines', act.snapshot, 'hudsnap');
+        bw = footButton(cv, L + lw - 20, T + hh - 66, st.snapSaid || 'Save these lines', act.snapshot, 'hudsnap', lw - 40);
     }
     else {
         PV.draw(cv, L + 20, T + 56, lw - 40, hh - 140, Object.assign({}, f, { layout: s.hudLayout }), placeOf(s));
         // Show an example (T177, I118): a sample turn card and values on the glass for 10 s, to set its place by
-        UI.textAction(cv, L + 20, T + hh - 66, 'go', st.exampleLeft ? 'Example on the HUD: ' + st.exampleLeft + ' s, tap to end' : 'Show an example', act.example, 'hudexample');
+        bw = footButton(cv, L + lw - 20, T + hh - 66, st.exampleLeft ? 'Example on the HUD: ' + st.exampleLeft + ' s, tap to end' : 'Show an example', act.example, 'hudexample', lw - 40);
     }
+    const says = [], fw = lw - 40 - bw - 20;
     const on = glassLine(st.glass, s);
-    UI.fitText(cv, on[0], L + 20, T + hh - 20, 14, on[1], lit, lw - 40);
     // what the cluster says now (panel.js), while Instrument cluster is on
     if (s.clusterLook === 'theme' || s.clusterLook === 'tiles') {
         const p = String(st.panel || 'off');
@@ -272,7 +282,7 @@ function pageHud(cv, f, st, act) {
                 : ['Cluster: our picture is on', C.green])
             : p === 'off' ? ['Cluster: ' + (s.clusterWhen === 'always' ? 'waiting for the car' : 'shown in Sport'), C.dim]
             : ['Cluster: ' + p, C.amber];
-        UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
+        says.push(cl);
     } else if (s.clusterRegen === true && (st.regenMark === 'shown' || (s.clusterTurn !== true && s.clusterCold !== true && !(Number(s.clusterCentre) > 0)))) {
         // the filter cleaning card on BMW's cluster (regenmark.js, T400)
         const m = String(st.regenMark || 'off');
@@ -281,7 +291,7 @@ function pageHud(cv, f, st, act) {
             : m === 'wait' ? ['Filter cleaning on cluster: waiting for the car\'s display (two minutes after it is up)', C.amber]
             : m === 'shown' ? ['Filter cleaning on cluster: on the cluster', C.green]
             : ['Filter cleaning on cluster: shown while Exhaust sees a cleaning run, asked or near', C.dim];
-        UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
+        says.push(cl);
     } else if (s.clusterTurn === true && (s.clusterCold !== true || st.turnMark === 'shown')) {
         // the turn card on BMW's cluster (turnmark.js, T437); the cold mark's line while no turn is up
         const m = String(st.turnMark || 'off');
@@ -291,7 +301,7 @@ function pageHud(cv, f, st, act) {
             : m === 'shown' ? ['Turn on cluster: the next turn is on the cluster', C.green]
             : st.turnTheirs ? ['Turn on cluster: Maps on cluster shows the turn on its map', C.dim]
             : ['Turn on cluster: shown while a route runs', C.dim];
-        UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
+        says.push(cl);
     } else if (Number(s.clusterCentre) > 0 && s.clusterCold !== true) {
         // Cluster Centre on BMW's cluster (centre.js, T280)
         const m = String(st.centre || 'off');
@@ -300,7 +310,7 @@ function pageHud(cv, f, st, act) {
             : m === 'wait' ? ['Cluster Centre: waiting for the car\'s display (two minutes after it is up)', C.amber]
             : m === 'shown' ? ['Cluster Centre: on the cluster. Set the cluster\'s middle to Map view to see it whole', C.green]
             : ['Cluster Centre: shown once the car sends a temperature', C.dim];
-        UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
+        says.push(cl);
     } else if (s.clusterCold === true) {
         // the cold engine mark on BMW's cluster (coldmark.js, T215)
         const m = String(st.coldMark || 'off');
@@ -309,14 +319,23 @@ function pageHud(cv, f, st, act) {
             : m === 'wait' ? ['Cold mark: waiting for the car\'s display (two minutes after it is up)', C.amber]
             : m === 'shown' ? ['Cold mark: on the cluster while the oil warms up', C.green]
             : ['Cold mark: shown while the engine runs and the oil is under 90 °C', C.dim];
-        UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
+        says.push(cl);
     }
+    says.push(on);
+    // from the foot up, each on as many lines as it needs: a long one never runs out of the card or under the button
+    let fy = T + hh - 20;
+    says.reverse().forEach((q) => {
+        const FL = UI.fitLines(cv, q[0], 14, lit, fw);
+        fy -= (FL.lines.length - 1) * FL.pitch;
+        UI.fitText(cv, q[0], L + 20, fy, 14, q[1], lit, fw);
+        fy -= FL.pitch + 2;
+    });
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, hh, 'Layout', { info: INFO.layout });
     // the tiles a line taller when a sub needs two lines (a longer language), so it stays inside them
     // two rows: the sport layouts, then the calm ones; all tiles the same size
     const rowsOf = [LAYOUTS.slice(0, SPORTS), LAYOUTS.slice(SPORTS)], n = Math.max(rowsOf[0].length, rowsOf[1].length), tw = (w - 40 - 12 * (n - 1)) / n, two = LAYOUTS.some((l) => UI.wrap(cv, l[2], 14, tw - 28).length > 1);
-    const ih = Math.round((tw - 16) * H.IH / H.IW), full = ih + 72 + (two ? 18 : 0);
+    const ih = Math.round((tw - 16) * H.IH / H.IW), full = ih + 74 + (two ? 19 : 0);
     // a lower screen (iDrive 8) or a long note under the switches: the names alone, so the switches stay in the card
     const tight = 52 + 2 * full + 12 + 36 + 56 + (st.navMute ? 106 : 26) > hh, th = tight ? ih + 46 : full;
     // the tiles show one still example (st.tileFrame) where the app gives one: drawn once, not every frame (D36)
@@ -348,10 +367,10 @@ function pagePosition(cv, f, st, act) {
     const rows = [['hudSize', 'Size', '%', 10], ['hudX', 'Left and right', 'px', 10], ['hudY', 'Up and down', 'px', 10]];
     rows.forEach((r, i) => {
         const v = Number(s[r[0]]) || 0, l = LIM[r[0]];
-        UI.sliderRow(cv, ix, T + 112 + i * Math.min(60, Math.floor((hh - 112 - 52) / 3)), iw, { name: r[1], text: (r[0] !== 'hudSize' && v > 0 ? '+' : '') + v + ' ' + r[2], part: (v - l[0]) / (l[1] - l[0]),
+        UI.sliderRow(cv, ix, T + 112 + i * Math.min(60, Math.floor((hh - 112 - 76) / 3)), iw, { name: r[1], text: (r[0] !== 'hudSize' && v > 0 ? '+' : '') + v + ' ' + r[2], part: (v - l[0]) / (l[1] - l[0]),
             from: r[0] === 'hudSize' ? 0 : 0.5, key: 'hud' + r[0], onMinus: () => act.nudge(r[0], -r[3]), onPlus: () => act.nudge(r[0], r[3]) });
     });
-    UI.textAction(cv, ix, T + hh - 24, 'reset', 'Back to the middle', act.recentre, 'hudcentre');
+    footButton(cv, x + w - 20, T + hh - 66, 'Back to the middle', act.recentre, 'hudcentre', iw);
 }
 
 function head(cv, st, act) {

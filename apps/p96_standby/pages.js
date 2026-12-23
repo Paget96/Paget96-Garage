@@ -115,9 +115,9 @@ const INFO = {
     drive: { label: 'This drive', title: 'The drive in numbers', draw: A.driveArt,
         text: 'A drive starts when the car moves and ends when it has stood for 3 minutes. The distance comes from the car\'s speed, added up many times a second. The average is the distance over the time from start to the last moment the car moved.\n\n' +
             'Fuel is the car\'s own trip computer average (trip 1), when the car sends it: blue up to 9.9 l/100 km, white to 12.9, yellow to 15.9 and red from 16.' },
-    electric: { label: 'Battery', title: 'The high-voltage battery', draw: A.batteryArt,
+    electric: { label: 'Battery', title: 'The high-voltage battery', draw: A.packArt,
         text: 'A plug-in hybrid\'s or an electric car\'s battery: its charge, the electric range and, while it charges, the power going in and the time to the charge target. These come from the Paget96 Garage app Electric, when it is installed; Standby asks the car nothing for them.' },
-    charging: { label: 'Charging', title: 'What this charge has given', draw: A.batteryArt,
+    charging: { label: 'Charging', title: 'What this charge has given', draw: A.packArt,
         text: 'The high-voltage battery\'s charge, the power going in, the time to the charge target and what was added since the charge began. The values come from the Paget96 Garage app Electric; Standby asks the car nothing for them.\n\n' +
             'The beginning is the first moment the head unit was awake while the car charged, so a charge started before that shows less than it gave. While the head unit sleeps the charge goes on, and is counted on when it wakes and the car has not moved.',
         note: 'The power is what reaches the battery; the charger gives a little more.' },
@@ -320,8 +320,12 @@ function wordCard(cv, x, y, w, h, label, big, sub, color, info, extra, room) {
     let bs = 44;
     while (bs > 24 && cv.textWidth(word, bs, { font: 'bold' }) > max) bs -= 2;
     cv.text(word, x + 20, y + 88 - Math.round((44 - bs) / 3), bs, C.text, { font: 'bold', literal: true });
-    if (extra) extra(cv, x, y, w, h);
-    if (sub) cv.text(sub, x + 20, y + h - 13, 15, UI.STATUS[color] || color || C.dim, lit);
+    const beside = extra ? extra(cv, x, y, w, h) : null;
+    // the line right under the word, as on the number cards beside it; the note card (no word) keeps it at its foot
+    if (!sub) return;
+    const sc = UI.STATUS[color] || color || C.dim;
+    if (big) cv.text(sub, x + 20, y + 114, 16, sc, lit);
+    else UI.fitText(cv, sub, x + 20, y + h - 30, 16, sc, lit, isNum(beside) ? beside : w - 40);
 }
 /** Level bars of one seat: three short pills, filled up to its level. */
 function seatBars(cv, x, y, lvl, name) {
@@ -426,11 +430,13 @@ function glanceCards(v, act, clock) {
                 const seats = (isNum(s.DR) ? 1 : 0) + (isNum(s.PS) ? 1 : 0), wheel = v.has('wheel');
                 const need = (seats ? seats * 118 - 22 : 0) + (wheel ? (seats ? 24 : 0) + 40 : 0);
                 // beside the big word where the card is wide, else on a row under it
-                const under = w - 40 - need < 190, gy = under ? y + 112 : y + 64;
+                const under = w - 40 - need < 190, gy = under ? y + 136 : y + 64;
                 let bx = under ? x + 22 : x + w - 36 - need;
+                // in a narrow card the seats stand closer, so the wheel stays inside the card
+                const step = under && seats ? Math.max(102, Math.min(118, (w - 44 - (wheel ? 46 : 0)) / seats)) : 118;
                 // as they sit in the car: the driver's first with the wheel on the left, last with it on the right
                 const sit = [['DR', 'driver'], ['PS', 'passenger']];
-                (UI.rhd() ? sit.reverse() : sit).forEach((q) => { if (isNum(s[q[0]])) { seatBars(cv, bx, gy, s[q[0]], q[1]); bx += 118; } });
+                (UI.rhd() ? sit.reverse() : sit).forEach((q) => { if (isNum(s[q[0]])) { seatBars(cv, bx, gy, s[q[0]], q[1]); bx += step; } });
                 if (wheel) wheelGlyph(cv, bx + (seats ? 2 : 0) + 20, gy + 5, !!v.wheel || !!wl, wl);
             } });
     }
@@ -446,6 +452,7 @@ function glanceCards(v, act, clock) {
                 fit.lines.forEach((ln, i) => cv.text(ln, x + 76, y + 54 + fit.size + i * fit.lh, fit.size, empty ? C.dim : C.text, { font: 'bold', literal: true }));
                 const bw = Math.ceil(cv.textWidth(label, 17, { font: 'label' })) + 48;
                 UI.button(cv, x + w - 20 - bw, y + h - 62, label, act && act.noteOpen ? act.noteOpen : null, { key: 'sbpark' });
+                return w - 56 - bw;   // the room beside the button, for when it was parked
             } });
     }
     if (v.has('cabin')) {
@@ -524,9 +531,11 @@ function pageCharging(cv, v, st) {
                 cv.text('ready at ' + time(st.now + el.eta * 60000), rx, T + 170, 18, C.dim, { align: 'right', literal: true });
             }
         } else cv.text('not charging', rx, T + 106, 30, C.dim, o);
-        const by = T + 210, bh = Math.min(92, H - 290);
-        batteryBar(cv, L + 30, by, lw - 74, bh, el.soc, on && c ? c.soc0 : null, on ? target : null, on ? C.green : el.soc < 20 ? C.amber : C.blue);
-        if (isNum(el.range)) cv.text((el.kind === 'phev' ? 'electric range ' : 'range ') + dist(el.range), L + 30, by + bh + 44, 22, C.text, lit);
+        // the bar takes the room the page has, its scale under it, the range on the card's foot
+        const by = T + 210, bh = Math.max(64, Math.min(150, H - 304)), bx = L + 30, bw = lw - 74;
+        batteryBar(cv, bx, by, bw, bh, el.soc, on && c ? c.soc0 : null, on ? target : null, on ? C.green : el.soc < 20 ? C.amber : C.blue);
+        [0, 50, 100].forEach((q) => cv.text(q + ' %', bx + 8 + (bw - 16) * q / 100, by + bh + 30, 17, C.dim, { align: q === 0 ? 'left' : q === 100 ? 'right' : 'center', literal: true }));
+        if (isNum(el.range)) cv.text((el.kind === 'phev' ? 'electric range ' : 'range ') + dist(el.range), L + 30, T + H - 26, 22, C.text, lit);
     }
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, H, on || !c ? 'This charge' : 'Last charge', { info: INFO.charging });
@@ -539,8 +548,9 @@ function pageCharging(cv, v, st) {
     rows.push(['From', f(c.soc0) + ' %'], ['Began', time(c.t0)]);
     if (!on) rows.push(['Ended', time(c.t)]);
     rows.push(['Time', hm(add.ms / 60000)]);
+    const rp = Math.max(52, Math.min(62, (H - 100) / (rows.length - 1)));
     rows.forEach((r, i) => {
-        const y = T + 76 + i * 52;
+        const y = T + 76 + i * rp;
         cv.text(r[0], x + 20, y, 18, C.dim, lit);
         cv.text(r[1], x + w - 20, y, 22, r[2] || C.text, { font: 'bold', align: 'right', literal: true });
         if (i < rows.length - 1) cv.fillRect(x + 20, y + 22, w - 40, 1, C.hair);
@@ -650,8 +660,9 @@ function pageValet(cv, v, st, act) {
         cv.text(q[1], L + lw - 20, y, 22, q[2] ? C.red : C.text, { font: 'bold', align: 'right', literal: true });
         if (i < rows.length - 1) cv.fillRect(L + 20, y + 22, lw - 40, 1, C.hair);
     });
-    const bw = btnAt(cv, L + lw - 20, T + H - 66, 'Valet on', act.valetOn, 'sbvalet');
-    btnAt(cv, L + lw - 32 - bw, T + H - 66, 'Clear the log', act.valetClear, 'sbvalclr');
+    // one action row: the log's own action on the left, the main one filled on the right
+    btnAt(cv, L + lw - 20, T + H - 66, 'Valet on', act.valetOn, 'sbvalet', { filled: true });
+    UI.button(cv, L + 20, T + H - 66, 'Clear the log', act.valetClear, { key: 'sbvalclr' });
     const rx = L + lw + 14, rw = R - rx;
     UI.card(cv, rx, T, rw, H, 'Limits passed');
     if (!r.events.length) {

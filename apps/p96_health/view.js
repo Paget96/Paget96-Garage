@@ -101,7 +101,8 @@ const CARD_ICON = { faults: 'alert', volts: 'battery', oilLevel: 'temp', cbs: 'w
 /** One Overview check open on the page (no tile), laid out as Exhaust's values. */
 function checkOpen(cv, x, y, w, h, c) {
     // the block stands in the middle of its cell: name, value, bar and verdict together
-    const vs0 = Math.round(Math.max(36, Math.min(52, h * 0.3))), block = 34 + vs0 + (c.frac != null ? 46 : 30);
+    // (as high as one with a bar, so the names, numbers and lines of a row stand level whichever has a bar)
+    const vs0 = Math.round(Math.max(36, Math.min(52, h * 0.3))), block = 34 + vs0 + 46;
     y += Math.max(0, Math.round((h - block) / 2) - 6);
     const en = UI.enter(x, y);
     y += en.dy;
@@ -110,7 +111,7 @@ function checkOpen(cv, x, y, w, h, c) {
     // the name with its icon, the DEMO mark and the (i) on the right, as every value block
     for (let k = 3; k >= 1; k--) cv.circle(x + 13, y + 14, 6 + k * 5, UI.withAlpha(color, 0.06));
     UI.drawIcon(cv, CARD_ICON[c.cap] || 'check', x + 13, y + 14, 24, ic, ic);
-    UI.fitText(cv, c.label, x + 38, y + 21, 18, C.dim, { font: 'label', literal: true }, w - 38 - 90);
+    UI.fitText(cv, c.label, x + 38, y + 21, 18, C.dim, { font: 'label', literal: true }, w - 38 - (UI.isDemoShown && UI.isDemoShown() ? 90 : 34));
     UI.demoTag(cv, x, y - 11, w + 6, info(c.info));
     if (info(c.info)) UI.infoIcon(cv, x + w - 14, y + 15);
     UI.infoTarget(cv, x + w - 64, y - 8, 64, 48, info(c.info));
@@ -129,7 +130,8 @@ function overview(cv, S, V, A, t) {
     const ringInfo = info('score');
     // the ring left, three columns of cards filling the rest (their width from the page's, W logical px)
     // the verdict as one large faint word behind the ring, as Exhaust's flap mode (owner 2026-12-11 02:57)
-    if (sc.value != null && sc.word) UI.watermark(cv, sc.word, X0 + 172, TOP + 226, 104, { align: 'center' });
+    // (at the foot under the ring, where the page has the room: behind the ring its arc cut through the letters, 2026-12-23)
+    if (sc.value != null && sc.word && UI.hh() >= 436) UI.watermark(cv, sc.word, X0 + 172, TOP + UI.hh() - 4, 72, { align: 'center' });
     UI.ring(cv, X0 + 172, TOP + 176, 130, { value: sc.value, min: 0, max: 100, text: sc.value == null ? '--' : null, unit: 'of 100',
         color: sc.color, scale: [0, 25, 50, 75, 100], info: ringInfo });
     cv.text(sc.word, X0 + 172, TOP + 348, 22, col(sc.color), { font: 'bold', align: 'center', spacing: 1, literal: true });
@@ -254,9 +256,11 @@ function faults(cv, S, V, A, t) {
         const dw = UI.dialogButton(cv, bx, by, 'Describe faults...', 'primary');
         if (cv.target) cv.target(bx - dw, by, dw, 48, A.describe, 'describe', 24);
     }
+    const fmsg = S.faultMsg || 'Fault memory: real faults. Info memory: notes the units keep, not faults. Permanent: emission faults only the car can clear.';
+    const FL = UI.fitLines(cv, fmsg, 14, { literal: true }, rw - 40);
     // the list scrolls with a finger, as the side menu (owner 2026-12-09 05:03)
     // each row as tall as its words need (two lines of a long fault name pushed onto the line under it, owner 2026-12-18)
-    const ly = TOP + 76, lh = by - 34 - ly, hs = list.map((d) => faultRowH(cv, S, d, rw - 48));
+    const ly = TOP + 76, lh = by - 34 - (FL.lines.length - 1) * FL.pitch - ly, hs = list.map((d) => faultRowH(cv, S, d, rw - 48));
     const sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, hs.reduce((a, h) => a + h + 14, 0) - 14);
     sc.begin();
     let yy = ly + 4 - sc.off;
@@ -266,10 +270,11 @@ function faults(cv, S, V, A, t) {
     });
     sc.end();
     if (!list.length) cv.text(S.units ? (V.mem === 'fault' ? 'No faults stored' : V.mem === 'info' ? 'Nothing in the info memory' : 'No permanent emission faults')
-        + (V.unit != null ? ' in ' + M.unitName(V.unit) : '') : 'Reading the fault memories...', rx + 20, TOP + 120, 19, C.dim, { literal: true });
+        + (V.unit != null ? ' in ' + UI.litText(M.unitName(V.unit)) : '') : 'Reading the fault memories...', rx + 20, TOP + 120, 19, C.dim, { literal: true });
     // above the buttons, never under them (it stood at a fixed height and ran into Save report)
-    UI.fitText(cv, S.faultMsg || 'Fault memory: real faults. Info memory: notes the units keep, not faults. Permanent: emission faults only the car can clear.',
-        rx + 20, by - 14, 14, S.faultMsgColor ? col(S.faultMsgColor) : C.dim, { literal: true }, rw - 40);
+    // (its last line there: a note of two lines grew down behind Read again, 2026-12-23)
+    UI.fitText(cv, fmsg,
+        rx + 20, by - 14 - (FL.lines.length - 1) * FL.pitch, 14, S.faultMsgColor ? col(S.faultMsgColor) : C.dim, { literal: true }, rw - 40);
 }
 
 /**
@@ -332,7 +337,7 @@ function faultRowParts(cv, S, d, w) {
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
         : M.statusWords(d.status, T.unitStatus(d.addr)).slice(0, 2).join(', ').toLowerCase();
     const fc = M.faultCost(d), pts = Math.round(fc.cost);
-    const meta = M.unitName(d.addr) + '   .   ' + how + '   .   ' + (state === 'info' ? 'no effect on the score' : pts ? '-' + pts + ' score' : 'no effect on the score');
+    const meta = UI.litText(M.unitName(d.addr)) + '   .   ' + how + '   .   ' + (state === 'info' ? 'no effect on the score' : pts ? '-' + pts + ' score' : 'no effect on the score');
     const tf = { font: 'bold', literal: true }, mf = { literal: true };
     // the words beside the state pill, the line under them beside "details, freeze frame"
     const tl = UI.fitLines(cv, title, 22, tf, w - 200);
@@ -372,7 +377,7 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     if (cv.target) cv.target(x, TOP + 14, bw, 48, A.back, 'detailback', 24);
     // the words whole: on two lines they take the code's line, and the code goes beside the button; what they need beyond that
     // moves the rest down (the score line was drawn over the second line, his car 2026-12-23)
-    const code = d.code + '   ' + M.unitName(d.addr), co = { font: 'bold', spacing: 1, literal: true }, tf = { font: 'bold', literal: true };
+    const code = d.code + '   ' + UI.litText(M.unitName(d.addr)), co = { font: 'bold', spacing: 1, literal: true }, tf = { font: 'bold', literal: true };
     const words = T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr, d.mem === 'info');
     let ts = 24, tl = UI.fitLines(cv, words, ts, tf, rw - 60);
     if (tl.lines.length > 2) tl = UI.fitLines(cv, words, ts = 20, tf, rw - 60);
@@ -384,14 +389,14 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     UI.fitText(cv, cost, x, TOP + sy, 16, ptsd ? C.dim : C.green, { literal: true }, rw - 60);
     const dy = sy - 150 + (sl.lines.length - 1) * sl.pitch, Y = TOP + dy;
     // status
-    cv.text('STATUS', x, Y + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+    UI.tableHead(cv, 'Status', x, Y + 178);
     const sw = M.statusWords(d.status, T.unitStatus(d.addr)).slice(0, 4);
     sw.forEach((s, i) => { cv.circle(x + 6, Y + 202 + i * 28, 5, i ? C.dim : C.amber); cv.text(s, x + 20, Y + 208 + i * 28, 17, C.text, { literal: true }); });
     // freeze frame
     const fx = x + Math.max(270, Math.min(340, 40 + Math.ceil(Math.max.apply(null, sw.map((s) => cv.textWidth(s, 17, { literal: true })).concat([0])))));       // past the longest state (Russian ran under it)
     const snap = (S.snapshots || {})[d.code] || (V.context && V.context.rows ? V.context : null);
-    cv.text(snap && snap.raw && snap.rows.length ? 'FREEZE FRAME, RAW (ITS MEANING IS NOT PUBLIC)' : 'FREEZE FRAME (WHEN IT WAS STORED)', fx, Y + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
-    if (V.context && V.context.reading) cv.text('Reading from ' + M.unitName(d.addr) + '...', fx, Y + 208, 17, C.dim, { literal: true });
+    UI.tableHead(cv, snap && snap.raw && snap.rows.length ? 'Freeze frame, raw (its meaning is not public)' : 'Freeze frame (when it was stored)', fx, Y + 178);
+    if (V.context && V.context.reading) cv.text('Reading from ' + UI.litText(M.unitName(d.addr)) + '...', fx, Y + 208, 17, C.dim, { literal: true });
     else if (snap && snap.wide && snap.rows.length) {
         // every record the unit kept, one per line (I414): four lines fit, the rest counted on the last; records on one
         // identifier (T474) keep two lines and are drawn as a line under them
@@ -497,7 +502,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     if (!r) { cv.text('Reading the readiness from the engine unit...', rx + 20, TOP + 120, 19, C.dim, { literal: true }); return; }
     // left: the summary and the engine light
     const sx = rx + 20, sw = 300;
-    cv.text('READY SINCE THE LAST CLEAR', sx, TOP + 96, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+    UI.tableHead(cv, 'Ready since the last clear', sx, TOP + 96);
     const big = cv.text(String(r.ready), sx, TOP + 152, 52, C.text, { font: 'num', literal: true });
     cv.text('of ' + r.total, sx + big + 12, TOP + 150, 20, C.dim, { literal: true });
     cv.text(r.word, sx, TOP + 186, 20, col(r.color), { font: 'bold', spacing: 1, literal: true });
@@ -514,7 +519,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     // right: the monitors in two columns
     const mx = rx + sw + 20, mw = rx + rw - 56 - mx, colW = Math.floor((mw - 20) / 2);
     const rows = r.rows, per = Math.ceil(rows.length / 2), rh = Math.min(66, Math.floor((UI.hh() - 160) / Math.max(1, per)));
-    cv.text('MONITOR', mx, TOP + 96, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+    UI.tableHead(cv, 'Monitor', mx, TOP + 96);
     rows.forEach((m, i) => {
         const cx = mx + (i < per ? 0 : colW + 20), yy = TOP + 110 + (i % per) * rh;
         const c = m.complete ? 'ok' : 'warm';
@@ -522,12 +527,16 @@ function readinessView(cv, S, V, A, t, rx, rw) {
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
         // a name on two lines (a longer language) a step smaller and higher, the state under its last line (2026-12-18:
         // "evaporative system" in Russian lay on "not ready")
-        const nf = { font: 'bold', literal: true }, two = UI.fitLines(cv, m.name, 18, nf, colW - 46).lines.length > 1;
-        const NL = two ? UI.fitLines(cv, m.name, 15, nf, colW - 46) : null, ny = two ? yy + 17 : yy + (rh - 8) / 2 - 3;
-        UI.fitText(cv, m.name, cx + 38, ny, two ? 15 : 18, C.text, nf, colW - 46);
+        // (the whole block, name and state, stands in the middle of its tile: the smaller name on one line was drawn at
+        // the two-line height and went out through the tile's top, 2026-12-23; a name starts with a capital)
+        const nf = { font: 'bold', raw: true }, nm0 = UI.litText(m.name), nm = nm0.charAt(0).toUpperCase() + nm0.slice(1);
+        const two = UI.fitLines(cv, nm, 18, nf, colW - 46).lines.length > 1, ns = two ? 15 : 18;
+        const NL = UI.fitLines(cv, nm, ns, nf, colW - 46), nl = NL.lines.length;
+        const ny = yy + (rh - 8) / 2 - 3 - Math.round((nl - 1) * NL.pitch / 2);
+        UI.fitText(cv, nm, cx + 38, ny, ns, C.text, nf, colW - 46);
         // ready or not and this drive in one line under the name: no mark beside it that takes the name's room
         const say = !r.drive ? '' : m.continuous ? ', checked all the time' : { done: ', done this drive', running: ', running this drive', off: ', not run this drive' }[m.drive];
-        UI.fitText(cv, (m.complete ? 'ready' : 'not ready') + say, cx + 38, two ? ny + (NL.lines.length - 1) * NL.pitch + 18 : yy + (rh - 8) / 2 + 19, 14, m.complete ? C.green : C.amber, { literal: true }, colW - 46);
+        UI.fitText(cv, (m.complete ? 'ready' : 'not ready') + say, cx + 38, ny + (nl - 1) * NL.pitch + (nl > 1 ? 19 : 22), 14, m.complete ? C.green : C.amber, { literal: true }, colW - 46);
     });
     cv.text('Read only, from the engine unit (OBD, SAE J1979). A clear of the engine unit sets these back to not ready.', rx + 20, TOP + UI.hh() - 18, 14, C.dim, { literal: true });
 }
@@ -542,20 +551,21 @@ function clearDialog(units, ticked, h, mem) {
     const n = units.filter((u) => ticked.indexOf(u.addr) >= 0)
         .reduce((a, u) => a + u.dtcs.filter((d) => d.mem === m).length, 0);
     const k = ticked.length, warning = info ? null : M.clearWarning(ticked);
-    const d = { label: info ? 'Clear info memory' : 'Clear fault memory', labelColor: 'bad', w: 1240, h: 480, ticked: ticked, warning: warning,
+    // as high as its list and words need: two units left the panel half empty at a fixed 480 (2026-12-23)
+    const d = { label: info ? 'Clear info memory' : 'Clear fault memory', labelColor: 'bad', w: 1240, h: warning || info ? 480 : Math.max(380, Math.min(480, 300 + units.length * 46)), ticked: ticked, warning: warning,
         title: k ? 'Clear ' + n + (n === 1 ? one : many) + ' in ' + k + (k === 1 ? ' unit?' : ' units?') : 'Tick the units to clear',
         buttons: [{ label: 'Cancel', run: h.cancel }, k ? { label: 'Yes, clear', kind: 'bad', run: h.run } : { label: 'Yes, clear', kind: null, run: null }] };
     d.body = (cv, x, y, w, hh) => {
         // left: the units
         const lw = UI.pw(470);
-        cv.text(info ? 'UNITS WITH NOTES' : 'UNITS WITH FAULTS', x, y + 14, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+        UI.tableHead(cv, info ? 'Units with notes' : 'Units with faults', x, y + 14);
         // All units ticks every unit; with all of them ticked the same button offers all but the engine
         const every = units.every((u) => ticked.indexOf(u.addr) >= 0) && units.some((u) => M.isEngine(u.addr));
         const al = every ? 'All but the engine' : 'All units';
-        const aw = Math.ceil(cv.textWidth(al, 15, { font: 'bold' })) + 30;
-        ctlFace(cv, x + lw - aw, y - 6, aw, 30, 'ctl');
-        cv.text(al, x + lw - aw / 2, y + 14, 15, C.accent, { font: 'bold', align: 'center', literal: true });
-        if (cv.target) cv.target(x + lw - aw, y - 6, aw, 30, h.all, 'clearall', 15);
+        const aw = Math.ceil(cv.textWidth(al, 17, { font: 'label' })) + 32;
+        ctlFace(cv, x + lw - aw, y - 14, aw, 38, 'ctl');
+        cv.text(al, x + lw - aw / 2, y + 11, 17, C.text, { font: 'label', align: 'center', literal: true });
+        if (cv.target) cv.target(x + lw - aw - 6, y - 22, aw + 12, 52, h.all, 'clearall', 8);
         // every unit, in a list a finger scrolls (an info memory is kept by many units)
         const sc = UI.scroller(cv, 'clearunits|' + m, x - 4, y + 30, lw + 8, hh - 64, units.length * 46);
         sc.begin();
@@ -584,9 +594,10 @@ function clearDialog(units, ticked, h, mem) {
         const note = warning ? UI.wrap(cv, warning, 15, rw - 36) : [], tall = 62 + note.length * 21 > hh - 92;
         const by = y + (tall ? Math.min(92, 6 + said * 24) : 92), bh = y + hh - by, step = tall ? Math.min(21, Math.max(17, (bh - 54) / note.length)) : 21;
         if (warning) {
-            cv.roundRect(rx, by, rw, bh, 16, [255, 186, 70, 22]);
-            cv.strokeRoundRect(rx, by, rw, bh, 16, 1.5, [255, 186, 70, 120]);
-            cv.text('ENGINE UNIT TICKED: READINESS GOES BACK TO NOT READY', rx + 18, by + (tall ? 24 : 28), 14, C.amber, { font: 'bold', spacing: 1, literal: true });
+            // a quiet amber field with a bar at its left, as every warning of the kit (a framed pill box before)
+            cv.roundRect(rx, by, rw, bh, 4, [255, 186, 70, 20]);
+            cv.fillRect(rx, by, 3, bh, C.amber);
+            cv.text('Engine unit ticked: readiness goes back to not ready', rx + 18, by + (tall ? 24 : 28), 17, C.amber, { font: 'label', literal: true });
             note.forEach((ln, i) => cv.text(ln, rx + 18, by + (tall ? 46 : 54) + i * step, 15, C.text, { literal: true }));
         } else if (!info && units.some((u) => M.isEngine(u.addr))) {
             UI.wrap(cv, 'The engine unit is not ticked: its faults, freeze frames and the emission readiness stay as they are.', 15, rw)
@@ -628,7 +639,8 @@ function wordsDialog(list, done) {
 function clearedText(back, failed, engine, unread, car) {
     let t = back.length ? 'Back at once: ' + back.map(M.unitName).join(', ') + '. ' + (back.length === 1 ? 'Its' : 'Their') + ' cause is still there: have it looked at.' : unread && unread.length ? '' : 'Nothing came back.';
     if (unread && unread.length) t += (t ? '\n\n' : '') + 'No answer after the clear: ' + unread.map(M.unitName).join(', ') + '. Scan again to see if a fault came back.';
-    if (failed && failed.length) t += '\n\nNot cleared: ' + failed.map((f) => M.unitName(f.addr) + ' (' + f.why + ')').join(', ') + '.';
+// (the reason turned into the language on its own: inside the sentence it stayed English, 2026-12-23)
+    if (failed && failed.length) t += '\n\nNot cleared: ' + failed.map((f) => UI.litText(M.unitName(f.addr)) + ' (' + UI.litText(f.why) + ')').join(', ') + '.';
     if ((failed || []).some((f) => /^code 22/.test(f.why))) {
         t += car != null && car < 7 ? '\n\nThe ignition was off. Turn it on without the engine: ' + M.IGN_ON + '. Wait a minute, then clear only that unit again.'
             : '\n\nThe unit does not say which condition. Leave the ignition on without the engine for a few minutes, then clear only that unit again.';
@@ -678,6 +690,12 @@ function battery(cv, S, V, A, t) {
  * battery's temperature and charge (only what the car answered), the averages standing and driving per mode, and the
  * tips with the problems first (charging.js).
  */
+/** A side tile's words, in the order of every card of the kit: the number with its unit, what it means right under it. */
+function tileWords(cv, x, y, w, value, unit, sub, c, font) {
+    const vw = cv.text(value, x + 20, y + 78, 40, c, { font: font || 'num', literal: true });
+    if (unit) cv.text(unit, x + 28 + vw, y + 75, 17, C.dim, { literal: true });
+    if (sub) UI.wrap(cv, sub, 15, w - 40).slice(0, 2).forEach((ln, i) => cv.text(ln, x + 20, y + 104 + i * 20, 15, C.sub, { literal: true }));
+}
 const MODE_WORD = { comfort: 'Comfort', sport: 'Sport', eco: 'Eco Pro' };
 function chargingPage(cv, S, V, A, t) {
     const c = S.charging || {}, n = c.now, cp = c.caps || {}, gap = 14, hh = UI.hh();
@@ -700,6 +718,7 @@ function chargingPage(cv, S, V, A, t) {
     tiles.forEach((tl, i) => {
         const y = TOP + i * (th + gap);
         UI.card(cv, x2, y, w2, th, tl[0], { info: info(tl[5]) });
+        if (th >= 118) return tileWords(cv, x2, y, w2, tl[1], tl[2], tl[3], tl[4]);
         // (four of them on iDrive 8's lower page: the value on the card's last line, clear of a name of two lines)
         const low = th < 100 ? 10 : 22, vw = cv.text(tl[1], x2 + 20, y + th - low, Math.min(40, th < 100 ? 34 : th - 44), tl[4], { font: 'num', literal: true });
         cv.text(tl[2], x2 + 28 + vw, y + th - low - 2, 16, C.dim, { literal: true });
@@ -762,16 +781,19 @@ function headUnit(cv, S) {
             hist.filter((x) => x != null).length >= 2 ? 'line: last 3 min' : null].filter(Boolean);
         if (facts.length) UI.fitText(cv, facts.join('   '), X0 + w1 / 2, TOP + 380, 14, d.temp != null && d.temp >= HU.HOT_C ? C.amber : C.dim, { align: 'center', literal: true }, w1 - 40);
     }
-    const fr = d ? HU.size(d.free) : ['--', ''], own = d ? HU.size(d.ours.mb) : ['--', ''];
-    const memSub = d ? 'of ' + HU.size(d.total).join(' ') + (d.swap != null ? ', swap ' + HU.size(d.swap).join(' ') + ' used' : '') : '';
+    // (the unit in the language: GB and MB stood in Latin letters beside lines that said МБ)
+    const hsz = (mb) => { const q = HU.size(mb); return [q[0], UI.litText(q[1])]; };
+    const fr = d ? hsz(d.free) : ['--', ''], own = d ? hsz(d.ours.mb) : ['--', ''];
+    const memSub = d ? 'of ' + hsz(d.total).join(' ') + (d.swap != null ? ', swap ' + hsz(d.swap).join(' ') + ' used' : '') : '';
     const tiles = [
         ['Free memory', fr[0], fr[1], memSub, d ? HU.memState(d.free) : 'dim', 'huMemory'],
         ['Paget96 apps', own[0], own[1], d ? d.ours.n + ' running' : '', 'ok', 'huOurs'],
-        ['Running for', up == null ? '--' : up < 10 ? up.toFixed(1) : String(Math.round(up)), up == null ? '' : 'h', 'since the head unit started', 'ok', 'huUp']];
+        ['Running for', up == null ? '--' : up < 10 ? up.toFixed(1) : String(Math.round(up)), up == null ? '' : UI.litText('h'), 'since the head unit started', 'ok', 'huUp']];
     const x2 = X0 + w1 + gap, w2 = 290, th = Math.floor((hh - gap * 2) / 3);
     tiles.forEach((tl, i) => {
         const y = TOP + i * (th + gap), vc = tl[4] === 'bad' || tl[4] === 'warm' ? col(tl[4]) : C.text;
         UI.card(cv, x2, y, w2, th, tl[0], { info: info(tl[5]) });
+        if (th >= 118) return tileWords(cv, x2, y, w2, tl[1], tl[2], tl[3], vc);
         const vw = cv.text(tl[1], x2 + 20, y + th - 22, Math.min(40, th - 44), vc, { font: 'num', literal: true });
         const uw = tl[2] ? cv.text(tl[2], x2 + 28 + vw, y + th - 24, 16, C.dim, { literal: true }) : 0;
         if (!tl[3]) return;
@@ -869,6 +891,7 @@ function gearboxPage(cv, S) {
     tiles.forEach((tl, i) => {
         const y = TOP + i * (th + gap);
         UI.card(cv, x2, y, w2, th, tl[0], { info: info(tl[3]) });
+        if (th >= 118) return tileWords(cv, x2, y, w2, tl[1], '', tl[2], C.text, tl[1].length > 3 ? 'bold' : 'num');
         const vw = cv.text(tl[1], x2 + 20, y + th - 22, Math.min(40, th - 44), C.text, { font: tl[1].length > 3 ? 'bold' : 'num', literal: true });
         if (tl[2]) UI.wrap(cv, tl[2], 14, w2 - 60 - vw).slice(0, 2).forEach((ln, k, a) => cv.text(ln, x2 + w2 - 20, y + th - 24 - (a.length - 1 - k) * 18, 14, C.dim, { align: 'right', literal: true }));
     });
@@ -976,7 +999,7 @@ function addPartBody(S, V, A) {
         const PARTS = M.partsFor(S.engine), groups = Object.keys(PARTS), cw = Math.floor((w - 40) / 3);
         groups.forEach((g, gi) => {
             const gx = x + gi * (cw + 20);
-            cv.text(g.toUpperCase(), gx, y + 12, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+            UI.tableHead(cv, g, gx, y + 12);
             PARTS[g].forEach((p, i) => {
                 const yy = y + 24 + i * 36, on = (V.dialog.pick || []).indexOf(p) >= 0, had = (S.parts || []).indexOf(p) >= 0;
                 ctlFace(cv, gx, yy, cw - 40, 30, on ? 'primary' : 'ctl');
@@ -995,7 +1018,7 @@ function addPartBody(S, V, A) {
 function modsBody(get, units, h, odo) {
     return (cv, x, y, w) => {
         const sel = h.sel(), cw = Math.floor((w - 60) / 4), log = Array.isArray(get()) ? get() : [];
-        cv.text('PICK ONE', x, y + 12, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+        UI.tableHead(cv, 'Pick one', x, y + 12);
         M.MODS.forEach((m, i) => {
             const gx = x + (i % 4) * (cw + 20), yy = y + 24 + Math.floor(i / 4) * 40, on = m === sel;
             ctlFace(cv, gx, yy, cw, 32, on ? 'primary' : 'ctl');
@@ -1007,7 +1030,7 @@ function modsBody(get, units, h, odo) {
         // the odometer with where it comes from: Fitted today and Removed today write it when it is fresh
         const o = odo && odo();
         if (o) UI.fitText(cv, o.text, x, y + 198, 15, col(o.color), { literal: true }, w);
-        cv.text('NEWEST', x, y + 234, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+        UI.tableHead(cv, 'Newest', x, y + 234);
         const last = log.slice(-3).reverse();
         last.forEach((e, i) => UI.fitText(cv, M.modLine(e, units()), x, y + 260 + i * 26, 15, C.soft, { literal: true }, w));
         if (!last.length) cv.text('Nothing yet. Pick one, then Fitted today or Removed today.', x, y + 260, 15, C.dim, { literal: true });
@@ -1288,7 +1311,7 @@ function engine(cv, S, V, A, t) {
             const col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? UI.withAlpha(C.green, 0.7) : C.dim;
             if (q != null) {
                 const h = UI.glide('hcyl|' + kind + '|' + c, yOf(q) - base, null, 10), y0 = Math.min(base, base + h), bh = Math.max(3, Math.abs(h));
-                cv.roundRect(cx - bw / 2, h < 0 ? base - bh : y0, bw, bh, Math.min(6, bw / 4), col);
+                UI.chartBar(cv, cx - bw / 2, h < 0 ? base - bh : y0, bw, bh, col);
             }
             // the value at the end of its bar, in its unit (the angle itself, not the difference)
             const vy = q == null ? base - 10 : q >= 0 ? yOf(q) - 10 : yOf(q) + 22;
@@ -1858,13 +1881,6 @@ function diagBucket(b, U) {
     if (!m) return String(b || '');
     return m[2] === 'km/h' ? Math.round(U.speed(Number(m[1]))) + ' ' + U.speedU : Math.round(U.temp(Number(m[1]))) + ' ' + U.tempU + ' coolant';
 }
-function diagBtn(cv, x, y, label, fn, id) {
-    const bw = Math.ceil(cv.textWidth(label, 16, { font: 'bold' })) + 36;
-    ctlFace(cv, x, y, bw, 38, 'ctl');
-    cv.text(label, x + bw / 2, y + 25, 16, fn ? C.accent : C.dim, { font: 'bold', align: 'center', literal: true });
-    if (cv.target && fn) cv.target(x, y, bw, 38, fn, id, 16);
-    return bw;
-}
 /** One entry of the Found list, told apart also after a restart (its number starts again at 1, its time does not). */
 const diagKey = (c) => c.id + '|' + c.t;
 /** A channel's value in the driver's units. */
@@ -1907,7 +1923,7 @@ function diagTimeline(cv, c, w, hh, U, A) {
     cv.text(from / 1000 + ' s', gx, ay, 13, C.dim, { literal: true });
     cv.text((to ? -10 : -15) + ' s', X(to ? -10000 : -15000), ay, 13, C.dim, { align: 'center', literal: true });
     cv.text('the moment', X(0), ay, 13, C.red, { align: to ? 'center' : 'right', literal: true });
-    diagBtn(cv, X0 + 20, TOP + hh - 54, 'Back to the checks', A.diagSel ? () => A.diagSel(null) : null, 'diag|back');
+    UI.actionRow(cv, X0 + 20, X0 + w - 20, TOP + hh - 56, [{ label: 'Back to the checks', kind: 'back', run: A.diagSel ? () => A.diagSel(null) : null, key: 'diag|back' }]);
     if (to) cv.text('+' + to / 1000 + ' s', gx + gw, ay, 13, C.dim, { align: 'right', literal: true });
 }
 /** The garage test before it starts (I489): what is changed, what answers it, what must hold still. */
@@ -1933,9 +1949,8 @@ function diagSetup(cv, S, w, hh, live, A) {
         });
         y += low ? 47 : 57;
     });
-    const by = TOP + hh - 54;
-    const bw = diagBtn(cv, X0 + 20, by, 'Start', live && A.diagStart ? A.diagStart : null, 'diag|start');
-    diagBtn(cv, X0 + 20 + bw + 12, by, 'Cancel', A.diagTest || null, 'diag|cancel');
+    UI.actionRow(cv, X0 + 20, X0 + w - 20, TOP + hh - 56, [{ label: 'Cancel', kind: 'back', run: A.diagTest || null, key: 'diag|cancel' },
+        { label: 'Start', kind: 'primary', run: live && A.diagStart ? A.diagStart : null, disabled: !(live && A.diagStart), key: 'diag|start' }]);
 }
 function diagPage(cv, S, V, A) {
     const g = S.diag || (S.demo ? DG.demoDiag(Date.now()).view(Date.now()) : null), hh = UI.hh(), gap = 14, U = unitsOf(S.values), live = !S.demo;
@@ -1962,7 +1977,7 @@ function diagChecks(cv, g, w1, hh, U, live, A) {
     UI.card(cv, X0, TOP, w1, hh, 'Diagnose', { info: info('diag') });
     if (!g) { cv.text('Starts with the engine.', X0 + 20, TOP + 80, 16, C.dim, { literal: true }); return false; }
     // the checks right now: what is compared with what, in which condition, and how far from usual
-    const rowH = Math.max(44, Math.floor((hh - 150) / g.checks.length));
+    const rowH = Math.max(44, Math.floor((hh - 164) / g.checks.length));
     g.checks.forEach((c, i) => {
         const y = TOP + 56 + i * rowH;
         cv.text(c.name, X0 + 20, y + 16, 16, c.level === 'off' ? C.dim : C.text, { font: 'bold', literal: true });
@@ -1973,13 +1988,14 @@ function diagChecks(cv, g, w1, hh, U, live, A) {
         cv.text(DIAG_WORD[c.level] || '', X0 + w1 - 20, y + 16, 12, col(DIAG_COL[c.level] || 'dim'), { font: 'bold', align: 'right', spacing: 1, literal: true });
     });
     // what the driver can do: keep a moment, call now healthy, a garage test
-    const by = TOP + hh - 54;
+    const by = TOP + hh - 56;
     const hl = healthLine(g);
-    UI.fitText(cv, hl[0], X0 + 20, by - 14, 13, col(hl[1]), { literal: true }, w1 - 40);
-    let bx = X0 + 20;
-    bx += diagBtn(cv, bx, by, 'Freeze', live && A.diagFreeze ? A.diagFreeze : null, 'diag|freeze') + 12;
-    bx += diagBtn(cv, bx, by, 'Save as healthy', live && A.diagHealthy ? A.diagHealthy : null, 'diag|healthy') + 12;
-    diagBtn(cv, bx, by, g.test ? 'Stop test, ' + g.test.points + ' points' : 'Start test', A.diagTest || null, 'diag|test');
+    UI.fitText(cv, hl[0], X0 + 20, by - 22, 13, col(hl[1]), { literal: true }, w1 - 40);
+    // one action row: the garage test and the baseline plain, Freeze (what a driver reaches for) the filled one on the right
+    UI.actionRow(cv, X0 + 20, X0 + w1 - 20, by, [
+        { label: g.test ? 'Stop test, ' + g.test.points + ' points' : 'Start test', run: A.diagTest || null, disabled: !A.diagTest, key: 'diag|test' },
+        { label: 'Save as healthy', run: live && A.diagHealthy ? A.diagHealthy : null, disabled: !(live && A.diagHealthy), key: 'diag|healthy' },
+        { label: 'Freeze', kind: 'primary', run: live && A.diagFreeze ? A.diagFreeze : null, disabled: !(live && A.diagFreeze), key: 'diag|freeze' }]);
     return true;
 }
 /** What was found, in plain words first, then each moment, newest first, all of them by scrolling; a tap opens its Timeline. */

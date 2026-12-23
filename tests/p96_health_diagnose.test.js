@@ -142,7 +142,8 @@ t('page: the demo draws the checks, what was found, what moved first and the fin
     const cv = new Proxy({ textScale: 1, w: 1600, h: 520, extra: 0 }, { get: (o, k) => {
         if (k in o) return o[k];
         if (k === 'text') return (x) => { texts.push(String(x)); return String(x).length * 8; };
-        if (k === 'textWidth') return (x, size) => String(x).length * (size || 16) * 0.5;
+        // a button is a cached layer (UI.actionRow): its word reaches this canvas as a measure, so those count as drawn
+        if (k === 'textWidth') return (x, size) => { texts.push(String(x)); return String(x).length * (size || 16) * 0.5; };
         return () => 0;
     } });
     const now = Date.now();
@@ -255,7 +256,7 @@ t('page: a tap on a kept moment draws its Timeline, Start test asks what to comp
     const drawn = (more) => {
         const texts = [], keys = [];
         const cv = new Proxy({ textScale: 1, w: 1600, h: 520, extra: 0 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
-            : k === 'textWidth' ? (x, size) => String(x).length * (size || 16) * 0.5 : k === 'target' ? (x, y, w, h, fn, id) => { keys.push([id, fn]); } : () => 0) });
+            : k === 'textWidth' ? (x, size) => { texts.push(String(x)); return String(x).length * (size || 16) * 0.5; } : k === 'target' ? (x, y, w, h, fn, id) => { keys.push([id, fn]); } : () => 0) });
         const got = [], A = new Proxy({}, { get: (o, k) => function () { got.push([k].concat(Array.from(arguments))); } });
         VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: g, values: {}, cards: [], score: {} }, Object.assign({ page: M.DIAG_PAGE, mode: 'main', values: {} }, more), A, 0);
         return { all: texts.join(' | '), keys: keys, got: got };

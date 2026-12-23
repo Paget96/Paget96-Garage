@@ -213,6 +213,12 @@ function chartGeo(cv, x, y, w, h, lo, hi, unit) {
 function dots(cv, g, rs) {
     rs.forEach((r) => { const k = r.filter(isNum); if (k.length === 1) { const i = r.indexOf(k[0]); cv.circle(g.x0 + (g.x1 - g.x0) * i / (r.length - 1), g.Y(k[0]), 3, C.orange); } });
 }
+/** A name on a chart's line, right aligned at x: on a small dark plate, so the trace under it does not cross the letters. */
+function lineName(cv, x, y, str, col) {
+    const w = Math.ceil(cv.textWidth(str, 17, lit));
+    cv.roundRect(x - w - 8, y - 19, w + 16, 25, 6, UI.withAlpha(C.bgBottom, 0.82));
+    cv.text(str, x, y, 17, col, { align: 'right', literal: true });
+}
 const series = (rs) => (rs.length ? rs.map((r) => ({ values: r, color: C.orange })) : [{ values: [], color: C.orange }]);
 const X_LABELS = ['-30 min', '-20 min', '-10 min', 'now'];
 
@@ -231,22 +237,23 @@ function pageNow(cv, v, st, e) {
     if (v.has('night')) items.push([v.night ? 'night' : 'day', 'light']);
     items.forEach((it, i) => {
         const ix = L + 20 + i * 210;
-        cv.text(it[0], ix, T + H - 44, 30, C.text, { font: 'num', literal: true });
-        cv.text(it[1], ix, T + H - 18, 15, C.dim, lit);
+        // the name over its value, as on every card
+        cv.text(it[1], ix, T + H - 54, 17, C.dim, lit);
+        cv.text(it[0], ix, T + H - 18, 30, C.text, { font: 'num', literal: true });
     });
     // Ice
     UI.card(cv, ox, T, ow, oh, 'Ice', { info: INFO.ice });
     UI.pill(cv, ox + 20, T + 50, e.ic.word, e.ic.color);
     cv.text(v.has('outside') ? deg(v.outside) : '--', ox + ow - 24, T + 76, 32, C.text, { font: 'num', align: 'right', literal: true });
     tempScale(cv, ox + 20, T + 104, ow - 44, v.has('outside') ? v.outside : null, e.at, false);
-    cv.text(trendText(e.tr), ox + 20, T + oh - 13, 15, C.dim, lit);
+    cv.text(trendText(e.tr), ox + 20, T + oh - 13, 17, C.sub, lit);
     // Side wind
     const wy = T + oh + 14, ww = WIND[e.wd.state];
     UI.card(cv, ox, wy, ow, oh, 'Side wind (estimate)', { info: INFO.wind });
     UI.pill(cv, ox + 20, wy + 50, ww[0], ww[1]);
-    cv.text(windText(e.wd), ox + ow - 24, wy + 76, 24, C.text, { align: 'right', literal: true });
+    cv.text(windText(e.wd), ox + ow - 24, wy + 76, 32, C.text, { font: 'num', align: 'right', literal: true });
     windMeter(cv, ox + 20, wy + 104, ow - 44, e.wd, false);
-    cv.text(e.wd.state === 'unknown' ? 'needs straight driving above ' + fast() : 'straight stretches above ' + fast() + ', the last 2 minutes', ox + 20, wy + oh - 13, 15, C.dim, lit);
+    cv.text(e.wd.state === 'unknown' ? 'needs straight driving above ' + fast() : 'straight stretches above ' + fast() + ', the last 2 minutes', ox + 20, wy + oh - 13, 17, C.sub, lit);
 }
 
 /* ---------- Ice risk ---------- */
@@ -280,8 +287,8 @@ function pageIce(cv, v, st, e) {
     dots(cv, g, rs);
     cv.fillRect(g.x0, yi, g.x1 - g.x0, y0 - yi, UI.withAlpha(C.amber, 0.13));
     cv.fillRect(g.x0, y0, g.x1 - g.x0, g.Y(g.r.lo) - y0, UI.withAlpha(C.red, 0.17));
-    cv.text('ice line ' + deg(e.at, 0), g.x1 - 8, yi - 6, 13, C.amber, { align: 'right', literal: true });
-    if (e.at >= 2) cv.text('freezing', g.x1 - 8, y0 - 6, 13, C.red, { align: 'right', literal: true });
+    lineName(cv, g.x1 - 10, yi - 8, 'ice line ' + deg(e.at, 0), C.amber);
+    if (e.at >= 2) lineName(cv, g.x1 - 10, y0 - 8, 'freezing', C.red);
     if (!rs.length) cv.text('Collecting: one reading every 30 s', ox + ow / 2, T + H / 2, 18, C.dim, ctr);
 }
 
@@ -290,15 +297,23 @@ function pageIce(cv, v, st, e) {
 function pageWind(cv, v, st, e) {
     const lw = UI.pw(560), H = UI.hh(), ox = L + lw + 14, ow = R - ox, ww = WIND[e.wd.state], s = e.stats, steer = s.by === 'steer';
     UI.card(cv, L, T, lw, H, 'Side wind now (estimate)', { info: INFO.wind });
-    UI.fitText(cv, ww[0], L + 20, T + 112, 56, UI.STATUS[ww[1]], { font: 'bold', literal: true }, lw - 40);
-    cv.text(steer ? 'steering corrections ' + windText(e.wd) : windText(e.wd), L + 20, T + 146, 17, C.text, lit);
-    windMeter(cv, L + 28, T + 178, lw - 56, e.wd, true);
-    [['straight, ' + fast() + ' and more', s.fastMin, ' min', s.fastMin < 10 ? 1 : 0], ['gusty', s.gustyMin, ' min', 1], ['strongest', s.worst, steer ? ' deg' : ' g', steer ? 1 : 3]].forEach((q, i) => {
-        const ix = L + 20 + (i ? 60 : 0) + i * Math.floor((lw - 100) / 3);
-        cv.text(isNum(q[1]) ? q[1].toFixed(q[3]) + q[2] : '--', ix, T + 258, 26, C.text, { font: 'num', literal: true });
-        cv.text(q[0], ix, T + 280, 14, C.dim, lit);
+    // a longer explanation (three lines and more, as in Russian or on iDrive 8): the word smaller and all of it higher,
+    // so the rows under it keep their height
+    const up = UI.wrap(cv, e.wd.why, 17, lw - 40).length >= 3 ? 22 : 0;
+    UI.fitText(cv, ww[0], L + 20, T + 112 - up / 2, up ? 46 : 56, UI.STATUS[ww[1]], { font: 'bold', literal: true }, lw - 40);
+    cv.text(steer ? 'steering corrections ' + windText(e.wd) : windText(e.wd), L + 20, T + 146 - up, 17, C.text, lit);
+    windMeter(cv, L + 28, T + 178 - up, lw - 56, e.wd, true);
+    // what the word says first, then the three figures as rows: the name left, the value right, as every list of values
+    // in the Garage apps (side by side "straight, 80 km/h and more" ran into "gusty", 2026-12-23)
+    const wy = T + 252 - up, wn = lines(cv, e.wd.why, L + 20, wy, 17, C.sub, lw - 40, 23, 4);
+    const rows = [['Straight, ' + fast() + ' and more', s.fastMin, ' min', s.fastMin < 10 ? 1 : 0], ['Gusty', s.gustyMin, ' min', 1], ['Strongest', s.worst, steer ? ' deg' : ' g', steer ? 1 : 3]];
+    const ry = Math.max(wy + (wn - 1) * 23 + 32, T + H - 26 - (rows.length - 1) * 46), rp = Math.max(28, Math.min(46, (T + H - 26 - ry) / (rows.length - 1)));
+    rows.forEach((q, i) => {
+        const y = ry + i * rp, vs = isNum(q[1]) ? q[1].toFixed(q[3]) + q[2] : '--';
+        const vw = cv.text(vs, L + lw - 20, y, 22, C.text, { font: 'bold', align: 'right', literal: true });
+        UI.fitText(cv, q[0], L + 20, y, 18, C.dim, lit, lw - 60 - (typeof vw === 'number' ? vw : 90));
+        if (i < rows.length - 1) cv.fillRect(L + 20, y + Math.round(rp * 0.42), lw - 40, 1, C.hair);
     });
-    lines(cv, e.wd.why, L + 20, T + 318, 16, C.text, lw - 40, 23, 3);
     // the chart: straight stretches only, each run its own line so curves and town stay gaps
     const l = M.limits(s.by), unit = steer ? 'deg' : 'g', rs = M.runs(v.points || [], st.now, M.WIN, (p) => (p.straight ? M.valOf(p, s.by) : null));
     const top = axisTop(0, steer ? Math.max(5, Math.ceil((s.worst || 0) + 1)) : Math.max(0.08, (s.worst || 0) * 1.2));
@@ -308,7 +323,7 @@ function pageWind(cv, v, st, e) {
     dots(cv, g, rs);
     [[l.b, C.blue, 'breezy'], [l.g, C.amber, 'gusty']].forEach((q) => {
         cv.line(g.x0, g.Y(q[0]), g.x1, g.Y(q[0]), 1.5, UI.withAlpha(q[1], 0.8));
-        cv.text(q[2], g.x1 - 8, g.Y(q[0]) - 6, 13, q[1], { align: 'right', literal: true });
+        lineName(cv, g.x1 - 10, g.Y(q[0]) - 8, q[2], q[1]);
     });
     if (!rs.length) cv.text('Only straight stretches above ' + fast() + ' count: none yet', ox + ow / 2, T + H / 2, 18, C.dim, ctr);
 }

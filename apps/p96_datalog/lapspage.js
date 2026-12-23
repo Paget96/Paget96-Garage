@@ -160,8 +160,10 @@ function pageLaps(cv, m, o) {
         ['Could be', could, could ? 'your best sectors' : 'from two laps on', C.dim, I.lapCould]].forEach((q, i) => {
         const cx = x + i * (cw + 14);
         UI.card(cv, cx, cy, cw, ch, q[0], { info: q[4] });
-        cv.text(lapTime(q[1], 2), cx + 20, cy + ch - 56, 44, isNum(q[1]) ? C.text : C.dim, { font: 'num', literal: true });
-        UI.fitText(cv, q[2], cx + 20, cy + ch - 24, 18, q[3], lit, cw - 30);
+        // name, number, its line right under it, as every card (they stood at the card's foot, far from the name)
+        const ny = Math.min(cy + ch - 56, cy + 100);
+        cv.text(lapTime(q[1], 2), cx + 20, ny, 44, isNum(q[1]) ? C.text : C.dim, { font: 'num', literal: true });
+        UI.fitText(cv, q[2], cx + 20, ny + 32, 18, q[3] === C.dim && isNum(q[1]) ? C.sub : q[3], lit, cw - 30);
     });
 }
 

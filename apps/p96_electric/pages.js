@@ -235,7 +235,7 @@ function bars(cv, x, y, w, h, vals, opts) {
         if (isNum(v) && v !== 0) {
             const y1 = Y(Math.max(lo, Math.min(hi, v))), top = Math.min(z, y1), hh = Math.max(bw > 8 ? 4 : 2, Math.abs(z - y1));
             const col = opts.colors && opts.colors[i] ? opts.colors[i] : opts.color || C.orange;
-            cv.roundRect(cx - bw / 2, top, bw, hh, Math.min(bw / 2, hh / 2), col);
+            UI.chartBar(cv, cx - bw / 2, top, bw, hh, col);
         }
         if (opts.labels && opts.labels[i] != null && opts.labels[i] !== '') {
             // the last label ('today', longer in another language) stays inside the card
@@ -259,20 +259,21 @@ function chargeCard(cv, S, x, y, w, h) {
     const v = S.v;
     UI.card(cv, x, y, w, h, 'Charge', { info: INFO.charge });
     if (!S.has('soc')) { cv.text('reading', x + w / 2, y + h / 2, 24, C.dim, { font: 'bold', align: 'center', literal: true }); return; }
-    const r = Math.min(118, Math.floor((h - 120) / 2));
-    UI.ring(cv, x + w / 2, y + 70 + r, r, { value: v.soc, min: 0, max: 100, decimals: 0, unit: '%', color: v.soc <= S.reserve + 3 ? 'warm' : 'ok',
+    const mode = S.has('mode'), r = Math.min(138, Math.floor(w / 2) - 58, Math.floor((h - (mode ? 176 : 130)) / 2));
+    const foot = y + 84 + 2 * r + 20;
+    UI.ring(cv, x + w / 2, y + 84 + r, r, { value: v.soc, min: 0, max: 100, decimals: 0, unit: '%', color: v.soc <= S.reserve + 3 ? 'warm' : 'ok',
         scale: [0, 25, 50, 75, 100], target: S.kind === 'phev' ? S.reserve : null, thick: 14 });
     if (v.socCar) cv.text('from the car, not confirmed', x + w / 2, y + 52, 14, C.dim, { align: 'center', literal: true });
     const line = S.kind === 'phev' ? 'engine starts at ' + f(S.reserve) + ' %' : S.reserve > 0 ? 'range counts to ' + f(S.reserve) + ' %' : 'range counts to empty';
-    cv.text(line, x + w / 2, y + h - 52, 16, S.kind === 'phev' ? C.amber : C.dim, { align: 'center', literal: true });
-    if (S.has('mode')) {
+    cv.text(line, x + w / 2, foot, 16, S.kind === 'phev' ? C.amber : C.dim, { align: 'center', literal: true });
+    if (mode) {
         const m = v.mode, tw = Math.ceil(cv.textWidth(m.name, 15, { font: 'bold' })) + 28;
         // set by Electric, not by the driver: said next to it (both in the middle of the card, so the words stay on it)
         const by = v.modeBy === 'control' && m.name === 'Battery Control' || v.modeBy === 'sport' && m.sport;
         const px = x + (w - tw - (by ? 10 + Math.ceil(cv.textWidth('by Electric', 13)) : 0)) / 2;
-        UI.pill(cv, px, y + h - 40, m.name, m.electric ? 'ok' : m.sport ? 'warm' : 'info');
-        if (by) cv.text('by Electric', px + tw + 10, y + h - 20, 13, C.dim, lit);
-        if (cv.target) UI.infoTarget(cv, px, y + h - 40, tw, 30, INFO.mode);
+        UI.pill(cv, px, foot + 16, m.name, m.electric ? 'ok' : m.sport ? 'warm' : 'info');
+        if (by) cv.text('by Electric', px + tw + 10, foot + 36, 13, C.dim, lit);
+        if (cv.target) UI.infoTarget(cv, px, foot + 16, tw, 30, INFO.mode);
     }
 }
 function pageRange(cv, S) {
@@ -290,12 +291,12 @@ function pageRange(cv, S) {
             // the colour goes by the real km; the number and the words follow Units
             UI.stat(cv, x, y0, w, ch, { label: 'Electric range', value: U.dist(e.mid), decimals: 0, unit: U.distU, info: INFO.range,
                 sub: (e.learned ? 'learned from your driving' : 'estimate for ' + deg(v.outside)) + (spread ? ', ' + spread : ''),
-                color: isNum(e.mid) && e.mid < 5 ? 'warm' : e.learned ? 'ok' : 'info' });
+                color: isNum(e.mid) && e.mid < 5 ? 'warm' : C.sub });
         },
         (x, w) => {
             if (v.climate === null || v.climate === undefined) return UI.stat(cv, x, y0, w, ch, { label: 'Climate', value: e.auxKw, decimals: 1, unit: 'kW', sub: 'climate state not reported', color: 'dim', info: INFO.climate });
             const sub = v.climate === false ? 'off: the car\'s electrics only' : (v.climate === 'ac' ? 'on with A/C' : 'on') + (isNum(e.climateKm) ? ', costs ' + KM(e.climateKm) : '') + (e.auxLearned ? ', learned' : ', typical');
-            UI.stat(cv, x, y0, w, ch, { label: 'Climate', value: e.auxKw, decimals: 1, unit: 'kW', sub: sub, color: v.climate === false ? 'ok' : 'warm', info: INFO.climate });
+            UI.stat(cv, x, y0, w, ch, { label: 'Climate', value: e.auxKw, decimals: 1, unit: 'kW', sub: sub, color: C.sub, info: INFO.climate });
         },
     ], cx0, x1);
     const y1 = y0 + ch + 14, ch2 = H - ch - 14;
@@ -304,7 +305,7 @@ function pageRange(cv, S) {
             const stored = M.storedKwh(S.kind, v.soc, S.newKwh, S.soh, v.usable, v.stored), holds = M.holdsKwh(S.kind, S.newKwh, S.soh, v.usable);
             if (!isNum(stored)) return empty(cv, x, y1, w, ch2, 'Energy', 'reading', null, INFO.energy);
             UI.stat(cv, x, y1, w, ch2, { label: 'Energy', value: stored, decimals: 1, unit: 'kWh', info: INFO.energy,
-                sub: 'of ' + f(holds, 1) + ' kWh full' + (isNum(S.soh) ? ', health ' + f(S.soh) + ' %' : ''), color: 'ok' });
+                sub: 'of ' + f(holds, 1) + ' kWh full' + (isNum(S.soh) ? ', health ' + f(S.soh) + ' %' : ''), color: 'ok', subColor: C.sub });
         },
         (x, w) => chargeNow(cv, S, x, y1, w, ch2),
     ], cx0, x1);
@@ -321,7 +322,7 @@ function chargeNow(cv, S, x, y, w, h) {
     }
     if (!c) return empty(cv, x, y, w, h, 'Last charge', 'No charge yet', 'Charges show once the charge rises while the car stands.', INFO.lastCharge);
     const kmAdded = (c.to - c.from) * (S.est ? S.est.kpp : 0);
-    UI.stat(cv, x, y, w, h, { label: c.open ? 'Charging' : 'Last charge', value: '+' + f(c.to - c.from) + ' %', info: INFO.lastCharge, color: 'ok',
+    UI.stat(cv, x, y, w, h, { label: c.open ? 'Charging' : 'Last charge', value: '+' + f(c.to - c.from) + ' %', info: INFO.lastCharge, color: 'ok', subColor: C.sub,
         sub: f(c.kwh, 1) + ' kWh, +' + KM(kmAdded) + ', ' + (c.open ? 'still rising' : ago(now - c.toT)) });
 }
 
@@ -357,11 +358,11 @@ function pageDrives(cv, S) {
     const day0 = (function () { const c = UI.T.carTime(S.now); return UI.T.fromCar(new Date(c.getFullYear(), c.getMonth(), c.getDate()).getTime()); })();
     const today = S.drives ? S.drives.since(day0) : null, week = S.drives ? S.drives.since(S.now - 7 * 86400000) : null;
     row(y0, [
-        (x, w) => UI.stat(cv, x, y0, w, ch, bev ? { label: 'Today', value: today && U.dist(today.km), decimals: 1, unit: U.distU, info: INFO.share, color: 'ok',
+        (x, w) => UI.stat(cv, x, y0, w, ch, bev ? { label: 'Today', value: today && U.dist(today.km), decimals: 1, unit: U.distU, info: INFO.share, color: 'ok', subColor: C.sub,
             sub: today ? f(today.kwh, 1) + ' kWh, ' + today.n + (today.n === 1 ? ' drive' : ' drives') : '' }
             : { label: 'Today electric', value: today && today.share, decimals: 0, unit: '%', info: INFO.share, color: 'ok',
                 sub: today ? f(U.dist(today.evKm), 1) + ' of ' + dist(today.km, 1) + ', ' + today.starts + ' engine starts' : '' }),
-        (x, w) => UI.stat(cv, x, y0, w, ch, bev ? { label: '7 days', value: week && U.dist(week.km), decimals: 0, unit: U.distU, info: INFO.share, color: 'ok',
+        (x, w) => UI.stat(cv, x, y0, w, ch, bev ? { label: '7 days', value: week && U.dist(week.km), decimals: 0, unit: U.distU, info: INFO.share, color: 'ok', subColor: C.sub,
             sub: week ? f(week.kwh, 1) + ' kWh, regen ' + f(week.regen, 1) + ' kWh' : '' }
             : { label: '7 days electric', value: week && week.share, decimals: 0, unit: '%', info: INFO.share, color: 'ok',
                 sub: week ? f(U.dist(week.evKm), 0) + ' of ' + dist(week.km, 0) + ', ' + week.starts + ' engine starts' : '' }),
@@ -400,11 +401,11 @@ function pageEfficiency(cv, S) {
     const rx = x0 + lw + 14, ch = Math.floor((H - 14) / 2), y1 = y0 + ch + 14, h2 = H - ch - 14;
     const driveSub = (e) => dateText(e.d.end) + ', ' + dist(e.d.km) + ', ' + (U.miles ? useText(use(e.kwh100)) : f(e.kwh100, 1) + ' kWh') + (isNum(e.l100) ? ', ' + f(e.l100, 1) + ' l' : '');
     row(y0, [
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Per 100 km, 30 days', value: sum.km >= 2 ? sum.cost / sum.km * 100 : null, decimals: CUR.d, unit: CUR.code || undefined, info: INFO.eff, color: 'ok',
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Per 100 km, 30 days', value: sum.km >= 2 ? sum.cost / sum.km * 100 : null, decimals: CUR.d, unit: CUR.code || undefined, info: INFO.eff, color: 'ok', subColor: C.sub,
             sub: sum.km < 2 ? 'no drives of 2 km or more' : U.miles
                 ? useText(use(sum.kwh / sum.km * 100)) + (!bev && sum.l > 0 ? ', ' + f(sum.l / sum.km * 100, 1) + ' l per 100 km' : '') + ', ' + dist(sum.km)
                 : f(sum.kwh / sum.km * 100, 1) + ' kWh' + (!bev && sum.l > 0 ? ' and ' + f(sum.l / sum.km * 100, 1) + ' l' : '') + ' per 100 km, ' + dist(sum.km) }),
-        (x, w) => (ef.best ? UI.stat(cv, x, y0, w, ch, { label: 'Cheapest drive', value: ef.best.cost100, decimals: CUR.d, unit: CUR.code + '/100 km', info: INFO.eff, color: 'ok', sub: driveSub(ef.best) })
+        (x, w) => (ef.best ? UI.stat(cv, x, y0, w, ch, { label: 'Cheapest drive', value: ef.best.cost100, decimals: CUR.d, unit: CUR.code + '/100 km', info: INFO.eff, color: 'ok', subColor: C.sub, sub: driveSub(ef.best) })
             : empty(cv, x, y0, w, ch, 'Cheapest drive', '--', null, INFO.eff)),
     ], rx, x1);
     row(y1, [
@@ -525,9 +526,9 @@ function pageCharges(cv, S) {
     }
     const rx = x0 + lw + 14, tot = S.totals || M.logTotals([], S.now, S.settings.price), ch = Math.floor((H - 14) * 0.36);
     row(y0, [
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'This month', value: tot.month.kwh, decimals: 1, unit: 'kWh', info: INFO.log, color: 'ok',
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'This month', value: tot.month.kwh, decimals: 1, unit: 'kWh', info: INFO.log, color: 'ok', subColor: C.sub,
             sub: tot.month.n + (tot.month.n === 1 ? ' charge, ' : ' charges, ') + money(tot.month.cost) }),
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'All time', value: tot.all.kwh, decimals: 0, unit: 'kWh', info: INFO.log, color: 'ok',
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'All time', value: tot.all.kwh, decimals: 0, unit: 'kWh', info: INFO.log, color: 'ok', subColor: C.sub,
             sub: tot.all.n + (tot.all.n === 1 ? ' charge, ' : ' charges, ') + money(tot.all.cost) }),
     ], rx, x1);
     const by = y0 + ch + 14, bh = H - ch - 14, last = log.length ? log[log.length - 1] : null, hasCurve = !!(last && last.curve && last.curve.length > 1);
@@ -551,13 +552,13 @@ function page48(cv, S) {
     const x0 = L(), x1 = Rr(), y0 = T(), H = UI.hh(), lw = Math.round((x1 - x0) * 0.3), b = S.v.b48, dc = S.v.dc;
     if (!b) { empty(cv, x0, y0, x1 - x0, H, '48 V battery', 'reading', 'The 48 V battery and the converter are asked once the car is awake.', INFO.b48); return; }
     UI.card(cv, x0, y0, lw, H, '48 V battery', { info: INFO.b48 });
-    const r = Math.min(118, Math.floor((H - 120) / 2));
-    UI.ring(cv, x0 + lw / 2, y0 + 70 + r, r, { value: b.soc, min: 0, max: 100, decimals: 0, unit: '%', color: 'ok', scale: [0, 25, 50, 75, 100], thick: 14 });
-    cv.text('charge (unsure, not tried)', x0 + lw / 2, y0 + H - 30, 14, C.dim, { align: 'center', literal: true });
+    const r = Math.min(138, Math.floor(lw / 2) - 58, Math.floor((H - 130) / 2));
+    UI.ring(cv, x0 + lw / 2, y0 + 84 + r, r, { value: b.soc, min: 0, max: 100, decimals: 0, unit: '%', color: 'ok', scale: [0, 25, 50, 75, 100], thick: 14 });
+    cv.text('charge (unsure, not tried)', x0 + lw / 2, y0 + 84 + 2 * r + 20, 14, C.dim, { align: 'center', literal: true });
     const cx0 = x0 + lw + 14, ch = Math.floor((H - 14) / 2), kw = isNum(b.v) && isNum(b.a) ? b.v * b.a / 1000 : null, y1 = y0 + ch + 14;
     row(y0, [
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Voltage', value: b.v, decimals: 1, unit: 'V', info: INFO.b48, color: 'ok', sub: f(b.a, 1) + ' A, ' + f(kw, 2) + ' kW' + (isNum(b.a) ? (b.a < -1 ? ', charging' : b.a > 1 ? ', supplying' : ', idle') : '') }),
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'State of health', value: b.soh, decimals: 0, unit: '%', info: INFO.b48, color: 'ok', sub: 'temperature ' + deg(b.temp) + (isNum(b.capNow) ? ', ' + f(b.capNow, 1) + ' of ' + f(b.capNom, 1) + ' Ah' : '') }),
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Voltage', value: b.v, decimals: 1, unit: 'V', info: INFO.b48, color: 'ok', subColor: C.sub, sub: f(b.a, 1) + ' A, ' + f(kw, 2) + ' kW' + (isNum(b.a) ? (b.a < -1 ? ', charging' : b.a > 1 ? ', supplying' : ', idle') : '') }),
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'State of health', value: b.soh, decimals: 0, unit: '%', info: INFO.b48, color: 'ok', subColor: C.sub, sub: 'temperature ' + deg(b.temp) + (isNum(b.capNow) ? ', ' + f(b.capNow, 1) + ' of ' + f(b.capNom, 1) + ' Ah' : '') }),
     ], cx0, x1);
     row(y1, [
         (x, w) => (dc ? UI.stat(cv, x, y1, w, H - ch - 14, { label: 'Converter', value: M.dcMode(dc.mode), info: INFO.b48, color: 'info',
@@ -571,8 +572,9 @@ function pageNone(cv) {
     UI.card(cv, x0, y0, x1 - x0, H, 'This car', { info: INFO.none });
     A.pack(cv, (x0 + x1) / 2 - 90, y0 + 90, 180, 80, 0, C.dim);
     cv.text('No high-voltage or 48 V battery', (x0 + x1) / 2, y0 + 250, 30, C.text, { font: 'bold', align: 'center', literal: true });
-    UI.fitText(cv, 'Electric shows the battery of a plug-in hybrid, an electric car or a 48 V mild hybrid. This car answered with none, so there is nothing to show. The 12 V battery is in Health.',
-        (x0 + x1) / 2, y0 + 290, 17, C.dim, { align: 'center', literal: true }, x1 - x0 - 80);
+    // at its full size on even lines under the head (one long line was drawn smaller to fit)
+    UI.wrap(cv, 'Electric shows the battery of a plug-in hybrid, an electric car or a 48 V mild hybrid. This car answered with none, so there is nothing to show. The 12 V battery is in Health.',
+        17, Math.min(760, x1 - x0 - 80), 'label').forEach((ln, i) => cv.text(ln, (x0 + x1) / 2, y0 + 292 + i * 25, 17, C.sub, { font: 'label', align: 'center', literal: true }));
 }
 
 /** The drive motor's, inverter's and charger's values in words (T591), or '' for a value shown as bytes only. */

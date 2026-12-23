@@ -88,7 +88,7 @@ function cellsArt(cv, x, y, w, h, t) {
     v.forEach((q, i) => { if (q < v[lo]) lo = i; if (q > v[hi]) hi = i; });
     v.forEach((q, i) => {
         const col = i === lo ? C.amber : i === hi ? C.green : K.GREY;
-        cv.roundRect(x + 50 + i * bw + 2, base - q * 140, bw - 4, q * 140, (bw - 4) / 2, col);
+        UI.chartBar(cv, x + 50 + i * bw + 2, base - q * 140, bw - 4, q * 140, col);
     });
     cv.text('lowest in amber, highest in green: the spread between them', x + w / 2, y + h - 26, 15, C.dim, lit);
 }

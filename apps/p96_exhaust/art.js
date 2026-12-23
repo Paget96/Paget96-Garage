@@ -161,19 +161,19 @@ function exhaustPath(cv, x0, x1, cy, o) {
         const col = tc != null ? heat(tc) : K.GREY;
         if (q.key === 'engine') engineBlock(cv, X, cy, S, p, rows, flow > 0.5);
         rows.forEach((ry, ri) => {
-            const K = (v) => S(v) * k;
+            const Z = (v) => S(v) * k;       // (not K: that is the colours, and a K here left the tail pipes and the silencer's inside undrawn)
             if (q.key === 'engine') return;
             if (q.key === 'turbo') {
                 if (two && p && p.turbos !== 2 && ri === 1) return;          // one turbo, two pipes after it: drawn once
                 const ty = two && p && p.turbos !== 2 ? cy : ry;
-                cv.circle(X, ty, K(34), K.BODY);
-                cv.arc(X, ty, K(31), K(35), 0, 360, col);
+                cv.circle(X, ty, Z(34), K.BODY);
+                cv.arc(X, ty, Z(31), Z(35), 0, 360, col);
                 const a = spin * 6.2832 + ri * 0.7;
-                for (let j = 0; j < 5; j++) { const aa = a + j * 1.2566; cv.line(X, ty, X + K(24) * Math.cos(aa), ty + K(24) * Math.sin(aa), 3, col); }
+                for (let j = 0; j < 5; j++) { const aa = a + j * 1.2566; cv.line(X, ty, X + Z(24) * Math.cos(aa), ty + Z(24) * Math.sin(aa), 3, col); }
             } else if (q.key === 'flap') {
                 if (!two && nFlaps === 2) {
                     // one pipe, two flaps: it splits after the rear silencer into two tail pipes, a flap in each
-                    const r0 = Math.max(10, K(20)), dy = Math.max(r0 + 6, S(26));
+                    const r0 = Math.max(10, Z(20)), dy = Math.max(r0 + 6, S(26));
                     [-1, 1].forEach((d, fi) => {
                         cv.line(X - S(56), ry, X - S(24), ry + d * dy, Math.max(6, S(14)), K.PIPE);
                         cv.line(X - S(24), ry + d * dy, px1, ry + d * dy, Math.max(6, S(14)), K.PIPE);
@@ -183,20 +183,20 @@ function exhaustPath(cv, x0, x1, cy, o) {
                     return;
                 }
                 if (ri >= nFlaps) return;
-                cv.circle(X, ry, Math.max(10, K(20)), K.BODY);
-                flapGlyph(cv, X, ry, Math.max(10, K(20)), ri === 1 && o.flap2 ? o.flap2 : o.flap, ri === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle);
+                cv.circle(X, ry, Math.max(10, Z(20)), K.BODY);
+                flapGlyph(cv, X, ry, Math.max(10, Z(20)), ri === 1 && o.flap2 ? o.flap2 : o.flap, ri === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle);
             } else if (q.key === 'rear' && q.flaps && q.before) {
                 // the flap before the silencer: the pipe in splits, a bypass with the flap goes round the box straight to
                 // its own tail pipe, the other branch through the chambers to theirs (a G80)
-                const w = q.w * (two ? 0.86 : 1), L = X - w / 2, Rr = X + w / 2, yb = ry + K(22), dir = two && ri === 1 ? 1 : -1;
-                const Lb = L - S(46), yBy = ry + dir * K(two ? 50 : 56), r0 = Math.max(8, K(14));
-                cv.line(Lb, ry, Lb + S(18), yBy, Math.max(5, K(12)), K.PIPE);
-                cv.line(Lb + S(18), yBy, px1, yBy, Math.max(5, K(12)), K.PIPE);
-                cv.line(Rr, yb, px1, yb, Math.max(5, K(12)), K.PIPE);
-                cv.roundRect(L, ry - K(40), w, K(80), K(18), K.BODY);
-                cv.strokeRoundRect(L, ry - K(40), w, K(80), K(18), small || two ? 3 : 4, col);
-                cv.line(X - w * 0.12, ry - K(36), X - w * 0.12, ry + K(14), 3, K.GREY);
-                cv.line(X + w * 0.2, ry - K(14), X + w * 0.2, ry + K(40), 3, K.GREY);
+                const w = q.w * (two ? 0.86 : 1), L = X - w / 2, Rr = X + w / 2, yb = ry + Z(22), dir = two && ri === 1 ? 1 : -1;
+                const Lb = L - S(46), yBy = ry + dir * Z(two ? 50 : 56), r0 = Math.max(8, Z(14));
+                cv.line(Lb, ry, Lb + S(18), yBy, Math.max(5, Z(12)), K.PIPE);
+                cv.line(Lb + S(18), yBy, px1, yBy, Math.max(5, Z(12)), K.PIPE);
+                cv.line(Rr, yb, px1, yb, Math.max(5, Z(12)), K.PIPE);
+                cv.roundRect(L, ry - Z(40), w, Z(80), Z(18), K.BODY);
+                cv.strokeRoundRect(L, ry - Z(40), w, Z(80), Z(18), small || two ? 3 : 4, col);
+                cv.line(X - w * 0.12, ry - Z(36), X - w * 0.12, ry + Z(14), 3, K.GREY);
+                cv.line(X + w * 0.2, ry - Z(14), X + w * 0.2, ry + Z(40), 3, K.GREY);
                 if (q.flaps !== 'removed') {
                     const fx = Lb + S(40);
                     cv.circle(fx, yBy, r0, K.BODY);
@@ -205,37 +205,37 @@ function exhaustPath(cv, x0, x1, cy, o) {
             } else if (q.key === 'rear' && q.flaps) {
                 // the valved rear silencer cut open: perforated tube on top to the flap (or flaps), baffles below it,
                 // the chambers' own tail pipe at the bottom
-                const w = q.w * (two ? 0.86 : 1), L = X - w / 2, Rr = X + w / 2, yt = ry - K(18), yb = ry + K(22);
-                cv.line(Rr, yb, px1, yb, Math.max(5, K(12)), K.PIPE);
-                const outs = q.flaps === 2 && !two ? [yt - K(8), yt + K(8)] : [yt];
-                outs.forEach((oy) => cv.line(Rr, oy, px1, oy, Math.max(5, K(12)), K.PIPE));
-                cv.roundRect(L, ry - K(40), w, K(80), K(18), K.BODY);
-                cv.strokeRoundRect(L, ry - K(40), w, K(80), K(18), small || two ? 3 : 4, col);
-                cv.line(L + S(10), yt, Rr - S(4), yt, Math.max(5, K(12)), K.INNER);
-                for (let j = 0; j < 7; j++) cv.circle(L + S(18) + j * (w - S(36)) / 6, yt + K(8), Math.max(1.5, S(2)), K.DOT);
-                cv.line(X - w * 0.12, ry - K(2), X - w * 0.12, ry + K(30), 3, K.GREY);
-                cv.line(X + w * 0.2, ry + K(6), X + w * 0.2, ry + K(40), 3, K.GREY);
+                const w = q.w * (two ? 0.86 : 1), L = X - w / 2, Rr = X + w / 2, yt = ry - Z(18), yb = ry + Z(22);
+                cv.line(Rr, yb, px1, yb, Math.max(5, Z(12)), K.PIPE);
+                const outs = q.flaps === 2 && !two ? [yt - Z(8), yt + Z(8)] : [yt];
+                outs.forEach((oy) => cv.line(Rr, oy, px1, oy, Math.max(5, Z(12)), K.PIPE));
+                cv.roundRect(L, ry - Z(40), w, Z(80), Z(18), K.BODY);
+                cv.strokeRoundRect(L, ry - Z(40), w, Z(80), Z(18), small || two ? 3 : 4, col);
+                cv.line(L + S(10), yt, Rr - S(4), yt, Math.max(5, Z(12)), K.INNER);
+                for (let j = 0; j < 7; j++) cv.circle(L + S(18) + j * (w - S(36)) / 6, yt + Z(8), Math.max(1.5, S(2)), K.DOT);
+                cv.line(X - w * 0.12, ry - Z(2), X - w * 0.12, ry + Z(30), 3, K.GREY);
+                cv.line(X + w * 0.2, ry + Z(6), X + w * 0.2, ry + Z(40), 3, K.GREY);
                 if (q.flaps !== 'removed') outs.forEach((oy, fi) => {
-                    const fx = Rr + S(26), r0 = Math.max(8, K(14));
+                    const fx = Rr + S(26), r0 = Math.max(8, Z(14));
                     cv.circle(fx, oy, r0, K.BODY);
                     const st = fi === 1 && o.flap2 ? o.flap2 : ri === 1 && o.flap2 ? o.flap2 : o.flap, an = fi === 1 && o.flapAngle2 != null ? o.flapAngle2 : o.flapAngle;
                     flapGlyph(cv, fx, oy, r0, st, an);
                 });
             } else if (!q.pipeOnly) {
                 const w = q.w * (two ? 0.86 : 1);
-                cv.roundRect(X - w / 2, ry - K(34), w, K(68), K(18), K.BODY);
-                cv.strokeRoundRect(X - w / 2, ry - K(34), w, K(68), K(18), small || two ? 3 : 4, q.key === 'scr' ? C.blue : col);
-                if (q.key === 'cat' || q.key === 'opf' || q.key === 'scr') for (let j = 0; j < 6; j++) { const xx = X - w / 2 + S(12) + j * (w - S(24)) / 5; cv.line(xx, ry - K(22), xx, ry + K(22), 2, q.key === 'scr' ? UI.tint('#3c6c96') : tc != null ? heat(tc - 120) : UI.tint('#4f7fb4')); }
+                cv.roundRect(X - w / 2, ry - Z(34), w, Z(68), Z(18), K.BODY);
+                cv.strokeRoundRect(X - w / 2, ry - Z(34), w, Z(68), Z(18), small || two ? 3 : 4, q.key === 'scr' ? C.blue : col);
+                if (q.key === 'cat' || q.key === 'opf' || q.key === 'scr') for (let j = 0; j < 6; j++) { const xx = X - w / 2 + S(12) + j * (w - S(24)) / 5; cv.line(xx, ry - Z(22), xx, ry + Z(22), 2, q.key === 'scr' ? UI.tint('#3c6c96') : tc != null ? heat(tc - 120) : UI.tint('#4f7fb4')); }
                 if (q.key === 'scr' && ri === 0) {
                     // the AdBlue dosing: a small blue drop just before it, dripping in time
-                    const dx = X - w / 2 - S(18), dy = ry - K(34) - S(8), f = (t * 1.2) % 1;
+                    const dx = X - w / 2 - S(18), dy = ry - Z(34) - S(8), f = (t * 1.2) % 1;
                     cv.circle(dx, dy, Math.max(4, S(7)), C.blue);
                     cv.circle(dx, dy + S(10) + f * S(18), Math.max(2, S(3.5)) * (1 - f * 0.5), C.blue);
                 }
             }
         });
         const top = rows[0], bot = rows[rows.length - 1], off = two ? S(34) * k : 0;
-        if (o.labels !== false) cv.text(q.name, X, bot + off + (small && q.key === 'engine' ? 12 : 0) + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 27 : 20) : 68), small ? 13 : 15, K.DIM, { align: 'center', literal: true });
+        if (o.labels !== false) cv.text(q.name, X, bot + off + (small && q.key === 'engine' ? 12 : 0) + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 40 : 20) : 68), small ? 13 : 15, K.DIM, { align: 'center', literal: true });
         if (o.numbers !== false && tc != null) cv.text(deg(tc), X, top - off - (small ? (i % 2 ? 40 : 62) * Math.max(0.75, sc) : two ? 12 : 52), small ? 16 : 19, C.text, { font: 'bold', align: 'center', literal: true });
     });
     // the gas, in each pipe
@@ -414,7 +414,7 @@ const ART = {
             cv.roundRect(x + 30, yy, w - 60, 58, 18, lit ? [70, 210, 130, 40] : [255, 255, 255, 10]);
             if (lit) cv.strokeRoundRect(x + 30, yy, w - 60, 58, 18, 1.5, [70, 210, 130, 120]);
             // the name, and under it what the rule does now (beside it, the two ran into each other on a narrow card)
-            cv.text((i + 1) + '  ' + r[0], x + 54, yy + 26, 19, h1 ? C.text : K.DIM, { font: 'bold', literal: true });
+            cv.text((i + 1) + '  ' + UI.litText(r[0]), x + 54, yy + 26, 19, h1 ? C.text : K.DIM, { font: 'bold', literal: true });
             cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + 54, yy + 49, 15, lit ? C.green : K.DIM, { literal: true });
             UI.pill(cv, x + w - 160, yy + 14, r[1], r[2], false);
         });
@@ -461,7 +461,7 @@ const ART = {
         const bw = (w - 160) / 5, base = y + h - 80;
         counts.forEach((n, i) => {
             const bh = n * 48 * p, bx = x + 80 + i * bw;
-            if (bh > 4) cv.roundRect(bx + 10, base - bh, bw - 20, bh, 14, i < 2 ? C.amber : C.green);
+            if (bh > 4) UI.chartBar(cv, bx + 10, base - bh, bw - 20, bh, i < 2 ? C.amber : C.green);
             cv.text(labels[i], bx + bw / 2, base + 26, 14, K.DIM, { align: 'center', literal: true });
         });
         cv.text('under 10 minutes: too short to clean', x + w / 2, y + 40, 18, C.amber, { font: 'bold', align: 'center', literal: true });
@@ -504,8 +504,7 @@ const ART = {
         const items = ['Flap open', 'Revs 3 000 to 5 000', 'Sport mode'], n = Math.floor(loop(t, 6) * 5);
         items.forEach((s, i) => {
             const yy = y + 60 + i * 60, on = i < n, ok = i !== 1;
-            cv.circle(x + 70, yy, 14, on ? (ok ? C.green : C.amber) : UI.tint('#2a3f63'));
-            if (on) cv.text(ok ? 'v' : '!', x + 70, yy + 6, 16, C.dark, { font: 'bold', align: 'center', literal: true });
+            if (on) UI.mark(cv, x + 70, yy, 14, ok ? 'ok' : 'watch', ok ? C.green : C.amber); else cv.circle(x + 70, yy, 14, UI.tint('#2a3f63'));
             cv.text(s, x + 100, yy + 7, 20, on ? C.text : K.DIM, { font: 'bold', literal: true });
         });
     },
