@@ -24,20 +24,23 @@
  * The family's colours, one set for the day and one for the night.
  * DAY: full contrast against a bright road. Pure white says a value, a saturated ice blue is the one accent (the revs
  *   below the shift zone, the mode letter), amber is "shift soon / now", red is the limit; strokes at full weight.
- * NIGHT: made for a dark road, not the day picture turned down. Values a warm grey, the accent a deep muted teal with
- *   little blue in it, captions almost gone, no unlit pieces at all, every lit shape about half as thick; amber and red
- *   are the only colours that may rise, and they swell (f.pulse) instead of flashing.
+ * NIGHT: made for a dark road, not the day picture turned down. Words and values a warm grey, the accent a muted teal
+ *   with little blue in it, no unlit pieces at all, every lit shape about half as thick; amber and red are the only
+ *   colours that may rise, and they swell (f.pulse) instead of flashing.
+ *   What is read is never turned down below what the glass shows: on the owner's G20 values of (116, 110, 98) could be read
+ *   and captions of (64, 62, 58) in the thin face could not be seen at all (2026-12-23). So the small words are a little
+ *   lighter than the values and as bold as by day; the calm comes from the shapes (dim: lines and marks nobody reads).
  */
 const DAY = {
     night: false, w: 1, val: 36, cz: 20, units: true,
-    text: [255, 255, 255, 255], cap: [222, 230, 238, 255], acc: [56, 202, 255, 255],
+    text: [255, 255, 255, 255], cap: [222, 230, 238, 255], dim: [222, 230, 238, 255], acc: [56, 202, 255, 255],
     amber: [255, 164, 8, 255], red: [255, 40, 22, 255],
     good: [96, 240, 150, 255], grey: [176, 190, 200, 255], ghost: [150, 190, 230, 50], ghostAmber: [255, 164, 8, 84], ghostRed: [255, 40, 22, 96],
 };
 const NIGHT = {
     night: true, w: 0.55, val: 36, cz: 20, units: false,
-    text: [116, 110, 98, 255], cap: [64, 62, 58, 255], acc: [52, 96, 102, 255],
-    amber: [200, 124, 22, 255], red: [196, 44, 34, 255], good: [58, 128, 84, 255], grey: [84, 86, 86, 255],
+    text: [130, 123, 110, 255], cap: [142, 135, 122, 255], dim: [64, 62, 58, 255], acc: [66, 124, 132, 255],
+    amber: [200, 124, 22, 255], red: [216, 56, 44, 255], good: [66, 140, 94, 255], grey: [112, 114, 114, 255],
     ghost: null, ghostAmber: null, ghostRed: null,
 };
 // a small HUD (f.small, iDrive 8 shows the picture about 350 px wide): larger values and captions, no units
@@ -98,15 +101,15 @@ const rpmShown = function (f) { return Math.round((isNum(f.rpmDigits) ? f.rpmDig
  * A readout: the number large with its unit small beside it, the label as a caption under it. align: where x is
  * ('left' | 'right' | 'center'). Labels of at most 7 letters. The sizes are the palette's (val, cz).
  */
-/** A caption: by day in the bold face so it holds on a bright road, by night in the thin one; smaller where a longer
+/** A caption: in the bold face by day and by night, the thin one is lost on the glass; smaller where a longer
  *  language needs it, down to 13. */
 function fitCap(cv, t, P, w, most) {
     let z = most || P.cz;
-    while (z > 13 && TW(cv, t, z, P.night ? 'label' : 'bold', 1) > (w || 102)) z--;
+    while (z > 13 && TW(cv, t, z, 'bold', 1) > (w || 102)) z--;
     return z;
 }
 function caption(cv, t, x, y, c, align, P, w, most) {
-    const font = P.night ? 'label' : 'bold', z = fitCap(cv, t, P, w, most);
+    const font = 'bold', z = fitCap(cv, t, P, w, most);
     T(cv, t, x, y, z, c, font, align, 1);
 }
 const toneCol = (t, P) => (t === 'cold' ? P.acc : t === 'warm' || t === 'mid' ? P.amber : t === 'hot' || t === 'high' ? P.red : P.text);
@@ -268,7 +271,7 @@ function wing(cv, m, f, s) {
     // the shift point: a gate across the blade, a little over its edges; while cold the engine's own red line too
     const gate = function (r, c) { const d = D(r), p0 = pt(d, -1), p1 = pt(d, 1), o = 5 * P.w; cv.line(p0[0] - m * A.tan * o, p0[1] - o, p1[0] + m * A.tan * o, p1[1] + o, P.night ? 2 : 3.2, c); };
     if (s.shift < s.redline && !s.now && (!P.night || s.k > 0)) gate(s.shift, P.amber);
-    if (f.cold && isNum(f.cold.redline) && f.cold.redline > s.redline) gate(f.cold.redline, P.cap);
+    if (f.cold && isNum(f.cold.redline) && f.cold.redline > s.redline) gate(f.cold.redline, P.dim);
 }
 function wings(cv, f) {
     const s = state(f), P = s.P, cx = A.cx, own = !f.around;
@@ -334,7 +337,7 @@ function scale(cv, f, s) {
     for (let r = Math.ceil(lo / step) * step; r <= hi; r += step) {
         const x = X(r), e = edge(x), big = r % 1000 === 0, h = (big ? 40 : r % 500 === 0 ? 22 : 12) * q, past = r <= s.rpm;
         if (s.limit && !big) continue;
-        const c = s.limit ? s.hot : r >= s.redline ? P.red : r >= s.from ? P.amber : past ? P.text : P.cap, tw = (big ? 5 : r % 500 === 0 ? 3.5 : 3) * (P.night ? 0.6 : 1);
+        const c = s.limit ? s.hot : r >= s.redline ? P.red : r >= s.from ? P.amber : past ? P.text : P.dim, tw = (big ? 5 : r % 500 === 0 ? 3.5 : 3) * (P.night ? 0.6 : 1);
         if (c) cv.fillRect(x - tw / 2, base - h, tw, h, al(c, e));
         if (big) T(cv, r / 1000, x, f.small ? B.ny - 6 : B.ny, f.small ? 30 : 34, al(s.limit ? P.red : P.night && !(r >= s.from) ? P.cap : c, e), 'bold', 'center');
     }
@@ -353,7 +356,7 @@ function tape(cv, f) {
     const cz = rowCap(cv, rs, P);
     rs.forEach((r, i) => cell(cv, at[order[i]], 120, r, 'center', P, 0, cz));
     downRow(cv, cx + 92, 72, f, P);
-    word(cv, f, s, cx, 297, 'center', offWord(f), f.small ? 420 : 260);
+    word(cv, f, s, cx, 297, 'center', offWord(f), 420);
     if (!f.around) {
         ownSpeed(cv, f, cx, 331, P, true, 36);
     }

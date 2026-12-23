@@ -141,6 +141,7 @@ red the limit. Drive stays the layout the app starts with.
 Day and night look (settings, for every layout, the warnings and every picture on the cluster): as the car (the default: the word iDrive changes its own colours by,
 held 5 s so a short tunnel changes nothing; the sun until the car has said it), always day or always night. At night the
 places stay, the picture gives less than half the light, most units go and the shift mark swells instead of flashing.
+The words under the values are as bold as by day and a little lighter than the values, so they can be read on the glass.
 
 iDrive 8's HUD place is small, so every layout has a version for it: the same values in larger letters, without scale
 numbers and units. Not tried on a car yet.

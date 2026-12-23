@@ -122,7 +122,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 - **The shift point comes from your engine**, not from a setting: the red line is read, held lower while the oil is cold, and it
   climbs as the oil warms, with the reason in a word. **New:** it learns a shift point for each gear and your own reaction time.
 - **New: every layout and the cluster by day and by night.** By day white numbers and bright revs; by night the same places in warm greys and
-  thin lines, less than half the light, and the shift mark swells slowly instead of flashing. As the car switches iDrive, or as you set it.
+  thin lines, less than half the light, every word still easy to read, and the shift mark swells slowly instead of flashing. As the car switches iDrive, or as you set it.
 - **New: it fits around BMW's own speed and speed limit sign.** Ours leaves them free, shows other values in that place, and puts the
   call's time and the cruise control's set speed beside them (iDrive 7, 800 x 480 HUD).
 - **New: it stays on the glass during a call.** It steps aside while the phone rings and comes back once you answer (iDrive 7).

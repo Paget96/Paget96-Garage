@@ -60,7 +60,7 @@ function draw(cv, x, y, w, h, t, look) {
     const cell = Math.min(h * 1.3, row.length ? (w - (th ? h * 5 : 0)) / row.length : h), lw = Math.max(look.min || 2, h * 0.1);
     const opt = (o) => look.lit(Object.assign({ font: 'bold' }, o || {}));
     // the turn after: "then", its arrow and how far on it is, where that is known
-    const word = 'then', ww = th ? cv.textWidth(word, look.size, opt({ font: 'label' })) : 0, gap = th && th.text ? th.text : '', gw = gap ? cv.textWidth(gap, look.size, opt()) + h * 0.3 : 0;
+    const word = 'then', ww = th ? cv.textWidth(word, look.size, opt()) : 0, gap = th && th.text ? th.text : '', gw = gap ? cv.textWidth(gap, look.size, opt()) + h * 0.3 : 0;
     // an arrow lies to one side of its stem: the same clear space before and after it, whichever way it points
     const side = th ? (/LEFT/.test(th.dir) ? [0.85, 0.15] : /RIGHT/.test(th.dir) ? [0.5, 0.5] : [0.65, 0.3]) : [0, 0], aw = th && th.dir === 'DESTINATION' ? h * 1.25 : h * (side[0] + side[1]);
     const tw = th ? ww + aw + gw : 0, lanesW = row.length * cell, space = row.length && th ? h * 0.7 : 0;
@@ -79,7 +79,7 @@ function draw(cv, x, y, w, h, t, look) {
     if (!th) return cv;
     cx += lanesW + space;
     const by = y + h / 2 + look.size * 0.36;
-    cv.text(word, cx, by, look.size, look.text, opt({ font: 'label' }));
+    cv.text(word, cx, by, look.size, look.text, opt());
     if (th.dir === 'DESTINATION') flagOf(cv, cx + ww + h * 0.45, y + h * 0.08, h * 0.84, look.on);
     else arrow(cv, cx + ww + h * side[0], y, h, th.dir, lw * 1.2, look.on);
     if (gap) cv.text(gap, cx + ww + aw + h * 0.3, by, look.size, look.on, opt());

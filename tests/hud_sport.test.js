@@ -63,6 +63,46 @@ const ground = (b) => { const cv = new Canvas(b.w, b.h); cv.clear(require('../ap
 });
 console.log('ok   by night less than half the light everywhere, the cue swells and does not flash');
 
+// by night every word can still be read on the glass: on a real car values of (116, 110, 98) could be read, captions of
+// (64, 62, 58) in the thin face could not be seen at all (2026-12-23). No text goes under that light, no small one is thin.
+const lin = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+const lum = (c) => (0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])) * (c.length > 3 ? c[3] / 255 : 1);
+const LEAST = lum([116, 110, 98]), LEAST_SMALL = LEAST * 1.3, text0 = Canvas.prototype.text;
+/** Every text a picture draws: [words, size, light, font]. */
+function wordsOf(paintIt) {
+    const got = [];
+    Canvas.prototype.text = function (t, x, y, size, c, o) { got.push([String(t), size, lum(c), (o && o.font) || 'label', c.slice(0, 3)]); return text0.apply(this, arguments); };
+    try { paintIt(); } finally { Canvas.prototype.text = text0; }
+    return got;
+}
+const { NIGHT } = SP, grey = (c) => String(c) === String(NIGHT.cap.slice(0, 3));
+const LANES = D.LANES, seen = {};
+const NIGHTS = [{}, { small: true }, { readouts: ['cold', 'warm', 'hot', null].map((t, i) => ({ label: ['Oil', 'Water', 'Boost', 'Intake'][i], value: '88', unit: 'bar', tone: t })), sport: SP.sportValues(full, { oil: 'cold', coolant: 'hot' }, null) },
+    { limit: { limit: 50, over: true }, tyre: { value: '1.9', unit: 'bar', tone: 'high', wheels: { FL: 'high' } }, letter: 'D' }, { gear: 5, down: [4, 3], letter: 'M' },
+    { cold: { rpm: 4500, word: 'COLD OIL', redline: 6500 }, shift: 4200, redline: 4500 }, { power: { pct: 12, why: 'air' } }, { ready: true }, { engineOff: true, rpm: 0, hybrid: { soc: 8, mode: 'HYBRID' } },
+    { rpm: 0, gear: null, letter: 'D', hybrid: { ev: true, kw: 40, soc: 60, drive: 40, regen: 0, mode: 'ELECTRIC' } }, { rpm: 0, gear: null, hybrid: { ev: true, kw: -20, soc: 60, drive: 0, regen: 50 } },
+    { rpm: 6600, cue: { from: 4900, at: 6200, limiter: true } }, { rpm: 6300, cue: { from: 4900, at: 6200, shift: true } }, { lap: { name: 'Lap 4', time: '1:42.3', delta: 0.31 } }, { lap: { name: 'Lap 4', time: '1:42.3', delta: -0.42 } },
+    { guide: true, turn: Object.assign({}, turnNow, { exit: 2, name: 'Beograd', plates: [{ num: 'E75', kind: 'europe' }, { num: 'A1', kind: 'road' }], lanes: LANES, then: { dir: 'LEFT', text: '90 m' } }) },
+    { around: true, slots: [{ kind: 'call', text: '2:41' }, { kind: 'cruise', text: '110', unit: 'km/h' }, { kind: 'cruise', text: '90', dim: true }] }, { around: true, bare: true }, { hold: true }, { hazard: { text: 'Accident', dist: '800', unit: 'm' } },
+    { launch: { label: '0 to 100 km/h', time: 5.84, delta: -0.12 } }, { launch: { label: '0 to 100 km/h', time: 5.84, delta: null } }, { warn: { title: 'OIL TEMPERATURE', value: 148, unit: 'C', advice: 'Ease off', flash: true } }, { flap: { title: 'Flap open', sub: 'asked', bad: false } }];
+H.LAYOUTS.forEach((l) => NIGHTS.forEach((o, i) => [false, true].forEach((small) => {
+    wordsOf(() => paint(l, Object.assign({}, more, { night: true, pulse: 1, small: small }, o))).forEach((w) => {
+        // the numbers of Tape's scale fade out at its ends, by day too
+        if (l === 'tape' && /^\d$/.test(w[0]) && w[3] === 'bold') return;
+        const at = l + (small ? ' small' : '') + ' ' + i + ': "' + w[0] + '" ';
+        assert.ok(w[2] >= LEAST * 0.999, at + 'too dark for the glass (' + w[4] + ')');
+        // the canvas gets the sizes of the glass (0.7 of the drawing's): what is small there is bold, and a grey one lighter
+        if (w[1] < 26) { assert.notStrictEqual(w[3], 'label', at + 'thin'); if (grey(w[4])) assert.ok(w[2] >= LEAST_SMALL, at + 'a small word is lighter'); }
+        seen[w[0]] = 1;
+    });
+})));
+['TORQUE', 'OIL', 'PEDAL', 'DELTA', 'then', 'COLD OIL', '17:42', 'E75', 'HYBRID'].forEach((w) => assert.ok(seen[w], w + ' was looked at'));
+// the cluster and its cards the same: a screen, never under the values' light
+const CL = require('../apps/p96_hud/cluster-look');
+['text', 'cap', 'acc', 'amber', 'red', 'good', 'grey'].forEach((k) => assert.ok(lum(CL.NIGHT[k]) >= LEAST, 'cluster ' + k + ' can be read by night'));
+[pf, Object.assign({}, pf, { look: 'tiles' })].forEach((q) => Object.keys(PD.REGIONS).forEach((n) => wordsOf(() => PD.draw(n, new Canvas(PD.REGIONS[n].w, PD.REGIONS[n].h), Object.assign({ night: true }, q))).forEach((w) => assert.ok(w[2] >= LEAST * 0.999, 'cluster ' + n + ' "' + w[0] + '" can be read'))));
+console.log('ok   by night every word is light enough and bold enough to be read');
+
 // day or night: the car's word after 5 s, the sun until it speaks, the driver's choice before both
 let dark = false; const d = new DN.DayNight(() => dark);
 assert.strictEqual(d.night('auto', 0), false); dark = true;

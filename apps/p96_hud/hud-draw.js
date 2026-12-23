@@ -5,7 +5,8 @@
  * The HUD picture: light on black (black is clear glass). No panels, no glow, no frames: one white for values, one accent
  * (the revs below the shift zone, the drive letter, the turn), amber for "shift soon or now" and warnings, red for the
  * limit, green for "good". By day full contrast for a bright road; by night (f.night) the same places with far less light:
- * warm greys, half the height, no units, no scale numbers, no unlit pieces, and what flashes by day swells (f.pulse).
+ * warm greys, half the height, no units, no scale numbers, no unlit pieces, and what flashes by day swells (f.pulse). The
+ * words stay as bold as by day and light enough for the glass (sport.js NIGHT); only shapes nobody reads go down (P.dim).
  * The colours are the family's (sport.js DAY and NIGHT).
  *
  *   draw(cv, f)   cv: a canvas of IW x IH (kit canvas.js Canvas); f: the frame (below)
@@ -70,11 +71,11 @@ function T(cv, s, x, y, size, c, font, align, spacing) {
     return cv.text(String(s), x, y, size, c, { literal: true, font: font || 'label', align: align || 'left', spacing: spacing || 0 });
 }
 function TW(cv, s, size, font, spacing) { return cv.textWidth(String(s), size, { literal: true, font: font || 'label', spacing: spacing || 0 }); }
-/** A caption: the translated word in capitals, tracked; bold by day so it holds on a bright road, thin by night. */
+/** A caption: the translated word in capitals, tracked; bold by day and by night, the thin face is lost on the glass. */
 const CAP = 20;
 const capOf = function (t) { return String(I18n.lit(String(t))).toUpperCase(); };
-function caption(cv, t, x, y, c, align, P, size) { T(cv, capOf(t), x, y, size || CAP, c, P.night ? 'label' : 'bold', align, 1); }
-const capW = function (cv, t, P, size) { return TW(cv, capOf(t), size || CAP, P.night ? 'label' : 'bold', 1); };
+function caption(cv, t, x, y, c, align, P, size) { T(cv, capOf(t), x, y, size || CAP, c, 'bold', align, 1); }
+const capW = function (cv, t, P, size) { return TW(cv, capOf(t), size || CAP, 'bold', 1); };
 
 /** What the frame says now: the colours of this moment and the scale's marks. */
 function state(f) {
@@ -139,8 +140,8 @@ function bandOf(f, lead) {
 }
 /* ------------------------------------------------------------------ the pieces ---------------------------------- */
 /**
- * A readout centred on x: the number with its unit small beside it, the label as a caption under it. The number stands
- * where it stands by day also by night, when the unit is gone. small: no unit, the number at most w wide.
+ * A readout centred on x: the number with its unit small beside it, the label as a caption under it. By night
+ * the unit is gone and the number stands over its label. small: no unit, the number at most w wide.
  */
 function readout(cv, x, y, r, P, vs, cs, small) {
     const v = String(r.value);
@@ -149,9 +150,9 @@ function readout(cv, x, y, r, P, vs, cs, small) {
         while (z > 36 && TW(cv, v, z, 'bold') > 140) z -= 2;
         while (c > 20 && capW(cv, r.label, P, c) > 146) c--;
     }
-    const vw = TW(cv, v, z, 'bold'), uw = r.unit && !small ? TW(cv, r.unit, CAP, 'bold') + 5 : 0, x0 = x - (vw + uw) / 2;
+    const vw = TW(cv, v, z, 'bold'), uw = r.unit && !small && !P.night ? TW(cv, r.unit, CAP, 'bold') + 5 : 0, x0 = x - (vw + uw) / 2;
     T(cv, v, x0, y, z, toneOf(r, P), 'bold');
-    if (uw && !P.night) T(cv, r.unit, x0 + vw + 5, y, CAP, P.cap, 'bold');
+    if (uw) T(cv, r.unit, x0 + vw + 5, y, CAP, P.cap, 'bold');
     caption(cv, r.label, x, y + c + 6, P.cap, 'center', P, c);
 }
 /** The gears to shift down to while braking: a green arrow down with each gear, stacked from x, the next one on top. */
@@ -215,7 +216,7 @@ function blade(cv, x, y, w, f, s, o) {
             const zone = zoneOf(a, s), m = clamp(rpm, a, b);
             if (rpm > 50 && m > a) piece(X(a) + ia, H(a), m >= b ? X(b) - ib : X(m), H(m), zone === 2 ? P.red : zone === 1 ? P.amber : P.acc);
             if (m < b) {
-                if (P.night) piece(m > a ? X(m) : X(a) + ia, 0, X(b) - ib, 0, zone === 2 ? al(P.red, 0.8) : al(P.cap, 0.8), 2);
+                if (P.night) piece(m > a ? X(m) : X(a) + ia, 0, X(b) - ib, 0, zone === 2 ? al(P.red, 0.8) : al(P.dim, 0.8), 2);
                 else piece(m > a ? X(m) : X(a) + ia, H(m), X(b) - ib, H(b), zone === 2 ? P.ghostRed : zone === 1 && isNum(f.band) ? P.ghostAmber : P.ghost);
             }
         }
@@ -225,7 +226,7 @@ function blade(cv, x, y, w, f, s, o) {
     if (s.shift < s.redline) mark(s.shift, P.amber);
     mark(s.redline, P.red);
     // cold oil: the red zone starts at the safe limit, the engine's own redline keeps a dim mark
-    if (f.cold && isNum(f.cold.redline) && f.cold.redline > s.redline) mark(f.cold.redline, P.night ? P.cap : al(P.cap, 0.7));
+    if (f.cold && isNum(f.cold.redline) && f.cold.redline > s.redline) mark(f.cold.redline, P.night ? P.dim : al(P.cap, 0.7));
     if (isNum(f.peak) && f.peak > rpm + 50) { const pr = Math.min(f.peak, max), hp = H(pr), px = X(pr); cv.line(px + TAN * hp, y - hp, px, y, 2, P.night ? al(P.text, 0.8) : P.text); }
     if (o.nums && !P.night) {
         for (let k = 0; k * 1000 <= max; k++) {
@@ -249,12 +250,12 @@ function evBar(cv, x, y, w, f, s, o) {
     for (let i = 0; i < 10; i++) {
         const a = x0 + right * i / 10 + 1.3, b = x0 + right * (i + 1) / 10 - 1.3, to = clamp(x0 + right * drive, a, b);
         seg(a, to, i < 8 ? P.acc : P.amber);
-        if (P.night) seg(to, b, al(P.cap, 0.8), 2); else seg(to, b, P.ghost);
+        if (P.night) seg(to, b, al(P.dim, 0.8), 2); else seg(to, b, P.ghost);
     }
     for (let i = 0; i < 5; i++) {
         const b = x0 - left * i / 5 - 1.3, a = x0 - left * (i + 1) / 5 + 1.3, to = clamp(x0 - left * regen, a, b);
         seg(to, b, P.good);
-        if (P.night) seg(a, to, al(P.cap, 0.8), 2); else seg(a, to, P.ghost);
+        if (P.night) seg(a, to, al(P.dim, 0.8), 2); else seg(a, to, P.ghost);
     }
     cv.roundRect(x0 + TAN * h - 1.5, y - h - (P.night ? 8 : 11), 3, P.night ? 5 : 8, 1.5, P.text);
     if (o.nums) {
@@ -316,7 +317,7 @@ function hybridLine(cv, x, y, f, s, from) {
 }
 /** A tyre off its pressure: the car from above, the tyres lit, the worst one's pressure under it. */
 function tyrePic(cv, x, y, t, P, scale) {
-    const k = scale || 1, body = P.night ? al(P.cap, 0.9) : al(P.cap, 0.55);
+    const k = scale || 1, body = P.night ? al(P.grey, 0.8) : al(P.cap, 0.55);
     cv.strokeRoundRect(x - 18 * k, y, 36 * k, 62 * k, 10 * k, 2, body);
     const at = { FL: [-27, 6], FR: [17, 6], RL: [-27, 36], RR: [17, 36] };
     Object.keys(at).forEach(function (w) {
@@ -476,13 +477,13 @@ function turn(cv, f, s) {
         T(cv, p.num, rx + w / 2, 160 - u, 22, c, 'bold', 'center');
         rx += w + 8;
     });
-    const name = t.plates && t.plates.length ? t.name : t.road, nf = P.night ? 'label' : 'bold';
+    const name = t.plates && t.plates.length ? t.name : t.road, nf = 'bold';
     if (name && drawable(name, 24) && cx + 218 - rx > 40) { const n = fitName(cv, name, 24, 20, cx + 218 - rx, nf); T(cv, n.s, rx, 160 - u, n.size, P.cap, nf); }
     if (t.eta) T(cv, t.eta, cx + 222, 122 - u, 24, P.cap, nf, 'right');
     if (hasSign(f)) sign(cv, cx + 300, 108 - u, 40, f.limit, P);
     const g = f.guide ? 24 : 0;
     if (g && Lanes.has(t)) {
-        const off = P.night ? al(P.cap, 0.9) : [150, 200, 235, 110];
+        const off = P.night ? al(P.grey, 0.8) : [150, 200, 235, 110];
         Lanes.draw(cv, cx - 230, 192 - u, 460, 32, t, { on: ac, off: off, line: off, text: P.cap, size: 22, min: P.night ? 2 : 3, lit: function (o) { return Object.assign({ literal: true }, o || {}); } });
     }
     gear(cv, cx - 270 + g, 268 + g - u, 80, f, s, false);
@@ -493,7 +494,7 @@ function turn(cv, f, s) {
 
 /** The next turn on a small HUD: the arrow, the distance and the road larger, the revs without their scale. */
 function turnSmall(cv, f, s, t, ac) {
-    const P = s.P, nf = P.night ? 'label' : 'bold', x0 = 214, sg = hasSign(f), end = sg ? 610 : 690;
+    const P = s.P, nf = 'bold', x0 = 214, sg = hasSign(f), end = sg ? 610 : 690;
     if (t.dir === 'DESTINATION') flag(cv, 112, 44, 84, ac); else bigArrow(cv, 98, 36, 96, t.dir, ac, P.night ? 8 : 13);
     const dist = (t.dist == null ? '' : t.dist) + (t.unit ? ' ' + I18n.lit(t.unit) : '');
     T(cv, dist, x0, 100, 64, P.text, 'bold');
@@ -512,7 +513,7 @@ function turnSmall(cv, f, s, t, ac) {
     if (name && drawable(name, 32) && end - rx > 50) { const n = fitName(cv, name, 32, 26, end - rx, nf); T(cv, n.s, rx, 143, n.size, P.cap, nf); }
     if (sg) sign(cv, 676, 100, 48, f.limit, P);
     if (f.guide && Lanes.has(t)) {
-        const off = P.night ? al(P.cap, 0.9) : [150, 200, 235, 110];
+        const off = P.night ? al(P.grey, 0.8) : [150, 200, 235, 110];
         Lanes.draw(cv, 130, 166, 540, 38, t, { on: ac, off: off, line: off, text: P.cap, size: 28, min: 3, lit: function (o) { return Object.assign({ literal: true }, o || {}); } });
     }
     gear(cv, 130, 276, 90, f, s, false);
@@ -530,7 +531,7 @@ function ticks(cv, x, y, w, f, s) {
         let c;
         if (s.limit) c = s.lvl > 0 ? al(P.red, s.lvl) : P.ghostRed;
         else if (on) c = [P.acc, P.amber, P.red][zoneOf(r, s)];
-        else if (P.night) c = r >= s.redline ? al(P.red, 0.8) : big ? P.cap : null;
+        else if (P.night) c = r >= s.redline ? al(P.red, 0.8) : big ? P.dim : null;
         else c = r >= s.redline ? P.ghostRed : isNum(f.band) && r >= f.band ? P.ghostAmber : al(P.ghost, 1.5);
         if (!c) continue;
         const tw = P.night ? 2.5 : on || s.limit ? 5 : 3;
@@ -614,7 +615,7 @@ function launchCard(cv, f, P) {
     caption(cv, l.label, cx, 104, P.cap, 'center', P, 26);
     T(cv, l.time.toFixed(2) + ' s', cx, 200, 96, P.text, 'bold', 'center');
     if (isNum(l.delta)) T(cv, (l.delta > 0 ? '+' : '') + l.delta.toFixed(2) + ' to your best', cx, 250, 28, l.delta <= 0 ? P.good : P.red, 'bold', 'center');
-    else T(cv, 'Your first this drive', cx, 250, 24, P.cap, P.night ? 'label' : 'bold', 'center');
+    else T(cv, 'Your first this drive', cx, 250, 24, P.cap, 'bold', 'center');
 }
 /** A large engine warning alone on the glass: the title (red while it flashes, else amber), the value, what to do. */
 function warnCard(cv, f, s) {
@@ -622,14 +623,14 @@ function warnCard(cv, f, s) {
     T(cv, n.s, cx, 112, n.size, w.flash ? al(P.red, P.night ? s.lvl : 1) : P.amber, 'bold', 'center');
     cv.fillRect(cx - 60, 130, 120, P.night ? 2 : 4, w.flash ? P.red : P.amber);
     if (isNum(w.value)) T(cv, Math.round(w.value) + ' ' + (w.unit || ''), cx, 214, 80, P.text, 'bold', 'center');
-    if (w.advice) { const a = fitName(cv, I18n.lit(w.advice), 26, 20, 640, P.night ? 'label' : 'bold'); T(cv, a.s, cx, 262, a.size, P.night ? P.text : P.cap, P.night ? 'label' : 'bold', 'center'); }
+    if (w.advice) { const a = fitName(cv, I18n.lit(w.advice), 26, 20, 640, 'bold'); T(cv, a.s, cx, 262, a.size, P.night ? P.text : P.cap, 'bold', 'center'); }
 }
 /** What the exhaust flap did after its wheel key, for 3 s; the car stands. */
 function flapCard(cv, f, P) {
     const n = fitName(cv, I18n.lit(f.flap.title), 52, 30, 620, 'bold');
     T(cv, n.s, 400, 150, n.size, f.flap.bad ? P.amber : P.good, 'bold', 'center');
     cv.fillRect(340, 168, 120, P.night ? 2 : 4, f.flap.bad ? P.amber : P.good);
-    if (f.flap.sub) { const a = fitName(cv, I18n.lit(f.flap.sub), 30, 20, 640); T(cv, a.s, 400, 212, a.size, P.text, 'label', 'center'); }
+    if (f.flap.sub) { const a = fitName(cv, I18n.lit(f.flap.sub), 30, 20, 640, 'bold'); T(cv, a.s, 400, 212, a.size, P.text, 'bold', 'center'); }
 }
 /** Around BMW's own row: the call's time and the cruise speed, to the right of BMW's speed. Drawn as light, no discs. */
 const SLOT_X = 417, SLOT_Y = 320, SLOT_END = 700;
