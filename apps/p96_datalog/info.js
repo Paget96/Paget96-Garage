@@ -18,13 +18,9 @@ const THERMO = (kind, unit) => A.thermoArt(M.ZONES[kind], unit || '°C', M.ZONES
 const INFO = {
     engineUnit: {
         label: 'Engine', title: 'What the engine unit answers, value by value', draw: A.logArt,
-        text: 'Every value Datalog asks the engine unit for, with its identifier, the value it makes and the bytes that ' +
-            'came back, so a number that looks wrong can be checked against the raw answer.\n\n' +
-            'A value without bytes says why: still reading, no answer in time, busy, refused (with the unit\'s code), ' +
-            'left out of the answer, out of range or a no value code, or not on this car (asked on its own three times ' +
-            'while the unit answered other reads). OBD 0B and the like: the value came from the standard OBD read instead.\n\n' +
-            'The chip says the link: LIVE while the unit answers, NO ANSWER when it went quiet, WAITING before the first ' +
-            'read, NO LINK when the read only link to the unit could not be opened (or took over 10 s), DEMO in the demo (nothing is read then).',
+        text: 'Every value Datalog asks the engine unit for: its identifier, the value and the bytes that came back, so a number that looks wrong can be checked.\n\n' +
+            'A value without bytes says why: still reading, no answer, busy, refused (with the unit\'s code), left out of the answer, or not on this car. FF FF is the unit\'s code for no value: with the engine off, lambda and the wastegate duty have none. OBD 0B and the like: read the standard OBD way.\n\n' +
+            'The chip: LIVE while the unit answers, NO ANSWER when it went quiet, WAITING before the first read, NO LINK when the read only link did not open, DEMO when nothing is read.',
         note: 'Read only. Kept on screen only: nothing of it is saved or sent.',
     },
     capture: {

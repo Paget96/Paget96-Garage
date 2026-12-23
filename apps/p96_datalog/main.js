@@ -313,12 +313,14 @@ mgu.run({
         }), 1000);
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         // the Engine page (T321): each value with its bytes or why none came, and the link's state; never saved
+        const xdState = require('./kit/sleep').of(ctx.signals, log);
         m.engineView = () => {
             if (m.isDemo()) return { state: 'DEMO', rows: [] };
             // the link that failed to open, or is still opening after OPEN_MS, says so instead of WAITING for ever (T758)
             if (!dme) return { state: P.engineLinkState(openFail, opening ? openSince : 0, Steady.now()), rows: [] };
             const rows = dme.details(), now = Steady.now();
-            return { state: dmeUnits.answering(DME_ECU, now) ? 'LIVE' : rows.some((r) => r.why !== 'reading') ? 'NO ANSWER' : 'WAITING', rows: rows };
+            return { state: dmeUnits.answering(DME_ECU, now) ? 'LIVE' : rows.some((r) => r.why !== 'reading') ? 'NO ANSWER' : 'WAITING', rows: rows,
+                engineOff: P.engineOff(L.rpm, car && car.at && typeof car.at.rpm === 'number' ? now - car.at.rpm : Infinity, xdState.state) };
         };
         // Capture on the Engine page (T353): 30 s of every value the car sent, from the kit's last raw value per field
         // (kit/runtime/support.js, what signals.js already keeps), only on a standing car; on screen only, never saved
@@ -410,7 +412,6 @@ mgu.run({
             return xdLink;
         };
         const xdFile = path.join(ctx.dataDir, 'xdrive.json');
-        const xdState = require('./kit/sleep').of(ctx.signals, log);
         // the key: Cancel, or the one the driver picked (lib/wheelkey.js, lib/keypage.js), kept in wheelkey.json
         const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { return require('../../lib/wheelkey'); } })();
         const { KeyPage } = (function () { try { return require('./garage_keypage'); } catch (e) { return require('../../lib/keypage'); } })();

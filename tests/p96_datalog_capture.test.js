@@ -98,8 +98,8 @@ let started = 0;
 m.capture = { start: () => { started++; }, stop: () => {}, view: () => ({ state: 'done', left: 0, rows: rows }) };
 m.engineView = () => ({ state: 'LIVE', rows: [{ id: '580F', name: 'intake', raw: [0x58], value: 18, why: null }] });
 const bad = [], all = [];
-[[1920, 720], [1440, 540]].forEach(([W, H]) => [0, 99].forEach((off) => {
-    m.ui.page = 'Engine'; m.ui.engCap = true; m.ui.capOff = off;
+[[1920, 720], [1440, 540]].forEach(([W, H]) => {
+    m.ui.page = 'Engine'; m.ui.engCap = true;
     const cv = new Recorder(W, H), text = cv.text;
     cv.text = function (s, x, y, size, col, o) {
         const w = text.apply(this, arguments), a = o && o.align, x0 = a === 'center' ? x - w / 2 : a === 'right' ? x - w : x;
@@ -108,12 +108,29 @@ const bad = [], all = [];
         return w;
     };
     P.draw(cv, m, 1);
-}));
+});
 assert.strictEqual(bad.length, 0, bad.join('\n'));
 const s = all.map((q) => q.s).join(' ');
 ['30 values in 30 s.', 'SIGNAL_UNBE...', '2 names', '9999999', 'Came'].forEach((x) => assert.ok(s.indexOf(x) >= 0, 'drawn: ' + x));
 // a key never runs into the First column
 const keys = all.filter((q) => /^de\.bmw/.test(q.s)), firsts = all.filter((q) => q.s === '-123456.789');
 keys.forEach((k) => firsts.filter((f) => f.y === k.y).forEach((f) => assert.ok(k.x1 <= f.x0, 'key and value apart: ' + k.s)));
+// no buttons to page (owner 2026-12-09 05:03): the knob walks the rows and the list follows it to the last one
+{
+    const UI = require('../lib/ui'), disp = { focusKey: null }, was = UI.look.disp;
+    UI.look.disp = disp;
+    const frame = () => { let cv; for (let i = 0; i < 90; i++) { const t0 = Date.now() + 16; cv = new Recorder(1920, 720); P.draw(cv, m, i); while (Date.now() < t0); } return cv.targets.map((q) => q.key); };
+    let keys2 = frame(), at = 0;
+    assert.ok(!/dlcapmore|dlcapup/.test(keys2.join(' ')));
+    const row = (i) => keys2.filter((k) => new RegExp('^p96row\\|dlcap.*\\|' + i + '$').test(k))[0];
+    assert.ok(row(0) && !row(29), 'the start of the list');
+    for (; at < 29;) {
+        let to = at; while (to < 29 && row(to + 1)) to++;
+        assert.ok(to > at, 'the knob has a row to go on to after ' + at);
+        disp.focusKey = 'tgt:' + row(to); at = to; keys2 = frame();
+    }
+    assert.ok(row(29) && !row(0), 'the end of the list');
+    UI.look.disp = was;
+}
 console.log('ok   Datalog Capture: first, least, most, count, enum names, standing car only, fits (T353)');
 process.exit(0);

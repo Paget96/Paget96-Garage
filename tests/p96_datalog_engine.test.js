@@ -91,8 +91,8 @@ assert.strictEqual(rows.length, Object.keys(D.DIDS).length, 'every identifier, i
     m.engineView = () => ({ state: 'NO ANSWER', rows: wide });
     assert.ok(P.tabsFor(m).indexOf('Engine') >= 0, 'a value came: the page');
     const bad = [], all = [];
-    ['metric', 'imperial'].forEach((u) => [[1920, 720], [1440, 540]].forEach(([W, H]) => [0, 99].forEach((off) => {
-        vals.units = u; m.ui.page = 'Engine'; m.ui.engOff = off;
+    ['metric', 'imperial'].forEach((u) => [[1920, 720], [1440, 540]].forEach(([W, H]) => {
+        vals.units = u; m.ui.page = 'Engine';
         const cv = new Recorder(W, H), text = cv.text;
         cv.text = function (s, x, y, size, c, o) {
             const w = text.apply(this, arguments), a = o && o.align, x0 = a === 'center' ? x - w / 2 : a === 'right' ? x - w : x;
@@ -101,10 +101,34 @@ assert.strictEqual(rows.length, Object.keys(D.DIDS).length, 'every identifier, i
             return w;
         };
         P.draw(cv, m, 1);
-    })));
+    }));
     assert.strictEqual(bad.length, 0, bad.join('\n'));
     const s2 = all.join(' ');
     ['NO ANSWER', 'refused, code 31', 'FF FF, no value', '(OBD 70)', '580F', 'Fuel rail'].forEach((x) => assert.ok(s2.indexOf(x) >= 0, 'drawn: ' + x));
+    // every value at once, no button to page (his photo of 2026-12-23 showed 12 of the 13 and a More button)
+    const page = (view) => { m.engineView = () => view; const cv = new Recorder(1920, 720), out = [], text = cv.text; cv.text = function (s) { out.push(String(s)); return text.apply(this, arguments); }; P.draw(cv, m, 1); return { s: out, keys: cv.targets.map((q) => q.key).join(' ') }; };
+    const whole = page({ state: 'LIVE', rows: wide });
+    Object.keys(D.DIDS).forEach((k) => assert.ok(whole.s.indexOf(k) >= 0, 'on the page: ' + k));
+    assert.ok(!/dlengmore|dlengup/.test(whole.keys));
+    // that photo: the bytes make the numbers it showed, and FFFF is the unit's no value code, which the engine being off explains
+    const shown = { '4201': [[0x64, 0xC6], 100.8], '5896': [[0x20, 0x81], 559], '580F': [[0xA0], 72], '59D4': [[0x38, 0x9A], 66.5], '4A2D': [[0x32, 0x91], 1.011], '4AB0': [[0x6A, 0x10], 1.061], '5889': [[0xFF, 0xFF], null], '4AAB': [[0xFF, 0xFF], null] };
+    const his = Object.keys(shown).map((k) => {
+        const got = require('../apps/p96_datalog/maths').parseMulti([0x62, parseInt(k.slice(0, 2), 16), parseInt(k.slice(2), 16)].concat(shown[k][0]), { [k]: D.DIDS[k] })[k], v = shown[k][1];
+        if (v !== null) assert.ok(Math.abs(got - v) < 0.06, k + ' ' + got);
+        return { id: k, name: D.DIDS[k].name, raw: shown[k][0], value: v, why: v === null ? 'out of range' : null };
+    });
+    const still = page({ state: 'LIVE', rows: his, engineOff: true }).s, runs = page({ state: 'LIVE', rows: his, engineOff: false }).s;
+    assert.strictEqual(still.filter((x) => x === 'FF FF, engine off').length, 2);
+    assert.ok(still.some((x) => /^The engine is off/.test(x)) && !runs.some((x) => /engine off|engine is off/.test(x)));
+    assert.strictEqual(runs.filter((x) => x === 'FF FF, no value').length, 2);
+    // off only when certain: the car's state 7 (ignition on), or a fresh rpm of 0 while the car never said its state
+    assert.strictEqual(P.engineOff(0, 100, 7), true);
+    assert.strictEqual(P.engineOff(null, Infinity, 7), true);
+    assert.strictEqual(P.engineOff(0, 100, null), true);
+    assert.strictEqual(P.engineOff(0, 9000, null), false, 'an old rpm says nothing');
+    assert.strictEqual(P.engineOff(800, 100, 7), false, 'it turns');
+    assert.strictEqual(P.engineOff(0, 100, 10), false, 'ready to drive: a stop at a light, a hybrid');
+    assert.strictEqual(P.engineOff(null, Infinity, null), false);
     // the link that never opens: NO LINK after a failed open or OPEN_MS pending, WAITING before (T758)
     assert.strictEqual(P.engineLinkState(0, 0, 50000), 'WAITING');
     assert.strictEqual(P.engineLinkState(0, 1000, 1000 + P.OPEN_MS - 1), 'WAITING');

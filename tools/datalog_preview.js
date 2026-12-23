@@ -164,6 +164,19 @@ function subviews() {
     m.ui.logRun = r[Math.min(1, r.length - 1)].at;
     m.ui.logSplits = true; shot('log-run-splits'); m.ui.logSplits = 'meter'; shot('log-run-meter'); m.ui.logSplits = 'qr'; shot('log-run-qr');
     m.ui.logSplits = false; m.ui.logRun = null;
+    // the Engine page with the engine off, as in the photo from his car (2026-12-23), then running, then a capture's list
+    {
+        const D = require(path.join(APP, 'dme')).DIDS, off = { '580F': ['A0', 72], '59D4': ['38 9A', 66], '4A2D': ['32 91', 1.011], '4201': ['64 C6', 100.8], '4AB0': ['6A 10', 1.061], '5891': ['00 00', 0], '5814': ['00 00', 0], '5896': ['20 81', 559], '5927': ['00', 0], '4AAB': ['FF FF', null], '554C': ['00', 0], '5889': ['FF FF', null] };
+        const rows = Object.keys(D).map((k) => (off[k] ? { id: k, name: D[k].name, raw: off[k][0].split(' ').map((h) => parseInt(h, 16)), value: off[k][1], why: off[k][1] === null ? 'out of range' : null } : { id: k, name: D[k].name, raw: null, value: null, why: 'refused', code: 0x31 }));
+        const view = m.engineView, capture = m.capture, demo = m.isDemo;
+        m.ui.page = 'Engine'; m.isDemo = () => false;
+        m.capture = { start() {}, stop() {}, view: () => ({ state: 'done', left: 0, rows: Array.from({ length: 34 }, (q, i) => ({ key: 'CDS.statusEngineSpeed' + i + '.actualValueRPMEngineCrankshaft', first: 800 + i, min: 790, max: 905, texts: [], count: 150 })) }) };
+        m.engineView = () => ({ state: 'LIVE', rows: rows, engineOff: true }); shot('engine-off');
+        m.engineView = () => ({ state: 'NO ANSWER', rows: rows.map((r, i) => (i % 3 ? r : Object.assign({}, r, { raw: null, value: null, why: ['no answer', 'busy', 'not on this car', 'left out', 'reading'][i / 3] }))) }); shot('engine-why');
+        m.ui.engCap = true; shot('engine-capture'); m.ui.engCap = false;
+        m.engineView = view; m.capture = capture; m.isDemo = demo;
+        UI.openInfo(INFO.engineUnit); shot('popup-engine', 900); UI.closeInfo(); run(400);
+    }
     // Car facts, a view behind a button of the Engine page (its switch on only for these)
     values.carFacts = true; m.ui.page = 'Engine'; shot('engine-facts-button');
     m.ui.engFacts = true; shot('car-facts-off');

@@ -2425,6 +2425,12 @@ const OPEN_MS = 10000;
 function engineLinkState(failAt, openSince, now) {
     return failAt || (openSince && now - openSince >= OPEN_MS) ? 'NO LINK' : 'WAITING';
 }
+/** The engine is off for certain: turning says no at once, else the car's own state (7 ignition on, kit/sleep.js) or a fresh rpm of 0. */
+function engineOff(rpm, rpmAge, cond) {
+    const fresh = isNum(rpm) && rpmAge < 3000;
+    if (fresh && rpm >= 50) return false;
+    return cond === 7 || (cond == null && fresh);
+}
 const hex2 = (b) => ('0' + (b & 255).toString(16)).slice(-2).toUpperCase();
 /** One value as the page writes it, in the units set. */
 function engineValue(U, kind, v) {
@@ -2440,11 +2446,12 @@ function engineValue(U, kind, v) {
     return fix(v, 3);
 }
 /** The bytes that came, or the reason none did (dme.js note). */
-function engineWhy(r) {
-    if (r.raw) return r.raw.map(hex2).join(' ') + (r.why ? ', no value' : '') + (r.via ? ' (' + r.via + ')' : '');
+function engineWhy(r, off) {
+    // all FF with the engine off: the unit's word for a value it makes only while the engine runs (his car, 2026-12-23)
+    if (r.raw) return r.raw.map(hex2).join(' ') + (r.why ? (off && r.raw.every((b) => b === 0xFF) ? ', engine off' : ', no value') : '') + (r.via ? ' (' + r.via + ')' : '');
     if (r.why === 'refused' && r.code != null) return 'refused, code ' + hex2(r.code);
     if (r.why === 'demo') return 'demo, nothing is read';
-    return r.why || '--';
+    return r.why === 'reading' ? 'Reading...' : r.why || '--';
 }
 function pageEngine(cv, m) {
     if (m.ui.engCap) { pageCapture(cv, m); return; }
@@ -2455,25 +2462,29 @@ function pageEngine(cv, m) {
     UI.card(cv, L, T, CW, UI.hh(), 'Engine unit, value by value', { info: INFO.engineUnit, infoIcon: true });
     const pwid = Math.ceil(cv.textWidth(state, 15, { font: 'bold' })) + 28;
     UI.pill(cv, R - 64 - pwid, T + 14, state, LINK_TINT[state]);
-    const c1 = L + UI.pw(300), c2 = L + UI.pw(560), c3 = L + UI.pw(590), rowH = 30, y0 = T + 92;
-    const per = Math.max(1, Math.floor((UI.bottom() - 70 - y0) / rowH)), off = Math.min(ui.engOff || 0, Math.max(0, rows.length - per));
-    [['Value', L + 26], ['Identifier', c1], ['Bytes, or why none', c3]].forEach((h) => ltext(cv, h[0], h[1], T + 70, 14, C.dim));
-    rtext(cv, 'Reads', c2, T + 70, 14, C.dim);
-    rows.slice(off, off + per).forEach((r, k) => {
-        const y = y0 + k * rowH, d = ENGINE_ROWS[r.name] || [r.name, ''], has = isNum(r.value);
-        ltext(cv, d[0], L + 26, y, 17, C.text, null, c1 - L - 36);
-        ltext(cv, r.id, c1, y, 17, C.dim, null, c2 - c1 - 110);
-        rtext(cv, has ? engineValue(U, d[1], r.value) : '--', c2, y, 17, has ? C.text : C.dim, has ? 'bold' : null);
-        const bad = !r.raw && (r.why === 'refused' || r.why === 'no answer' || r.why === 'busy');
-        ltext(cv, engineWhy(r), c3, y, 16, r.raw ? C.text : bad ? C.amber : C.dim, null, R - 20 - c3);
+    // every value at once in two columns, nothing to page (owner 2026-12-09 05:03; his photo of 2026-12-23: a More button and
+    // the right half empty), the rows as far apart as the page allows
+    const off = ev.engineOff === true, by = UI.bottom() - 58, G2 = 40, colW = (CW - 40 - G2) / 2, half = Math.ceil(rows.length / 2);
+    const y0 = T + 110, rowH = Math.min(46, Math.floor((by - 26 - y0) / Math.max(1, half - 1)));
+    [0, 1].forEach((n) => {
+        const x = L + 26 + n * (colW + G2), c1 = x + colW * 0.36, c2 = x + colW * 0.67, c3 = c2 + 18, end = x + colW - 6;
+        [['Value', x], ['Identifier', c1], ['Bytes, or why none', c3]].forEach((h) => ltext(cv, h[0], h[1], T + 76, 14, C.dim, null, h[1] === c3 ? end - c3 : null));
+        rtext(cv, 'Reads', c2, T + 76, 14, C.dim);
+        rows.slice(n * half, (n + 1) * half).forEach((r, k) => {
+            const y = y0 + k * rowH, d = ENGINE_ROWS[r.name] || [r.name, ''], has = isNum(r.value);
+            ltext(cv, d[0], x, y, 17, C.text, null, c1 - x - 10);
+            ltext(cv, r.id, c1, y, 17, C.dim);
+            rtext(cv, has ? engineValue(U, d[1], r.value) : '--', c2, y, 17, has ? C.text : C.dim, has ? 'bold' : null);
+            const bad = !r.raw && (r.why === 'refused' || r.why === 'no answer' || r.why === 'busy');
+            ltext(cv, engineWhy(r, off), c3, y, 16, r.raw ? C.text : bad ? C.amber : C.dim, null, end - c3);
+        });
     });
-    const by = UI.bottom() - 58;
-    if (off > 0) UI.button(cv, L + 20, by, 'Up', () => { ui.engOff = Math.max(0, off - per); }, { key: 'dlengup' });
-    if (off + per < rows.length) UI.button(cv, R - 130, by, 'More', () => { ui.engOff = off + per; }, { key: 'dlengmore' });
     // Capture (T353): every value the car sends, 30 s on a standing car
-    UI.button(cv, L + 150, by, 'Capture 30 s', m.capture && !m.isDemo() ? () => { ui.engCap = true; ui.capOff = 0; m.capture.start(); } : null, { key: 'dlengcap' });
+    let bx = L + 20;
+    bx += UI.button(cv, bx, by, 'Capture 30 s', m.capture && !m.isDemo() ? () => { ui.engCap = true; ui.capRun = (ui.capRun || 0) + 1; m.capture.start(); } : null, { key: 'dlengcap' }) + 16;
     // Car facts (carfacts.js), only while its switch is on
-    if (m.setting('carFacts') === true) UI.button(cv, L + 360, by, 'Car facts', () => { ui.engFacts = true; }, { key: 'dlengfacts' });
+    if (m.setting('carFacts') === true) bx += UI.button(cv, bx, by, 'Car facts', () => { ui.engFacts = true; }, { key: 'dlengfacts' }) + 16;
+    if (off) ltext(cv, 'The engine is off: some values come only while it runs.', bx + 8, by + 28, 17, C.amber, null, R - 20 - bx - 8);
 }
 /** Car facts: how far the file has come, and the wheel key recorder. */
 function pageFacts(cv, m) {
@@ -2504,23 +2515,25 @@ function pageCapture(cv, m) {
         idle: 'Not started.' }[cv0.state] || '';
     UI.card(cv, L, T, CW, UI.hh(), 'Capture, every value the car sent', { info: INFO.capture, infoIcon: true });
     ltext(cv, say, L + 26, T + 70, 16, cv0.state === 'moved' || cv0.state === 'nospeed' ? C.amber : C.dim, null, CW - 60);
-    const c1 = L + UI.pw(760), c2 = L + UI.pw(1000), c3 = L + UI.pw(1240), c4 = R - 24, rowH = 28, y0 = T + 124;
-    const per = Math.max(1, Math.floor((UI.bottom() - 70 - y0) / rowH)), rows = cv0.rows, off = Math.min(ui.capOff || 0, Math.max(0, rows.length - per));
+    const c1 = L + UI.pw(760), c2 = L + UI.pw(1000), c3 = L + UI.pw(1240), c4 = R - 24, rowH = 34, y0 = T + 112;
+    // the list scrolls with a finger or the knob, no buttons to page it (owner 2026-12-09 05:03)
+    const rows = cv0.rows, sc = UI.scroller(cv, 'dlcap' + (ui.capRun || 0), L + 14, y0, CW - 24, UI.bottom() - 72 - y0, rows.length * rowH, { rows: rowH });
     ltext(cv, 'Value', L + 26, T + 100, 14, C.dim);
     [['First', c1], ['Least', c2], ['Most', c3], ['Came', c4]].forEach((h) => rtext(cv, h[0], h[1], T + 100, 14, C.dim));
-    rows.slice(off, off + per).forEach((r, k) => {
-        const y = y0 + k * rowH, txt = r.min == null && r.texts.length > 1;
+    sc.begin();
+    rows.forEach((r, k) => {
+        const top = y0 + k * rowH - sc.off, y = top + 23, txt = r.min == null && r.texts.length > 1;
+        if (!sc.shows(top, rowH)) return;
+        sc.row(k, top);
         ltext(cv, r.key, L + 26, y, 15, C.text, null, c1 - L - 26 - UI.pw(150));
         rtext(cv, capNum(r.first), c1, y, 15, C.text);
         rtext(cv, txt ? r.texts.length + ' names' : capNum(r.min), c2, y, 15, C.dim);
         rtext(cv, txt ? '' : capNum(r.max), c3, y, 15, C.dim);
         rtext(cv, String(r.count), c4, y, 15, r.count ? C.text : C.dim, 'bold');
     });
-    const by = UI.bottom() - 58;
-    UI.button(cv, L + 20, by, 'Back', () => { if (m.capture) m.capture.stop(); ui.engCap = false; }, { key: 'dlcapback' });
-    if (off > 0) UI.button(cv, L + 150, by, 'Up', () => { ui.capOff = Math.max(0, off - per); }, { key: 'dlcapup' });
-    if (off + per < rows.length) UI.button(cv, R - 130, by, 'More', () => { ui.capOff = off + per; }, { key: 'dlcapmore' });
-    if (cv0.state !== 'running') UI.button(cv, L + 280, by, 'Again', m.capture && !m.isDemo() ? () => { ui.capOff = 0; m.capture.start(); } : null, { key: 'dlcapagain' });
+    sc.end();
+    const by = UI.bottom() - 58, bw = UI.button(cv, L + 20, by, 'Back', () => { if (m.capture) m.capture.stop(); ui.engCap = false; }, { key: 'dlcapback' });
+    if (cv0.state !== 'running') UI.button(cv, L + 36 + bw, by, 'Again', m.capture && !m.isDemo() ? () => { ui.capRun = (ui.capRun || 0) + 1; m.capture.start(); } : null, { key: 'dlcapagain' });
 }
 
 /* ---------- one frame ---------- */
@@ -2571,4 +2584,4 @@ function draw(cv, m, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords, warnOn, tileSpec, heldRpm, engineLinkState, OPEN_MS };
+module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords, warnOn, tileSpec, heldRpm, engineLinkState, engineOff, OPEN_MS };
