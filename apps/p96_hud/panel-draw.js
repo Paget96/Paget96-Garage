@@ -14,13 +14,19 @@
  *   REGIONS                         { left, centre, right }: { x, y, w, h } on the panel
  *   draw(name, cv, f)               one region's picture on a canvas of its size
  *   f = { look: 'theme' | 'tiles', speed, speedUnit, limit, rpm, max, redline, cold: null | { rpm }, oil, coolant,
- *         outside, tempUnit, accent: null | [r, g, b, a] (accentOf), mode, modeClass: 'sport' | 'comfort' | 'eco' | null, attack (attackOf), slam (gearSlam), tiles: [{ label, value, unit, warn, kind: 'arc' | 'bar' | 'num', k }], tyres }
+ *         outside, tempUnit, accent: null | [r, g, b, a] (accentOf), mode, modeClass: 'sport' | 'comfort' | 'eco' | null, night: true by night, attack (attackOf), slam (gearSlam), tiles: [{ label, value, unit, warn, kind: 'arc' | 'bar' | 'num', k }], tyres }
  *         tyres: { p, target, unit, lowBy, temps: null | { FL, FR, RL, RR, unit } (shown in place of the pressures) }
  *         window: true while the phone's map is drawn under the centre (MAP, T784): the centre is clear there }
  *   A value of null is not known: its row or tile is not drawn, never a made-up number.
  *
+ * Its look (cluster-look.js) is the HUD's family: no glow behind the dials, one white, one accent, and by night (f.night)
+ * far darker, no unlit marks between the numbers.
+ *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
+
+const C = require('./cluster-look');
+const I18n = (function () { try { return require('./kit/i18n'); } catch (e) { return require('../../kit/runtime/i18n'); } })();
 
 const PANEL = { w: 1920, h: 720 };
 const REGIONS = {
@@ -40,97 +46,86 @@ const CUTS = [
  */
 const MAP = { at: { x: 704, y: 128, w: 512, h: 384 }, src: { x: 224, y: 0, w: 640, h: 480 }, card: { card_x: 960, card_top: 148, card_w: 400, card_bottom: 496 } };
 const MAP_FADE = 26, MAP_ROUND = 34;      // the map fades into the black round it, its corners round
-const MIN_TEXT = 24, MIN_LINE = 3;
-
-const BLACK = [0, 0, 0, 255], ICE = [232, 241, 255, 255], DIM = [127, 147, 174, 255], FAINT = [42, 54, 72, 255];
-const GLAC = [108, 203, 255, 255], EMB = [255, 154, 60, 255], RED = [255, 59, 48, 255], GREEN = [96, 220, 150, 255], AMBER = [255, 200, 90, 255], CARD = [11, 20, 32, 255];
-const A = (c, a) => [c[0], c[1], c[2], Math.round(a * 255)];
-const P = (cx, cy, r, a) => { const t = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
+const MIN_TEXT = C.MIN_TEXT, MIN_LINE = C.MIN_LINE, BLACK = C.BLACK;
+const DAY = C.DAY, pal = C.of, al = C.al, T = C.text, TW = C.width, L = C.line, level = C.level, dimmed = C.dimmed;
 const num = (x) => typeof x === 'number' && isFinite(x);
-const T = (cv, s, x, y, size, c, o) => cv.text(String(s), x, y, Math.max(MIN_TEXT, size), c, Object.assign({ literal: true }, o || {}));
-const L = (cv, a, b, w, c) => cv.line(a[0], a[1], b[0], b[1], Math.max(MIN_LINE, w), c);
-
-/** A faint pool of light behind a dial, on black: drawn once for each size and copied in after (it costs most of a frame). */
-const BASES = {};
-function pool(cv, cx, cy, r) {
-    const k = cv.w + 'x' + cv.h + ':' + cx + ',' + cy + ',' + r;
-    if (!BASES[k]) {
-        const C = cv.constructor, b = new C(cv.w, cv.h);
-        b.clear(BLACK);
-        for (let i = 0; i < 12; i++) b.circle(cx, cy, r * (1 - i / 14), A([14, 27, 44], 0.09));
-        BASES[k] = b.d;
-    }
-    cv.d.set(BASES[k]);
-}
+const PT = (cx, cy, r, a) => { const t = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; };
 
 /**
  * The dial colour of our theme (T456, I404): the light of the sweeps, needles and bars. 'mode' follows the drive mode
  * (Sport red, Comfort silver, Eco Pro teal, else our blue); an unknown name is our blue. Warnings stay amber and red.
  */
-const COLOURS = { ice: GLAC, amber: [255, 184, 77, 255], green: [92, 224, 140, 255], white: [236, 240, 246, 255] };
+const COLOURS = { ice: DAY.acc, amber: [255, 184, 77, 255], green: [92, 224, 140, 255], white: [236, 240, 246, 255] };
 function accentOf(name, cls) {
     if (name === 'mode') return modeColour(cls);
-    return COLOURS[name] || GLAC;
+    return COLOURS[name] || DAY.acc;
 }
 
-/* ---------- the speedometer: one sweep of light from 0 to the speed ---------- */
+/* ---------- the speedometer: a rail of ticks, one sweep of the accent to the speed, the speed in the gear's face ---------- */
 function left(cv, f) {
-    const GLAC = f.accent || COLOURS.ice;
-    const cx = 320, cy = 340, r = 292, a0 = -135, a1 = 135, unitMph = f.speedUnit === 'mph', max = unitMph ? 160 : 260;
-    const step = unitMph ? 10 : 20, label = unitMph ? 20 : 40, v = num(f.speed) ? Math.max(0, f.speed) : null;
-    const at = (k) => a0 + (a1 - a0) * Math.min(1, k / max);
-    pool(cv, cx, cy, 340);
+    const P = pal(f), acc = f.accent ? dimmed(f.accent, P) : P.acc;
+    const cx = 320, cy = 340, r = 292, a0 = -135, a1 = 135, mph = f.speedUnit === 'mph', max = mph ? 160 : 260;
+    const step = mph ? 10 : 20, label = mph ? 20 : 40, v = num(f.speed) ? Math.max(0, f.speed) : null;
+    const at = function (k) { return a0 + (a1 - a0) * Math.min(1, k / max); };
+    cv.clear(BLACK);
     for (let k = 0; k <= max; k += step / 2) {
         const big = k % step === 0, on = v !== null && k <= v;
-        L(cv, P(cx, cy, r - (big ? 30 : 18), at(k)), P(cx, cy, r - 8, at(k)), big ? 4 : 3, on ? ICE : FAINT);
-        if (k % label === 0) { const t = P(cx, cy, r - 60, at(k)); T(cv, k, t[0], t[1] + 9, 26, on ? ICE : DIM, { align: 'center', font: 'num' }); }
+        if (!big && P.night) continue;
+        L(cv, PT(cx, cy, r - (big ? 30 : 20), at(k)), PT(cx, cy, r - 8, at(k)), big ? 4 : 3, on ? P.text : P.faint);
+        if (k % label === 0) { const t = PT(cx, cy, r - 62, at(k)); T(cv, k, t[0], t[1] + 9, 26, on ? P.text : P.cap, 'num', 'center'); }
     }
-    cv.arc(cx, cy, r + 5, r + 8, a0, a1, [17, 26, 39, 255]);
+    if (!P.night) cv.arc(cx, cy, r + 5, r + 8, a0, a1, P.faint);
     if (v !== null) {
         const av = at(v);
-        if (av > a0 + 0.5) cv.arc(cx, cy, r + 2, r + 12, a0, av, GLAC, { ramp: [A(GLAC, 0.06), A(GLAC, 0.95)], rampFrom: a0, rampTo: av });
-        const t0 = P(cx, cy, r - 40, av), t1 = P(cx, cy, r + 18, av);
-        L(cv, t0, t1, 22, A(GLAC, 0.12)); L(cv, t0, t1, 12, A(GLAC, 0.3)); L(cv, t0, t1, 4, [255, 255, 255, 255]);
-        T(cv, Math.round(v), cx, cy + 40, 168, ICE, { align: 'center', font: 'num' });
-    } else T(cv, '--', cx, cy + 40, 168, DIM, { align: 'center', font: 'num' });
-    T(cv, unitMph ? 'mph' : 'km/h', cx, cy + 84, 26, DIM, { align: 'center' });
+        if (av > a0 + 0.5) {
+            if (P.night) cv.arc(cx, cy, r + 4, r + 9, a0, av, acc);
+            // the ramp over its first 70 degrees, the same at every speed: only the tip's cells are sent again (panel.js)
+            else cv.arc(cx, cy, r + 1, r + 13, a0, av, acc, { ramp: [al(acc, 0.1), acc], rampFrom: a0, rampTo: a0 + 70 });
+        }
+        L(cv, PT(cx, cy, r - 42, av), PT(cx, cy, r + 18, av), P.night ? 3 : 5, P.text);
+        T(cv, Math.round(v), cx, cy + 43, 180, P.text, 'gear_barlow', 'center');
+    } else cv.roundRect(cx - 34, cy - 6, 68, 8, 3, P.cap);
+    T(cv, String(I18n.lit(mph ? 'mph' : 'km/h')).toUpperCase(), cx, cy + 94, 26, P.cap, P.night ? 'label' : 'bold', 'center', 2);
     if (f.limit && num(f.limit.value)) {
         const ly = cy + 176;
-        cv.circle(cx, ly, 36, [244, 246, 248, 255]); cv.arc(cx, ly, 28, 36, 0, 360, [224, 36, 27, 255]);
-        T(cv, f.limit.value, cx, ly + 11, 31, [16, 20, 24, 255], { align: 'center', font: 'bold' });
+        cv.arc(cx, ly, P.night ? 31 : 28, 36, 0, 360, P.red);
+        T(cv, f.limit.value, cx, ly + 11, 31, P.text, 'bold', 'center');
     }
 }
 
-/* ---------- the rev counter round BMW's gear: lamps of light; while the oil is cold its limit glows amber and moves ---------- */
+/* ---------- the rev counter round BMW's gear: lamps that grow with the revs; cold oil's limit amber ---------- */
 function right(cv, f) {
-    const GLAC = f.accent || COLOURS.ice;
+    const P = pal(f), acc = f.accent ? dimmed(f.accent, P) : P.acc;
     const cx = 320, cy = 338, r = 284, a0 = -135, a1 = 135, max = num(f.max) && f.max > 0 ? f.max : 7000, n = 70;
     const red = num(f.redline) ? f.redline : max, cold = f.cold && num(f.cold.rpm) ? f.cold.rpm : null, rpm = num(f.rpm) ? f.rpm : 0;
-    const at = (k) => a0 + (a1 - a0) * Math.min(1, k / max);
-    pool(cv, cx, cy, 330);
+    const at = function (k) { return a0 + (a1 - a0) * Math.min(1, k / max); };
+    cv.clear(BLACK);
     for (let i = 0; i < n; i++) {
-        const k0 = i / n * max, k1 = (i + 0.78) / n * max;
-        let c = FAINT;
-        if (k0 < rpm) c = cold !== null && k0 >= cold ? EMB : ICE;
-        else if (k0 >= red) c = A(RED, 0.75);
-        else if (cold !== null && k0 >= cold) c = A(EMB, 0.3);
-        cv.arc(cx, cy, r - 6, r + 12, at(k0), at(k1), c);
+        const k0 = i / n * max, k1 = (i + 0.74) / n * max, q = Math.min(1, k0 / red), g = P.night ? 0.5 : 1;
+        let c = P.faint;
+        if (k0 < rpm) c = k0 >= red ? P.red : cold !== null && k0 >= cold ? P.amber : acc;
+        else if (k0 >= red) c = al(P.red, P.night ? 0.5 : 0.6);
+        else if (cold !== null && k0 >= cold) c = al(P.amber, 0.3);
+        cv.arc(cx, cy, r + 3 - (7 + 6 * q) * g, r + 3 + (7 + 6 * q) * g, at(k0), at(k1), c);
     }
-    if (rpm > 0) { cv.arc(cx, cy, r - 10, r + 16, a0, at(rpm), A(GLAC, 0.1)); cv.arc(cx, cy, r - 14, r + 20, a0, at(rpm), A(GLAC, 0.06)); }
+    // the leading edge
+    if (rpm > 50 && !P.night) L(cv, PT(cx, cy, r - 14, at(rpm)), PT(cx, cy, r + 20, at(rpm)), 4, P.text);
     for (let k = 0; k <= max; k += 1000) {
-        const t = P(cx, cy, r - 38, at(k));
-        T(cv, k / 1000, t[0], t[1] + 9, 26, k >= red ? RED : k < rpm ? ICE : DIM, { align: 'center', font: 'num' });
+        const t = PT(cx, cy, r - 40, at(k));
+        T(cv, k / 1000, t[0], t[1] + 9, 26, k >= red ? P.red : k < rpm ? P.text : P.cap, 'num', 'center');
     }
     if (cold !== null) {
-        const a = at(cold), m0 = P(cx, cy, r + 20, a), m1 = P(cx, cy, r + 42, a - 2.6), m2 = P(cx, cy, r + 42, a + 2.6);
-        cv.convex([m0, m1, m2], EMB);
+        const a = at(cold), m0 = PT(cx, cy, r + 22, a), m1 = PT(cx, cy, r + 44, a - 2.6), m2 = PT(cx, cy, r + 44, a + 2.6);
+        cv.convex([m0, m1, m2], P.amber);
     }
-    T(cv, 'x1000 rpm', cx, cy + 126, 24, DIM, { align: 'center' });
-    if (f.slam) cv.arc(cx, cy, r - 18, r + 24, a0, a1, A(ICE, 0.55));     // a gear change between numbered gears
-    // the red line reached (T317, I241): a dim red wash inside the ring and the word SHIFT, on at 98 % and off at 93 %
+    T(cv, 'x1000 rpm', cx, cy + 126, 24, P.cap, 'label', 'center', 1);
+    // a gear change between numbered gears: one bright ring for its moment; by night a thin calm one
+    if (f.slam) { if (P.night) cv.arc(cx, cy, r + 22, r + 26, a0, a1, al(P.text, 0.7)); else cv.arc(cx, cy, r - 18, r + 24, a0, a1, al(P.text, 0.55)); }
     if (f.attack) {
-        cv.circle(cx, cy, r - 60, A(RED, 0.12));
-        T(cv, 'SHIFT', cx, cy + 210, 64, RED, { align: 'center', font: 'bold' });     // under BMW's gear, over the floor
+        cv.arc(cx, cy, r - 66, r - (P.night ? 62 : 58), a0, a1, P.red);
+        let s = 64;                  // smaller for a longer word, clear of the scale's 0 and 7
+        while (s > 34 && TW(cv, 'SHIFT', s, 'bold', 2) > 290) s -= 2;
+        T(cv, 'SHIFT', cx, cy + 210, s, P.red, 'bold', 'center', 2);
     }
 }
 
@@ -156,67 +151,65 @@ function gearSlam(st, gear, t) {
 }
 
 /** The drive mode's colour (T281, I212; T317, I241): sport red, comfort silver, eco and electric teal, else our blue. */
-function modeColour(cls) {
-    if (cls === 'sport') return RED;
-    if (cls === 'comfort') return [200, 206, 214, 255];
-    if (cls === 'eco') return [64, 210, 190, 255];
-    return GLAC;
+function modeColour(cls, P) {
+    const c = cls === 'sport' ? DAY.red : cls === 'comfort' ? [200, 206, 214, 255] : cls === 'eco' ? [64, 210, 190, 255] : DAY.acc;
+    return P && P.night ? (cls === 'sport' ? P.red : dimmed(c, P)) : c;
 }
 
-/* ---------- the centre: our theme's temperatures, or the tile page ---------- */
-function centreTheme(cv, f) {
-    const GLAC = f.accent || COLOURS.ice;
-    const x = 38, w = 436, rows = [];
-    if (num(f.oil)) rows.push(['Oil', f.oil, f.cold ? 'warming up' : '', f.cold ? EMB : GLAC, Math.max(0.04, Math.min(1, (f.oil - 20) / 110))]);
-    if (num(f.coolant)) rows.push(['Coolant', f.coolant, '', GLAC, Math.max(0.04, Math.min(1, (f.coolant - 20) / 100))]);
-    if (f.mode) T(cv, f.mode, 256, 66, 26, modeColour(f.modeClass), { align: 'center' });
-    rows.forEach((q, i) => {
-        const y = 140 + i * 104, warm = q[3] === EMB;
-        T(cv, q[0], x, y, 26, DIM);
-        if (q[2]) T(cv, q[2], x + 150, y, 24, EMB);
-        const u = f.tempUnit || '°C', uw = cv.textWidth(u, 24, { literal: true });
-        T(cv, u, x + w, y + 2, 24, DIM, { align: 'right' });
-        T(cv, Math.round(q[1]), x + w - uw - 6, y + 4, 44, warm ? EMB : ICE, { align: 'right', font: 'num' });
-        cv.roundRect(x, y + 22, w, 6, 3, [22, 32, 46, 255]); cv.roundRect(x, y + 22, Math.round(w * q[4]), 6, 3, q[3]);
+/* ---------- the centre: our theme's temperatures, the tile page, or the window for the phone's map ---------- */
+function centreTheme(cv, f, P) {
+    const acc = f.accent ? dimmed(f.accent, P) : P.acc, x = 38, w = 436, rows = [];
+    if (num(f.oil)) rows.push(['Oil', f.oil, f.cold ? 'warming up' : '', f.cold ? P.amber : acc, Math.max(0.04, Math.min(1, (f.oil - 20) / 110))]);
+    if (num(f.coolant)) rows.push(['Coolant', f.coolant, '', acc, Math.max(0.04, Math.min(1, (f.coolant - 20) / 100))]);
+    if (f.mode) T(cv, String(I18n.lit(f.mode)).toUpperCase(), 256, 66, 26, modeColour(f.modeClass, P), P.night ? 'label' : 'bold', 'center', 3);
+    rows.forEach(function (q, i) {
+        const y = 146 + i * 104, warm = !!q[2];
+        T(cv, q[0], x, y, 26, P.cap);
+        if (q[2]) T(cv, q[2], x + 150, y, 24, P.amber);
+        const u = f.tempUnit || '°C', uw = TW(cv, u, 24);
+        if (!P.night) T(cv, u, x + w, y, 24, P.cap, 'label', 'right');
+        T(cv, Math.round(q[1]), x + w - uw - 8, y + 2, 50, warm ? P.amber : P.text, 'bold', 'right');
+        level(cv, x, y + 20, w, q[4], q[3], P);
     });
     if (num(f.outside)) {
-        T(cv, 'Outside', 256 - 6, 404, 26, DIM, { align: 'right' });
-        T(cv, Math.round(f.outside) + ' ' + (f.tempUnit || '°C'), 256 + 6, 404, 30, ICE, { font: 'num' });
+        T(cv, 'Outside', 256 - 8, 404, 26, P.cap, 'label', 'right');
+        T(cv, Math.round(f.outside) + ' ' + (f.tempUnit || '°C'), 256 + 8, 404, 32, P.text, 'bold');
     }
 }
-function centreTiles(cv, f) {
-    const tw = 164, th = 128, g = 10, x0 = 0, y0 = 20, list = (f.tiles || []).filter((q) => q && num(q.value)).slice(0, 6);
-    list.forEach((q, i) => {
-        const x = x0 + (i % 3) * (tw + g), y = y0 + Math.floor(i / 3) * (th + g), c = q.warn ? EMB : GLAC;
-        cv.roundRect(x, y, tw, th, 16, q.warn ? [38, 26, 14, 255] : CARD);
-        cv.strokeRoundRect(x, y, tw, th, 16, MIN_LINE, q.warn ? A(EMB, 0.75) : [26, 36, 50, 255]);
+function centreTiles(cv, f, P) {
+    const acc = f.accent ? dimmed(f.accent, P) : P.acc, tw = 164, th = 128, g = 10, x0 = 0, y0 = 20;
+    const list = (f.tiles || []).filter(function (q) { return q && num(q.value); }).slice(0, 6);
+    list.forEach(function (q, i) {
+        const x = x0 + (i % 3) * (tw + g), y = y0 + Math.floor(i / 3) * (th + g), c = q.warn ? P.amber : acc;
+        // no box: one line over the tile, amber when it warns
+        cv.fillRect(x + 12, y + 2, tw - 24, 3, q.warn ? P.amber : P.faint);
         { // the label smaller when it would run into the tile's ring (a longer language), never cut
-            const room = tw - 16 - (q.kind === 'arc' ? 62 : 12); let ls = 24;
-            while (ls > 16 && cv.textWidth(String(q.label), ls, { literal: true }) > room) ls -= 1;
-            T(cv, q.label, x + 16, y + 34, ls, q.warn ? EMB : DIM); }
-        const s = q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value)), sw = cv.textWidth(s, 44, { literal: true, font: 'num' });
-        T(cv, s, x + 16, y + 86, 44, q.warn ? EMB : ICE, { font: 'num' });
-        if (q.unit) T(cv, q.unit, x + 22 + sw, y + 86, 24, DIM);
+            const room = tw - 14 - (q.kind === 'arc' ? 54 : 6); let ls = MIN_TEXT;
+            while (ls > 16 && TW(cv, q.label, ls) > room) ls -= 1;
+            cv.text(String(q.label), x + 14, y + 38, ls, q.warn ? P.amber : P.cap, { literal: true, font: 'label' }); }
+        const s = q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value)), sw = TW(cv, s, 46, 'bold');
+        T(cv, s, x + 14, y + 88, 46, q.warn ? P.amber : P.text, 'bold');
+        if (q.unit && !P.night) T(cv, q.unit, x + 20 + sw, y + 88, 24, P.cap);
         const k = num(q.k) ? Math.max(0, Math.min(1, q.k)) : null;
-        if (q.kind === 'arc' && k !== null) { const ax = x + tw - 32, ay = y + 32; cv.arc(ax, ay, 15, 21, -135, 135, [28, 40, 56, 255], { round: true }); if (k > 0.01) cv.arc(ax, ay, 15, 21, -135, -135 + 270 * k, c, { round: true }); }
-        if (q.kind === 'bar' && k !== null) { cv.roundRect(x + 16, y + 104, tw - 32, 6, 3, [28, 40, 56, 255]); cv.roundRect(x + 16, y + 104, Math.max(6, (tw - 32) * k), 6, 3, c); }
-        if (q.warn && q.note) T(cv, q.note, x + 16, y + 118, 24, EMB);
+        if (q.kind === 'arc' && k !== null) { const ax = x + tw - 28, ay = y + 32, r0 = P.night ? 14 : 12; cv.arc(ax, ay, r0, 18, -135, 135, P.faint, { round: true }); if (k > 0.01) cv.arc(ax, ay, r0, 18, -135, -135 + 270 * k, c, { round: true }); }
+        if (q.kind === 'bar' && k !== null) level(cv, x + 14, y + 104, tw - 28, k, c, P);
+        if (q.warn && q.note) T(cv, q.note, x + 14, y + 122, 24, P.amber);
     });
     const ty = f.tyres;
     if (!ty || !ty.p) return;
-    const cx = 256, cy = 360, p = ty.p, low = (w) => num(p[w]) && ty.target && num(ty.target[w]) && p[w] < ty.target[w] - (num(ty.lowBy) ? ty.lowBy : 0.2);
-    if (!['FL', 'FR', 'RL', 'RR'].some((w) => num(p[w]))) return;
-    cv.roundRect(cx - 82, cy - 30, 164, 60, 26, [18, 28, 42, 255]); cv.strokeRoundRect(cx - 82, cy - 30, 164, 60, 26, MIN_LINE, [40, 52, 68, 255]);
-    cv.roundRect(cx - 34, cy - 22, 62, 44, 12, [10, 17, 27, 255]);
-    [['FL', -56, -36], ['FR', 56, -36], ['RL', -56, 36], ['RR', 56, 36]].forEach((w) => cv.roundRect(cx + w[1] - 16, cy + w[2] - 7, 32, 14, 6, low(w[0]) ? EMB : [92, 111, 136, 255]));
-    // every 4 s the tyres' temperatures in place of the pressures (main.js), where the car sends them
-    const tt = ty.temps, showT = !!(tt && ['FL', 'FR', 'RL', 'RR'].some((w) => num(tt[w])));
-    [['FL', -100, -14], ['FR', 100, -14], ['RL', -100, 54], ['RR', 100, 54]].forEach((w) => {
+    const cx = 256, cy = 360, p = ty.p, W = ['FL', 'FR', 'RL', 'RR'];
+    const low = function (w) { return num(p[w]) && ty.target && num(ty.target[w]) && p[w] < ty.target[w] - (num(ty.lowBy) ? ty.lowBy : 0.2); };
+    if (!W.some(function (w) { return num(p[w]); })) return;
+    cv.strokeRoundRect(cx - 82, cy - 30, 164, 60, 26, MIN_LINE, P.night ? P.cap : al(P.cap, 0.6));
+    cv.strokeRoundRect(cx - 34, cy - 20, 62, 40, 12, MIN_LINE, P.faint);
+    [['FL', -56, -36], ['FR', 56, -36], ['RL', -56, 36], ['RR', 56, 36]].forEach(function (w) { cv.roundRect(cx + w[1] - 16, cy + w[2] - 7, 32, 14, 6, low(w[0]) ? P.amber : P.night ? P.cap : al(P.cap, 0.6)); });
+    const tt = ty.temps, showT = !!(tt && W.some(function (w) { return num(tt[w]); }));
+    [['FL', -100, -14], ['FR', 100, -14], ['RL', -100, 54], ['RR', 100, 54]].forEach(function (w) {
         const v = showT ? tt[w[0]] : p[w[0]];
         if (!num(v)) return;
-        const s = showT ? String(Math.round(v)) : v.toFixed(1), unit = showT ? tt.unit || '°C' : ty.unit || 'bar', o = w[1] < 0 ? 'right' : 'left', c = !showT && low(w[0]) ? EMB : ICE;
-        if (o === 'right') { const uw = cv.textWidth(unit, 24, { literal: true }); T(cv, unit, cx + w[1], cy + w[2], 24, DIM, { align: 'right' }); T(cv, s, cx + w[1] - uw - 6, cy + w[2], 34, c, { align: 'right', font: 'num' }); }
-        else { const sw = cv.textWidth(s, 34, { literal: true, font: 'num' }); T(cv, s, cx + w[1], cy + w[2], 34, c, { font: 'num' }); T(cv, unit, cx + w[1] + sw + 6, cy + w[2], 24, DIM); }
+        const s = showT ? String(Math.round(v)) : v.toFixed(1), unit = showT ? tt.unit || '°C' : ty.unit || 'bar', c = !showT && low(w[0]) ? P.amber : P.text;
+        if (w[1] < 0) { const uw = TW(cv, unit, 24); T(cv, unit, cx + w[1], cy + w[2], 24, P.cap, 'label', 'right'); T(cv, s, cx + w[1] - uw - 6, cy + w[2], 36, c, 'bold', 'right'); }
+        else { const sw = TW(cv, s, 36, 'bold'); T(cv, s, cx + w[1], cy + w[2], 36, c, 'bold'); T(cv, unit, cx + w[1] + sw + 6, cy + w[2], 24, P.cap); }
     });
 }
 /** What stays under the map: a low tyre first, then what is past its limit, then the rest in its order; [label, value, colour]. */
@@ -251,38 +244,38 @@ function hole(w, h) {
     }
     return HOLE;
 }
-function centreMap(cv, f) {
+function centreMap(cv, f, P) {
     const r = REGIONS.centre, m = MAP.at, x0 = m.x - r.x, y0 = m.y - r.y, a = hole(m.w, m.h);
     for (let y = 0; y < m.h; y++) for (let x = 0, i = ((y0 + y) * cv.w + x0) * 4 + 3, j = y * m.w; x < m.w; x++, i += 4, j++) cv.d[i] = a[j];
-    // as many values as fit, each with its label, spread over the width
-    const lo = { literal: true }, no = { literal: true, font: 'num' }, gap = 34, line = [];
+    const gap = 34, line = [];
     let used = 0;
-    mapLine(f).forEach((q) => {
-        const lw = cv.textWidth(q[0], 24, lo), w = lw + 10 + cv.textWidth(q[1], 30, no);
+    mapLine(f).forEach(function (q) {
+        const lw = TW(cv, I18n.lit(q[0]), 24), w = lw + 10 + TW(cv, q[1], 30, 'bold');
         if (line.length < 3 && used + w + (line.length ? gap : 0) <= cv.w - 16) { used += w + (line.length ? gap : 0); line.push([q, lw, w]); }
     });
     let x = (cv.w - used) / 2;
-    line.forEach((q) => { const c = q[0][2] ? EMB : ICE; T(cv, q[0][0], x, 440, 24, q[0][2] ? EMB : DIM); T(cv, q[0][1], x + q[1] + 10, 440, 30, c, { font: 'num' }); x += q[2] + gap; });
+    line.forEach(function (q) { T(cv, q[0][0], x, 440, 24, q[0][2] ? P.amber : P.cap); T(cv, q[0][1], x + q[1] + 10, 440, 30, q[0][2] ? P.amber : P.text, 'bold'); x += q[2] + gap; });
 }
-function centre(cv, f) {
-    cv.clear(BLACK);
-    if (f.window) { centreMap(cv, f); return; }
-    if (f.look === 'tiles') centreTiles(cv, f); else centreTheme(cv, f);
+/** What the exhaust flap did after its wheel key (flapmark.js), over the middle for its 3 seconds. */
+function flapCard(cv, w, P) {
+    const c = w.bad ? P.amber : P.good, x = 76, y = 168, cw = cv.w - 2 * x;
+    cv.fillRect(x, y, cw, 120, BLACK);
+    cv.fillRect(x, y, 6, 120, c);
+    T(cv, w.title, x + 24, y + 52, 32, c, 'bold');
+    T(cv, w.sub, x + 24, y + 92, 24, P.text);
 }
 
-// F243 (T323): the cluster draws its own boxes and the warning strip low on the panel; nothing of ours, not even the faint
-// glow behind a dial, goes below y 636 (text ends by 650 that way too)
+// F243 (T323): the cluster draws its own boxes and the warning strip low on the panel; nothing of ours goes below y 636
+// (text ends by 650 that way too)
 const FLOOR_Y = 636;
-/** What the exhaust flap did after its wheel key (flapmark.js), over the middle for its 3 seconds. */
-function flapCard(cv, w) {
-    const c = w.bad ? AMBER : GREEN, x = 76, y = 168, cw = cv.w - 2 * x;
-    cv.fillRect(x, y, cw, 120, CARD);
-    cv.fillRect(x, y, 6, 120, c);
-    T(cv, w.title, x + 24, y + 52, 32, c, { font: 'bold' });
-    T(cv, w.sub, x + 24, y + 92, 24, ICE);
-}
 function draw(name, cv, f) {
-    if (name === 'left') left(cv, f); else if (name === 'right') right(cv, f); else { centre(cv, f); if (f.flap) flapCard(cv, f.flap); }
+    const P = pal(f);
+    if (name === 'left') left(cv, f); else if (name === 'right') right(cv, f);
+    else {
+        cv.clear(BLACK);
+        if (f.window) centreMap(cv, f, P); else if (f.look === 'tiles') centreTiles(cv, f, P); else centreTheme(cv, f, P);
+        if (f.flap) flapCard(cv, f.flap, P);
+    }
     const r = REGIONS[name] || REGIONS.centre, from = Math.max(0, FLOOR_Y - r.y);
     if (from < cv.h) cv.fillRect(0, from, cv.w, cv.h - from, BLACK);
     return cv;

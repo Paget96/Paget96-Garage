@@ -111,10 +111,10 @@ class PanelRender extends ClusterRender {
 
 /** What a region shows, so a region is drawn again only when it changes (the revs to 50 rpm). */
 function keyOf(n, f) {
-    if (n === 'left') return JSON.stringify([f.speed === null || f.speed === undefined ? null : Math.round(f.speed), f.speedUnit, f.limit && f.limit.value, f.accent]);
-    if (n === 'right') return JSON.stringify([typeof f.rpm === 'number' ? Math.round(f.rpm / 50) : null, f.max, f.redline, f.cold && f.cold.rpm, !!f.attack, !!f.slam, f.accent]);
-    if (f.window) return JSON.stringify(['map', f.accent, D.mapLine(f), f.flap]);
-    return JSON.stringify([f.look, f.accent, f.mode, f.modeClass, f.oil, f.coolant, f.outside, f.tempUnit, !!f.cold, f.tiles, f.tyres, f.flap]);
+    if (n === 'left') return JSON.stringify([f.speed === null || f.speed === undefined ? null : Math.round(f.speed), f.speedUnit, f.limit && f.limit.value, f.accent, !!f.night]);
+    if (n === 'right') return JSON.stringify([typeof f.rpm === 'number' ? Math.round(f.rpm / 50) : null, f.max, f.redline, f.cold && f.cold.rpm, !!f.attack, !!f.slam, f.accent, !!f.night]);
+    if (f.window) return JSON.stringify(['map', f.accent, D.mapLine(f), f.flap, !!f.night]);
+    return JSON.stringify([f.look, f.accent, f.mode, f.modeClass, f.oil, f.coolant, f.outside, f.tempUnit, !!f.cold, f.tiles, f.tyres, f.flap, !!f.night]);
 }
 
 class Panel {

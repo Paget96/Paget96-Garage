@@ -17,9 +17,9 @@ H.LAYOUTS.forEach((layout) => {
     assert.strictEqual(corner(0, 0) + corner(H.IW - 1, 0) + corner(0, H.IH - 1) + corner(H.IW - 1, H.IH - 1), 0, layout + ': the rim is clear glass');
 });
 const s = { shift: 6000, redline: 6500, cue: {} };
-assert.strictEqual(H.segCol(1000, s), H.P.low);
-assert.strictEqual(H.segCol(5800, s), H.P.mid);
-assert.strictEqual(H.segCol(6500, s), H.P.high);
+assert.strictEqual(H.segCol(1000, s), H.DAY.acc);
+assert.strictEqual(H.segCol(5800, s), H.DAY.amber);
+assert.strictEqual(H.segCol(6500, s), H.DAY.red);
 console.log('ok   p96_hud: ' + H.LAYOUTS.length + ' layouts, rim clear, segment colours');
 // the app's own pages draw on the recorder (the head unit's path) with every layout and both tabs
 const { Recorder } = require('../kit/runtime/record');

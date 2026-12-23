@@ -144,7 +144,7 @@ console.log('ok   p96_hud panel: red-line attack with hysteresis, SHIFT under BM
 
 // T281 (I212): the drive mode in its colour, sport red, comfort silver, eco teal
 {
-    assert.deepStrictEqual(D.modeColour('sport').slice(0, 3), [255, 59, 48]);
+    assert.deepStrictEqual(D.modeColour('sport'), require('../apps/p96_hud/cluster-look').DAY.red);
     assert.notDeepStrictEqual(D.modeColour('comfort'), D.modeColour('eco'));
     assert.notDeepStrictEqual(D.modeColour(null), D.modeColour('sport'));
     const r = D.REGIONS.centre, a = D.draw('centre', new Canvas(r.w, r.h), Object.assign({}, f, { modeClass: 'sport' }));

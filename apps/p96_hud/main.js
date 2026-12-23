@@ -214,8 +214,8 @@ mgu.run({
         // the turn signal (indicator.js, T213, T771): listened to only; its raw values logged so one drive confirms them.
         // On a clock that only goes forward: the head unit sets its own clock during a drive
         const steady = () => Steady.mono();
-        // the sport layouts' day or night picture (daynight.js)
-        const dayNight = new DayNight(UI.sunNight);
+        // the day or the night look of every picture of ours, on the glass and on the cluster (daynight.js)
+        const dayNight = new DayNight(UI.sunNight), isNight = () => dayNight.night(val('hudNight'), steady());
         ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle', '1', { statusDayNightChangeOver: (v) => dayNight.feed(v, steady()) }, log)
             .catch((e) => log.warn('day and night: ' + (e && e.message || e)));
         const indicator = new Ind.Indicator(log, { file: ctx.dataDir ? path.join(ctx.dataDir, 'turnpace.json') : null });
@@ -271,8 +271,9 @@ mgu.run({
             f.band = H.bandOf(f, val('shiftBand'));
             // the Track layout's shift lights as segments or in stages (T433), the stages' limit flash 4 times a second
             f.lightStyle = val('shiftLights') === 'stages' ? 'stages' : 'segments';
-            f.night = dayNight.night(val('hudNight'), steady());
+            f.night = isNight();
             f.pulse = SP.pulseOf(t - t0);
+            f.small = glass.small(place());
             f.blink4 = Math.floor((t - t0) / 125) % 2 === 0;
             // the turn arrows (T213): the car's signal, or both lit for a while after a change of their settings, standing
             const live = car.carPresent() && !usingDemo(), kmh = live ? car.data().speed : null;
@@ -493,7 +494,7 @@ mgu.run({
             const mode = driveMode.now(), cls = modeClass(mode), ty = freshTyres(outer.tyres, Steady.now()), tyresIn = (q) => ({ FL: U.press(q.FL), FR: U.press(q.FR), RL: U.press(q.RL), RR: U.press(q.RR) });
             const tiles = tilesOf(d, U);
             return {
-                look: val('clusterLook') === 'tiles' ? 'tiles' : 'theme', accent: accentOf(val('clusterColour'), cls),
+                look: val('clusterLook') === 'tiles' ? 'tiles' : 'theme', night: f.night, accent: accentOf(val('clusterColour'), cls),
                 speed: n(f.speed) === null ? null : U.speed(f.speed), speedUnit: U.speedU, limit: f.limit && n(f.limit.limit) !== null && f.limit.limit !== 255 ? { value: Math.round(U.speed(f.limit.limit) / 5) * 5 } : null,
                 rpm: f.rpm, max: f.max, redline: f.cold ? f.cold.redline : f.redline, cold: f.cold ? { rpm: f.cold.rpm } : null,
                 attack: (redAttack = attackOf(redAttack, f.rpm, f.cold ? f.cold.redline : f.redline)), slam: gearSlam(slamState, f.gear, t),
@@ -534,7 +535,7 @@ mgu.run({
                 setting: val('clusterCold') === true, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState),
                 rpm: d.rpm, oil: d.oil, oilFresh: Steady.now() - oilAt < CM.OIL_FRESH_MS, cold: coldOil.cold,
             });
-            coldMark.show(on, on ? { oil: U.temp(d.oil), unit: U.tempU } : null);
+            coldMark.show(on, on ? { oil: U.temp(d.oil), unit: U.tempU, night: isNight() } : null);
             // the next turn on BMW's cluster (T437): the same rules, the HUD comes first
             if (!car.carPresent()) turnMark.reset();
             if (glass.mode !== 'off' && !/^shown/.test(hudState) && (hudShownSeen || turnMark.says() === 'shown')) turnMark.hudLost();
@@ -547,14 +548,14 @@ mgu.run({
             const theirs = tReady ? mapsCard.drawn(Steady.now()) : false;
             st.turnTheirs = theirs === true;
             const tOn = tReady && theirs === false;
-            turnMark.show(tOn, tOn ? t : null);
+            turnMark.show(tOn, tOn ? Object.assign({}, t, { night: isNight() }) : null);
             // the diesel filter's regeneration on BMW's cluster (T400): Exhaust's shared state, the same rules
             if (!car.carPresent()) regenMark.reset();
             if (glass.mode !== 'off' && !/^shown/.test(hudState) && (hudShownSeen || regenMark.says() === 'shown')) regenMark.hudLost();
             const regenSet = val('clusterRegen') === true;
             const rv = regenSet && registered && !guard.tripped() && !usingDemo() && car.carPresent() ? RM.view(RM.take(), U) : null;
             const rOn = !!rv && RM.wanted({ setting: regenSet, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), view: rv });
-            regenMark.show(rOn, rOn ? rv : null);
+            regenMark.show(rOn, rOn ? Object.assign({}, rv, { night: isNight() }) : null);
             // Cluster Centre (T280): two or four temperatures with their last two minutes, the same rules
             if (!car.carPresent()) { centre.reset(); centreTrend.clear(); }
             if (glass.mode !== 'off' && !/^shown/.test(hudState) && (hudShownSeen || centre.says() === 'shown')) centre.hudLost();
@@ -566,7 +567,7 @@ mgu.run({
                 cells = CE.cellsOf(tiles, cn, centreTrend);
             }
             const cOn = !!cells && CE.wanted({ setting: cn, panel: panelOn(), held: glass.mode !== 'off' && !/^shown/.test(hudState), cells: cells });
-            centre.show(cOn, cOn ? { cells: cells } : null);
+            centre.show(cOn, cOn ? { cells: cells, night: isNight() } : null);
         }, true), 1000);
 
         // the exhaust flap's sign (flapmark.js): looked for only while Exhaust has its key on; the card's connection is kept
@@ -610,7 +611,7 @@ mgu.run({
             const want = flapWant || keyed, n = flapWant && !mine ? FL.take() : null, w = mine && live ? mine : n ? FL.words(n) : null;
             const at = FL.place(String(glass.says() || ''), glass.mode), own = panelOn();
             flapSign = w;
-            if (!want || own || at !== 'cluster') flapMark.show(false); else if (w) flapMark.show(true, w); else flapMark.warm();
+            if (!want || own || at !== 'cluster') flapMark.show(false); else if (w) flapMark.show(true, Object.assign({}, w, { night: isNight() })); else flapMark.warm();
             if (n && n.t !== flapSaid) { flapSaid = n.t; log.info('flap sign: ' + n.state + ' on ' + (own ? 'our cluster picture' : at === 'cluster' ? 'the cluster (' + (flapMark.says() || 'not ready') + ')' : at || 'nothing: the HUD is ' + glass.says())); }
         }, true), 250);
 

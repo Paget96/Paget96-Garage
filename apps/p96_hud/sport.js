@@ -29,17 +29,20 @@
  *   are the only colours that may rise, and they swell (f.pulse) instead of flashing.
  */
 const DAY = {
-    night: false, w: 1,
+    night: false, w: 1, val: 36, cz: 20, units: true,
     text: [255, 255, 255, 255], cap: [222, 230, 238, 255], acc: [56, 202, 255, 255],
     amber: [255, 164, 8, 255], red: [255, 40, 22, 255],
-    good: [96, 240, 150, 255], ghost: [150, 190, 230, 50], ghostAmber: [255, 164, 8, 84], ghostRed: [255, 40, 22, 96],
+    good: [96, 240, 150, 255], grey: [176, 190, 200, 255], ghost: [150, 190, 230, 50], ghostAmber: [255, 164, 8, 84], ghostRed: [255, 40, 22, 96],
 };
 const NIGHT = {
-    night: true, w: 0.55,
+    night: true, w: 0.55, val: 36, cz: 20, units: false,
     text: [116, 110, 98, 255], cap: [64, 62, 58, 255], acc: [52, 96, 102, 255],
-    amber: [200, 124, 22, 255], red: [196, 44, 34, 255], good: [58, 128, 84, 255],
+    amber: [200, 124, 22, 255], red: [196, 44, 34, 255], good: [58, 128, 84, 255], grey: [84, 86, 86, 255],
     ghost: null, ghostAmber: null, ghostRed: null,
 };
+// a small HUD (f.small, iDrive 8 shows the picture about 350 px wide): larger values and captions, no units
+const DAY_S = Object.assign({}, DAY, { val: 48, cz: 27, units: false }), NIGHT_S = Object.assign({}, NIGHT, { w: 0.75, val: 48, cz: 27 });
+const paletteOf = (f) => (f.night ? (f.small ? NIGHT_S : NIGHT) : f.small ? DAY_S : DAY);
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const al = function (c, a) { return [c[0], c[1], c[2], Math.round(c[3] * a)]; };
 const clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; };
@@ -51,7 +54,7 @@ function TW(cv, s, size, font, spacing) { return cv.textWidth(String(s), size, {
 
 /** What the revs say now: where on the scale, how far into the shift cue, the colours of this moment. */
 function state(f) {
-    const P = f.night ? NIGHT : DAY;
+    const P = paletteOf(f);
     const max = f.max || 8000, rpm = clamp(isNum(f.rpm) ? f.rpm : 0, 0, max), cue = f.cue || {};
     const redline = isNum(f.redline) ? f.redline : max, shift = isNum(f.shift) ? Math.min(f.shift, redline) : redline;
     const at = isNum(cue.at) ? cue.at : shift, from = isNum(cue.from) ? cue.from : at - 1500;
@@ -93,27 +96,29 @@ const rpmShown = function (f) { return Math.round((isNum(f.rpmDigits) ? f.rpmDig
 
 /**
  * A readout: the number large with its unit small beside it, the label as a caption under it. align: where x is
- * ('left' | 'right' | 'center'). Labels of at most 7 letters.
+ * ('left' | 'right' | 'center'). Labels of at most 7 letters. The sizes are the palette's (val, cz).
  */
-const VAL = 36, CAP = 20;
 /** A caption: by day in the bold face so it holds on a bright road, by night in the thin one; smaller where a longer
  *  language needs it, down to 13. */
-function caption(cv, t, x, y, c, align, P, w) {
-    const font = P.night ? 'label' : 'bold';
-    let z = CAP;
-    while (z > 13 && TW(cv, t, z, font, 1) > (w || 102)) z--;
+function fitCap(cv, t, P, w, most) {
+    let z = most || P.cz;
+    while (z > 13 && TW(cv, t, z, P.night ? 'label' : 'bold', 1) > (w || 102)) z--;
+    return z;
+}
+function caption(cv, t, x, y, c, align, P, w, most) {
+    const font = P.night ? 'label' : 'bold', z = fitCap(cv, t, P, w, most);
     T(cv, t, x, y, z, c, font, align, 1);
 }
 const toneCol = (t, P) => (t === 'cold' ? P.acc : t === 'warm' || t === 'mid' ? P.amber : t === 'hot' || t === 'high' ? P.red : P.text);
-function readout(cv, x, y, r, align, P, w) {
+function readout(cv, x, y, r, align, P, w, most) {
     const tone = toneCol(r.tone, P);
     // by night the unit goes and the number stands over its label
-    const v = r.value == null ? '--' : String(r.value), vw = TW(cv, v, VAL, 'bold'), uw = r.unit && !P.night ? TW(cv, r.unit, CAP, 'bold') + 4 : 0, car = r.wheels ? 30 : 0;
+    const v = r.value == null ? '--' : String(r.value), vw = TW(cv, v, P.val, 'bold'), uw = r.unit && P.units ? TW(cv, r.unit, P.cz, 'bold') + 4 : 0, car = r.wheels ? 30 : 0;
     const x0 = (align === 'center' ? x - (vw + uw + car) / 2 : x) + car;
     if (car) wheels(cv, x0 - car, y - 31, r.wheels, P);
-    T(cv, v, x0, y, VAL, tone, 'bold');
-    if (r.unit && !P.night) T(cv, r.unit, x0 + vw + 4, y, CAP, P.cap, 'bold');
-    caption(cv, String(r.label).toUpperCase(), x, y + 25, P.cap, align, P, w);
+    T(cv, v, x0, y, P.val, tone, 'bold');
+    if (r.unit && P.units) T(cv, r.unit, x0 + vw + 4, y, P.cz, P.cap, 'bold');
+    caption(cv, String(r.label).toUpperCase(), x, y + P.cz + 5, P.cap, align, P, w, most);
 }
 /** The car from above, 22 x 34, the tyres off their pressure lit (lowtyre.js). */
 function wheels(cv, x, y, w, P) {
@@ -145,9 +150,11 @@ function cells(f) {
     const keep = all.slice().sort((p, q) => rank(p) - rank(q) || all.indexOf(p) - all.indexOf(q)).slice(0, 4 - last.length);
     return all.filter((r) => keep.indexOf(r) >= 0).concat(last);
 }
+/** One letter size for the captions of a row, the longest word's down to 18; a longer word goes smaller alone. ws: their room. */
+const rowCap = (cv, rs, P, ws) => rs.reduce((z, r, i) => (r.sign ? z : Math.min(z, Math.max(18, fitCap(cv, String(r.label).toUpperCase(), P, ws ? ws[i] : 0)))), P.cz);
 /** A layout's places for n values, the inner ones first. */
 const spread = (n) => (n === 4 ? [0, 1, 2, 3] : n === 3 ? [0, 1, 2] : n === 2 ? [1, 2] : [1]);
-function cell(cv, x, y, r, align, P, w) { if (r.sign) sign(cv, align === 'left' ? x + 32 : x, y + 3, r.sign, P); else readout(cv, x, y, r, align, P, w); }
+function cell(cv, x, y, r, align, P, w, most) { if (r.sign) sign(cv, align === 'left' ? x + 32 : x, y + 3, r.sign, P); else readout(cv, x, y, r, align, P, w, most); }
 
 /** The gears to shift down to while braking with hand shifting (downshift.js), side by side from x: green, the next one first. */
 const downs = (f) => (Array.isArray(f.down) && isNum(f.gear) ? f.down.slice(0, 3) : []);
@@ -159,19 +166,20 @@ const part = (x) => (isNum(x) ? clamp(x / 100, 0, 1) : 0);
 /** What stands for the revs as a number, its right edge at x: the number, EV with its power, or OFF. -> its caption, or
  *  null by night, when the shapes alone say the revs. */
 function revNum(cv, f, s, x, y, align) {
-    const P = s.P, say = (v, c) => T(cv, v, align === 'center' ? x - digitsW(cv) / 2 : x - digitsW(cv), y, VAL, c, 'bold', align === 'center' ? 'center' : 'left');
+    const P = s.P, say = (v, c) => T(cv, v, align === 'center' ? x - digitsW(cv, P) / 2 : x - digitsW(cv, P), y, P.val, c, 'bold', align === 'center' ? 'center' : 'left');
     if (isEv(f)) { say('EV', P.good); return isNum(f.hybrid.kw) ? f.hybrid.kw + ' kW' : null; }
     if (f.engineOff) { say('OFF', P.cap); return P.night ? null : 'ENGINE'; }
     if (P.night) return null;
-    if (!isNum(f.rpm)) say('--', P.text); else digits(cv, rpmShown(f), x, y, VAL, s.limit ? P.red : P.text, 'bold');
+    if (!isNum(f.rpm)) say('--', P.text); else digits(cv, rpmShown(f), x, y, P.val, s.limit ? P.red : P.text, 'bold');
     return 'RPM';
 }
-const digitsW = (cv) => TW(cv, '0', VAL, 'bold') * 4.28;
+const digitsW = (cv, P) => TW(cv, '0', P.val, 'bold') * 4.28;
 /** The car's own speed centred on x, where BMW's row is not kept free; unit: by day its unit beside it. */
-function ownSpeed(cv, f, x, y, P, unit) {
+function ownSpeed(cv, f, x, y, P, unit, size) {
+    const z = size || P.val;
     const v = isNum(f.speed) ? Math.round(f.speed) : '--';
-    T(cv, v, x, y, VAL, P.text, 'bold', 'center');
-    if (unit && !P.night) T(cv, speedUnit(f), x + TW(cv, v, VAL, 'bold') / 2 + 6, y, CAP, P.cap, 'bold');
+    T(cv, v, x, y, z, P.text, 'bold', 'center');
+    if (unit && P.units) T(cv, speedUnit(f), x + TW(cv, v, z, 'bold') / 2 + 6, y, P.cz, P.cap, 'bold');
 }
 const speedUnit = (f) => String(f.speedUnit || 'km/h').toUpperCase();
 
@@ -202,7 +210,7 @@ function word(cv, f, s, x, y, align, other, w, two) {
     // where there is room under it, a reason goes on its own line
     const cut = two ? q[0].indexOf(', ') : -1;
     caption(cv, cut < 0 ? q[0] : q[0].slice(0, cut), x, y, q[1], align, s.P, w);
-    if (cut >= 0) caption(cv, q[0].slice(cut + 2), x, y + 20, q[1], align, s.P, w);
+    if (cut >= 0) caption(cv, q[0].slice(cut + 2), x, y + s.P.cz, q[1], align, s.P, w);
 }
 /** What stands for the revs in a word, where a layout has no number for them. */
 const offWord = (f) => (isEv(f) ? (isNum(f.hybrid.kw) ? 'EV ' + f.hybrid.kw + ' kW' : 'EV') : f.engineOff ? 'ENGINE OFF' : null);
@@ -269,11 +277,14 @@ function wings(cv, f) {
     // under the gear: the revs as a number, or the own speed where BMW's is not kept
     let cap = null;
     if (own) { ownSpeed(cv, f, cx, A.vy, P); cap = offWord(f) || (P.night ? null : speedUnit(f)); }
-    else cap = revNum(cv, f, s, cx + digitsW(cv) / 2, A.vy, 'mid');
-    word(cv, f, s, cx, A.vy + 25, 'center', cap, 176, true);
+    else cap = revNum(cv, f, s, cx + digitsW(cv, P) / 2, A.vy, 'mid');
+    // on a small HUD the neighbours' captions leave no room for a word about the engine: it gets a line of its own
+    if (!f.small) word(cv, f, s, cx, A.vy + P.cz + 5, 'center', cap, 176, true);
+    else { if (cap) caption(cv, cap, cx, A.vy + P.cz + 5, P.cap, 'center', P, 150); word(cv, f, s, cx, A.vy + 2 * P.cz + 9, 'center', null, 360); }
     downRow(cv, cx + 128, 92, f, P);
     const rs = cells(f), at = [cx - 254, cx - 138, cx + 138, cx + 254], order = spread(rs.length);
-    rs.forEach((r, i) => cell(cv, at[order[i]], A.vy, r, 'center', P));
+    const cz = rowCap(cv, rs, P);
+    rs.forEach((r, i) => cell(cv, at[order[i]], A.vy, r, 'center', P, 0, cz));
 }
 
 /* ------------------------------------------------------------------ Tape ------------------------------------ */
@@ -325,7 +336,7 @@ function scale(cv, f, s) {
         if (s.limit && !big) continue;
         const c = s.limit ? s.hot : r >= s.redline ? P.red : r >= s.from ? P.amber : past ? P.text : P.cap, tw = (big ? 5 : r % 500 === 0 ? 3.5 : 3) * (P.night ? 0.6 : 1);
         if (c) cv.fillRect(x - tw / 2, base - h, tw, h, al(c, e));
-        if (big) T(cv, r / 1000, x, B.ny, 34, al(s.limit ? P.red : P.night && !(r >= s.from) ? P.cap : c, e), 'bold', 'center');
+        if (big) T(cv, r / 1000, x, f.small ? B.ny - 6 : B.ny, f.small ? 30 : 34, al(s.limit ? P.red : P.night && !(r >= s.from) ? P.cap : c, e), 'bold', 'center');
     }
     // where the revs peaked
     if (s.peak !== null && s.peak <= hi && !P.night) {
@@ -339,11 +350,12 @@ function tape(cv, f) {
     if (isEv(f)) evTape(cv, f, P); else scale(cv, f, s);
     gearNum(cv, cx, B.gy, B.size, f, s);
     const rs = cells(f), at = [cx - 250, cx - 142, cx + 142, cx + 250], order = spread(rs.length);
-    rs.forEach((r, i) => cell(cv, at[order[i]], 120, r, 'center', P));
+    const cz = rowCap(cv, rs, P);
+    rs.forEach((r, i) => cell(cv, at[order[i]], 120, r, 'center', P, 0, cz));
     downRow(cv, cx + 92, 72, f, P);
-    word(cv, f, s, cx, 297, 'center', offWord(f), 260);
+    word(cv, f, s, cx, 297, 'center', offWord(f), f.small ? 420 : 260);
     if (!f.around) {
-        ownSpeed(cv, f, cx, 331, P, true);
+        ownSpeed(cv, f, cx, 331, P, true, 36);
     }
 }
 
@@ -403,11 +415,13 @@ function target(cv, f) {
     }
     // over the line's start the revs as a number (by night the line alone), while braking the gears to drop to; a word
     // about the engine stands over both, clear of the next gear's number
-    const nw = digitsW(cv);
+    const nw = digitsW(cv, P);
     if (downs(f).length) downRow(cv, x0, y - 36, f, P);
     else {
         const cap = revNum(cv, f, s, x0 + nw, y - 36), off = isEv(f) ? 'EV' : f.engineOff ? 'OFF' : null;
-        if (cap) caption(cv, cap, x0 + (off ? TW(cv, off, VAL, 'bold') + 10 : nw + 8), y - 36, P.cap, 'left', P);
+        const cx0 = x0 + (off ? TW(cv, off, P.val, 'bold') + 10 : nw + 8);
+        // clear of the next gear's number, which stands further left while the oil is cold
+        if (cap && (isEv(f) || cx0 + Math.min(102, TW(cv, cap, P.cz, 'bold', 1)) < lb - 22)) caption(cv, cap, cx0, y - 36, P.cap, 'left', P);
     }
     word(cv, f, s, x0, y - 84, 'left', null, 330);
     // the own speed under the gear, where BMW's is not kept
@@ -416,7 +430,8 @@ function target(cv, f) {
     }
     // the values in columns under the line, from its start
     const rs = cells(f), at = rs.length > 3 ? [0, 108, 200, 298, 388] : [0, 128, 256, 384];
-    rs.forEach((r, i) => cell(cv, x0 + at[i], M.vy, r, 'left', P, at[i + 1] - at[i] - 8));
+    const room = rs.map((r, i) => at[i + 1] - at[i] - 8), cz = rowCap(cv, rs, P, room);
+    rs.forEach((r, i) => cell(cv, x0 + at[i], M.vy, r, 'left', P, room[i], cz));
 }
 
 /**
@@ -436,4 +451,4 @@ function sportValues(d, tones, first) {
 /** The night's swell at t ms: 0..1 and back in 900 ms. */
 const pulseOf = (t) => 0.5 - 0.5 * Math.cos(2 * Math.PI * t / 900);
 
-module.exports = { target, wings, tape, cells, sportValues, pulseOf, DAY, NIGHT };
+module.exports = { target, wings, tape, cells, sportValues, pulseOf, paletteOf, DAY, NIGHT };

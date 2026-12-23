@@ -18,7 +18,7 @@
  * minutes (ready.js), the picture sent again only when its text changes.
  *
  *   const m = new ColdMark(log);
- *   m.show(on, { oil, unit }, now)   on: wanted() said yes; oil as shown (the driver's unit), unit '°C' | '°F'
+ *   m.show(on, { oil, unit, night }, now)   on: wanted() said yes; oil as shown (the driver's unit), unit '°C' | '°F'
  *   m.hudLost()                      the HUD was wanted and is not shown: drop the mark, off until reset()
  *   m.says()  m.close()  m.reset()
  *   const c = new Cold();  c.feed(oilC) -> true while cold (WARM_C, BACK_C)
@@ -29,6 +29,7 @@
 const { PanelRender } = require('./panel');
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const { Ready } = require('./ready');
+const C = require('./cluster-look');
 
 const WARM_C = 90, BACK_C = 80;          // warm at 90 °C, cold again under 80 °C (lib/warmup.js's oil mark)
 const RUN_RPM = 300;                     // the engine runs over this
@@ -37,7 +38,6 @@ const UP_MS = 120000;                    // the car's display up this long befor
 // the lower right of the cluster's middle: right of BMW's Check Control window (740..1320), under its gear (to y 454),
 // above the lamps along the bottom (from y 652)
 const MARK = { x: 1368, y: 476, w: 136, h: 112 };
-const BLUE = [108, 203, 255, 255], ICE = [232, 241, 255, 255], BLACK = [0, 0, 0, 255];
 
 class Cold {
     constructor() { this.cold = true; }
@@ -56,17 +56,17 @@ function wanted(s) {
 
 /** The mark: a thermometer and the oil temperature, on black, text 24 px and lines 3 px at least (D71). */
 function draw(cv, m) {
-    cv.clear(BLACK);
-    const cx = 34;
-    cv.roundRect(cx - 9, 14, 18, 56, 9, BLUE);           // the stem
-    cv.circle(cx, 78, 17, BLUE);                         // the bulb
-    for (let i = 0; i < 3; i++) cv.line(cx + 14, 24 + i * 14, cx + 26, 24 + i * 14, 3, BLUE);
-    const v = typeof m.oil === 'number' && isFinite(m.oil) ? String(Math.round(m.oil)) : '--';
-    cv.text(v, 70, 26, 36, ICE, { literal: true });
-    cv.text(String(m.unit || ''), 70, 66, 24, BLUE, { literal: true });
+    const P = C.of(m), cx = 34, c = P.acc;
+    cv.clear(C.BLACK);
+    // a thermometer drawn as a line, its bulb the only filled part
+    cv.strokeRoundRect(cx - 9, 12, 18, 60, 9, 3, c);
+    cv.circle(cx, 80, 16, c);
+    cv.fillRect(cx - 2, 50, 4, 22, c);
+    for (let i = 0; i < 3; i++) cv.fillRect(cx + 15, 23 + i * 14, 11, 3, c);
+    if (typeof m.oil === 'number' && isFinite(m.oil)) C.text(cv, Math.round(m.oil), 70, 44, 44, P.text, 'bold');
+    C.text(cv, String(m.unit || ''), 70, 80, 26, P.cap);
     return cv;
 }
-
 const clock = () => { const h = process.hrtime(); return h[0] * 1e3 + h[1] / 1e6; };
 const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
 
@@ -135,7 +135,7 @@ class Mark {
 class ColdMark extends Mark {
     constructor(log) {
         super(log, { name: 'cold mark', client: 'p96_hud_cold', box: MARK, paint: draw,
-            key: (m) => JSON.stringify([typeof m.oil === 'number' ? Math.round(m.oil) : null, m.unit]) });
+            key: (m) => JSON.stringify([typeof m.oil === 'number' ? Math.round(m.oil) : null, m.unit, !!m.night]) });
     }
 }
 

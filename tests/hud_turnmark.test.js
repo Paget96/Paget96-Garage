@@ -41,7 +41,7 @@ const turn = { dir: 'RIGHT', dist: 350, unit: 'm', road: 'A10 / E19 Berliner Rin
     assert.deepStrictEqual(Array.from(cv.d.slice(0, 4)), [16, 22, 30, 255], 'a dark grey ground, not pure black');
     assert.ok(count(cv, (r, g, b) => r < 160 && g > 200 && b > 220) > 300, 'the cyan arrow');
     assert.ok(count(cv, (r, g, b) => r > 230 && g > 230 && b > 230) > 300, 'the distance in white');
-    assert.ok(count(cv, (r, g, b) => r < 160 && g > 230 && b > 170 && b < 200) > 40, 'the green E plate');
+    assert.ok(count(cv, (r, g, b) => r < 100 && g > 210 && b > 110 && b < 160) > 40, 'the green E plate');
     const dest = TM.draw(new Canvas(TM.CARD.w, TM.CARD.h), { dir: 'DESTINATION', dist: 12, unit: 'km', left: true });
     assert.ok(count(dest, (r, g, b) => r < 160 && g > 200 && b > 220) > 150, 'the flag for the distance left');
     TM.draw(new Canvas(TM.CARD.w, TM.CARD.h), {});

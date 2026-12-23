@@ -8,7 +8,8 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 
 **New**: built and tested on a PC, not tried in a car yet. The picture itself was seen on the glass of an iDrive 7 and an iDrive 8 car.
 
-- **A sport HUD in three layouts, by day and by night (New):** Target, Wings and Tape, bright by day, calm and dark by night.
+- **A sport HUD in three layouts (New):** Target, Wings and Tape.
+- **By day and by night (New):** every layout, the warnings and the pictures on the cluster, bright by day, calm and dark by night.
 - **Seven layouts, and one for each drive mode** if you like (New), each mode with its own place and size on the glass.
 - **The shift point comes from your engine**, is held lower while the oil is cold and says why. It learns a point for each gear and your
   own reaction (New).
@@ -29,8 +30,10 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | HUD, the Drive layout | ![](../../docs/media/p96_hud/hud.png) |
 | HUD, the Track layout | ![](../../docs/media/p96_hud/hud-track.png) |
 | The sport layouts Target, Wings and Tape, by day and by night (New) | ![](../../docs/media/p96_hud/sport.png) |
+| Drive, Track, Turn and Minimal in their new look, by day and by night (New) | ![](../../docs/media/p96_hud/layouts.png) |
 | Position | ![](../../docs/media/p96_hud/position.png) |
 | Instrument cluster, our dials | ![](../../docs/media/p96_hud/panel-theme.png) |
+| Instrument cluster, our dials by night (New) | ![](../../docs/media/p96_hud/panel-night.png) |
 | Instrument cluster, six values | ![](../../docs/media/p96_hud/panel-tiles.png) |
 | Instrument cluster, the gearbox and the tyre temperatures | ![](../../docs/media/p96_hud/panel-tiles-temps.png) |
 | Instrument cluster, the phone's map between our dials (an example map) | ![](../../docs/media/p96_hud/panel-map.png) |
@@ -135,9 +138,12 @@ gets a place. A low tyre, a hybrid's charge and the speed limit sign come into t
 next gear's number, Wings closes two blades on the gear, Tape slides the scale under a fixed mark. Amber is shift soon or now,
 red the limit. Drive stays the layout the app starts with.
 
-Day and night look (settings, for these three layouts): as the car (the default: the word iDrive changes its own colours by,
+Day and night look (settings, for every layout, the warnings and every picture on the cluster): as the car (the default: the word iDrive changes its own colours by,
 held 5 s so a short tunnel changes nothing; the sun until the car has said it), always day or always night. At night the
-places stay, the picture gives less than half the light, the units go and the shift mark swells instead of flashing.
+places stay, the picture gives less than half the light, most units go and the shift mark swells instead of flashing.
+
+iDrive 8's HUD place is small, so every layout has a version for it: the same values in larger letters, without scale
+numbers and units. Not tried on a car yet.
 
 Shift lights (settings): the Track layout's twelve segments (the default), or Stages: ten lamps always faint blue,
 brighter blue building left to right over the last 2000 rpm before the shift point, all green from 100 rpm before it, all
@@ -203,7 +209,7 @@ Road ahead (settings, on by default): one line at the top while driving for what
 level crossing, a zebra crossing, a stop or give way sign, a toll station, and the traffic warnings of the car's own
 navigation nearer than 1 km, in the car's words with its distance. Listened to only; not tried on a car yet.
 
-Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them, the drive mode named in its colour: Sport red, Comfort silver, Eco Pro teal; at 98 % of the red line a dim red wash in the rev counter and SHIFT under BMW's gear, gone only under 93 % so it never flickers; the rev counter's ring flashes once for 230 ms on a change between two numbered gears, never through P, R or N) or six values between BMW's dials (oil, coolant, the gearbox oil where the car sends it and gone a minute after it stops, torque, side and forward g, outside, the first six the car has; then the tyre pressures, and every 4 s the tyre temperatures in their place where the car sends them; a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear, the message window and a G20's gear window low on the panel are cut out of every layer, each layer checked against what the car keeps for itself at load (T228), and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px, and pure black from y 636 down, so the cluster's own boxes and warning strip low on the panel are never drawn under (F243). Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). A cluster that takes our picture away 5 times in 5 s gets none for 5 minutes, then one more try, and after that none until the drive mode changes (F295). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
+Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them, the drive mode named in its colour: Sport red, Comfort silver, Eco Pro teal; at 98 % of the red line a red ring in the rev counter and SHIFT under BMW's gear, gone only under 93 % so it never flickers; the rev counter's ring flashes once for 230 ms on a change between two numbered gears, never through P, R or N) or six values between BMW's dials (oil, coolant, the gearbox oil where the car sends it and gone a minute after it stops, torque, side and forward g, outside, the first six the car has; then the tyre pressures, and every 4 s the tyre temperatures in their place where the car sends them; a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear, the message window and a G20's gear window low on the panel are cut out of every layer, each layer checked against what the car keeps for itself at load (T228), and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px, and pure black from y 636 down, so the cluster's own boxes and warning strip low on the panel are never drawn under (F243). Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). A cluster that takes our picture away 5 times in 5 s gets none for 5 minutes, then one more try, and after that none until the drive mode changes (F295). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
 
 Phone map on cluster (setting, off by default; needs Instrument cluster on, and Maps on cluster from the Store): the map of CarPlay or Android Auto between our dials, its edges fading into the picture, with up to three values under it, a low tyre and whatever is past its limit first. Maps on cluster draws the map and, where the driver has it on, its own turn card; we only give it the place. The middle opens only once the map is really drawn there, and shows its usual values again when the phone, the route app or the map goes. Not tried on a car yet.
 
@@ -213,7 +219,7 @@ Turn on cluster (setting, off by default): with BMW's own cluster, the next turn
 
 Remove a frozen HUD (setting, off by default, not tried in a car yet): the picture on the glass runs a small renderer animation that holds its size for 3 s and then shrinks to nothing, and the app starts it again every 0.6 s. If the app ever hangs, nothing starts it again, so the last picture leaves the glass by itself instead of standing there with old numbers. The log says when it is on, when the renderer refuses it (it is then off for that run) and when the app stood long enough for the picture to go.
 
-Filter cleaning on cluster (setting, off by default): on a diesel with a particulate filter and Exhaust running, a dark card at the lower left of BMW's cluster middle, over the map: orange "Filter cleaning" with the minutes left and a bar of its progress while the filter cleans itself, amber "Filter cleaning due" while the engine unit asks for one, and "next in about N km" (or mi) when Exhaust's estimate puts the next one 150 km or nearer. The HUD only shows what Exhaust shares (it reads the filter, this app never asks the car about it); a share older than 15 s shows nothing, and Exhaust's demo shares nothing. One small picture layer, sent again only when the card changes, nothing until the car's display has been up two minutes, and the HUD comes first as for the cold mark. Not shown with our own cluster picture. Not tried on a car yet.
+Filter cleaning on cluster (setting, off by default): on a diesel with a particulate filter and Exhaust running, a dark card at the lower left of BMW's cluster middle, over the map: amber "Filter cleaning" with the minutes left and a bar of its progress while the filter cleans itself, amber "Filter cleaning due" while the engine unit asks for one, and "next in about N km" (or mi) when Exhaust's estimate puts the next one 150 km or nearer. The HUD only shows what Exhaust shares (it reads the filter, this app never asks the car about it); a share older than 15 s shows nothing, and Exhaust's demo shares nothing. One small picture layer, sent again only when the card changes, nothing until the car's display has been up two minutes, and the HUD comes first as for the cold mark. Not shown with our own cluster picture. Not tried on a car yet.
 
 The flap's sign (Exhaust: Settings, Sign after the hold): when you switch the exhaust flap with a held wheel key, the HUD shows for 3 seconds what the flap did, over any layout: "Flap: open", "closed" or "auto" with how sure that is, or "Flap not switched" and why. With the HUD off, or in a car without one, the same words come on a dark card at the lower left of BMW's cluster middle (the filter card's place), and in the middle of our own cluster picture when that is on. iDrive 7 for the cluster; iDrive 8 gives apps no place there. This app only shows what Exhaust shares and never asks the car about the flap. While Exhaust's key is on, the card's connection to Cluster renderer is kept ready, with nothing drawn. On a car without a HUD set Show on the HUD to Off. Not tried on a car yet.
 
@@ -237,7 +243,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/drive.gif" width="400" alt="Drive"></td>
-<td><b>3. Drive</b><br><br>The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.<br><br>While the oil is cold the red zone starts lower and climbs as it warms.<br><br>The gear is the car's own. A manual that does not send it gets it from the revs and the speed, in mint.</td>
+<td><b>3. Drive</b><br><br>The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.<br><br>While the oil is cold the red zone starts lower and climbs as it warms.<br><br>The gear is the car's own. A manual that does not send it gets it from the revs and the speed, in blue.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/track.gif" width="400" alt="Track"></td>

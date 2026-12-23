@@ -63,7 +63,7 @@ const APP_ROWS = [
     // the M cars' yellow band on the revs once the engine is warm (I451): from the shift point, or this far before it
     { key: 'shiftBand', label: 'Yellow band', hint: 'Warm engine: the revs from here to the red zone in yellow', type: 'choice', default: 0, options: [['off', 'Off'], [0, 'At the shift point'], [500, '500 rpm before'], [1000, '1000 rpm before'], [1500, '1500 rpm before']] },
     // the sport layouts' two pictures (daynight.js)
-    { key: 'hudNight', label: 'Day and night look', hint: 'Target, Wings and Tape: calmer and darker at night, as your car switches iDrive', type: 'choice', default: 'auto', options: [['auto', 'As the car'], ['day', 'Always day'], ['night', 'Always night']] },
+    { key: 'hudNight', label: 'Day and night look', hint: 'Every layout and the cluster: calmer and darker at night, as your car switches iDrive', type: 'choice', default: 'auto', options: [['auto', 'As the car'], ['day', 'Always day'], ['night', 'Always night']] },
     // T433: the Track layout's lights as today's segments, or ten lamps in stages (blue building, green to shift, red at the limit)
     { key: 'shiftLights', label: 'Shift lights', hint: 'Track layout: segments, or ten lamps in stages: blue builds, green to shift, red at the limit', type: 'choice', default: 'segments', options: [['segments', 'Segments'], ['stages', 'Stages']] },
     // T199: the layout per drive mode, as set by default; a new mode counts after 6 s, one change in 20 s at most
@@ -120,7 +120,7 @@ const INFO = {
             'Calls, messages and the lists you open with the steering wheel come first: the app steps aside and comes back a moment after.\n\n' +
             'After a start it comes about half a minute after the car\'s display. How to use says more.' },
     layout: { label: 'Layout', title: 'Seven ways to use the glass', draw: ART.layoutArt,
-        text: 'Target, Wings and Tape are the sport layouts: the gear, the revs up to your shift point and four values, with a calmer picture at night.\n\nDrive: the gear, up to four values and the revs with your shift point.\n\n' +
+        text: 'Target, Wings and Tape are the sport layouts: the gear, the revs up to your shift point and four values. At night every layout is darker and calmer.\n\nDrive: the gear, up to four values and the revs with your shift point.\n\n' +
             'Track: twelve shift lights, the gear, the lap time and the delta to your best.\n\n' +
             'Turn: the next turn with its distance and street, while a route runs.\n\nMinimal: the gear and the speed.' },
     position: { label: 'Position', title: 'Where it sits on the glass', draw: ART.positionArt,
@@ -135,7 +135,7 @@ const TOPICS = [
     { title: 'Target, Wings, Tape', draw: ART.sportArt, note: 'New, not tried on a car yet.',
         text: 'Three sport layouts. Each shows the gear, the revs up to your shift point and four values: torque, pedal, side force and oil. A value your car does not send leaves its place to the next one.\n\nTarget: the revs run to the number of the next gear. Wings: two blades close in on the gear. Tape: the scale slides under a fixed mark.\n\nAmber means shift soon, all amber shift now, red the limit.\n\nAt night the same picture is darker and calmer: warm greys, thinner lines, and the shift mark swells slowly. Day and night look, in Settings, follows your car or stays on one.' },
     { title: 'Drive', draw: ART.driveArt,
-        text: 'The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.\n\nWhile the oil is cold the red zone starts lower and climbs as it warms.\n\nThe gear is the car\'s own. A manual that does not send it gets it from the revs and the speed, in mint.' },
+        text: 'The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.\n\nWhile the oil is cold the red zone starts lower and climbs as it warms.\n\nThe gear is the car\'s own. A manual that does not send it gets it from the revs and the speed, in blue.' },
     { title: 'Track', draw: ART.trackArt, note: 'Only on a closed track, never on the road.',
         text: 'Twelve shift lights count you into the shift and all flash at it. Beside them the gear, the lap time and how far you are ahead of or behind your best.\n\nShift lights in Settings, Stages: ten lamps, faint blue at rest, brighter blue building over the last 2000 rpm, all green just before the shift point and all red, flashing, at the limit.' },
     { title: 'Turn', draw: ART.turnArt,

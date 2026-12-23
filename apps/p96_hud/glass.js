@@ -38,6 +38,7 @@ const SCENE = { w: 800, h: 480 };
 const WIN = { x: 120, y: 120, w: H.IW, h: H.IH };     // what a G21 shows of the scene
 const FILL = 0.92;                                    // of a smaller HUD: room to move it and for the edge
 const ID8 = { w: 353, h: 203 };                       // iDrive 8's, seen to its edges
+const SMALL_W = 420;                                  // narrower than this on the scene: hud-draw.js's small picture
 const AGAIN = [8000, 15000, 30000, 60000], BACK_MS = 1000, SETTLED_MS = 30000;
 // a cluster with no HUD place for apps (F369): the target stays "slot locked" (Z4 G29, likely G16) or "accepted, not
 // mapped" (F-series); said on the page once it has lasted NOSLOT_MS, so a slow start is not taken for it
@@ -227,6 +228,8 @@ class Glass {
     up() { return !!this.layer && this.may === 'ok' && /^shown/.test(this.state); }
     /** Whether this HUD's scene is the one BMW's own row was measured on (around.js): iDrive 7, 800 x 480. */
     wide() { return this.scene.w === SCENE.w && this.scene.h === SCENE.h && !(this.cr && this.cr.backend === 'id8'); }
+    /** Whether the picture is shown so small on this HUD that it needs the larger letters (f.small): iDrive 8's place. */
+    small(place) { return rectOf(place, this.scene).w < SMALL_W; }
     /** The last minute into the log (lib/lastminute.js, T587), at most once a minute per reason. */
     _dump(reason) { if (this.lm) this.lm.dump(reason); }
     _drop() { this.safeAnim = 0; this.safeAt = null; this.pendAt = null; if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; this.own = false; }

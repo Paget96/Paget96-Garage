@@ -21,22 +21,19 @@
  * y 570) and the lamps. Text 24 px and lines 3 px at least (D71).
  *
  *   const r = new RegenMark(log);
- *   r.show(on, view(note, units), now)
+ *   r.show(on, view(note, units), now)   the view plus night
  *   take({ tmp, fs, now }) -> the fresh note or null
  *   wanted({ setting, panel, held, note }) -> true | false
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const { Mark } = require('./coldmark');
+const C = require('./cluster-look');
 
 const RS = (function () { try { return require('./garage_regenshare'); } catch (e) { return require('../../lib/regenshare'); } })();
 const FRESH_MS = RS.FRESH_MS, NAME = RS.NAME;
 const NEAR_KM = 150;                     // as Exhaust's own "a regeneration is near" (model.js NEAR_KM)
 const CARD = { x: 424, y: 440, w: 304, h: 120 };
-const GROUND = [16, 22, 30, 255];        // a dark grey: pure black lights the cluster's backlight (turnmark.js)
-const ORANGE = [255, 154, 60, 255], AMBER = [255, 200, 90, 255], TEAL = [134, 227, 244, 255];
-const TEXT = [242, 248, 255, 255], FAINT = [52, 64, 82, 255];
-const lit = (o) => Object.assign({ literal: true }, o || {});
 const isNum = (n) => typeof n === 'number' && isFinite(n);
 
 // Exhaust's note when it is fresh and whole, else null: the one reader, in lib/regenshare.js (I496)
@@ -64,29 +61,24 @@ function wanted(s) {
 
 /** The card: an accent bar at the left, the title, one line under it, and the progress while it runs. */
 function draw(cv, v) {
-    cv.clear(GROUND);
+    const P = C.of(v), H = cv.h, W = cv.w;
+    cv.clear(C.GROUND);
     v = v || {};
-    const c = v.state === 'running' ? ORANGE : v.state === 'asked' ? AMBER : TEAL;
-    cv.fillRect(0, 0, 6, CARD.h, c);
-    const title = v.state === 'asked' ? 'Filter cleaning due' : 'Filter cleaning';
-    cv.text(title, 22, 44, 28, c, lit({ font: 'bold' }));
+    const c = v.state === 'running' ? P.amber : v.state === 'asked' ? P.amber : P.acc;
+    cv.fillRect(0, 0, 6, H, c);
+    C.text(cv, v.state === 'asked' ? 'Filter cleaning due' : 'Filter cleaning', 22, 44, 28, c, 'bold');
     let sub;
     if (v.state === 'running') sub = v.minsLeft != null ? 'about ' + v.minsLeft + ' min left' : v.mins != null ? 'running ' + v.mins + ' min' : 'keep driving';
     else if (v.state === 'asked') sub = 'a steady drive helps';
     else sub = 'next in about ' + (v.dist == null ? '--' : v.dist) + ' ' + (v.unit || 'km');
-    cv.text(sub, 22, 82, 24, TEXT, lit());
-    if (v.state === 'running' && v.progress != null) {
-        const w = CARD.w - 44;
-        cv.fillRect(22, 98, w, 8, FAINT);
-        if (v.progress > 0) cv.fillRect(22, 98, Math.max(3, Math.round(w * v.progress)), 8, c);
-    }
+    C.text(cv, sub, 22, 82, 24, P.text);
+    if (v.state === 'running' && v.progress != null) C.level(cv, 22, 98, W - 44, v.progress, c, { night: false, faint: P.faint });
     return cv;
 }
-
 class RegenMark extends Mark {
     constructor(log) {
         super(log, { name: 'filter cleaning on the cluster', client: 'p96_hud_regen', box: CARD, paint: draw,
-            key: (v) => JSON.stringify(v ? [v.state, v.minsLeft, v.mins, v.progress, v.dist, v.unit] : null) });
+            key: (v) => JSON.stringify(v ? [v.state, v.minsLeft, v.mins, v.progress, v.dist, v.unit, !!v.night] : null) });
     }
 }
 

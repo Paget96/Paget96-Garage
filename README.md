@@ -121,8 +121,8 @@ and no special wheel needed: any wheel key your car lists, and any other button 
   glass can differ by drive mode too.
 - **The shift point comes from your engine**, not from a setting: the red line is read, held lower while the oil is cold, and it
   climbs as the oil warms, with the reason in a word. **New:** it learns a shift point for each gear and your own reaction time.
-- **New: a sport HUD by day and a calm one by night.** By day white numbers and bright revs; by night the same places in warm greys and
-  thin lines, and the shift mark swells slowly instead of flashing.
+- **New: every layout and the cluster by day and by night.** By day white numbers and bright revs; by night the same places in warm greys and
+  thin lines, less than half the light, and the shift mark swells slowly instead of flashing. As the car switches iDrive, or as you set it.
 - **New: it fits around BMW's own speed and speed limit sign.** Ours leaves them free, shows other values in that place, and puts the
   call's time and the cruise control's set speed beside them (iDrive 7, 800 x 480 HUD).
 - **New: it stays on the glass during a call.** It steps aside while the phone rings and comes back once you answer (iDrive 7).
@@ -1050,8 +1050,10 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | HUD, the Drive layout | ![](docs/media/p96_hud/hud.png) |
 | HUD, the Track layout | ![](docs/media/p96_hud/hud-track.png) |
 | The sport layouts Target, Wings and Tape, by day and by night (New) | ![](docs/media/p96_hud/sport.png) |
+| Drive, Track, Turn and Minimal in their new look, by day and by night (New) | ![](docs/media/p96_hud/layouts.png) |
 | Position | ![](docs/media/p96_hud/position.png) |
 | Instrument cluster (iDrive 7), our dials | ![](docs/media/p96_hud/panel-theme.png) |
+| Instrument cluster (iDrive 7), our dials by night (New) | ![](docs/media/p96_hud/panel-night.png) |
 | Instrument cluster (iDrive 7), six values | ![](docs/media/p96_hud/panel-tiles.png) |
 | Instrument cluster (iDrive 7), the phone's map between our dials (an example map) | ![](docs/media/p96_hud/panel-map.png) |
 | How to use | ![](docs/media/p96_hud/help.png) |
@@ -1072,7 +1074,8 @@ Each of these has its own setting. Not tried on a car yet, unless [Status](#stat
 
 | | |
 |---|---|
-| **Target, Wings, Tape** | Three sport layouts: the gear, the revs up to your shift point and four values the car sends; a calmer, darker picture at night, as the car switches iDrive or as you set it |
+| **Target, Wings, Tape** | Three sport layouts: the gear, the revs up to your shift point and four values the car sends |
+| **Day and night look** | Every layout, the warnings and the pictures on the cluster: bright by day, dark and calm by night, as the car switches iDrive or as you set it |
 | **Around BMW's speed** (iDrive 7, 800 x 480 HUD) | BMW's own speed and limit sign stay free under our picture; the gearbox oil and the outside temperature take our speed's place; beside them the call's time and the cruise control's set speed |
 | **During a call** (iDrive 7) | The picture gives way while the phone rings and asks to stay once you answer; the report says for how long and why it was gone |
 | **Speed, Speed limit sign** | The true speed or the dashboard's; the limit the car's own camera reads |

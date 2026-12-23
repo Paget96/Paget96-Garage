@@ -13,11 +13,9 @@
  *   place(glass says, mode) -> 'glass' | 'cluster' | null: where the sign goes now
  */
 const { Mark } = require('./coldmark');
+const C = require('./cluster-look');
 const { CARD } = require('./regenmark');
 const FS = (function () { try { return require('./garage_flapshare'); } catch (e) { return require('../../lib/flapshare'); } })();
-
-const GROUND = [16, 22, 30, 255], GREEN = [96, 220, 150, 255], AMBER = [255, 200, 90, 255], TEXT = [242, 248, 255, 255];
-const lit = (o) => Object.assign({ literal: true }, o || {});
 
 /** The HUD and the cluster can share one scene (F214): the cluster only when no HUD picture is up or this car has no HUD. */
 function place(says, mode) {
@@ -26,16 +24,16 @@ function place(says, mode) {
 }
 /** The card: an accent bar, what the flap does, and how sure that is. */
 function draw(cv, w) {
-    cv.clear(GROUND);
+    cv.clear(C.GROUND);
     if (!w) return cv;
-    const c = w.bad ? AMBER : GREEN;
+    const P = C.of(w), c = w.bad ? P.amber : P.good;
     cv.fillRect(0, 0, 6, CARD.h, c);
-    cv.text(w.title, 22, 52, 28, c, lit({ font: 'bold' }));
-    cv.text(w.sub, 22, 92, 24, TEXT, lit());
+    C.text(cv, w.title, 22, 52, 28, c, 'bold');
+    C.text(cv, w.sub, 22, 92, 24, P.text);
     return cv;
 }
 class FlapMark extends Mark {
-    constructor(log) { super(log, { name: 'flap on the cluster', client: 'p96_hud_flap', box: CARD, z: 6, paint: draw, key: (w) => JSON.stringify(w ? [w.title, w.sub] : null) }); }
+    constructor(log) { super(log, { name: 'flap on the cluster', client: 'p96_hud_flap', box: CARD, z: 6, paint: draw, key: (w) => JSON.stringify(w ? [w.title, w.sub, !!w.night] : null) }); }
 }
 
 module.exports = { FlapMark, place, draw, CARD, asked: FS.asked, take: FS.take, words: FS.words };

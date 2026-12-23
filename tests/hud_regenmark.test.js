@@ -72,18 +72,18 @@ const { Canvas } = require('../kit/runtime/canvas');
     console.log('ok   hud filter cleaning on cluster: clear of BMW\'s places and our other cards');
 }
 
-// what it draws: a dark grey ground, orange while running with its bar, amber when asked, teal when near; text fits
+// what it draws: a dark grey ground, amber while running with its bar and when asked, blue when near; text fits
 {
     const count = (cv, f) => { let n = 0; for (let i = 0; i < cv.d.length; i += 4) if (f(cv.d[i], cv.d[i + 1], cv.d[i + 2])) n++; return n; };
     const run = RM.draw(new Canvas(RM.CARD.w, RM.CARD.h), { state: 'running', minsLeft: 11, mins: 4, progress: 0.5 });
-    assert.deepStrictEqual(Array.from(run.d.slice(0, 4)), [255, 154, 60, 255], 'the orange bar at the left');
+    assert.deepStrictEqual(Array.from(run.d.slice(0, 4)), [255, 164, 8, 255], 'the amber bar at the left');
     assert.deepStrictEqual(Array.from(run.d.slice((10 * RM.CARD.w + 200) * 4, (10 * RM.CARD.w + 200) * 4 + 4)), [16, 22, 30, 255], 'a dark grey ground');
-    assert.ok(count(run, (r, g, b) => r > 240 && g > 140 && g < 170 && b < 80) > 1500, 'the orange title and the progress');
+    assert.ok(count(run, (r, g, b) => r > 240 && g > 150 && g < 180 && b < 60) > 1500, 'the amber title and the progress');
     assert.ok(count(run, (r, g, b) => r > 230 && g > 230 && b > 230) > 150, 'the minutes in white');
     const asked = RM.draw(new Canvas(RM.CARD.w, RM.CARD.h), { state: 'asked' });
-    assert.ok(count(asked, (r, g, b) => r > 240 && g > 190 && g < 210 && b < 100) > 300, 'amber when asked');
+    assert.ok(count(asked, (r, g, b) => r > 240 && g > 150 && g < 180 && b < 60) > 300, 'amber when asked');
     const near = RM.draw(new Canvas(RM.CARD.w, RM.CARD.h), { state: 'near', dist: 120, unit: 'km' });
-    assert.ok(count(near, (r, g, b) => r < 140 && g > 220 && b > 240) > 300, 'teal when near');
+    assert.ok(count(near, (r, g, b) => r < 140 && g > 190 && b > 240) > 300, 'blue when near');
     const cv = new Canvas(RM.CARD.w, RM.CARD.h);
     ['Filter cleaning due', 'about 120 min left', 'a steady drive helps', 'next in about 150 km'].forEach((x, i) => {
         const w = cv.textWidth(x, i ? 24 : 28, { literal: true, font: i ? undefined : 'bold' });

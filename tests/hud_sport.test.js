@@ -38,7 +38,30 @@ SPORT.forEach((l) => {
     paint(l, { gear: null, rpm: null, speed: null, sport: [], shift: null, redline: null, cue: null });
     [{ engineOff: true }, { hybrid: { ev: true, kw: 40, soc: 60 } }, { around: { } }, { downs: [2, 1] }].forEach((o) => paint(l, o));
 });
-console.log('ok   by night less than half the light, the cue swells and does not flash');
+// the other layouts, the cards and the cluster the same way: a clear day and night, the values staying
+const sum = (cv) => light(cv.d), turnNow = { dir: 'RIGHT', dist: '350', unit: 'm', road: 'Main street', eta: '17:42' };
+const more = { readouts: [{ label: 'Oil', value: '104' }, { label: 'Boost', value: '1.2' }], turn: turnNow, limit: { limit: 50 } };
+['drive', 'track', 'turn', 'minimal'].forEach((l) => {
+    [{}, { small: true }].forEach((o) => {
+        const day = light(paint(l, Object.assign({}, more, o))), night = light(paint(l, Object.assign({ night: true, pulse: 1 }, more, o)));
+        assert.ok(day > 0 && night < day * 0.5, l + (o.small ? ' small' : '') + ': less than half the light by night (' + Math.round(100 * night / day) + ' %)');
+    });
+});
+const PD = require('../apps/p96_hud/panel-draw'), pf = { look: 'theme', speed: 87, speedUnit: 'km/h', rpm: 2900, max: 7000, redline: 6500, oil: 96, coolant: 89, outside: 7, tempUnit: '\u00b0C', limit: { value: 90 } };
+Object.keys(PD.REGIONS).forEach((n) => {
+    const r = PD.REGIONS[n], day = sum(PD.draw(n, new Canvas(r.w, r.h), pf)), night = sum(PD.draw(n, new Canvas(r.w, r.h), Object.assign({ night: true }, pf)));
+    assert.ok(night > 0 && night < day * 0.6, 'cluster ' + n + ': darker by night (' + Math.round(100 * night / day) + ' %)');
+});
+// the cards over BMW's own cluster: their ground stays, what is written on it is darker; a new look is sent
+const ground = (b) => { const cv = new Canvas(b.w, b.h); cv.clear(require('../apps/p96_hud/cluster-look').GROUND); return sum(cv); };
+[['turnmark', turnNow, 'CARD', 'TurnMark'], ['regenmark', { state: 'running', minsLeft: 9, progress: 0.4 }, 'CARD', 'RegenMark'], ['coldmark', { oil: 41, unit: '\u00b0C' }, 'MARK', 'ColdMark'],
+    ['centre', { cells: [{ label: 'Oil', value: 104, unit: '\u00b0C', warn: false, line: [90, 99, 104] }] }, 'BOX', 'Centre'], ['flapmark', { title: 'Flap open', sub: 'asked' }, 'CARD', 'FlapMark']].forEach((q) => {
+    const M1 = require('../apps/p96_hud/' + q[0]), b = M1[q[2]], base0 = q[0] === 'coldmark' ? 0 : ground(b), n = Object.assign({ night: true }, q[1]);
+    const day = sum(M1.draw(new Canvas(b.w, b.h), q[1])) - base0, night = sum(M1.draw(new Canvas(b.w, b.h), n)) - base0;
+    assert.ok(night > 0 && night < day * 0.7, q[0] + ': darker by night (' + Math.round(100 * night / day) + ' %)');
+    const key = new M1[q[3]]({ info() {}, warn() {} }).opt.key; assert.notStrictEqual(key(q[1]), key(n), q[0] + ': a new look is a new picture');
+});
+console.log('ok   by night less than half the light everywhere, the cue swells and does not flash');
 
 // day or night: the car's word after 5 s, the sun until it speaks, the driver's choice before both
 let dark = false; const d = new DN.DayNight(() => dark);

@@ -14,7 +14,7 @@ const out = process.argv[2] || path.join(__dirname, '..', 'docs', 'media', 'p96_
 fs.mkdirSync(out, { recursive: true });
 
 const base = { speed: 87, speedUnit: 'km/h', limit: { value: 90 }, rpm: 2900, max: 7000, redline: 6500, cold: { rpm: 4200 },
-    oil: 62, coolant: 89, outside: 7, tempUnit: '°C', mode: 'Sport' };
+    oil: 62, coolant: 89, outside: 7, tempUnit: '°C', mode: 'Sport', modeClass: 'sport' };
 const tiles = [
     { label: 'Oil', value: 104, unit: '°C', kind: 'arc', k: 0.66 }, { label: 'Coolant', value: 96, unit: '°C', kind: 'arc', k: 0.6 },
     { label: 'Torque', value: 312, unit: 'Nm', kind: 'bar', k: 0.55 }, { label: 'Side g', value: 0.42, decimals: 2, unit: 'g', kind: 'bar', k: 0.35 },
@@ -29,6 +29,7 @@ const shots = {
         tiles: [tiles[0], tiles[1], { label: 'Gearbox', value: 71, unit: '°C', kind: 'arc', k: 0.46 }, tiles[2], tiles[3], tiles[4]],
         tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar',
             temps: { FL: 31, FR: 32, RL: 29, RR: 30, unit: '°C' } } }),
+    'panel-night': Object.assign({}, base, { night: true, modeClass: 'sport' }),
     // the phone's map between the dials (T784); the map itself is Maps on cluster's: an example drawn here
     'panel-map': Object.assign({}, base, { window: true, cold: null, oil: 96 }),
 };

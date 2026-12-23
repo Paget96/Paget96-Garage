@@ -3,7 +3,8 @@
 'use strict';
 /**
  * The HUD app's own screen on the demo drive, every page through the head unit's software path:
- *   node tools/hud_app_shots.js [out-dir]            the pages and sport.png, the sport layouts by day and by night
+ *   node tools/hud_app_shots.js [out-dir]            the pages, and by day and by night sport.png (the sport layouts) and layouts.png
+ *                                                    (Drive, Track, Turn, Minimal)
  *   node tools/hud_app_shots.js frames <dir>         12 s of the HUD page, 8 frames a second, for hud.gif:
  *                                                    python tools/frames_to_gif.py <dir> docs/media/p96_hud/hud.gif 8 --steady
  */
@@ -33,17 +34,17 @@ function shot(name, set, ms) {
         if (i) { const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA); play(rec.words(), cv); fs.writeFileSync(path.join(out, name + '.png'), cv.png(9)); }
     }
 }
-/** The three sport layouts under each other, the day on the left and the night on the right. */
-function sport() {
-    const big = new Canvas(H.IW * 2 + 16, (H.IH + 16) * 3 - 16), base = D.frameAt(3300, st.settings);
+/** Layouts under each other, the day on the left and the night on the right; more: what a layout needs to have something to show. */
+function dayNight(name, list, more) {
+    const big = new Canvas(H.IW * 2 + 16, (H.IH + 16) * list.length - 16), base = D.frameAt(3300, st.settings);
     big.clear([34, 37, 42, 255]);
-    H.SPORT.forEach((l, r) => [false, true].forEach((night, k) => {
+    list.forEach((l, r) => [false, true].forEach((night, k) => {
         const c = new Canvas(H.IW, H.IH);
-        H.draw(c, Object.assign({}, base, { layout: l, night: night, pulse: 1 }));
+        H.draw(c, Object.assign({}, base, { layout: l, night: night, pulse: 1 }, more[l]));
         for (let y = 0; y < H.IH; y++) big.d.set(c.d.subarray(y * H.IW * 4, (y + 1) * H.IW * 4), ((r * (H.IH + 16) + y) * big.w + k * (H.IW + 16)) * 4);
     }));
     for (let i = 3; i < big.d.length; i += 4) big.d[i] = 255;
-    fs.writeFileSync(path.join(out, 'sport.png'), big.png(9));
+    fs.writeFileSync(path.join(out, name + '.png'), big.png(9));
 }
 /** The HUD page on the demo drive, each sport layout and Drive for 3 s; the clock steps, nothing waits. */
 function frames() {
@@ -66,6 +67,8 @@ else {
     shot('hud-track', { settings: Object.assign({}, st.settings, { hudLayout: 'track' }) }, 3900);
     shot('position', { tab: 1, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }) });
     shot('help', { page: 'help' });
-    sport();
+    dayNight('sport', H.SPORT, {});
+    dayNight('layouts', ['drive', 'track', 'turn', 'minimal'], { track: { lap: { name: 'Lap 4', time: '1:42.3', delta: -0.42 } },
+        turn: { turn: { dir: 'RIGHT', dist: '350', unit: 'm', road: 'Kralja Petra I', eta: '17:42' } } });
     console.log('HUD app pictures in ' + out);
 }

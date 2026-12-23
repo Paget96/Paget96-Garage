@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * Day or night for the sport layouts (setting Day and night look): the car's own word (statusDayNightChangeOver, the one
+ * Day or night for every picture of ours, the HUD's layouts and the cluster (setting Day and night look): the car's own word (statusDayNightChangeOver, the one
  * iDrive changes its colours by), or with the sun while the car has not said. A change counts after HOLD_MS, so a bridge
  * or a short tunnel does not switch the picture.
  *
