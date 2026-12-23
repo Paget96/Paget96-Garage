@@ -13,7 +13,8 @@
  *
  * Giving way: cluster-render steps the 'hud' target aside by itself while the stock HMI shows its lists on the HUD
  * (the media source list, playlists, recent calls) and for calls and other pop-ups (hud_yield_slots), and brings it
- * back a moment after. The layer keeps yield on (the default) for that (owner 2026-12-02 01:01).
+ * back a moment after. The layer keeps yield on (the default) for that (owner 2026-12-02 01:01), except while a call runs
+ * (place.over, call.js): the call's card would keep our picture off for the whole call (owner 2026-12-23 01:40).
  *
  * Coming back (T140): on iDrive 7 a phone's or BMW's turn card waits behind our picture in the same place, and the renderer
  * would keep the HUD for it as long as the route runs. With our own next turn on, the layer asks to keep its place (contend);
@@ -24,7 +25,8 @@
  * (ready.js, T81).
  *
  *   const g = new Glass(log); g.show(mode, place, canvas)   mode 'off' | 'on' | 'test' | 'away' (no layer, still linked);
- *                                                            place { size, x, y, keep: before turn cards }
+ *                                                            place { size, x, y, keep: before turn cards,
+ *                                                            over: before a running call's card }
  *   g.close()
  */
 const { ClusterRender } = require('./cluster_render_client.js');
@@ -166,7 +168,7 @@ class Glass {
         this.openAt = null; this.heard = false; this.silentSaid = false;
         this.testAt = null; this.own = false; this.testSaid = false;
         this.safeAnim = 0; this.safeAt = null; this.safeNo = false; this.safeSaid = false;
-        this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
+        this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true; this.over = false; this.sentNow = false;
     }
     _client() { return new ClusterRender('p96_hud'); }
     _connect() {
@@ -221,6 +223,8 @@ class Glass {
     }
     /** Asks cluster-render for its status; the answer goes to onStatus (mmode.js, T786). */
     askStatus() { if (this.cr && this.cr.ready) this.cr.status(); }
+    /** Whether the renderer says our picture is on the glass now. */
+    up() { return !!this.layer && this.may === 'ok' && /^shown/.test(this.state); }
     /** The last minute into the log (lib/lastminute.js, T587), at most once a minute per reason. */
     _dump(reason) { if (this.lm) this.lm.dump(reason); }
     _drop() { this.safeAnim = 0; this.safeAt = null; this.pendAt = null; if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; this.own = false; }
@@ -296,7 +300,7 @@ class Glass {
     show(mode, place, f, now) {
         if (now === undefined) now = clock();
         if (mode !== 'on' && mode !== 'test' && mode !== 'away') { if (this.cr) this.close(); this.mode = mode; return; }
-        this.now = now;
+        this.now = now; this.sentNow = false;
         this._connect();
         // giving way (a call ringing): the layer goes, the link stays, so the picture is back at once after
         if (mode === 'away') { if (this.layer) this._drop(); this.mode = mode; return; }
@@ -318,7 +322,8 @@ class Glass {
         }
         if (may !== 'ok') { if (this.layer) this._drop(); return; }
         this._again(now);
-        const keep = !!(place && place.keep);
+        const over = !!(place && place.over) && this.cr.backend !== 'id8';
+        const keep = over || !!(place && place.keep);
         if (mode === 'test') {
             if (this.layer) return;
             this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: this.scene.w, h: this.scene.h, fps: 1 });
@@ -328,10 +333,13 @@ class Glass {
             return;
         }
         if (!this.layer) {
-            this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: r.x, y: r.y, w: r.w, h: r.h, iw: H.IW, ih: H.IH, fps: FPS, sampling: 'bilinear', contend: keep });
-            this.rect = rk; this.keep = keep;
+            const o = { target: 'hud', klass: 'overlay', x: r.x, y: r.y, w: r.w, h: r.h, iw: H.IW, ih: H.IH, fps: FPS, sampling: 'bilinear', contend: keep };
+            if (over) o.yield = false;
+            this.layer = this.cr.image(o);
+            this.rect = rk; this.keep = keep; this.over = over;
         } else if (this.rect !== rk) { this.cr.set(this.layer, r); this.rect = rk; }
         if (this.layer && this.keep !== keep) { this.cr.set(this.layer, { contend: keep }); this.keep = keep; }
+        if (this.layer && this.over !== over) { this.cr.set(this.layer, { yield: !over }); this.over = over; this.log.info('hud: ' + (over ? 'a call: our picture stays' : 'the call is over: pop-ups first again')); }
         this._safe(now, !!(place && place.safe));
         if (!this.layer || now - this.lastAt < 1000 / FPS - 2) return;
         const key = JSON.stringify(f);
@@ -346,6 +354,7 @@ class Glass {
         if (!rs) ok = this.cr.pixels(this.layer, null, asBuffer(this.cv.d));
         else ok = !rs.length || this.cr.pixels(this.layer, rs, packRects(this.cv.d, H.IW, rs));
         if (ok) {
+            this.sentNow = true;
             this.sentKey = key; this.lastAt = now; this.whole = false; this.prev.d.set(this.cv.d); if (rs === null || rs.length) this.sentLog.push([now, bytes]);
             if (this.stallSaid) this.log.info('hud: frames flow again');
             this.pendAt = null; this.stallSaid = false;

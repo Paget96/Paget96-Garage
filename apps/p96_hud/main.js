@@ -42,6 +42,9 @@ const Sleep = require('./kit/sleep');
 const CE = require('./centre');
 const { ShownSpeed } = require('./shownspeed');
 const { CarSign } = require('./carsign');
+const { CarLimit } = require('./carlimit');
+const { Gaps } = require('./gaps');
+const { SpeedLag } = require('./speedlag');
 const OldMaps = require('./oldmaps');
 const { Panel, freshTyres } = require('./panel');
 const { PhoneMap } = require('./phonemap');
@@ -94,6 +97,8 @@ mgu.run({
         const dash = new ShownSpeed();
         // the car's own speed limit and cruise speed: logged only, until a drive shows what they mean (I405)
         const sign = new CarSign(log);
+        // the limit of the car's camera as a sign on the glass (setting carLimit), and how late the speed is, for the report
+        const carLimit = new CarLimit(), speedLag = new SpeedLag();
         // the same value carries a manual G8x's gear (kit cluster-gear.js): handed to the kit here, so the interface
         // keeps one watch instead of a second through the kit's group 'clusterDisplay' (T616)
         ctx.signals.watch('de.bmw.infotainment.displaydataserver.DisplayDataServer', '1', {
@@ -103,6 +108,8 @@ mgu.run({
             },
         }, log).catch((e) => log.warn('dashboard speed: ' + (e && e.message || e)));
         ctx.signals.watch('de.bmw.dass.TrafficSignRecognition', '1', {
+            // the event carries all three at once; the single fields below never came on other cars
+            TrafficSignRecognition: (v) => { carLimit.feed(v, now()); sign.feed('event', v); },
             presentClassLimitSpeed: (v) => sign.feed('presentClassLimitSpeed', v),
             nextClassLimitSpeed: (v) => sign.feed('nextClassLimitSpeed', v),
             recognitionNoPassing: (v) => sign.feed('recognitionNoPassing', v),
@@ -240,7 +247,7 @@ mgu.run({
         const laneWatch = watchWhile(() => ctx.signals.watch(LANES, '1', { LanesDetection: (v) => laneModel.feed(v, steady()) }, log), log, 'lane model');
         setInterval(guard.wrap('extra signals', () => {
             const there = car.carPresent();
-            if (!there) { hybrid.reset(); laneModel.reset(); }
+            if (!there) { hybrid.reset(); laneModel.reset(); carLimit.reset(); }
             hybridWatch(val('hybridHud') === true);
             laneWatch(val('oncomingArrow') === true || !laneModel.known());
         }), 1000);
@@ -300,7 +307,9 @@ mgu.run({
             const g = Cold.guard(r, { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, settled: warm.settled() }, p && p.engine === false ? 'electric' : p && p.diesel ? 'diesel' : 'petrol');
             const redline = g.redline, shift = shiftPoint.at(d.gear, g.shift);
             const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
-            const kmh = n(val('speedAs') === 'dash' ? dash.of(d.speed, t) : d.speed);
+            const speedAt = car.at && car.at.speed;
+            speedLag.sample(speedAt, d.speed);
+            const kmh = speedLag.old(speedAt, d.speed, Steady.now()) ? null : n(val('speedAs') === 'dash' ? dash.of(d.speed, t, P.unitsOf(val).miles) : d.speed);
             const letter = letterOf(d.stage, val('gearLetter') === true), gr = gearHold.step(d.stage, d.gear, t);
             const eoff = engineOff.step(Steady.now(), n(d.rpm), n(d.speed));
             const heat = temps.readouts(val('hudTemps'), { oil: d.oil, coolant: d.coolant, outside: outer.outside, oilCold: !!g.cold });
@@ -319,6 +328,7 @@ mgu.run({
                     .concat([Cold.coolReadout(warm.coolLeft(), n(d.speed))].filter(Boolean))
                     .concat([{ label: 'Speed', value: kmh == null ? null : String(Math.round(kmh)), unit: 'km/h' }]),
                 lap: { name: 'Lap', time: null, delta: null }, turn: turnNow(),
+                limit: val('carLimit') === true ? carLimit.view(kmh, t) : null,
             };
         }
 
@@ -326,7 +336,9 @@ mgu.run({
         // the last minute of the glass's own states, written to the log when the display is lost, the renderer refuses or a
         // frame stalls (lib/lastminute.js, T587): memory only, no car values; Send a report carries the log's warnings
         const glass = new Glass(log, LastMinute.create({ log, stall: ctx.stall }));
-        glass.onStatus = (text) => mMode.table(text, steady());
+        // each time our picture left the glass while it was wanted there, and why (gaps.js), for Send a report
+        const gaps = new Gaps(path.join(ctx.dataDir, 'hudgaps.json'), log, fs);
+        glass.onStatus = (text) => { mMode.table(text, steady()); gaps.table(text); };
         // the car's own state (F193): no picture goes up while it starts or ends, and it comes down at switch-off, so the
         // renderer never counts a display drop against the HUD; a car that never says its state is not held back
         const gate = new DriveGate();
@@ -351,6 +363,8 @@ mgu.run({
             .catch((e) => log.warn('call state: ' + (e && e.message || e)));
         // Show an example (T177, I118): a still sample on the glass for 10 s to set the place by, standing only
         const example = EX.exampleClock();
+        // told every turn of the timer below; a gap asks the renderer what stands on the HUD meanwhile
+        const gapStep = (wanted, why) => { if (gaps.step(steady(), wanted, glass.up(), why || String(glass.says() || ''), call.word())) glass.askStatus(); };
         setInterval(guard.wrap('glass', () => {
             const t = now(), live = car.carPresent() && !usingDemo();
             const ex = registered && val('hudOn') !== 'test' && example.step(t, car.carPresent() ? (car.data() || {}).speed : null);
@@ -360,18 +374,18 @@ mgu.run({
             const wanted = !registered ? 'off' : val('hudOn') === 'test' ? 'test' : ex || val('hudOn') === 'on' && (live || usingDemo()) ? 'on' : 'off';
             const mode = gate.step(wanted !== 'off') ? wanted : 'off';
             // nothing on the HUD: no frame made at all (D36)
-            if (mode === 'off') { if (glass.mode !== 'off') glass.show('off'); return; }
+            if (mode === 'off') { gapStep(false); if (glass.mode !== 'off') glass.show('off'); return; }
             // hidden in this drive mode (T199): the car's own HUD content only; Test still shows its frame
             const ml = live ? modeLayout() : null;
             modeHidden = mode === 'on' && !ex && ml === 'hidden';
-            if (modeHidden) { if (glass.mode !== 'off') glass.show('off'); return; }
+            if (modeHidden) { gapStep(false); if (glass.mode !== 'off') glass.show('off'); return; }
             // M MODE's own picture stays alone (T786): our layer goes, the link stays to hear when it ends
             if (!car.carPresent()) mMode.reset();
             const mSet = live && mode === 'on' && !ex && val('modeM') === 'hidden';
             if (mSet && mMode.due(steady())) glass.askStatus();
             mHidden = mSet && mMode.on();
-            if (mHidden) { glass.show('away'); return; }
-            if (mode === 'on' && call.away()) { glass.show('away'); return; }
+            if (mHidden) { gapStep(false); glass.show('away'); return; }
+            if (mode === 'on' && call.away()) { gapStep(live, 'we give way to a ringing phone'); glass.show('away'); return; }
             if (ex) {
                 // the demo's numbers with its turn card, in the place as set now; never the car's values
                 const pl = place(), f = Object.assign(P.shown(D.frameAt(3600, rev()), P.unitsOf(val)), { layout: 'turn', example: true });
@@ -384,7 +398,9 @@ mgu.run({
             const layout = nv ? 'turn' : H.layoutOf(ml || val('hudLayout'));
             const f = Object.assign(P.shown(frame(t), P.unitsOf(val)), { layout: layout });
             const pl = place();
-            glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: val('navTurn') !== false, safe: val('hudFailSafe') === true }, f);
+            glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: val('navTurn') !== false, safe: val('hudFailSafe') === true, over: live && call.keeps() }, f);
+            gapStep(live && mode === 'on');
+            if (live && glass.sentNow) speedLag.sent(car.at && car.at.speed, Steady.now());
         }, true), 33);
 
         // the demo ends by itself when the car drives (F209): the windscreen then shows the car's own values again
@@ -570,7 +586,7 @@ mgu.run({
         }, true), 250);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
-        st.report = Report.forApp(ctx); st.keys = hudKey.page;
+        st.report = Report.forApp(ctx, { details: () => speedLag.lines().concat(gaps.lines()) }); st.keys = hudKey.page;
         ui.onVisible(guard.wrap('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
         if (ui.isVisible('MAIN')) setShown(true);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };

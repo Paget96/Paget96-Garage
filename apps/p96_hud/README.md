@@ -136,6 +136,15 @@ yellow when the lane on the side you indicate to has oncoming traffic, from the 
 sure of both the lane and its kind, and for a second at most after its last word; hazards keep their colour. Not a warning
 system: always look yourself. Not tried on a car yet.
 
+Speed: with Speed on "As the dashboard" the number is the one the car sends its own speedometer, so it matches BMW's
+beside it; the default is the true speed, which reads a little lower. If the car stops sending its speed for 5 seconds
+while it drives, a line is shown instead of an old number. Speed limit sign (setting, off by default): the limit the
+car's own camera reads, as a sign in our picture. Not tried in a car yet.
+
+During a call: the picture gives way while the phone rings and asks to stay from the moment the call is answered. Not
+tried in a car yet. Whenever the picture leaves the glass while it should be there, the app notes for how long and why
+(BMW's pop-up, a list, a warning); Send a report carries the last ten, without numbers, names or places.
+
 Lanes and next turn (setting, off by default): a line under the next turn, on the HUD's Turn layout and on the cluster's
 turn card: up to six lanes with the ones to take lit, a closed lane as a cross, and the turn right after this one with the
 way between the two. Only what the phone or BMW's navigation sends. A roundabout's exit shows beside the distance always.
@@ -213,7 +222,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
-<td><b>9. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
+<td><b>9. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a phone rings it stays off; once the call is answered it is back and stays for the whole call.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/where-it-sits.gif" width="400" alt="Where it sits"></td>

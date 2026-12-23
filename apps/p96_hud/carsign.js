@@ -12,7 +12,8 @@
  * with cruise on tells whether ours must do the same and which value means shown; until then nothing changes.
  *
  *   const s = new CarSign(log);
- *   s.feed(src, value)    src: 'display' (a functionalLibraryData value) or a TrafficSignRecognition member's name
+ *   s.feed(src, value)    src: 'display' (a functionalLibraryData value) or a TrafficSignRecognition member's name,
+ *                         'event': the whole TrafficSignRecognition event (carlimit.js shows its limit when asked to)
  */
 const MEMBERS = ['xSpeedLimitAssist', 'vSLISpeedValue', 'countryCode', 'cruiseCtrlSpeedHUD', 'ldmSym', 'statusLimiter', 'activeCruiseControl'];
 const MAX_LINES = 300;          // a run logs at most this many, so a member that changes all the time cannot fill the log
