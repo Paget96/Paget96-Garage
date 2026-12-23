@@ -13,7 +13,8 @@
  *
  *   REGIONS                         { left, centre, right }: { x, y, w, h } on the panel
  *   draw(name, cv, f)               one region's picture on a canvas of its size
- *   f = { look: 'theme' | 'tiles', speed, speedUnit, limit, rpm, max, redline, cold: null | { rpm }, oil, coolant,
+ *   f = { look: 'theme' | 'tiles' | 'steel' | 'classic' | 'modern' (cluster-dials.js), face (its still picture; made on
+ *         the spot when missing), speed, speedUnit, limit, rpm, max, redline, cold: null | { rpm }, oil, coolant,
  *         outside, tempUnit, accent: null | [r, g, b, a] (accentOf), mode, modeClass: 'sport' | 'comfort' | 'eco' | null, night: true by night, attack (attackOf), slam (gearSlam), tiles: [{ label, value, unit, warn, kind: 'arc' | 'bar' | 'num', k }], tyres }
  *         tyres: { p, target, unit, lowBy, temps: null | { FL, FR, RL, RR, unit } (shown in place of the pressures) }
  *         window: true while the phone's map is drawn under the centre (MAP, T784): the centre is clear there }
@@ -26,6 +27,7 @@
  */
 
 const C = require('./cluster-look');
+const DIALS = require('./cluster-dials');
 const I18n = (function () { try { return require('./kit/i18n'); } catch (e) { return require('../../kit/runtime/i18n'); } })();
 
 const PANEL = { w: 1920, h: 720 };
@@ -268,9 +270,16 @@ function flapCard(cv, w, P) {
 // F243 (T323): the cluster draws its own boxes and the warning strip low on the panel; nothing of ours goes below y 636
 // (text ends by 650 that way too)
 const FLOOR_Y = 636;
+const LOOKS = ['theme', 'tiles'].concat(Object.keys(DIALS.LOOKS));
+let faces = null;                        // tools and tests only: panel.js brings its own
+const faceOf = (f) => { if (!faces) faces = new DIALS.Faces(REGIONS); return faces.now(f); };
 function draw(name, cv, f) {
-    const P = pal(f);
-    if (name === 'left') left(cv, f); else if (name === 'right') right(cv, f);
+    const P = pal(f), dials = DIALS.isLook(f.look);
+    if (dials && !(name === 'centre' && f.window)) {
+        DIALS.draw(name, cv, f, f.face || faceOf(f), REGIONS[name]);
+        // over the small dials whole, never over half of one
+        if (name === 'centre' && f.flap) { cv.roundRect(6, 112, cv.w - 12, 266, 18, BLACK); flapCard(cv, f.flap, P); }
+    } else if (name === 'left') left(cv, f); else if (name === 'right') right(cv, f);
     else {
         cv.clear(BLACK);
         if (f.window) centreMap(cv, f, P); else if (f.look === 'tiles') centreTiles(cv, f, P); else centreTheme(cv, f, P);
@@ -281,4 +290,4 @@ function draw(name, cv, f) {
     return cv;
 }
 
-module.exports = { draw, mapLine, MAP, attackOf, gearSlam, modeColour, accentOf, COLOURS, REGIONS, CUTS, PANEL, MIN_TEXT, MIN_LINE, FLOOR_Y };
+module.exports = { draw, LOOKS, mapLine, MAP, attackOf, gearSlam, modeColour, accentOf, COLOURS, REGIONS, CUTS, PANEL, MIN_TEXT, MIN_LINE, FLOOR_Y };

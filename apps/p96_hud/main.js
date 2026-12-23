@@ -48,7 +48,7 @@ const { SpeedLag } = require('./speedlag');
 const OldMaps = require('./oldmaps');
 const { Panel, freshTyres } = require('./panel');
 const { PhoneMap } = require('./phonemap');
-const { attackOf, gearSlam, accentOf } = require('./panel-draw');
+const { attackOf, gearSlam, accentOf, LOOKS: CLUSTER_LOOKS } = require('./panel-draw');
 const { Guard, KILL_NAME } = require('./guard');
 const { ShiftCue } = require('./shiftcue');
 const { Temps, toneOf } = require('./temps');
@@ -494,7 +494,7 @@ mgu.run({
             const mode = driveMode.now(), cls = modeClass(mode), ty = freshTyres(outer.tyres, Steady.now()), tyresIn = (q) => ({ FL: U.press(q.FL), FR: U.press(q.FR), RL: U.press(q.RL), RR: U.press(q.RR) });
             const tiles = tilesOf(d, U);
             return {
-                look: val('clusterLook') === 'tiles' ? 'tiles' : 'theme', night: f.night, accent: accentOf(val('clusterColour'), cls),
+                look: CLUSTER_LOOKS.indexOf(val('clusterLook')) >= 0 ? val('clusterLook') : 'theme', night: f.night, accent: accentOf(val('clusterColour'), cls),
                 speed: n(f.speed) === null ? null : U.speed(f.speed), speedUnit: U.speedU, limit: f.limit && n(f.limit.limit) !== null && f.limit.limit !== 255 ? { value: Math.round(U.speed(f.limit.limit) / 5) * 5 } : null,
                 rpm: f.rpm, max: f.max, redline: f.cold ? f.cold.redline : f.redline, cold: f.cold ? { rpm: f.cold.rpm } : null,
                 attack: (redAttack = attackOf(redAttack, f.rpm, f.cold ? f.cold.redline : f.redline)), slam: gearSlam(slamState, f.gear, t),
@@ -506,18 +506,24 @@ mgu.run({
             };
         }
         const panelOn = () => {
-            const look = val('clusterLook');
-            if (look !== 'theme' && look !== 'tiles') return false;
+            if (CLUSTER_LOOKS.indexOf(val('clusterLook')) < 0) return false;
             if (!car.carPresent() || usingDemo()) return false;
             // the theme only in Sport unless the driver wants it always (Comfort and Eco Pro give BMW's back)
             return val('clusterWhen') === 'always' || modeClass(driveMode.now()) === 'sport';
         };
+        let warmAt = -Infinity, warmed = true;
         setInterval(guard.wrap('cluster', () => {
             const on = registered && !guard.tripped() && panelOn();
             // the phone's map between our dials (T784): looked for only while our picture is up and wants it
             const wantMap = on && val('clusterMap') === true, f = on ? panelFrame(now()) : null;
             if (wantMap) { phoneMap.look(Steady.now()); f.map = phoneMap.state(Steady.now()); } else phoneMap.close();
             panel.show(on, f);
+            // a dial look's still picture made ahead (cluster-dials.js), so it is there the moment Sport is picked: looked
+            // at every 2 s, worked on in short steps only while one is missing; its memory goes when the look is off
+            if (!on && (!warmed || Steady.now() - warmAt >= 2000)) {
+                warmAt = Steady.now();
+                if (CLUSTER_LOOKS.indexOf(val('clusterLook')) < 0) { panel.rest(); warmed = true; } else warmed = !registered || guard.tripped() || usingDemo() || !car.carPresent() || panel.warm(panelFrame(now()));
+            }
         }, true), 1000 / 15);
         // the cold engine mark (T215): BMW's cluster, our oil, only while the HUD is off or shown (F214: the HUD wins)
         const coldMark = new CM.ColdMark(log), turnMark = new TM.TurnMark(log), mapsCard = new MC.MapsCard(log), regenMark = new RM.RegenMark(log), centre = new CE.Centre(log), centreTrend = new CE.Trend();

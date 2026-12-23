@@ -19,6 +19,7 @@ const { Canvas } = (function () { try { return require('./kit/canvas'); } catch 
 const H = require('./hud-draw');
 const PV = require('./preview');
 const ART = require('./art');
+const CLUSTER_LOOKS = require('./panel-draw').LOOKS;
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
@@ -44,10 +45,10 @@ const APP_ROWS = [
     { key: 'carLimit', label: 'Speed limit sign', hint: 'The limit your car\'s camera reads, red when you drive over it. Not tried in a car yet, the road signs count', type: 'bool', default: false },
     // our picture around BMW's own HUD content (around.js), iDrive 7
     { key: 'aroundBmw', label: 'Around BMW\'s speed', hint: 'BMW\'s speed and sign stay free, ours above them. A call\'s time and the cruise speed show beside them', type: 'bool', default: false },
-    { key: 'clusterLook', label: 'Instrument cluster', hint: 'Our own dials, or six values between BMW\'s. BMW\'s gear, lamps and messages stay', type: 'choice', default: 'off', options: [['off', 'BMW\'s own'], ['theme', 'Our dials'], ['tiles', 'Six values']] },
+    { key: 'clusterLook', label: 'Instrument cluster', hint: 'Our own dials in four looks, or six values between BMW\'s. BMW\'s gear, lamps and messages stay', type: 'choice', default: 'off', options: [['off', 'BMW\'s own'], ['theme', 'Our dials'], ['steel', 'Steel dials'], ['classic', 'Classic dials'], ['modern', 'Modern dials'], ['tiles', 'Six values']] },
     { key: 'clusterWhen', label: 'Cluster picture in', hint: 'Comfort and Eco Pro give BMW\'s cluster back', type: 'choice', default: 'sport', options: [['sport', 'Sport only'], ['always', 'Every mode']] },
     // T456 (I404): the light of our dials; By drive mode is red in Sport, silver in Comfort, teal in Eco Pro
-    { key: 'clusterColour', label: 'Dial colour', hint: 'The light of our dials on the cluster. Warnings stay amber and red', type: 'choice', default: 'ice', options: [['ice', 'Ice blue'], ['mode', 'By drive mode'], ['amber', 'Amber'], ['green', 'Green'], ['white', 'White']] },
+    { key: 'clusterColour', label: 'Dial colour', hint: 'The light of Our dials and Six values on the cluster; the other dials have their own. Warnings stay amber and red', type: 'choice', default: 'ice', options: [['ice', 'Ice blue'], ['mode', 'By drive mode'], ['amber', 'Amber'], ['green', 'Green'], ['white', 'White']] },
     // T784: Maps on cluster's map of the phone, drawn by it in the place our picture gives it (panel.js, phonemap.js)
     { key: 'clusterMap', label: 'Phone map on cluster', hint: 'The map of CarPlay or Android Auto between our dials, in place of the values there. Needs Instrument cluster on and Maps on cluster from the Store', type: 'bool', default: false },
     // T215: a small blue thermometer on BMW's own cluster while the oil is cold; the HUD comes first (F214)
@@ -154,11 +155,14 @@ const TOPICS = [
     { title: 'After the car starts', draw: ART.startArt,
         text: 'The picture comes about half a minute after the car\'s display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     { title: 'Instrument cluster', draw: ART.clusterArt, note: 'Off until you turn it on. Not tried on a car yet.',
-        text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials (Our dials), or six values between BMW\'s dials with the tyre pressures under them (Six values). Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of our dials: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.\n\n' +
-            'BMW\'s warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.\n\n' +
-            'Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.\n\n' +
-            'While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.\n\n' +
+        text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or six values between BMW\'s dials with the tyre pressures under them (Six values).\n\nOur dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.\n\n' +
+            'Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.' },
+    { title: 'BMW\'s part of the cluster', draw: ART.clusterKeepArt, note: 'Not tried on a car yet.',
+        text: 'BMW\'s warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.\n\n' +
             'The picture comes two minutes after the car\'s display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.' },
+    { title: 'Phone map on cluster', draw: ART.clusterMapArt, note: 'Off until you turn it on. Not tried on a car yet.',
+        text: 'Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.\n\n' +
+            'While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.' },
     UI.DEMO_TOPIC,
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
@@ -269,7 +273,7 @@ function pageHud(cv, f, st, act) {
     const says = [], fw = lw - 40 - bw - 20;
     const on = glassLine(st.glass, s);
     // what the cluster says now (panel.js), while Instrument cluster is on
-    if (s.clusterLook === 'theme' || s.clusterLook === 'tiles') {
+    if (CLUSTER_LOOKS.indexOf(s.clusterLook) >= 0) {
         const p = String(st.panel || 'off');
         const cl = p === 'nocut' ? ['Cluster: this renderer cannot keep BMW\'s gear and messages free, so nothing is shown. Update Cluster renderer', C.amber]
             : p === 'blocked' ? ['Cluster: the renderer turned pictures off. Update Cluster renderer in the Store', C.red]

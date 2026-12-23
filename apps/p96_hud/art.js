@@ -105,12 +105,26 @@ function startArt(cv, x, y, w, h, t) {
     say(cv, on ? 'the picture is there' : p < 1 ? 'the car starts' : 'waiting for the car\'s display: ' + Math.round(sec) + ' s', x + w / 2, y + h - 14, on ? C.green : C.soft);
 }
 
-/** Our picture on the instrument cluster (panel-draw.js), drawn small: the dials, then the six values between BMW's. */
-function clusterArt(cv, x, y, w, h, t) {
-    const tiles = t % 10 >= 5, k = Math.min((w - 20) / 1920, (h - 40) / 720), ox = x + (w - 1920 * k) / 2, oy = y + Math.max(0, (h - 34 - 720 * k) / 2);
+/** The dials with needles (cluster-dials.js), in the picture's few pixels: a steel ring, a dark face, one orange blade. */
+function steelArt(cv, x, y, w, h, X, Y, k, sp, rpm) {
+    const ICE = '#f6eeda', at = (cx, cy, r, a) => { const q = (a - 90) * Math.PI / 180; return [X(cx) + r * k * Math.cos(q), Y(cy) + r * k * Math.sin(q)]; };
+    const dial = (cx, cy, r, v, marks) => {
+        cv.circle(X(cx), Y(cy), r * k, '#a9b0b8'); cv.circle(X(cx), Y(cy), (r - 14) * k, '#1b1f25'); cv.circle(X(cx), Y(cy), r * 0.58 * k, '#000000');
+        for (let i = 0; i <= marks; i++) { const a = -130 + 260 * i / marks, p = at(cx, cy, r * 0.9, a), q = at(cx, cy, r * 0.8, a); cv.line(p[0], p[1], q[0], q[1], 1.5, ICE); }
+        const a = -130 + 260 * v, p = at(cx, cy, r * 0.62, a), q = at(cx, cy, r * 0.92, a); cv.line(p[0], p[1], q[0], q[1], 2.5, '#ff6a1c');
+    };
+    dial(384, 358, 276, sp / 260, 13); dial(1536, 358, 276, rpm / 7000, 7); dial(832, 358, 118, 0.55, 4); dial(1088, 358, 118, 0.56, 4);
+    cv.text(String(sp), X(384), Y(398), Math.max(14, 130 * k), ICE, { font: 'num', align: 'center', literal: true });
+    cv.text('D', X(1536), Y(410), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
+    say(cv, 'needles, by day and by night', x + w / 2, y + h - 14, '#7f93ae');
+}
+/** Our picture on the instrument cluster (panel-draw.js), drawn small: our dials, the ones with needles, the six values between BMW's. only: 'keep' BMW's own places marked, 'map' the phone's map between the dials. */
+function clusterArt(cv, x, y, w, h, t, only) {
+    const tiles = !only && t % 15 >= 10, steel = !only && !tiles && t % 15 >= 5, k = Math.min((w - 20) / 1920, (h - 40) / 720), ox = x + (w - 1920 * k) / 2, oy = y + Math.max(0, (h - 34 - 720 * k) / 2);
     const X = (v) => ox + v * k, Y = (v) => oy + v * k, ICE = '#e8f1ff', DIMC = '#7f93ae', GL = '#6ccbff', EM = '#ff9a3c';
     cv.roundRect(ox, oy, 1920 * k, 720 * k, 14 * k, '#000000');
     const p = (t % 5) / 5, sp = tiles ? 64 : 60 + Math.round(40 * p), rpm = tiles ? 2200 : 2000 + 2600 * p;
+    if (steel) return steelArt(cv, x, y, w, h, X, Y, k, sp, rpm);
     // the speedometer: its sweep of light to the speed
     cv.arc(X(400), Y(380), 286 * k, 296 * k, -135, 135, '#1c2838');
     cv.arc(X(400), Y(380), 286 * k, 300 * k, -135, -135 + 270 * sp / 260, GL);
@@ -121,13 +135,26 @@ function clusterArt(cv, x, y, w, h, t) {
         cv.arc(X(1536), Y(358), 278 * k, 296 * k, a, a + 5.5, on ? (v >= 4200 && !tiles ? EM : ICE) : v >= 6500 ? '#a8322b' : v >= 4200 && !tiles ? '#4a3420' : '#2a3648');
     }
     cv.text('D', X(1536), Y(410), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
+    if (only === 'map') {
+        const mx = X(720), my = Y(140), mw = 480 * k, mh = 360 * k, q = (a, b) => [mx + mw * a, my + mh * b];
+        const road = (a, b, c, d, n, col) => { const m = q(a, b), o = q(c, d); cv.line(m[0], m[1], o[0], o[1], n, col); };
+        cv.roundRect(mx, my, mw, mh, 16 * k, '#18202b');
+        road(0.03, 0.3, 0.97, 0.42, 3, '#3a4658'); road(0.25, 0.04, 0.18, 0.96, 3, '#3a4658'); road(0.8, 0.04, 0.86, 0.96, 3, '#3a4658');
+        road(0.5, 0.94, 0.5, 0.36, 4, GL); road(0.5, 0.36, 0.95, 0.42, 4, GL);
+        const c = q(0.5, 0.9 - 0.4 * p); cv.circle(c[0], c[1], 5, '#ffffff');
+    } else if (only === 'keep') {
+        // BMW's lamps, its messages and its gear, in the places we leave free
+        [[730, 0, 460, 120], [740, 570, 580, 140], [1410, 262, 252, 192]].forEach((r) => cv.roundRect(X(r[0]), Y(r[1]), r[2] * k, r[3] * k, 6, UI.withAlpha(C.green, 0.28 + 0.14 * Math.sin(t * 2))));
+        cv.text('D', X(1536), Y(410), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
+    }
     if (tiles) {
         for (let i = 0; i < 6; i++) { const tx = X(704 + (i % 3) * 174), ty = Y(132 + Math.floor(i / 3) * 138); cv.roundRect(tx, ty, 164 * k, 128 * k, 10 * k, i === 2 ? '#3a2814' : '#0b1420'); cv.roundRect(tx + 12 * k, ty + 90 * k, 120 * k, 8 * k, 3 * k, i === 2 ? EM : GL); }
-    } else {
+    } else if (only !== 'map') {
         [['Oil', EM, 0.35], ['Coolant', GL, 0.7]].forEach((q, i) => { const ry = Y(250 + i * 104); cv.roundRect(X(742), ry, 436 * k, 8 * k, 3 * k, '#16202e'); cv.roundRect(X(742), ry, 436 * k * q[2], 8 * k, 3 * k, q[1]); });
     }
-    say(cv, tiles ? 'six values between BMW\'s dials' : 'our dials: amber over the safe revs while cold', x + w / 2, y + h - 14, DIMC);
+    say(cv, only === 'keep' ? 'green: always BMW\'s own' : only === 'map' ? 'the phone\'s map between our dials' : tiles ? 'six values between BMW\'s dials' : 'our dials: amber over the safe revs while cold', x + w / 2, y + h - 14, DIMC);
 }
+const clusterKeepArt = (cv, x, y, w, h, t) => clusterArt(cv, x, y, w, h, t, 'keep'), clusterMapArt = (cv, x, y, w, h, t) => clusterArt(cv, x, y, w, h, t, 'map');
 
 /** A wheel key held for 2 seconds (the ring fills), let go, and the HUD goes or comes back. */
 function keyArt(cv, x, y, w, h, t) {
@@ -140,4 +167,4 @@ function keyArt(cv, x, y, w, h, t) {
     say(cv, held ? 'hold for 2 seconds' : p < 1 ? 'the car stands' : on ? 'the HUD is on' : 'the HUD is off', x + w / 2, y + h - 14);
 }
 
-module.exports = { keyArt, clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, driveArt: layoutOf(3), trackArt: layoutOf(4), turnArt: layoutOf(5), minimalArt: layoutOf(6), hybridArt, lanesArt };
+module.exports = { keyArt, clusterArt, clusterKeepArt, clusterMapArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, driveArt: layoutOf(3), trackArt: layoutOf(4), turnArt: layoutOf(5), minimalArt: layoutOf(6), hybridArt, lanesArt };

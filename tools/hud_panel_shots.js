@@ -3,7 +3,7 @@
 'use strict';
 /**
  * The cluster pictures (apps/p96_hud/panel-draw.js) put together as the cluster shows them, on example values:
- * node tools/hud_panel_shots.js [out]. The cut-out places (BMW's gear and Check Control) and the hood's corners are
+ * node tools/hud_panel_shots.js [out] [only]. The cut-out places (BMW's gear and Check Control) and the hood's corners are
  * drawn as BMW would leave them: empty here.
  */
 const fs = require('fs');
@@ -20,6 +20,8 @@ const tiles = [
     { label: 'Torque', value: 312, unit: 'Nm', kind: 'bar', k: 0.55 }, { label: 'Side g', value: 0.42, decimals: 2, unit: 'g', kind: 'bar', k: 0.35 },
     { label: 'Outside', value: 7, unit: '°C', kind: 'num' }, { label: 'Pedal', value: 38, unit: '%', kind: 'bar', k: 0.38 },
 ];
+const dials = Object.assign({}, base, { rpm: 4100, cold: null, oil: 102, coolant: 91 });
+const only = process.argv[3];
 const shots = {
     'panel-theme': base,
     'panel-tiles': Object.assign({}, base, { look: 'tiles', speed: 64, rpm: 2200, cold: null, limit: null, tiles: tiles,
@@ -30,6 +32,10 @@ const shots = {
         tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar',
             temps: { FL: 31, FR: 32, RL: 29, RR: 30, unit: '°C' } } }),
     'panel-night': Object.assign({}, base, { night: true, modeClass: 'sport' }),
+    // the three dial looks (cluster-dials.js), by day and by night
+    'panel-steel': Object.assign({}, dials, { look: 'steel' }), 'panel-steel-night': Object.assign({}, dials, { look: 'steel', night: true }),
+    'panel-classic': Object.assign({}, dials, { look: 'classic' }), 'panel-classic-night': Object.assign({}, dials, { look: 'classic', night: true }),
+    'panel-modern': Object.assign({}, dials, { look: 'modern' }), 'panel-modern-night': Object.assign({}, dials, { look: 'modern', night: true }),
     // the phone's map between the dials (T784); the map itself is Maps on cluster's: an example drawn here
     'panel-map': Object.assign({}, base, { window: true, cold: null, oil: 96 }),
 };
@@ -47,7 +53,7 @@ function exampleMap(all) {
 }
 // the display's shape under the hood (the corners are hidden)
 const hood = (x, y) => (y < 273 - x * 273 / 340) || (y < (x - 1580) * 240 / 340);
-Object.keys(shots).forEach((n) => {
+Object.keys(shots).filter((n) => !only || n.indexOf(only) >= 0).forEach((n) => {
     const all = new Canvas(D.PANEL.w, D.PANEL.h);
     all.clear([0, 0, 0, 255]);
     if (shots[n].window) exampleMap(all);
@@ -58,7 +64,7 @@ Object.keys(shots).forEach((n) => {
     });
     D.CUTS.forEach((c) => all.fillRect(c.x, c.y, c.w, c.h, [0, 0, 0, 255]));
     // BMW's gear as the cluster draws it in its cut-out
-    all.text('D', 1536, 410, 150, [244, 247, 251, 255], { align: 'center', font: 'num', literal: true });
+    all.text('D', 1536, 410, 150, shots[n].night ? [150, 142, 128, 255] : [244, 247, 251, 255], { align: 'center', font: 'num', literal: true });
     for (let y = 0; y < 280; y++) for (let x = 0; x < D.PANEL.w; x++) if (hood(x, y)) { const i = (y * D.PANEL.w + x) * 4; all.d[i] = all.d[i + 1] = all.d[i + 2] = 0; }
     fs.writeFileSync(path.join(out, n + '.png'), all.png());
 });

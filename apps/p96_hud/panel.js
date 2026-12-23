@@ -24,6 +24,8 @@
  *   f.map                { live, inside }: the driver wants the phone's map between the dials (phonemap.js, T784); absent: no
  *   p.mapSays()          'off' | 'old' (the renderer cannot) | 'none' (no phone's map) | 'wait' | 'on'
  *   p.says()             'off' | 'wait' | 'blocked' | 'nocut' | what the renderer says of the panel ('shown', ...)
+ *   p.warm(f)            a dial look's still picture made ahead while our picture is not up; true: it is ready
+ *   p.rest()             our picture is not wanted at all: the still pictures' memory given back
  *   p.close()
  *
  * Node 8: no optional chaining, no object spread, no class fields.
@@ -31,13 +33,15 @@
 const { ClusterRender } = require('./cluster_render_client.js');
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const D = require('./panel-draw');
+const DIALS = require('./cluster-dials');
 const { Ready } = require('./ready');
-const { changedBoxes, packRects } = require('./glass');
+const { packRects } = require('./glass');
 const VM = require('./viewmask');
 
-const CELL = 64, MAX_RECTS = 40;
+const CELL = 64, MAX_RECTS = 16;     // cluster_render_client.js sends more boxes than its MAX_DIRTY as one whole picture
 /** What changed between a and b (w x h RGBA) as runs of 64 px cells along each row of cells: a moving needle and a new
- * number go as a few small boxes, not as one box from one to the other. Too many: glass.js's three bands. */
+ * number go as a few small boxes, not as one box from one to the other, each cut down to the pixels that changed (less than
+ * half the bytes on a strong pull, so every picture fits), and at most MAX_RECTS of them (join). */
 function cellBoxes(a, b, w, h) {
     const out = [];
     for (let cy = 0; cy < h; cy += CELL) {
@@ -52,13 +56,41 @@ function cellBoxes(a, b, w, h) {
             if (diff) { if (run) run.w += cw; else { run = { x: cx, y: cy, w: cw, h: ch }; out.push(run); } } else run = null;
         }
     }
-    return out.length > MAX_RECTS ? changedBoxes(a, b, w, h) : out;
+    return join(out.map((r) => tight(a, b, w, r)));
+}
+/** At most MAX_RECTS boxes: the two whose common box adds the fewest pixels become one, again and again. */
+function join(rs) {
+    while (rs.length > MAX_RECTS) {
+        let bi = 0, bj = 1, best = Infinity;
+        for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+            const p = rs[i], q = rs[j], w = Math.max(p.x + p.w, q.x + q.w) - Math.min(p.x, q.x), h = Math.max(p.y + p.h, q.y + q.h) - Math.min(p.y, q.y), more = w * h - p.w * p.h - q.w * q.h;
+            if (more < best) { best = more; bi = i; bj = j; }
+        }
+        const p = rs[bi], q = rs[bj], x = Math.min(p.x, q.x), y = Math.min(p.y, q.y);
+        rs[bi] = { x: x, y: y, w: Math.max(p.x + p.w, q.x + q.w) - x, h: Math.max(p.y + p.h, q.y + q.h) - y };
+        rs.splice(bj, 1);
+    }
+    return rs;
+}
+/** The smallest box in r that holds every pixel that differs; r has at least one. */
+function tight(a, b, w, r) {
+    const A = new Uint32Array(a.buffer, a.byteOffset, a.length >> 2), B = new Uint32Array(b.buffer, b.byteOffset, b.length >> 2);
+    let x0 = r.x + r.w, x1 = r.x - 1, y0 = -1, y1 = 0;
+    for (let y = r.y; y < r.y + r.h; y++) {
+        const o = y * w; let i = r.x, e = r.x + r.w - 1;
+        while (i <= e && A[o + i] === B[o + i]) i++;
+        if (i > e) continue;
+        while (A[o + e] === B[o + e]) e--;
+        if (y0 < 0) y0 = y; y1 = y; if (i < x0) x0 = i; if (e > x1) x1 = e;
+    }
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
 const FPS = 15;                 // a cluster shows a value change at about this rate; the picture costs less
 const OWN_KBS = 2500;           // our own cap, well under the renderer's (5500 KB/s; 8000 flashed the cluster black)
 const WHOLE_GAP_MS = 1000;      // a whole region picture at most once a second
 const NAMES = ['left', 'centre', 'right'];
+const FACE_MS = 10;             // the most a picture's turn (1000 / 15 ms) gives to making a dial look's still picture
 const UP_PANEL_MS = 120000;   // the display up this long before our first picture (F245: 30 s was not enough there)
 // the tyres' last answer counts this long (I235): main.js reads them every 10 s while the car's tyre service is there,
 // so a gap this long means it went away, and old pressures are left out rather than shown as now (some cars send them
@@ -111,6 +143,12 @@ class PanelRender extends ClusterRender {
 
 /** What a region shows, so a region is drawn again only when it changes (the revs to 50 rpm). */
 function keyOf(n, f) {
+    if (DIALS.isLook(f.look) && !(n === 'centre' && f.window)) {
+        const face = f.face ? f.face.key : DIALS.keyOfSpec(DIALS.specOf(f));
+        if (n === 'left') return JSON.stringify([face, DIALS.speedOf(f), f.limit && f.limit.value]);
+        if (n === 'right') return JSON.stringify([face, DIALS.revsOf(f), DIALS.coldOf(f), !!f.attack, !!f.slam]);
+        return JSON.stringify([face, f.mode, f.modeClass, f.oil, f.coolant, f.outside, !!f.cold, f.flap]);
+    }
     if (n === 'left') return JSON.stringify([f.speed === null || f.speed === undefined ? null : Math.round(f.speed), f.speedUnit, f.limit && f.limit.value, f.accent, !!f.night]);
     if (n === 'right') return JSON.stringify([typeof f.rpm === 'number' ? Math.round(f.rpm / 50) : null, f.max, f.redline, f.cold && f.cold.rpm, !!f.attack, !!f.slam, f.accent, !!f.night]);
     if (f.window) return JSON.stringify(['map', f.accent, D.mapLine(f), f.flap, !!f.night]);
@@ -123,7 +161,7 @@ class Panel {
         this.cr = null; this.ready = new Ready({ target: 'panel', upMs: UP_PANEL_MS }); this.may = ''; this.state = 'off'; this.capKb = null; this.sentLog = [];
         this.layers = {}; this.bg = 0; this.cut = false; this.lastAt = 0; this.wholeAt = -Infinity; this.now = 0;
         this.cv = {}; this.prev = {}; this.whole = {}; this.keys = {}; this.flash = new FlashGuard(); this.mode = null;
-        this.asked = false; this.mapNo = false; this.mapWant = null;
+        this.asked = false; this.mapNo = false; this.mapWant = null; this.faces = new DIALS.Faces(D.REGIONS);
         NAMES.forEach((n) => { const r = D.REGIONS[n]; this.cv[n] = new Canvas(r.w, r.h); this.prev[n] = new Canvas(r.w, r.h); });
         // our layers against what the car keeps for itself (viewmask.js, T228): warnings only, the tests keep it empty
         VM.check(layersOf(), D.CUTS).forEach((w) => log.warn('cluster: ' + w));
@@ -169,6 +207,8 @@ class Panel {
         NAMES.forEach((n) => { this.whole[n] = true; });
     }
     close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
+    warm(f) { if (!DIALS.isLook(f.look)) return true; this.faces.step(f, FACE_MS); return this.faces.ready(f); }
+    rest() { this.faces.forget(); }
     says() { if (!this.cr) return 'off'; if (this.flash.held(this.now, this.mode)) return 'flashing'; if (this.may === 'wait' || this.may === 'blocked') return this.may; if (this.cr.ready && !this.cr.cuts) return 'nocut'; return this.state; }
 
     _make() {
@@ -207,15 +247,22 @@ class Panel {
         if (this.ready.due(now)) this.cr.status();
         const may = this.ready.state(now);
         if (may !== this.may) { this.may = may; this.log.info('cluster: ' + (may === 'ok' ? 'the display is ready' : may === 'blocked' ? 'the renderer turned the cluster pictures off' : 'waiting for the car\'s display')); }
-        if (may !== 'ok' || !this.cr.cuts) { if (this.bg || this.cut) this._drop(); return; }
+        // the wait for the display is long enough to make a dial look's still picture in
+        if (may !== 'ok' || !this.cr.cuts) { if (this.bg || this.cut) this._drop(); if (may === 'wait' && this.cr.cuts) this.warm(f); return; }
         this.mode = f && f.modeClass !== undefined ? f.modeClass : null;
         if (this.flash.held(now, this.mode)) {
             if (this.bg || this.cut) { this._drop(); this.log.warn('cluster: our picture kept being taken away, down for a while (F295)'); }
             return;
         }
-        if (!this.bg) this._make();
-        f = Object.assign({}, f, { window: this._map(f && f.map) });
         if (now - this.lastAt < 1000 / FPS - 2) return;
+        let face = null;
+        if (DIALS.isLook(f.look)) {
+            face = this.faces.step(Object.assign({}, f, { window: !!this.bg && this.asked && this.cr.hostedNow === true && !!f.map && f.map.inside }), FACE_MS);
+            // no still picture yet: nothing is put up; what is up already stays with live values, drawn as Our dials
+            if (!face) { if (!this.bg) return; f = Object.assign({}, f, { look: 'theme' }); }
+        }
+        if (!this.bg) this._make();
+        f = Object.assign({}, f, { window: this._map(f.map), face: face });
         this.lastAt = now;
         NAMES.forEach((n) => {
             const layer = this.layers[n];
