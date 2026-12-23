@@ -11,6 +11,7 @@ const H = require('./hud-draw');
 const PV = require('./preview');
 const demo = require('./demo');
 const SP = require('./sport');
+const MU = require('./music');
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const say = (cv, s, x, y, c) => cv.text(s, x, y, 17, c || C.soft, { font: 'bold', align: 'center', literal: true });
 const frame = (t, layout) => Object.assign(demo.frameAt(Math.floor(t * 10) * 100), { layout: layout });
@@ -118,6 +119,40 @@ function steelArt(cv, x, y, w, h, X, Y, k, sp, rpm) {
     cv.text('D', X(1536), Y(410), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
     say(cv, 'needles, by day and by night', x + w / 2, y + h - 14, '#7f93ae');
 }
+/** The phone's map behind the dials, or across the whole cluster with the two scales at its edges (cluster-wide.js). */
+function wideMapArt(cv, x, y, w, h, X, Y, k, sp, rpm, p, edge) {
+    const ICE = '#e8f1ff', GL = '#6ccbff', road = (a, b, c, d, n, col) => cv.line(X(a), Y(b), X(c), Y(d), n, col);
+    cv.roundRect(X(30), Y(110), 1860 * k, 520 * k, 16 * k, '#18202b');
+    road(60, 300, 1860, 400, 3, '#3a4658'); road(700, 116, 620, 624, 3, '#3a4658'); road(1240, 116, 1330, 624, 3, '#3a4658'); road(60, 520, 1860, 560, 2, '#2c3747');
+    road(960, 610, 960, 350, 4, GL); road(960, 350, 1860, 400, 4, GL); cv.circle(X(960), Y(580 - 170 * p), 5, '#ffffff');
+    [[384, sp / 260], [1536, rpm / 7000]].forEach((q, i) => {
+        const r = edge ? 170 : 276;
+        cv.circle(X(q[0]), Y(358), r * k, '#05070a');
+        if (!edge) { cv.arc(X(q[0]), Y(358), 250 * k, 270 * k, -130, 130, '#2a3648'); cv.arc(X(q[0]), Y(358), 250 * k, 270 * k, -130, -130 + 260 * q[1], GL); return; }
+        cv.arc(X(q[0]), Y(358), 166 * k, 170 * k, 0, 359.9, '#2a3648');
+        for (let s = 0; s < 14; s++) { const a = (s / 13 - 0.5) * 2, sx = i ? 1880 - 110 * a * a : 40 + 110 * a * a; cv.roundRect(X(sx) - 5, Y(590 - s * 34), 10, 26 * k, 2, s / 13 <= q[1] ? GL : '#2a3648'); }
+    });
+    cv.text(String(sp), X(384), Y(398), Math.max(14, 120 * k), ICE, { font: 'num', align: 'center', literal: true });
+    cv.text('D', X(1536), Y(410), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
+    say(cv, edge ? 'whole cluster: the scales at the edges' : 'behind the dials', x + w / 2, y + h - 14, '#7f93ae');
+}
+/** The equalizer between two dials (music.js): the same columns as on the cluster, still while the music rests. */
+function clusterMusicArt(cv, x, y, w, h, t) {
+    const p = t % 9, on = p < 6.5, lv = on ? MU.levels(t * 1000) : [], k = Math.min(w / 1920, (h - 40) / 720), bx = x + (w - 1920 * k) / 2, by = y + (h - 34 - 720 * k) / 2, X = (v) => bx + v * k, Y = (v) => by + v * k;
+    const cx = X(960), cy = Y(480), pitch = 36 * k, x0 = cx - 8 * pitch + pitch * 0.15, st = 11 * k;
+    cv.roundRect(bx, by, 1920 * k, 720 * k, 14, '#000000');
+    [[384, 0.34, '87'], [1536, 0.5, 'D']].forEach((q) => {
+        cv.circle(X(q[0]), Y(358), 276 * k, '#4a4f57'); cv.circle(X(q[0]), Y(358), 268 * k, '#15171b'); cv.circle(X(q[0]), Y(358), 168 * k, '#4a4f57'); cv.circle(X(q[0]), Y(358), 162 * k, '#000000');
+        for (let i = 0; i <= 13; i++) cv.arc(X(q[0]), Y(358), 226 * k, 254 * k, -130.8 + i * 20, -129.2 + i * 20, '#f6eeda');
+        cv.arc(X(q[0]), Y(358), 256 * k, 262 * k, -130, -130 + 260 * q[1], '#ff6a1c');
+        cv.text(q[2], X(q[0]), Y(410), Math.max(16, 150 * k), '#f6eeda', { font: 'num', align: 'center', literal: true });
+    });
+    cv.text('Northern Lights', cx, Y(250), Math.max(16, 60 * k), '#f6eeda', { font: 'bold', align: 'center', literal: true });
+    cv.text('The Quiet Hours', cx, Y(330), Math.max(14, 48 * k), '#9aa3ad', { align: 'center', literal: true });
+    for (let i = 0; i < 16; i++) for (let s = 0; s < 5; s++) for (let m = -1; m <= 1; m += 2) cv.roundRect(x0 + i * pitch, cy + (m < 0 ? -(s + 1.4) * st * 1.4 : (s + 0.4) * st * 1.4), pitch * 0.7, st, 0, s < (lv[i] || 0) ? '#f6eeda' : '#22262c');
+    cv.roundRect(x0, cy - 1, 15.7 * pitch, 2, 0, '#3a3f47'); cv.roundRect(x0, cy - 1, 15.7 * pitch * (0.3 + Math.min(p, 6.5) / 40), 2, 0, '#ff6a1c');
+    say(cv, on ? 'music plays: the columns move' : 'paused: they rest', x + w / 2, y + h - 14, on ? C.accent : C.soft);
+}
 /** Our picture on the instrument cluster (panel-draw.js), drawn small: our dials, the ones with needles, the six values between BMW's. only: 'keep' BMW's own places marked, 'map' the phone's map between the dials. */
 function clusterArt(cv, x, y, w, h, t, only) {
     const tiles = !only && t % 15 >= 10, steel = !only && !tiles && t % 15 >= 5, k = Math.min((w - 20) / 1920, (h - 40) / 720), ox = x + (w - 1920 * k) / 2, oy = y + Math.max(0, (h - 34 - 720 * k) / 2);
@@ -125,6 +160,7 @@ function clusterArt(cv, x, y, w, h, t, only) {
     cv.roundRect(ox, oy, 1920 * k, 720 * k, 14 * k, '#000000');
     const p = (t % 5) / 5, sp = tiles ? 64 : 60 + Math.round(40 * p), rpm = tiles ? 2200 : 2000 + 2600 * p;
     if (steel) return steelArt(cv, x, y, w, h, X, Y, k, sp, rpm);
+    if (only === 'map' && t % 15 >= 5) return wideMapArt(cv, x, y, w, h, X, Y, k, sp, rpm, p, t % 15 >= 10);
     // the speedometer: its sweep of light to the speed
     cv.arc(X(400), Y(380), 286 * k, 296 * k, -135, 135, '#1c2838');
     cv.arc(X(400), Y(380), 286 * k, 300 * k, -135, -135 + 270 * sp / 260, GL);
@@ -167,4 +203,4 @@ function keyArt(cv, x, y, w, h, t) {
     say(cv, held ? 'hold for 2 seconds' : p < 1 ? 'the car stands' : on ? 'the HUD is on' : 'the HUD is off', x + w / 2, y + h - 14);
 }
 
-module.exports = { keyArt, clusterArt, clusterKeepArt, clusterMapArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, driveArt: layoutOf(3), trackArt: layoutOf(4), turnArt: layoutOf(5), minimalArt: layoutOf(6), hybridArt, lanesArt };
+module.exports = { keyArt, clusterArt, clusterKeepArt, clusterMapArt, clusterMusicArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, driveArt: layoutOf(3), trackArt: layoutOf(4), turnArt: layoutOf(5), minimalArt: layoutOf(6), hybridArt, lanesArt };

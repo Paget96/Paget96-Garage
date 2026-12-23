@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { Canvas } = require('../kit/runtime/canvas');
 const D = require('../apps/p96_hud/panel-draw');
+const WIDE = require('../apps/p96_hud/cluster-wide');
 const out = process.argv[2] || path.join(__dirname, '..', 'docs', 'media', 'p96_hud');
 fs.mkdirSync(out, { recursive: true });
 
@@ -22,6 +23,7 @@ const NOW = { oil: 104, coolant: 96, gearbox: 71, torque: 312, rpm: 2200, boost:
 peaks.feed({}); [0, 1].forEach(() => peaks.feed({ gLong: -0.9 }));
 const tilesOf = (ids, now) => VS.tilesOf({ ids: ids }, Object.assign({}, NOW, now), peaks, UM).map((q) => ({ label: q.label, value: q.n, decimals: q.decimals, unit: q.unit, k: q.k, max: q.max, warn: q.warn, warm: q.tone === 'warm', kind: ['oil', 'coolant', 'gearbox'].indexOf(q.id) >= 0 ? 'arc' : q.k === null ? 'num' : 'bar' }));
 const dials = Object.assign({}, base, { rpm: 4100, cold: null, oil: 102, coolant: 91 });
+const SONG = { title: 'Northern Lights', artist: 'The Quiet Hours', elapsed: 96000, total: 247000, levels: [2, 3, 5, 4, 2, 3, 4, 5, 3, 2, 4, 3, 1, 2, 3, 1] };
 const only = process.argv[3];
 const shots = {
     'panel-theme': base,
@@ -38,6 +40,16 @@ const shots = {
     'panel-steel': Object.assign({}, dials, { look: 'steel' }), 'panel-steel-night': Object.assign({}, dials, { look: 'steel', night: true }),
     'panel-classic': Object.assign({}, dials, { look: 'classic' }), 'panel-classic-night': Object.assign({}, dials, { look: 'classic', night: true }),
     'panel-modern': Object.assign({}, dials, { look: 'modern' }), 'panel-modern-night': Object.assign({}, dials, { look: 'modern', night: true }),
+    // the equalizer between the dials while music plays, and the phone's map across the whole display (cluster-wide.js)
+    'panel-eq-steel': Object.assign({}, dials, { look: 'steel', music: SONG }), 'panel-eq-steel-night': Object.assign({}, dials, { look: 'steel', night: true, music: SONG }),
+    'panel-eq-classic': Object.assign({}, dials, { look: 'classic', music: SONG }), 'panel-eq-classic-night': Object.assign({}, dials, { look: 'classic', night: true, music: SONG }),
+    'panel-eq-modern': Object.assign({}, dials, { look: 'modern', music: SONG }), 'panel-eq-modern-night': Object.assign({}, dials, { look: 'modern', night: true, music: SONG }),
+    'panel-map-edge': Object.assign({}, dials, { look: 'steel', shape: 'edge' }), 'panel-map-edge-night': Object.assign({}, dials, { look: 'steel', shape: 'edge', night: true }),
+    'panel-map-edge-music': Object.assign({}, dials, { look: 'steel', shape: 'edge', music: SONG }), 'panel-map-behind': Object.assign({}, dials, { look: 'steel', shape: 'behind' }),
+    'panel-map-behind-night': Object.assign({}, dials, { look: 'steel', shape: 'behind', night: true, music: SONG }),
+    'panel-map-edge-classic': Object.assign({}, dials, { look: 'classic', shape: 'edge', attack: true, rpm: 6600 }), 'panel-map-edge-classic-night': Object.assign({}, dials, { look: 'classic', shape: 'edge', night: true }),
+    'panel-map-edge-modern': Object.assign({}, dials, { look: 'modern', shape: 'edge', cold: { rpm: 4200 }, oil: 62, music: SONG }), 'panel-map-edge-modern-night': Object.assign({}, dials, { look: 'modern', shape: 'edge', night: true }),
+    'panel-map-behind-classic': Object.assign({}, dials, { look: 'classic', shape: 'behind', music: SONG }), 'panel-map-behind-modern': Object.assign({}, dials, { look: 'modern', shape: 'behind' }),
     // the phone's map between the dials (T784); the map itself is Maps on cluster's: an example drawn here
     'panel-map': Object.assign({}, base, { window: true, cold: null, oil: 96 }),
 };
@@ -53,14 +65,27 @@ function exampleMap(all) {
     cv.circle(257, 300, 22, [255, 255, 255, 255]); cv.convex([[257, 282], [271, 313], [257, 305], [243, 313]], [38, 120, 240, 255]);
     all.blit({ d: cv.d, w: m.w, h: m.h }, m.x, m.y);
 }
+/** The whole display's: the example town of example_map.js, and over it the dark round the map as the renderer stretches it. */
+const towns = {};
+function wideMap(all, shape, night) {
+    if (!towns[night]) towns[night] = require('./example_map').make(night, Canvas);
+    const p = WIDE.PLACE, v = WIDE.veil(shape, night), at = (i, j) => v[(Math.max(0, Math.min(WIDE.VEIL.h - 1, j)) * WIDE.VEIL.w + Math.max(0, Math.min(WIDE.VEIL.w - 1, i))) * 4 + 3];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+        const u = (x + 0.5) * WIDE.VEIL.w / p.w - 0.5, w = (y + 0.5) * WIDE.VEIL.h / p.h - 0.5, i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j;
+        const k = 1 - ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b) / 255, o = ((p.y + y) * all.w + p.x + x) * 4;
+        for (let q = 0; q < 3; q++) all.d[o + q] = towns[night].d[o + q] * k;
+    }
+}
 // the display's shape under the hood (the corners are hidden)
 const hood = (x, y) => (y < 273 - x * 273 / 340) || (y < (x - 1580) * 240 / 340);
 Object.keys(shots).filter((n) => !only || n.indexOf(only) >= 0).forEach((n) => {
     const all = new Canvas(D.PANEL.w, D.PANEL.h);
     all.clear([0, 0, 0, 255]);
     if (shots[n].window) exampleMap(all);
-    Object.keys(D.REGIONS).forEach((k) => {
-        const r = D.REGIONS[k], cv = new Canvas(r.w, r.h);
+    if (shots[n].shape) wideMap(all, shots[n].shape, !!shots[n].night);
+    const regions = D.regionsOf(shots[n].shape);
+    Object.keys(regions).forEach((k) => {
+        const r = regions[k], cv = new Canvas(r.w, r.h);
         D.draw(k, cv, shots[n]);
         all.blit({ d: cv.d, w: r.w, h: r.h }, r.x, r.y);
     });

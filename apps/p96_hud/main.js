@@ -49,6 +49,7 @@ const { SpeedLag } = require('./speedlag');
 const OldMaps = require('./oldmaps');
 const { Panel, freshTyres } = require('./panel');
 const { PhoneMap } = require('./phonemap');
+const MU = require('./music');          // what plays, for the equalizer on the cluster
 const { attackOf, gearSlam, accentOf, LOOKS: CLUSTER_LOOKS } = require('./panel-draw');
 const { Guard, KILL_NAME } = require('./guard');
 const { ShiftCue } = require('./shiftcue');
@@ -493,16 +494,29 @@ mgu.run({
             const tiles = val('clusterLook') === 'tiles' ? clusterTiles(valueSets.of('cluster'), U) : [];
             return {
                 look: CLUSTER_LOOKS.indexOf(val('clusterLook')) >= 0 ? val('clusterLook') : 'theme', night: f.night, accent: accentOf(val('clusterColour'), cls),
-                speed: n(f.speed) === null ? null : U.speed(f.speed), speedUnit: U.speedU, limit: f.limit && n(f.limit.limit) !== null && f.limit.limit !== 255 ? { value: Math.round(U.speed(f.limit.limit) / 5) * 5 } : null,
+                speed: n(f.speed) === null ? null : U.speed(f.speed), speedUnit: U.speedU, limit: val('clusterLimit') !== false && f.limit && n(f.limit.limit) !== null && f.limit.limit !== 255 ? { value: Math.round(U.speed(f.limit.limit) / 5) * 5 } : null,
                 rpm: f.rpm, max: f.max, redline: f.cold ? f.cold.redline : f.redline, cold: f.cold ? { rpm: f.cold.rpm } : null,
                 attack: (redAttack = attackOf(redAttack, f.rpm, f.cold ? f.cold.redline : f.redline)), slam: gearSlam(slamState, f.gear, t),
                 oil: U.temp(n(d.oil)), coolant: U.temp(n(d.coolant)), outside: U.temp(outer.outside), tempUnit: U.tempU,
-                mode: cls === 'sport' ? 'Sport' : cls === 'eco' ? 'Eco Pro' : cls === 'comfort' ? 'Comfort' : null, modeClass: cls,
+                music: musicOn() ? music.frame(Steady.now(), (s) => !!(media[s] && media[s].available)) : null,
+                mode: val('clusterMode') === false ? null : cls === 'sport' ? 'Sport' : cls === 'eco' ? 'Eco Pro' : cls === 'comfort' ? 'Comfort' : null, modeClass: cls,
                 tiles: tiles, tyres: ty ? { p: tyresIn(ty.p), target: ty.target ? tyresIn(ty.target) : null, unit: U.pressU, lowBy: U.press(0.2),
                     // the tyres' temperatures in turn with the pressures, 4 s each, where the car sends them
                     temps: ty.t && Math.floor(t / 4000) % 2 === 1 ? { FL: U.temp(ty.t.FL), FR: U.temp(ty.t.FR), RL: U.temp(ty.t.RL), RR: U.temp(ty.t.RR), unit: U.tempU } : null } : null,
             };
         }
+        // the equalizer's song: each source's watch only listens, and only while our cluster picture is up and wants it
+        const media = {}, musicOn = () => val('clusterMusic') === true && CLUSTER_LOOKS.indexOf(val('clusterLook')) >= 0;
+        let music = new MU.Music(), musicWas = false;
+        const mediaWatch = MU.SOURCES.map((src) => watchWhile(() => ctx.signals.watch(MU.IFACE, src, music.handlers(src, () => Steady.now()), log).then((s) => {
+            media[src] = s; if (s.error) log.info('media ' + src + ': ' + s.error);
+            return { shutdown: () => { delete media[src]; return s.shutdown(); } };
+        }), log, 'media ' + src));
+        setInterval(guard.wrap('music', () => {
+            const want = musicOn() && registered && panelOn();
+            if (want && !musicWas) music = new MU.Music();
+            musicWas = want; mediaWatch.forEach((step) => step(want));
+        }), 1000);
         const panelOn = () => {
             if (CLUSTER_LOOKS.indexOf(val('clusterLook')) < 0) return false;
             if (!car.carPresent() || usingDemo()) return false;
@@ -514,7 +528,7 @@ mgu.run({
             const on = registered && !guard.tripped() && panelOn();
             // the phone's map between our dials (T784): looked for only while our picture is up and wants it
             const wantMap = on && val('clusterMap') === true, f = on ? panelFrame(now()) : null;
-            if (wantMap) { phoneMap.look(Steady.now()); f.map = phoneMap.state(Steady.now()); } else phoneMap.close();
+            if (wantMap) { phoneMap.look(Steady.now()); f.map = Object.assign({ size: val('clusterMapSize') }, phoneMap.state(Steady.now())); } else phoneMap.close();
             panel.show(on, f);
             // a dial look's still picture made ahead (cluster-dials.js), so it is there the moment Sport is picked: looked
             // at every 2 s, worked on in short steps only while one is missing; its memory goes when the look is off

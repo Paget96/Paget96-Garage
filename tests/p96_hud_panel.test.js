@@ -227,7 +227,7 @@ console.log('ok   p96_hud panel: gear slam only between numbered gears');
     const p = new PN.Panel({ info() {}, warn() {} }), r = fakeRenderer(true), sets = [];
     r.cr.set = (ref, o) => sets.push([ref, o]); r.cr.hosts = true;
     p._client = () => r.cr;
-    const centreHole = () => p.prev.centre.d[((200) * D.REGIONS.centre.w + 256) * 4 + 3];
+    const centreHole = () => p.cur.prev.centre.d[((200) * D.REGIONS.centre.w + 256) * 4 + 3];
     const run = (from, to, map) => { for (let t = from; t < to; t += 100) p.show(true, Object.assign({ map: map }, f), t); };
     const NOMAP = { live: false, inside: false }, LIVE = { live: true, inside: false }, IN = { live: true, inside: true };
     const count = (n) => r.sent.filter((s) => s[0] === n).length;
@@ -255,7 +255,7 @@ console.log('ok   p96_hud panel: gear slam only between numbered gears');
     assert.ok(k.card_x - k.card_w / 2 >= m.x && k.card_x + k.card_w / 2 <= m.x + m.w && k.card_top >= m.y && k.card_bottom <= m.y + m.h);
     const line = D.mapLine({ look: 'tiles', tiles: [{ label: 'Oil', value: 90, unit: '°C' }, { label: 'Coolant', value: 118, unit: '°C', warn: true }, { label: 'Torque', value: null }],
         tyres: { p: { FL: 2.4, FR: 2.1, RL: 2.4, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar' } });
-    assert.deepStrictEqual(line, [['Tyre', '2.1 bar', 1], ['Coolant', '118 °C', 1], ['Oil', '90 °C', 0]]);
+    assert.deepStrictEqual(line, [['Tyre', '2.1 bar', 1], ['Coolant', '118 °C', 2], ['Oil', '90 °C', 0]]);
     const P2 = new PN.PanelRender('x'), said = []; P2._send = (o) => said.push(o);
     P2._event({ ev: 'hello', targets: 'panel:1920x720', cutout: 1, host_layers: 1 }); P2.host(m, s, k);
     assert.deepStrictEqual(said.pop(), { op: 'host', into: 'panel', target: 'map', shown: 1, x: 704, y: 128, w: 512, h: 384, src_x: 224, src_y: 0, src_w: 640, src_h: 480 });

@@ -983,6 +983,9 @@ def build(app_id, language='en', preview_only=False):
         elif f.endswith(('.wasm', '.wad', '.bin')) or f in ('LICENSE', 'NOTICE'):
             # files the app reads as they are (doom: the game as WebAssembly, its data, its licences)
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', f))
+        elif f == 'cluster-map-layouts.json':
+            # the sizes this app wants of the phone's map: Maps on cluster looks for it beside package.json
+            shutil.copy(os.path.join(adir, f), os.path.join(src, f))
         elif os.path.isdir(os.path.join(adir, f)):
             # data folders go along as one compressed file, read with kit/runtime/pack.js
             # (e.g. dtc_scanner/dtc_db, the fault text database -> dtc_db.pack)

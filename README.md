@@ -136,7 +136,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
   after a launch, LESS POWER with HOT AIR when that is the reason, cool down before you switch off.
 - **Warnings over any layout**: coolant or oil too hot, large, with what to do.
 - **Hybrid values (New):** the battery, the driving mode and the electric power in place of the revs.
-- **The instrument cluster too (iDrive 7, New):** our own dials, or four or six values you pick between BMW's with the highest of the drive (New), the phone's map between the dials, the next turn, the
+- **The instrument cluster too (iDrive 7, New):** our own dials, or four or six values you pick between BMW's with the highest of the drive (New), the phone's map between the dials, behind them or across the whole cluster (New), an equalizer with the song (New), the next turn, the
   cold engine mark, large values in the middle, the filter cleaning itself. BMW's lamps, gear and messages always stay in sight.
 - **New: three more sets of dials with needles for the cluster**: Steel (brushed steel, an orange needle), Classic (warm rings on brown black)
   and Modern (glass lit from behind, segments), each drawn for day and for night, with oil and coolant between them.
@@ -1082,6 +1082,11 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | Instrument cluster (iDrive 7), modern dials by night (New) | ![](docs/media/p96_hud/panel-modern-night.png) |
 | Instrument cluster (iDrive 7), six values | ![](docs/media/p96_hud/panel-tiles.png) |
 | Instrument cluster (iDrive 7), the phone's map between our dials (an example map) | ![](docs/media/p96_hud/panel-map.png) |
+| Instrument cluster (iDrive 7), the phone's map behind steel dials (an example map) (New) | ![](docs/media/p96_hud/panel-map-behind.png) |
+| Instrument cluster (iDrive 7), the phone's map across the whole cluster, steel (an example map) (New) | ![](docs/media/p96_hud/panel-map-edge.png) |
+| Instrument cluster (iDrive 7), the same by night (New) | ![](docs/media/p96_hud/panel-map-edge-night.png) |
+| Instrument cluster (iDrive 7), the equalizer between steel dials (New) | ![](docs/media/p96_hud/panel-eq-steel.png) |
+| Instrument cluster (iDrive 7), the equalizer between modern dials by night (New) | ![](docs/media/p96_hud/panel-eq-modern-night.png) |
 | How to use | ![](docs/media/p96_hud/help.png) |
 
 #### Pages
@@ -1113,7 +1118,7 @@ Each of these has its own setting. Not tried on a car yet, unless [Status](#stat
 | **Around you** | Turn arrows in your colour and size, the blind spot, Auto Hold |
 | **Hybrid values** | The battery, the driving mode and the electric power in place of the revs |
 | **From a button** | HUD on or off, or the next layout, by a button you choose |
-| **Instrument cluster** (iDrive 7) | Our dials, steel, classic or modern dials with needles (New), or four or six values you pick, in four sets a wheel key can step through (New); the phone's map between the dials; the next turn; the cold engine mark; large values in the middle; the filter cleaning itself |
+| **Instrument cluster** (iDrive 7) | Our dials, steel, classic or modern dials with needles (New), or four or six values you pick, in four sets a wheel key can step through (New); the phone's map between the dials, behind them or across the whole cluster (New); an equalizer with the song while music plays (New); the next turn; the cold engine mark; large values in the middle; the filter cleaning itself |
 | **Setup** | The switches of the other Garage apps in one list |
 | **Remove a frozen HUD** | The last picture leaves the glass by itself if the app ever hangs |
 

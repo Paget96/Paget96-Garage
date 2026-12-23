@@ -53,6 +53,11 @@ const APP_ROWS = [
     { key: 'clusterColour', label: 'Dial colour', hint: 'The light of Our dials and Six values on the cluster; the other dials have their own. Warnings stay amber and red', type: 'choice', default: 'ice', options: [['ice', 'Ice blue'], ['mode', 'By drive mode'], ['amber', 'Amber'], ['green', 'Green'], ['white', 'White']] },
     // T784: Maps on cluster's map of the phone, drawn by it in the place our picture gives it (panel.js, phonemap.js)
     { key: 'clusterMap', label: 'Phone map on cluster', hint: 'The map of CarPlay or Android Auto between our dials, in place of the values there. Needs Instrument cluster on and Maps on cluster from the Store', type: 'bool', default: false },
+    { key: 'clusterMapSize', label: 'Size of the map', hint: 'With Phone map on cluster on. Behind the dials: our dials whole, the map between and behind them. Whole cluster: the map everywhere, speed and revs as two scales at the edges. The phone sends the new size when it connects again', type: 'choice', default: 'middle', options: [['middle', 'Between the dials'], ['behind', 'Behind the dials'], ['edge', 'Whole cluster']] },
+    // the equalizer (music.js): an animation while music plays, said so
+    { key: 'clusterMusic', label: 'Equalizer on cluster', hint: 'With Steel, Classic or Modern dials: the song\'s name, its time and columns that move while music plays from Bluetooth, CarPlay, Android Auto or USB. An animation, the car does not give apps its sound', type: 'bool', default: false },
+    { key: 'clusterLimit', label: 'Speed limit on cluster', hint: 'The limit sign in our speed dial, and its mark on the scale', type: 'bool', default: true },
+    { key: 'clusterMode', label: 'Drive mode on cluster', hint: 'Sport, Comfort or Eco Pro named in our picture', type: 'bool', default: true },
     // T215: a small blue thermometer on BMW's own cluster while the oil is cold; the HUD comes first (F214)
     { key: 'clusterCold', label: 'Cold engine mark', hint: 'A blue thermometer and the oil temperature on BMW\'s cluster while the engine runs and the oil is under 90 °C. Shown while the HUD is off or on the glass', type: 'bool', default: false },
     // T437: the next turn on a card low in BMW's cluster, over the map; the HUD comes first (F214)
@@ -162,13 +167,16 @@ const TOPICS = [
         text: 'The picture comes about half a minute after the car\'s display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     { title: 'Instrument cluster', draw: ART.clusterArt, note: 'Off until you turn it on. Not tried on a car yet.',
         text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or four or six values you pick on the page Readings, between BMW\'s dials with the tyre pressures under them (Six values).\n\nOur dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.\n\n' +
-            'Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.' },
+            'Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.\n\n' +
+            'While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.' },
     { title: 'BMW\'s part of the cluster', draw: ART.clusterKeepArt, note: 'Not tried on a car yet.',
         text: 'BMW\'s warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.\n\n' +
             'The picture comes two minutes after the car\'s display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.' },
     { title: 'Phone map on cluster', draw: ART.clusterMapArt, note: 'Off until you turn it on. Not tried on a car yet.',
         text: 'Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.\n\n' +
-            'While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.' },
+            'Size of the map picks where: between the dials, behind them, or across the whole cluster, with speed and revs as two scales at the edges and the speed in a small window. Our dials and Six values take the face of Modern dials there. The big sizes need a newer Cluster renderer and Maps on cluster, and the phone connected once more after this app was installed. Android Auto sends them over 5 GHz Wi-Fi only. Until the map is there, and when it goes, our usual dials stay up.' },
+    { title: 'Equalizer on cluster', draw: ART.clusterMusicArt, note: 'Off until you turn it on. Not tried on a car yet.',
+        text: 'Equalizer on cluster shows the song between Steel, Classic and Modern dials: its name, the artist, how far it is and columns of light. With the map behind the dials or across the cluster it stands small above it.\n\nThe columns are an animation: they move while the car says that music plays and rest when it stops. The car does not let apps hear the sound. It works with Bluetooth, CarPlay, Android Auto and USB; the radio sends no song.' },
     UI.DEMO_TOPIC,
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
@@ -287,6 +295,7 @@ function pageHud(cv, f, st, act) {
             : p === 'wait' ? ['Cluster: waiting for the car\'s display (two minutes after it is up)', C.amber]
             : /^shown/.test(p) ? (s.clusterMap === true && st.phoneMap === 'on' ? ['Cluster: our picture is on, with the phone\'s map', C.green]
                 : s.clusterMap === true && st.phoneMap === 'old' ? ['Cluster: our picture is on. For the phone\'s map update Cluster renderer in the Store', C.amber]
+                : s.clusterMap === true && st.phoneMap === 'small' ? ['Cluster: the phone\'s map is between the dials. For the big sizes update Cluster renderer in the Store', C.amber]
                 : s.clusterMap === true && st.phoneMap === 'none' ? ['Cluster: our picture is on. No phone\'s map: check Maps on cluster and the phone\'s route app', C.green]
                 : s.clusterMap === true && st.phoneMap === 'wait' ? ['Cluster: our picture is on, the phone\'s map is coming', C.green]
                 : ['Cluster: our picture is on', C.green])

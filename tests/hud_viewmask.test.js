@@ -33,13 +33,15 @@ new PN.Panel({ info() {}, warn(s) { warned.push(s); } });
 assert.deepStrictEqual(warned, [], 'nothing logged at load');
 // the pictures on BMW's own cluster (no cut-outs there): the cold mark, the turn card, Cluster Centre
 assert.deepStrictEqual(VM.check([Object.assign({ name: 'cold mark' }, CM.MARK), Object.assign({ name: 'turn card' }, TM.CARD), Object.assign({ name: 'centre' }, CE.BOX), Object.assign({ name: 'filter cleaning' }, RM.CARD)], []), []);
+['behind', 'edge'].forEach((s) => assert.deepStrictEqual(VM.check(PN.layersOf(s), D.CUTS), [], s));
 console.log('ok   hud view mask: every layer of ours leaves BMW\'s places free');
 
 // what we draw: no lamp covered, nothing in a cut off corner; only the dials' outer rims reach under the side lamps
-const f = { speed: 288, speedUnit: 'km/h', rpm: 7000, max: 8000, redline: 6500, oil: 100, coolant: 90, outside: 20, tempUnit: '°C', mode: 'Sport', modeClass: 'sport',
+const f = { speed: 288, speedUnit: 'km/h', rpm: 8000, max: 8000, redline: 6500, oil: 100, coolant: 90, outside: 20, tempUnit: '°C', mode: 'Sport', modeClass: 'sport',
     limit: { value: 130 }, attack: true, tiles: [{ label: 'Oil', value: 104, unit: '°C', kind: 'arc', k: 0.6 }], tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: null, unit: 'bar' } };
-['theme', 'tiles'].forEach((look) => {
-    const cvs = Object.keys(D.REGIONS).map((n) => { const r = D.REGIONS[n], cv = new Canvas(r.w, r.h); D.draw(n, cv, Object.assign({}, f, { look: look })); return { r: r, cv: cv }; });
+[['theme'], ['tiles'], ['steel'], ['classic'], ['modern'], ['steel', 'behind'], ['modern', 'behind'], ['steel', 'edge'], ['classic', 'edge'], ['modern', 'edge']].forEach((q) => {
+    const look = q.join(' '), R = D.regionsOf(q[1]), g = Object.assign({}, f, { look: q[0], shape: q[1], redline: q[1] ? 6500 : f.redline });
+    const cvs = Object.keys(R).map((n) => { const r = R[n], cv = new Canvas(r.w, r.h); D.draw(n, cv, g); return { r: r, cv: cv }; });
     const lit = (x, y) => cvs.some((c) => {
         const r = c.r;
         if (x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) return false;
@@ -48,6 +50,8 @@ const f = { speed: 288, speedUnit: 'km/h', rpm: 7000, max: 8000, redline: 6500, 
     });
     const h = VM.hidden(lit, 2);
     assert.ok(h.every((w) => w === 'draws under the left lamps' || w === 'draws under the right lamps'), look + ': ' + h.join(', '));
+    // the rails of 'edge' stand in the side lamps' zones on purpose: the speed and the gear are also in the two windows
+    if (q[1] === 'edge') return;
     // and of those, only the rims: nothing lit more than 30 px into a lamp zone
     assert.ok(!lit(VM.UNDER[0].x + VM.UNDER[0].w - 40, 335) && !lit(1830, 250), look + ': only the rims');
 });

@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.266",
+  "version": "0.1.267",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -65,6 +65,13 @@
     "de.bmw.infrastructure.EnvironmentalInformation": {
       "_optional": "the outside temperature (mirror sensor), for the cluster picture",
       "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+      "_optional": "the song the car plays, its time and play state, for the equalizer on the cluster (off by default); listened to only while it shows, nothing is sent to the player",
+      "_instances": "*",
+      "currentItemMetadata": "rs",
+      "currentItemTime": "rs",
+      "playerState": "rs"
     },
     "de.bmw.infotainment.vehicle.TPMS": {
       "_optional": "tyre pressures, temperatures and the car's own target, for the cluster's values; listened to only",
@@ -338,6 +345,10 @@
     {"key": "clusterWhen", "label": "Cluster picture in", "type": "choice", "default": "sport", "options": [["sport", "Sport only"], ["always", "Every mode"]]},
     {"key": "clusterColour", "label": "Dial colour", "type": "choice", "default": "ice", "options": [["ice", "Ice blue"], ["mode", "By drive mode"], ["amber", "Amber"], ["green", "Green"], ["white", "White"]]},
     {"key": "clusterMap", "label": "Phone map on cluster", "type": "bool", "default": false},
+    {"key": "clusterMapSize", "label": "Size of the map", "type": "choice", "default": "middle", "options": [["middle", "Between the dials"], ["behind", "Behind the dials"], ["edge", "Whole cluster"]]},
+    {"key": "clusterMusic", "label": "Equalizer on cluster", "type": "bool", "default": false},
+    {"key": "clusterLimit", "label": "Speed limit on cluster", "type": "bool", "default": true},
+    {"key": "clusterMode", "label": "Drive mode on cluster", "type": "bool", "default": true},
     {"key": "clusterCold", "label": "Cold engine mark", "type": "bool", "default": false},
     {"key": "clusterTurn", "label": "Turn on cluster", "type": "bool", "default": false},
     {"key": "clusterRegen", "label": "Filter cleaning on cluster", "type": "bool", "default": false},

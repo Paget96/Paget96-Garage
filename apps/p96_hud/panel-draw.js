@@ -17,7 +17,9 @@
  *         the spot when missing), speed, speedUnit, limit, rpm, max, redline, cold: null | { rpm }, oil, coolant,
  *         outside, tempUnit, accent: null | [r, g, b, a] (accentOf), mode, modeClass: 'sport' | 'comfort' | 'eco' | null, night: true by night, attack (attackOf), slam (gearSlam), tiles: [{ label, value, unit, warn, kind: 'arc' | 'bar' | 'num', k }], tyres }
  *         tyres: { p, target, unit, lowBy, temps: null | { FL, FR, RL, RR, unit } (shown in place of the pressures) }
- *         window: true while the phone's map is drawn under the centre (MAP, T784): the centre is clear there }
+ *         window: true while the phone's map is drawn under the centre (MAP, T784): the centre is clear there
+ *         shape: 'behind' | 'edge' while the phone's map is drawn across the whole display (cluster-wide.js), regions of its own (regionsOf)
+ *         music: null | { title, artist, elapsed, total, levels } (music.js): the equalizer of the dial looks }
  *   A value of null is not known: its row or tile is not drawn, never a made-up number.
  *
  * Its look (cluster-look.js) is the HUD's family: no glow behind the dials, one white, one accent, and by night (f.night)
@@ -28,6 +30,7 @@
 
 const C = require('./cluster-look');
 const DIALS = require('./cluster-dials');
+const WIDE = require('./cluster-wide');
 const I18n = (function () { try { return require('./kit/i18n'); } catch (e) { return require('../../kit/runtime/i18n'); } })();
 
 const PANEL = { w: 1920, h: 720 };
@@ -47,6 +50,13 @@ const CUTS = [
  * goes there (its middle, in the same shape, so nothing is stretched), and where its own turn card may be.
  */
 const MAP = { at: { x: 704, y: 128, w: 512, h: 384 }, src: { x: 224, y: 0, w: 640, h: 480 }, card: { card_x: 960, card_top: 148, card_w: 400, card_bottom: 496 } };
+/**
+ * The same across the whole display (cluster-wide.js). layout: the picture Maps on cluster makes for that place
+ * (cluster-map-layouts.json), which fills it whole; from an older one the middle strip of its usual picture is shown.
+ */
+const wide = (n) => ({ at: WIDE.PLACE, src: { x: 0, y: 90, w: 1088, h: 301 }, card: { card_x: 960, card_top: 204, card_w: 400, card_bottom: 496 }, layout: 'p96_hud/' + n });
+const MAPS = { middle: MAP, behind: wide('behind'), edge: wide('edge') };
+const regionsOf = (shape) => (WIDE.isShape(shape) ? { left: WIDE.SHAPES[shape].left, centre: WIDE.SHAPES[shape].centre, right: WIDE.SHAPES[shape].right } : REGIONS);
 const MAP_FADE = 26, MAP_ROUND = 34;      // the map fades into the black round it, its corners round
 const MIN_TEXT = C.MIN_TEXT, MIN_LINE = C.MIN_LINE, BLACK = C.BLACK;
 const DAY = C.DAY, pal = C.of, al = C.al, T = C.text, TW = C.width, L = C.line, level = C.level, dimmed = C.dimmed;
@@ -227,11 +237,11 @@ function mapLine(f) {
     }
     if (f.look === 'tiles') {
         const have = (f.tiles || []).filter((q) => q && num(q.value));
-        have.filter((q) => q.warn).concat(have.filter((q) => !q.warn && q.warm), have.filter((q) => !q.warn && !q.warm)).forEach((q) => out.push([q.label, (q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value))) + (q.unit ? ' ' + q.unit : ''), q.warn || q.warm ? 1 : 0]));
+        have.filter((q) => q.warn).concat(have.filter((q) => !q.warn && q.warm), have.filter((q) => !q.warn && !q.warm)).forEach((q) => out.push([q.label, (q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value))) + (q.unit ? ' ' + q.unit : ''), q.warn ? 2 : q.warm ? 1 : 0]));
     } else {
         const u = ' ' + (f.tempUnit || '°C');
-        if (num(f.oil)) out.push(['Oil', Math.round(f.oil) + u, f.cold ? 1 : 0]);
-        if (num(f.coolant)) out.push(['Coolant', Math.round(f.coolant) + u, 0]);
+        const heat = DIALS.HEAT.filter((q) => num(f[q.key])).map((q) => { const c = f.tempUnit === '°F' ? (f[q.key] - 32) / 1.8 : f[q.key]; return [q.name, Math.round(f[q.key]) + u, c >= q.limit ? 2 : c >= q.warm || (q.key === 'oil' && f.cold) ? 1 : 0]; });
+        heat.filter((q) => q[2] > 1).concat(heat.filter((q) => q[2] < 2)).forEach((q) => out.push(q));
         if (num(f.outside)) out.push(['Outside', Math.round(f.outside) + u, 0]);
     }
     return out;
@@ -260,7 +270,7 @@ function centreMap(cv, f, P) {
         if (line.length < 3 && used + w + (line.length ? gap : 0) <= cv.w - 16) { used += w + (line.length ? gap : 0); line.push([q, lw, w]); }
     });
     let x = (cv.w - used) / 2;
-    line.forEach(function (q) { T(cv, q[0][0], x, 440, 24, q[0][2] ? P.amber : P.cap); T(cv, q[0][1], x + q[1] + 10, 440, 30, q[0][2] ? P.amber : P.text, 'bold'); x += q[2] + gap; });
+    line.forEach(function (q) { T(cv, q[0][0], x, 440, 24, q[0][2] ? q[0][2] > 1 ? P.red : P.amber : P.cap); T(cv, q[0][1], x + q[1] + 10, 440, 30, q[0][2] ? q[0][2] > 1 ? P.red : P.amber : P.text, 'bold'); x += q[2] + gap; });
 }
 /** What the exhaust flap did after its wheel key (flapmark.js), over the middle for its 3 seconds. */
 function flapCard(cv, w, P) {
@@ -279,6 +289,12 @@ let faces = null;                        // tools and tests only: panel.js bring
 const faceOf = (f) => { if (!faces) faces = new DIALS.Faces(REGIONS); return faces.now(f); };
 function draw(name, cv, f) {
     const P = pal(f), dials = DIALS.isLook(f.look);
+    if (WIDE.isShape(f.shape)) {
+        // clear where the map is seen; its own regions end at the floor
+        DIALS.draw(name, cv, Object.assign({}, f, { line: mapLine(f) }), f.face || faceOf(f), regionsOf(f.shape)[name]);
+        if (name === 'centre' && f.flap) flapCard(cv, f.flap, P);
+        return cv;
+    }
     if (dials && !(name === 'centre' && f.window)) {
         DIALS.draw(name, cv, f, f.face || faceOf(f), REGIONS[name]);
         // over the small dials whole, never over half of one
@@ -294,4 +310,4 @@ function draw(name, cv, f) {
     return cv;
 }
 
-module.exports = { draw, LOOKS, mapLine, MAP, attackOf, gearSlam, modeColour, accentOf, COLOURS, REGIONS, CUTS, PANEL, MIN_TEXT, MIN_LINE, FLOOR_Y };
+module.exports = { draw, LOOKS, mapLine, MAP, MAPS, regionsOf, attackOf, gearSlam, modeColour, accentOf, COLOURS, REGIONS, CUTS, PANEL, MIN_TEXT, MIN_LINE, FLOOR_Y };

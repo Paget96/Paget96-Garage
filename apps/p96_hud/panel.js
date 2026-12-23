@@ -15,14 +15,21 @@
  * once the map is really drawn in it, and never before: without a map the centre looks as always. Taken back with 'unhost',
  * and by itself when our picture goes or the app ends.
  *
+ * The map across the whole display (cluster-wide.js, 'behind' and 'edge') has three regions of its own. The dials that are
+ * up never go dark for it: a black picture is laid over the map's place, the map is asked for behind it, the new regions are
+ * sent hidden, one a second, and only when they are all there and the map is drawn do the two sets change places. Back the
+ * same way, once the map has been gone GONE_MS; then AGAIN_MS pass before it is tried again. A renderer that knows no
+ * layouts (host_layout), or refuses anything of this, leaves the map between the dials.
+ *
  * Safety, as for the HUD (F245, F255, F228): no shader, no video; nothing until the car's display has been up a while
  * (ready.js); never when the renderer cannot cut out (an older renderer, iDrive 8): then BMW's gear and messages would
  * be under ours, and nothing is shown. The whole pictures go one at a time, a second apart, never 1920 x 720 at once.
  *
  *   const p = new Panel(log);
  *   p.show(on, f, now)   on: draw it now; f: panel-draw.js's frame; now: only for tests
- *   f.map                { live, inside }: the driver wants the phone's map between the dials (phonemap.js, T784); absent: no
- *   p.mapSays()          'off' | 'old' (the renderer cannot) | 'none' (no phone's map) | 'wait' | 'on'
+ *   f.map                { live, inside, size }: the driver wants the phone's map (phonemap.js, T784), size 'middle', 'behind'
+ *                        or 'edge'; absent: no
+ *   p.mapSays()          'off' | 'old' (the renderer cannot) | 'small' (it cannot across the whole display) | 'none' (no phone's map) | 'wait' | 'on'
  *   p.says()             'off' | 'wait' | 'blocked' | 'nocut' | what the renderer says of the panel ('shown', ...)
  *   p.warm(f)            a dial look's still picture made ahead while our picture is not up; true: it is ready
  *   p.rest()             our picture is not wanted at all: the still pictures' memory given back
@@ -34,6 +41,7 @@ const { ClusterRender } = require('./cluster_render_client.js');
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const D = require('./panel-draw');
 const DIALS = require('./cluster-dials');
+const WIDE = require('./cluster-wide');
 const { Ready } = require('./ready');
 const { packRects } = require('./glass');
 const VM = require('./viewmask');
@@ -91,6 +99,8 @@ const OWN_KBS = 2500;           // our own cap, well under the renderer's (5500 
 const WHOLE_GAP_MS = 1000;      // a whole region picture at most once a second
 const NAMES = ['left', 'centre', 'right'];
 const FACE_MS = 10;             // the most a picture's turn (1000 / 15 ms) gives to making a dial look's still picture
+const GONE_MS = 3000, AGAIN_MS = 20000;     // the whole map: gone this long, our dials come back; then not tried for so long
+const HOST_GAP_MS = 500;        // between giving the map's place back and asking for another: the renderer says 'live' again only then
 const UP_PANEL_MS = 120000;   // the display up this long before our first picture (F245: 30 s was not enough there)
 // the tyres' last answer counts this long (I235): main.js reads them every 10 s while the car's tyre service is there,
 // so a gap this long means it went away, and old pressures are left out rather than shown as now (some cars send them
@@ -121,33 +131,42 @@ function freshTyres(ty, now) {
 const clock = () => { const h = process.hrtime(); return h[0] * 1e3 + h[1] / 1e6; };
 const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
 
-/** Our cluster layers as boxes: the black ground under them and the three regions. */
-function layersOf() {
-    return [{ name: 'ground', x: 0, y: 0, w: D.PANEL.w, h: D.PANEL.h }].concat(NAMES.map((n) => Object.assign({ name: n }, D.REGIONS[n])));
+/** Our cluster layers as boxes: the black ground under them, the dark over a whole map, and the three regions. */
+function layersOf(shape) {
+    const R = D.regionsOf(shape);
+    return [{ name: 'ground', x: 0, y: 0, w: D.PANEL.w, h: D.PANEL.h }].concat(WIDE.isShape(shape) ? [Object.assign({ name: 'veil' }, WIDE.PLACE)] : [], NAMES.map((n) => Object.assign({ name: n }, R[n])));
 }
 
 /** cluster-render's client, with the hello's cutout flag kept and the cut-outs sent (that client is not ours to change). */
 class PanelRender extends ClusterRender {
     _event(ev) {
-        if (ev && ev.ev === 'hello') { this.cuts = ev.cutout === 1; this.hosts = ev.host_layers === 1; this.hostCard = ev.host_card === 1; this.hostedNow = false; }
+        if (ev && ev.ev === 'hello') { this.cuts = ev.cutout === 1; this.hosts = ev.host_layers === 1; this.hostCard = ev.host_card === 1; this.layouts = ev.host_layout === 1; this.hostedNow = false; }
         if (ev && ev.ev === 'hosting' && ev.target === 'map') { this.hostedNow = ev.state === 'live'; this.emit('hosting', ev.state, ev.reason || ''); }
         if (ev && ev.ev === 'error' && ev.op === 'cutout') this.cuts = false;
         return super._event(ev);
     }
     cutout(c) { this._send({ op: 'cutout', target: 'panel', id: c.id, x: c.x, y: c.y, w: c.w, h: c.h }); }
-    /** The phone's map in r, its middle src of it; card: where its own turn card may be. */
-    host(r, src, card) { this._send(Object.assign({ op: 'host', into: 'panel', target: 'map', shown: 1, x: r.x, y: r.y, w: r.w, h: r.h, src_x: src.x, src_y: src.y, src_w: src.w, src_h: src.h }, this.hostCard ? card : null)); }
+    /** The phone's map in r, its middle src of it; card: where its own turn card may be; layout: the picture asked for. */
+    host(r, src, card, layout) { this._send(Object.assign({ op: 'host', into: 'panel', target: 'map', shown: 1, x: r.x, y: r.y, w: r.w, h: r.h, src_x: src.x, src_y: src.y, src_w: src.w, src_h: src.h }, this.hostCard ? card : null, this.layouts && layout ? { layout: layout } : null)); }
     unhost() { this.hostedNow = false; if (this.ready) this._send({ op: 'unhost', into: 'panel', target: 'map' }); }
     uncut(c) { this._send({ op: 'cutout', target: 'panel', id: c.id }); }
 }
 
+/** The same over the whole map; the line of values lies in all three regions of 'behind'. */
+function wideKey(n, f) {
+    const face = f.face ? f.face.key : DIALS.keyOfSpec(DIALS.specOf(f)), line = n === 'centre' || f.shape === 'behind' ? D.mapLine(f) : null;
+    if (n === 'left') return JSON.stringify([face, DIALS.speedOf(f), f.limit && f.limit.value, line]);
+    if (n === 'right') return JSON.stringify([face, DIALS.revsOf(f), DIALS.coldOf(f), !!f.attack, !!f.slam, f.mode, f.modeClass, line]);
+    return JSON.stringify([face, line, WIDE.keyOfMusic(f.music), f.flap]);
+}
 /** What a region shows, so a region is drawn again only when it changes (the revs to 50 rpm). */
 function keyOf(n, f) {
+    if (WIDE.isShape(f.shape)) return wideKey(n, f);
     if (DIALS.isLook(f.look) && !(n === 'centre' && f.window)) {
         const face = f.face ? f.face.key : DIALS.keyOfSpec(DIALS.specOf(f));
         if (n === 'left') return JSON.stringify([face, DIALS.speedOf(f), f.limit && f.limit.value]);
         if (n === 'right') return JSON.stringify([face, DIALS.revsOf(f), DIALS.coldOf(f), !!f.attack, !!f.slam]);
-        return JSON.stringify([face, f.mode, f.modeClass, f.oil, f.coolant, f.outside, !!f.cold, f.flap]);
+        return JSON.stringify([face, f.mode, f.modeClass, f.oil, f.coolant, f.outside, !!f.cold, f.flap, WIDE.keyOfMusic(f.music)]);
     }
     if (n === 'left') return JSON.stringify([f.speed === null || f.speed === undefined ? null : Math.round(f.speed), f.speedUnit, f.limit && f.limit.value, f.accent, !!f.night]);
     if (n === 'right') return JSON.stringify([typeof f.rpm === 'number' ? Math.round(f.rpm / 50) : null, f.max, f.redline, f.cold && f.cold.rpm, !!f.attack, !!f.slam, f.accent, !!f.night]);
@@ -155,23 +174,43 @@ function keyOf(n, f) {
     return JSON.stringify([f.look, f.accent, f.mode, f.modeClass, f.oil, f.coolant, f.outside, f.tempUnit, !!f.cold, f.tiles, f.tyres, f.flap, !!f.night]);
 }
 
+/** The three regions of one shape ('dials': the usual ones) and what of them is on the renderer. */
+class RegionSet {
+    constructor(shape) {
+        this.shape = shape; this.at = D.regionsOf(shape); this.layers = {}; this.cv = {}; this.prev = {}; this.whole = {}; this.keys = {};
+        NAMES.forEach((n) => { const r = this.at[n]; this.cv[n] = new Canvas(r.w, r.h); this.prev[n] = new Canvas(r.w, r.h); this.whole[n] = true; });
+    }
+    make(cr, visible) {
+        NAMES.forEach((n) => {
+            const r = this.at[n];
+            this.layers[n] = cr.image({ target: 'panel', klass: 'content', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: FPS, visible: visible });
+            this.whole[n] = true;
+        });
+        this.keys = {};
+        return NAMES.every((n) => this.layers[n]);
+    }
+    drop(cr) { NAMES.forEach((n) => { if (this.layers[n]) cr.drop(this.layers[n]); this.whole[n] = true; }); this.layers = {}; this.keys = {}; }
+    has(ref) { return !!ref && NAMES.some((n) => this.layers[n] === ref); }
+    sent() { return NAMES.every((n) => !this.whole[n]); }
+}
+
 class Panel {
     constructor(log) {
         this.log = log;
         this.cr = null; this.ready = new Ready({ target: 'panel', upMs: UP_PANEL_MS }); this.may = ''; this.state = 'off'; this.capKb = null; this.sentLog = [];
-        this.layers = {}; this.bg = 0; this.cut = false; this.lastAt = 0; this.wholeAt = -Infinity; this.now = 0;
-        this.cv = {}; this.prev = {}; this.whole = {}; this.keys = {}; this.flash = new FlashGuard(); this.mode = null;
+        this.bg = 0; this.cut = false; this.lastAt = 0; this.wholeAt = -Infinity; this.now = 0;
+        this.dials = new RegionSet('dials'); this.cur = this.dials; this.next = null; this.late = 0; this.veil = 0; this.veilOf = '';
+        this.flash = new FlashGuard(); this.mode = null; this.unhostAt = -Infinity; this.lostAt = null; this.againAt = -Infinity; this.wideNo = false;
         this.asked = false; this.mapNo = false; this.mapWant = null; this.faces = new DIALS.Faces(D.REGIONS);
-        NAMES.forEach((n) => { const r = D.REGIONS[n]; this.cv[n] = new Canvas(r.w, r.h); this.prev[n] = new Canvas(r.w, r.h); });
         // our layers against what the car keeps for itself (viewmask.js, T228): warnings only, the tests keep it empty
-        VM.check(layersOf(), D.CUTS).forEach((w) => log.warn('cluster: ' + w));
+        ['dials'].concat(Object.keys(WIDE.SHAPES)).forEach((s) => VM.check(layersOf(s), D.CUTS).forEach((w) => log.warn('cluster: ' + w)));
     }
     _client() { return new PanelRender('p96_hud_panel'); }
     _connect() {
         if (this.cr) return;
         this.cr = this._client();
         this.cr.onFail = (where, e) => this.log.warn('cluster: cluster-render ' + where + ' failed: ' + (e && e.message || e));   // F205
-        this.cr.on('ready', () => { this.asked = false; this.mapNo = false; this._drop(); this.ready.reset(this.now); this.log.info('cluster: connected to cluster-render (' + this.cr.targets + (this.cr.cuts ? '' : ', cannot cut out') + ')'); });
+        this.cr.on('ready', () => { this.asked = false; this.mapNo = false; this.wideNo = false; this._drop(); this.ready.reset(this.now); this.log.info('cluster: connected to cluster-render (' + this.cr.targets + (this.cr.cuts ? '' : ', cannot cut out') + ')'); });
         this.cr.on('disconnected', () => this.log.warn('cluster: cluster-render went away, reconnecting'));
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'panel') return;
@@ -183,11 +222,13 @@ class Panel {
         this.cr.on('status', (text) => this.ready.heard(text, this.now));
         this.cr.on('refused', (op, ref, reason) => {
             this.log.warn('cluster: refused ' + op + ': ' + reason);
+            // one of the pictures for the whole map: the dials that are up stay, the map goes between them
+            if ((this.next && this.next.has(ref)) || (ref && ref === this.veil)) { this.wideNo = true; if (WIDE.isShape(this.cur.shape)) this._drop(); else this._undo(); }
             if (op === 'host') { this.asked = false; this.mapNo = true; }     // not asked again on this connection
             // a refused cut-out: BMW's gear or messages could be under ours, so nothing stays
             if (op === 'cutout') { this._drop(); this.flash.hit(this.now, this.mode); }
         });
-        this.cr.on('hosting', (state, why) => this.log.info('cluster: the phone\'s map ' + (state === 'live' ? 'has its place between the dials' : 'waits: ' + why)));
+        this.cr.on('hosting', (state, why) => this.log.info('cluster: the phone\'s map ' + (state === 'live' ? 'has its place' : 'waits: ' + why)));
         this.cr.on('budget', (capKb) => { this.capKb = capKb > 0 ? capKb : null; });
         // held off until the next ignition (F194): the client sends nothing more, the page says why
         this.cr.on('quarantine', (reason) => {
@@ -199,12 +240,13 @@ class Panel {
     _drop() {
         if (this.cr) {
             if (this.asked) this.cr.unhost();
-            NAMES.forEach((n) => { if (this.layers[n]) this.cr.drop(this.layers[n]); });
+            this.cur.drop(this.cr);
+            if (this.next) this.next.drop(this.cr);
+            if (this.veil) this.cr.drop(this.veil);
             if (this.bg) this.cr.drop(this.bg);
             if (this.cut && this.cr.ready) D.CUTS.forEach((c) => this.cr.uncut(c));
         }
-        this.layers = {}; this.bg = 0; this.cut = false; this.keys = {}; this.asked = false;
-        NAMES.forEach((n) => { this.whole[n] = true; });
+        this.cur = this.dials; this.next = null; this.veil = 0; this.veilOf = ''; this.bg = 0; this.cut = false; this.asked = false; this.lostAt = null;
     }
     close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
     warm(f) { if (!DIALS.isLook(f.look)) return true; this.faces.step(f, FACE_MS); return this.faces.ready(f); }
@@ -216,26 +258,91 @@ class Panel {
         D.CUTS.forEach((c) => this.cr.cutout(c)); this.cut = true;
         this.bg = this.cr.image({ target: 'panel', klass: 'content', z: -10, x: 0, y: 0, w: D.PANEL.w, h: D.PANEL.h, iw: 8, ih: 8, fps: 1 });
         if (this.bg) { const b = Buffer.alloc(8 * 8 * 4); for (let i = 3; i < b.length; i += 4) b[i] = 255; this.cr.pixels(this.bg, null, b); }
-        NAMES.forEach((n) => {
-            const r = D.REGIONS[n];
-            this.layers[n] = this.cr.image({ target: 'panel', klass: 'content', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: FPS });
-            this.whole[n] = true;
-        });
+        this.cur.make(this.cr);
     }
 
-    /** Asks for the phone's map between the dials, or gives it back; true when the centre may be clear for it now. */
-    _map(m) {
-        this.mapWant = m || null;
-        const want = !!m && m.live && this.cr.hosts === true && !this.mapNo && !this.whole.centre;
-        if (want !== this.asked) {
-            this.asked = want;
-            if (want) { this.cr.set(this.bg, { exclusive: true }); this.cr.host(D.MAP.at, D.MAP.src, D.MAP.card); } else { this.cr.unhost(); this.cr.set(this.bg, { exclusive: false }); }
+    /** The map's place asked for ('middle', 'behind', 'edge') or given back (false). */
+    _ask(which, now) {
+        if (which === this.asked) return;
+        if (this.asked) { this.asked = false; this.unhostAt = now; this.cr.unhost(); this.cr.set(this.bg, { exclusive: false }); }
+        if (!which || now - this.unhostAt < HOST_GAP_MS) return;
+        const m = D.MAPS[which];
+        this.asked = which; this.cr.set(this.bg, { exclusive: true }); this.cr.host(m.at, m.src, m.card, m.layout);
+    }
+    /** This renderer can put the map across the whole display. */
+    _canWide() { return this.cr.hosts === true && this.cr.layouts === true && !this.mapNo && !this.wideNo; }
+    /** The shape the whole map wants now, or null: our usual dials. */
+    _shape(m, now) {
+        if (!m || !WIDE.isShape(m.size) || !this._canWide()) return null;
+        if (this.cur.shape !== m.size) return m.live && now >= this.againAt ? m.size : null;
+        if (m.live && m.inside && this.cr.hostedNow === true) { this.lostAt = null; return m.size; }
+        if (this.lostAt === null) this.lostAt = now;
+        return now - this.lostAt < GONE_MS ? m.size : null;
+    }
+    /** Between the dials: asked for or given back; true when the centre may be clear for it now. */
+    _middle(m, now) {
+        const want = !!m && m.live && (!WIDE.isShape(m.size) || !this._canWide()) && this.cr.hosts === true && !this.mapNo && !this.cur.whole.centre;
+        this._ask(want ? 'middle' : false, now);
+        return this.asked === 'middle' && this.cr.hostedNow === true && m.inside;
+    }
+    /** What was begun for the whole map taken back; the dials that are up stay. */
+    _undo() {
+        if (this.next) { this.next.drop(this.cr); this.next = null; }
+        if (this.veil) { this.cr.drop(this.veil); this.veil = 0; this.veilOf = ''; }
+        if (this.asked && this.asked !== 'middle') this._ask(false, this.now);
+    }
+    /** The dark over the map: all black until our new regions are up, then the shape's own. */
+    _veil(shape, night) {
+        const key = shape ? shape + (night ? ' night' : ' day') : 'black', p = WIDE.PLACE;
+        if (!this.veil) this.veil = this.cr.image({ target: 'panel', klass: 'content', z: -5, x: p.x, y: p.y, w: p.w, h: p.h, iw: WIDE.VEIL.w, ih: WIDE.VEIL.h, sampling: 'bilinear', fps: 1 });
+        if (!this.veil || key === this.veilOf) return;
+        const b = shape ? WIDE.veil(shape, night) : Buffer.alloc(WIDE.VEIL.w * WIDE.VEIL.h * 4);
+        if (!shape) for (let i = 3; i < b.length; i += 4) b[i] = 255;
+        if (this.cr.pixels(this.veil, null, b)) this.veilOf = key;
+    }
+    /** From the dials that are up to those that want is about, a step at each picture; true when this picture's turn is used. */
+    _change(want, f, ready, now) {
+        const to = want && want !== this.cur.shape && !WIDE.isShape(this.cur.shape) ? want : 'dials';      // one whole map to the other: over the dials
+        if (this.next && this.next.shape !== to) this._undo();
+        if (to !== 'dials') {
+            this._veil(null);
+            if (!this.veil) { this.wideNo = true; return false; }
+            this._ask(to, now);
         }
-        return want && this.cr.hostedNow === true && m.inside;
+        if (!ready) return false;                                           // the picture that is up comes first
+        const g = Object.assign({}, f, { shape: to, window: false, face: null });
+        if (to !== 'dials' || DIALS.isLook(f.look)) {
+            g.face = this.faces.step(g, FACE_MS);
+            if (!g.face || g.face.key !== DIALS.keyOfSpec(DIALS.specOf(g))) return false;
+        }
+        if (to !== 'dials' && !(this.cr.hostedNow === true && f.map.inside)) return false;
+        if (!this.next) {
+            this.next = to === 'dials' ? this.dials : new RegionSet(to); this.late = 0;
+            if (!this.next.make(this.cr, false)) { this.wideNo = true; if (WIDE.isShape(this.cur.shape)) this._drop(); else this._undo(); return false; }
+        }
+        if (!this.next.sent()) { this._send(this.next, g, now, true); return false; }
+        // all there: the values of this moment, then the two change places
+        if (!this._send(this.next, g, now) && ++this.late < 8) return true;
+        const old = this.cur;
+        NAMES.forEach((n) => this.cr.set(this.next.layers[n], { visible: true }));
+        old.drop(this.cr);
+        this.cur = this.next; this.next = null;
+        if (to === 'dials') {
+            this.againAt = this.lostAt === null ? now : now + AGAIN_MS;
+            this._undo();
+        } else this._veil(to, !!f.night);
+        this.lostAt = null;
+        this.log.info('cluster: ' + (to === 'dials' ? 'our usual dials again' : 'the map across the whole cluster'));
+        return true;
     }
     mapSays() {
-        if (!this.mapWant || !this.bg || !this.cr) return 'off';
-        return !this.cr.hosts || this.mapNo ? 'old' : !this.mapWant.live ? 'none' : this.cr.hostedNow && this.mapWant.inside ? 'on' : 'wait';
+        const m = this.mapWant;
+        if (!m || !this.bg || !this.cr) return 'off';
+        if (!this.cr.hosts || this.mapNo) return 'old';
+        if (!m.live) return 'none';
+        const whole = WIDE.isShape(m.size) && this._canWide();
+        if (!(this.cr.hostedNow && m.inside) || (whole && this.cur.shape !== m.size)) return 'wait';
+        return WIDE.isShape(m.size) && !whole ? 'small' : 'on';
     }
 
     show(on, f, now) {
@@ -255,39 +362,59 @@ class Panel {
             return;
         }
         if (now - this.lastAt < 1000 / FPS - 2) return;
-        let face = null;
-        if (DIALS.isLook(f.look)) {
-            face = this.faces.step(Object.assign({}, f, { window: !!this.bg && this.asked && this.cr.hostedNow === true && !!f.map && f.map.inside }), FACE_MS);
+        this.mapWant = f.map || null;
+        if (this.bg && WIDE.isShape(this.cur.shape)) f = Object.assign({}, f, { shape: this.cur.shape });
+        let face = null, ready = true;
+        if (f.shape || DIALS.isLook(f.look)) {
+            const q = Object.assign({}, f, { window: !f.shape && !!this.bg && this.asked === 'middle' && this.cr.hostedNow === true && !!f.map && f.map.inside });
+            face = this.faces.step(q, FACE_MS); ready = !!face && face.key === DIALS.keyOfSpec(DIALS.specOf(q));
             // no still picture yet: nothing is put up; what is up already stays with live values, drawn as Our dials
-            if (!face) { if (!this.bg) return; f = Object.assign({}, f, { look: 'theme' }); }
+            if (!face) { if (!this.bg || f.shape) return; f = Object.assign({}, f, { look: 'theme' }); }
         }
         if (!this.bg) this._make();
-        f = Object.assign({}, f, { window: this._map(f.map), face: face });
         this.lastAt = now;
+        const want = this._shape(f.map, now);
+        if (want || f.shape) {
+            if (f.shape) this._veil(f.shape, !!f.night);
+            if (this.cur.sent() && (want || 'dials') !== this.cur.shape && this._change(want, f, ready, now)) return;
+        } else this._undo();
+        f = Object.assign({}, f, { window: !f.shape && !want && this._middle(f.map, now), face: face });
+        this._send(this.cur, f, now);
+    }
+    /** The set's regions that changed, sent; one: at most one of them (a hidden set, in the first one's shadow). True: all of it is there. */
+    _send(set, f, now, one) {
+        let left = 0, did = false;
         NAMES.forEach((n) => {
-            const layer = this.layers[n];
-            if (!layer) return;
+            const layer = set.layers[n];
+            if (!layer || (one && (did || !set.whole[n]))) return;
             const key = keyOf(n, f);
-            if (key === this.keys[n]) return;
-            const r = D.REGIONS[n], cv = this.cv[n];
+            if (key === set.keys[n]) return;
+            const r = set.at[n], cv = set.cv[n], whole = set.whole[n];
+            left++;
+            if (one && now - this.wholeAt < WHOLE_GAP_MS) return;
             D.draw(n, cv, f);
-            const whole = this.whole[n];
             if (whole && now - this.wholeAt < WHOLE_GAP_MS) return;
-            const rs = whole ? null : cellBoxes(this.prev[n].d, cv.d, r.w, r.h);
+            const rs = whole ? null : cellBoxes(set.prev[n].d, cv.d, r.w, r.h);
             const bytes = rs ? rs.reduce((s, q) => s + 8 + 4 * q.w * q.h, 0) : 4 * r.w * r.h;
-            if (!this._fits(bytes, now)) return;
+            if (!this._fits(bytes, now, whole ? null : set.sent() ? this.next : set)) return;
             const ok = rs ? (!rs.length || this.cr.pixels(layer, rs, packRects(cv.d, r.w, rs))) : this.cr.pixels(layer, null, asBuffer(cv.d));
             if (!ok) return;
             if (whole) this.wholeAt = now;
-            this.keys[n] = key; this.whole[n] = false; this.prev[n].d.set(cv.d);
-            if (!rs || rs.length) this.sentLog.push([now, bytes]);
+            set.keys[n] = key; set.whole[n] = false; set.prev[n].d.set(cv.d); did = true; left--;
+            if (!rs || rs.length) this.sentLog.push([now, bytes, whole]);
         });
+        return !left && NAMES.every((n) => set.keys[n] !== undefined);
     }
-    /** Within our cap and the renderer's over the last second; a whole picture alone in its second always goes. */
-    _fits(bytes, now) {
+    /** Within our cap and the renderer's over the last second; a whole picture alone in its second always goes. due: the
+     * regions with whole pictures still to come, which keep their room, else a strong pull would hold them back for good. */
+    _fits(bytes, now, due) {
         this.sentLog = this.sentLog.filter((e) => now - e[0] < 1000 && e[0] <= now);
         if (!this.sentLog.length) return true;
         const cap = Math.min(OWN_KBS, this.capKb || OWN_KBS) * 1024;
+        if (due) {
+            const room = cap - Math.max.apply(null, NAMES.map((n) => (due.whole[n] ? 4 * due.at[n].w * due.at[n].h : 0)));
+            if (this.sentLog.reduce((s, e) => s + (e[2] ? 0 : e[1]), 0) + bytes > Math.max(room, cap / 4)) return false;
+        }
         return this.sentLog.reduce((s, e) => s + e[1], 0) + bytes <= cap;
     }
 }
