@@ -14,6 +14,22 @@ and only the service items the car itself can reset get a Reset. The screenshots
 
 ![Health working](../../docs/media/p96_health/demo.gif)
 
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet.
+
+- **Every fault with its story**: when it came and went, its freeze frame, the values each time it came, and where its unit sits in the car.
+- **Recorder** (New): the last 10 minutes kept with one tap or by a held button you choose, for the fault that is gone before you can look.
+- **Diagnose** (New): learns how your car usually runs, shows the moment a value left its line, freezes the last 30 seconds and runs a
+  garage test.
+- **Clear with care**: reads again first, saves the report, warns what clearing the engine unit costs, and answers unit by unit.
+- **One score** over the whole car, and a report your mechanic opens from a QR code.
+- **Service reset**, your own parts and intervals, tyre sets, your own rules.
+- **Events**: misfire, knock, lean or rich, each with the 20 seconds before it.
+- **The head unit's own health**: how busy it is and which apps load it.
+
+## Pages and pictures
+
 | Page | Screenshot |
 |---|---|
 | Overview: the score and six checks | ![](../../docs/media/p96_health/overview.png) |
@@ -257,7 +273,7 @@ never by themselves:
   match the amplifier) and B7F500 (the microphone calibration is lost); Health names both, and a clear does not cure
   them. Others report that a flash also wipes the head unit's coding and deletes Digital Key pairings, and that a
   restore of the saved coding (NCD) with E-Sys is more reliable than a partial restore. Health never flashes or codes.
-- Tested on the PC preview with demo data only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
+- Runs with live values in a G20 330i (iDrive 7); not every function was tried there, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's
 cylinders, as many as its engine unit lists (3, 4, 6 or 8); a V8's two banks side by side, bank 2's ignition from its

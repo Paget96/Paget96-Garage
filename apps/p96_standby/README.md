@@ -4,9 +4,24 @@ Standby is a calm screen for waiting in the car and for night drives. A big cloc
 move, the date, and under it the outside temperature, the 12 V battery and the range. After a few
 seconds the menu fades out and only the clock stays; a tap brings it back. At night only the time
 stays, large and dim on black, in the app's colour (the cabin light's, with Follow ambient lighting). Glance shows the car at a glance, Last drive this drive and today. Standby only
-reads.
+reads, except the steering wheel heating, which is off until you set it.
 
 ![Standby working](../../docs/media/p96_standby/standby.gif)
+
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet.
+
+- **A night clock that does not glare**: the time alone on black, from 100 % down to 15 % bright, following the car's own day and night.
+- **Digits that never move**, and a menu that fades out until you tap.
+- **Where you parked**: a note on the clock until you drive off.
+- **A trip book that writes itself**, and the distance and consumption since you last refuelled.
+- **Valet log** (New) behind a PIN: how far, how fast and how long, while someone else had the car.
+- **Weather** (New): six days for a place you pick; where the car is never leaves it.
+- **Charging** (New) for a plug-in hybrid or an electric car, and **Now playing**.
+- **Steering wheel heating from one button** (New), a favourite button or a key you choose.
+
+## Pages and pictures
 
 | Page | Screenshot |
 |---|---|
@@ -86,7 +101,7 @@ A card, a row or a small value appears only once your car has sent its value.
 
 ## Limits
 
-- Nothing has been tested on a car yet.
+- The clock and the live values run in a G20 (iDrive 7); what is marked New above is not tried on a car yet.
 - Windows and the central lock are found by the names of the door panel's fields, the sunroof by statusSHD and
   positionSHD; whether your car sends them, and under which names, is not known yet. Without them the card shows the
   doors only. A door switch or a window that says nothing valid (2 or 3 on a door, 150 and up on a window) is left out.
@@ -106,7 +121,7 @@ A card, a row or a small value appears only once your car has sent its value.
   under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - The valet log keeps its PIN only as a salted hash, and the log in the app's data folder, never in the log or a report.
   No position is read: its distance is the one driven, from the speed. Its limits are in km/h, rpm and metres, taken when
-  it goes on. It is a log, not a lock: it notes what happened and stops nothing. Nothing has been tested on a car yet.
+  it goes on. It is a log, not a lock: it notes what happened and stops nothing. Not tried on a car yet.
 - The head unit sends no word before it switches off, so a drive is saved every minute and the last minute can be missing;
   such a drive goes into Trips at the next start. The head unit's clock can be wrong for a few seconds after a start: a drive
   moves with the clock when it is set, and nothing is dated by a clock before 2025.

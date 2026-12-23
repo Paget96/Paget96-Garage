@@ -26,6 +26,21 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 
 ![Datalog explained: the boost popup and How to use](../../docs/media/p96_datalog/explain.gif)
 
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet.
+
+- **Every distance**: 201 m, 402 m, 1/2 mile and 1000 m, corrected for the weather, with start lights that tell you apart from the car.
+- **Laps with no list of tracks** (New): drive one lap and the track is known.
+- **Drift** (New): your car in 3D at its real angle, points and a replay of every slide.
+- **Dyno** from one pull, and **Bottleneck**: what holds the car back and what to upgrade first, with the evidence.
+- **Warm-up**: how far you may rev right now, what holds it and when full revs come, also as a home-screen widget (New).
+- **Engine page**: all 13 values at once, whether the engine is off, and why a value is missing.
+- **A cockpit you arrange yourself**, two runs side by side, clips of the last minute.
+- **xDrive** (New): where the torque goes and each wheel's speed; xDrive off by a held button you choose, for a closed road or a track, only on
+  the stability units where it is confirmed.
+- **Fuel**: the ethanol share or a blend calculator, and the speed your car burns least at (New).
+
 **Drift: your car sliding, the points as they come in.**
 
 ![Drift: a slide to one side, over to the other and back, the points and the multiplier climbing, then the result](../../docs/media/p96_datalog/drift.gif)
@@ -331,8 +346,8 @@ DSC button always works, and every new start begins with DSC on.
 - The wastegate position is the engine unit's own reading of its electric actuator; engines with a vacuum wastegate
   do not report one, and the engine unit gives no wastegate target to compare with.
 - The identifiers are BMW's DME8FF_R ones (B38, B48, B58, the V8s' engine units in the same family); a diesel's
-  engine unit answers some of them. Not tried on a car yet: tested with demo data in the PC preview and the emulator.
-  iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
+  engine unit answers some of them. The Engine page's values were seen in a G20 330i (B48, iDrive 7) with the engine off; other
+  engines wait for a car, and iDrive 8 is not tried yet.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, whatever its engine. Four and six cylinders
 with one turbo: boost, the electric wastegate, the dyno. Two turbos (S58): both drawn in the air path and the

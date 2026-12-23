@@ -14,9 +14,31 @@ controller the way a workshop tester does, and the car takes them back by itself
 stops. The ambient colour you choose stays on when you leave the app, until The car's own colour or Stop all.
 
 The ambient light, the sequences and the flashes come from idrive7-apps' Ambient config (MIT; the
-sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights yet.
+sequences from Paget96's Exterior Lights, PR #254). The ambient colours were seen in a G20 (iDrive 7) and a BMW XM (iDrive 8); the
+shows are not tried on a car as Lights yet.
 
 ![Lights working](../../docs/media/p96_lights/lights.gif)
+
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet.
+
+- **Any colour, by region or a single strip** (the strip is New), on a see-through 3D cabin you turn and tap.
+- **A colour for each drive mode**, fading over 1.5 s, or a whole saved look (New). Up to 8 saved looks.
+- **Roof** (New): the lamps by the reading lights follow in the car's own twelve colours, which Lights learns by itself.
+- **While driving** (New), each off until you turn it on: turn signal glow on the doors, dimmer at night, a red flash at the shift point.
+- **Power** (New): the harder the engine works, the redder the cabin.
+- **Night**: the ambient light off with one press, from a favourite button or a key you choose (New).
+- **BMW colours only**: the car's own menu does all the lighting, for those who want exactly that.
+- **Light shows on your own car**, built beat by beat on a turning 3D car, started and stopped from the high beam stalk, only while it stands.
+- **Charge light** (New): the cabin fills up to the battery's charge.
+- **Read coding**: every read is kept as a backup, with what changed since the last one.
+
+| Roof | While driving |
+|---|---|
+| ![](../../docs/media/p96_lights/ambient-roof.png) | ![](../../docs/media/p96_lights/settings-driving.png) |
+
+## Pages and pictures
 
 | Page | Screenshot |
 |---|---|

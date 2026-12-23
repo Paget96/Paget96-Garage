@@ -9,15 +9,15 @@ stated" instead of guessing.
 | --- | --- | --- | --- | --- | --- |
 | Datalog | app | yes, only when you tap and confirm: xDrive off and on (cars where it is confirmed); a temporary engine unit identifier for the ethanol share, off until you turn it on | no | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
 | Electric | app | yes: the driving mode helpers for plug-in hybrids | no | 7 and 8 | not yet |
-| Exhaust | app | yes: the exhaust flap | no | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
-| Health | app | yes, only when you tap and confirm: clearing faults, resetting service items | only for Describe faults, when you tap it | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
-| HUD | app | no | no | 7 and 8 | not stated |
-| Lights | app | yes: the ambient colour; light shows only while the car stands still | no | 7 and 8 | not yet |
+| Exhaust | app | yes: the exhaust flap | no | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values; the flap opened and closed from Home |
+| Health | app | yes, only when you tap and confirm: clearing faults, clearing the info memory, resetting service items | only for Describe faults, when you tap it | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
+| HUD | app | no | no | 7 and 8 | the picture only: seen on the glass of an iDrive 7 (BMW G20) and an iDrive 8 car |
+| Lights | app | yes: the ambient colour; light shows only while the car stands still | no | 7 and 8 | the ambient colours: iDrive 7 (BMW G20) and iDrive 8 (BMW XM); the shows not yet |
 | Road Conditions | app | no | no | 7 and 8 | not yet |
 | Standby | app | yes: the steering wheel heating from the favourite button or a held wheel key, off until you choose it | only for the Weather page, off until you turn it on | 7 and 8 | yes, iDrive 7 (BMW G20, B48): touch, the side menu and live values |
 
-"Tried on a car" covers what that line names, not every function of the app. iDrive 8 is not tried on a car yet for
-any app. Every app is an app run by the MGU Store in its own folder under the head unit's rules; none of them is a root
+"Tried on a car" covers what that line names, not every function of the app. On iDrive 8 only the ambient
+colours of Lights and the picture of HUD were seen in a car. Every app is an app run by the MGU Store in its own folder under the head unit's rules; none of them is a root
 tool that changes the head unit itself. Every interface each app asks for is in [DATA_TABLE.md](DATA_TABLE.md).
 
 ## Start here safely

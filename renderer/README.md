@@ -12,9 +12,9 @@ and IterioDev, built from earlier work by cauliflowermossgrape). It speaks the s
 that runs on that renderer runs on this one unchanged. On top of it we fix what gets in our way and add what
 our apps need. The plan, phases and reasons are kept by the owner; this file says what is here now.
 
-**Status: a test tool in the MGU Store, optional.** It builds and its tests pass on a PC; it has not yet run on a head
-unit. The Store lists it from this repository (`mgu-repo.json`, `tools`) as "Paget96 Garage renderer (test)". Nothing
-requires it: Paget96 Garage apps use it when it runs and the renderer they always used when it does not.
+**Status: used by every Paget96 Garage app.** It runs in the developer's G20 (iDrive 7). The Store lists it from this repository
+(`mgu-repo.json`, `tools`) and installs it with the first Garage app, as each app's `app.json` requires it. When it does not
+run, the apps draw through the renderer they always used.
 
 ## How the apps find it
 

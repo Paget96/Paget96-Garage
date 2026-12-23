@@ -7,6 +7,16 @@ Conditions only reads. It is new and has not been tried on a car yet.
 
 ![Road Conditions working](../../docs/media/p96_roadconditions/roadconditions.gif)
 
+## What is special
+
+- **One word first**: ICE RISK, GUSTY, GETTING COLD or NO WARNING.
+- **Ice with its trend**: it sees the temperature falling, not only that it is cold.
+- **Side wind with no wind sensor**: estimated from how much you correct the steering on a straight road.
+- **Ready when you open it**: the last 30 minutes are already on the chart.
+- **It never says the road is safe**, because the car cannot know that.
+
+## Pages and pictures
+
 | Page | Screenshot |
 |---|---|
 | Now | ![](../../docs/media/p96_roadconditions/now.png) |

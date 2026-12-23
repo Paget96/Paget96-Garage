@@ -5,7 +5,8 @@
 </p>
 
 <p align="center">
-  <b>Custom BMW iDrive apps: live engine data, a full car health check, the exhaust flap under your control, a calm clock and the car's lights.</b><br>
+  <b>Custom BMW iDrive apps: live engine data, a full car health check, the exhaust flap, a head-up display of your own, the car's lights and a calm clock.</b><br>
+  Put a function on the button you choose. A look for the day and one for the night, in the colour of your own cabin.<br>
   One modern look after BMW's own newest system (Operating System X), drawn by the GPU at up to 60 fps (only while something moves), installed and updated from the MGU Store.
 </p>
 
@@ -38,6 +39,205 @@
 </p>
 <p align="center"><sub>Lights: the ambient light on a cabin you turn with a finger, and light shows on a turning 3D car.</sub></p>
 
+## What sets Paget96 Garage apart
+
+Every function named here is built. **New** means built and tested on a PC, still waiting for its first try in a car. What was
+seen in a car, and what the Releases source gets only with its next update, is under [Status](#status). What needs iDrive 7
+says so.
+
+Jump to: [Your buttons](#apart-buttons) · [Day and night](#apart-night) · [The look](#apart-look) · [HUD and cluster](#apart-hud) ·
+[Lights](#apart-lights) · [Exhaust](#apart-exhaust) · [Datalog](#apart-datalog) · [Health](#apart-health) ·
+[Standby, Electric, Road Conditions, Video](#apart-more) · [All apps](#apart-all)
+
+<a id="apart-buttons"></a>
+### Your buttons, your functions
+
+**Hold the button you want, and the app shows which one the car reported. Tap OK and it is yours.** No list to search
+and no special wheel needed: any wheel key your car lists, and any other button in the car the head unit tells apps about.
+
+| The app names the button you hold | The function and its key, in Settings |
+|---|---|
+| ![Choose a key: the app shows the button it saw, with OK to use it](docs/media/p96_exhaust/key-any.png) | ![Settings, Flap by a held key](docs/media/p96_exhaust/settings-key.png) |
+
+| Hold it for | And |
+|---|---|
+| **Exhaust**, about 2 s | the flap opens, closes or goes back to auto while you still hold it, and a sign says what it did, on the HUD or the iDrive 7 cluster, with a tone if you want one |
+| **HUD**, 1 to 3 s | the head-up picture goes on or off, or to its next layout |
+| **Lights**, 2 s | Night: the whole ambient light off, and back with the next hold |
+| **Standby**, on its screen | the next page, or the steering wheel heating |
+| **Datalog**, 4 s | xDrive off and on again, on the stability units where it is confirmed; for a closed road or a track |
+| **Health**, 1 to 3 s | the last 10 minutes of the car are kept, for the fault that is gone before you can look |
+| **Video**, 1 to 3 s | play or pause |
+| **The high beam stalk**, 2 to 5 quick pulls | your light show starts; holding the stalk stops it |
+
+- **Off until you turn it on**, works with the app closed (Standby and Video: while they are on the screen), and only while the
+  car stands with the ignition on. A short press stays the button's own job.
+- **Safe by design.** The buttons are only read. Resume and anything named after the brakes, gears, stability, the engine,
+  hazard lights or cruise control is refused, and so is a key another Garage app already uses. Tap the key's name to try it.
+- **No keys listed by your car?** The app says so, and the same functions work from a favourite button (Settings, When the app opens).
+- **Honest limits (New).** Cancel is the one key whose place is proven. Buttons outside the wheel's own list work only in an app
+  the Store built in your car from a branch of this repository; the ready made packages hear the wheel's list. Which
+  buttons a car announces differs from car to car.
+
+<a id="apart-night"></a>
+### Day and night
+
+| By day | By night |
+|---|---|
+| ![Health in the Light theme](docs/media/theme-day.png) | ![Health in the Dark theme](docs/media/theme-night.png) |
+
+- **Every app has a day and a night look.** Theme on Sunrise / sunset follows the car's own day and night signal; Light and
+  Dark hold one. One switch for all the apps.
+- **A night clock that does not glare.** Standby becomes the time alone, large and dim on black, from 100 % down to 15 % bright,
+  with the outside temperature, the speed, both or nothing under it.
+- **The cabin at night.** Night turns the ambient light off with one press. **New:** Dimmer at night puts your
+  colours at half brightness when the car switches to night, and the effects while driving turn soft.
+
+| The night clock | Night in Lights |
+|---|---|
+| ![Standby at night](docs/media/p96_standby/night.png) | ![Lights: Night](docs/media/p96_lights/ambient-night.png) |
+
+<a id="apart-look"></a>
+### The look and the feel
+
+- **BMW's newest look on iDrive 7 and 8**: a deep page with a drifting aurora, thin lines instead of boxes, a side menu, light
+  that glows where you are ([more about it](#bmw-operating-system-x-on-your-idrive-7)).
+- **It takes the colour of your cabin, live.** The page, titles and accents follow the ambient light, also when a drive mode changes
+  it. Green, amber and red never change, because they mean something. No ambient light? Nine colours to pick from.
+- **A real 3D car you turn with a finger**, in your own car's paint code. **New:** it keeps every angle it has drawn, so turning it
+  took 1.2 s of processor time instead of 7 in our PC test, and the car stays under your finger.
+- **Up to 60 fps, and nothing at all while nothing moves.** Values glide, colours fade, pages come in; nothing jumps.
+- **Drawn by [our own GPU renderer](#our-renderer)**, made to step back for BMW's own popups and warnings.
+- **Read from the driver's seat**: one scale of large text in every app, big touch areas, the iDrive controller everywhere.
+- **Every card explains itself**: an (i) with what it shows, what is normal and a moving drawing, and How to use with an
+  animation for every topic.
+- **Laid out for each screen**: 1920 x 720 on iDrive 7 and 2880 x 960 on iDrive 8, edge to edge.
+- **English and Russian**, changed once for all the apps.
+
+<a id="apart-hud"></a>
+### The head-up display and the cluster
+
+- **Four layouts**: Drive, Track, Turn and Minimal, one for each drive mode if you like, or hidden there. Its place and size on the
+  glass can differ by drive mode too.
+- **The shift point comes from your engine**, not from a setting: the red line is read, held lower while the oil is cold, and it
+  climbs as the oil warms, with the reason in a word. **New:** it learns a shift point for each gear and your own reaction time.
+- **New: it fits around BMW's own speed and speed limit sign.** Ours leaves them free, shows other values in that place, and puts the
+  call's time and the cruise control's set speed beside them (iDrive 7, 800 x 480 HUD).
+- **New: it stays on the glass during a call.** It steps aside while the phone rings and comes back once you answer (iDrive 7).
+  When the picture does leave, the app notes for how long and why.
+- **New: the speed as your dashboard shows it**, or the true one, and **the speed limit sign** your car's own camera reads.
+- **The road ahead**: the next turn from CarPlay, Android Auto or BMW's navigation, with the arrival time. **New:** lanes with the ones to take lit, the
+  turn after this one, a roundabout's exit, and what the car knows of ahead (a speed bump, a crossing, a toll station).
+- **Around you (New):** turn arrows in your colour, the blind spot, Auto Hold, the tyre that is low.
+- **For the track (New):** shift lights in twelve segments or in stages, the gears you may shift down to while you brake, the time to 100 km/h
+  after a launch, LESS POWER with HOT AIR when that is the reason, cool down before you switch off.
+- **Warnings over any layout**: coolant or oil too hot, large, with what to do.
+- **Hybrid values (New):** the battery, the driving mode and the electric power in place of the revs.
+- **The instrument cluster too (iDrive 7, New):** our own dials or six values between BMW's, the phone's map between the dials, the next turn, the
+  cold engine mark, large values in the middle, the filter cleaning itself. BMW's lamps, gear and messages always stay in sight.
+- **If an app ever hangs (New)**, Remove a frozen HUD takes the last picture off the glass by itself.
+
+[All of HUD](#p96_hud)
+
+<a id="apart-lights"></a>
+### Ambient light and light shows
+
+| Every drive mode its own cabin | New: the roof lamps follow too |
+|---|---|
+| ![A saved look for each drive mode](docs/media/p96_lights/ambient-modes-look.png) | ![Roof: the car's own twelve colours](docs/media/p96_lights/ambient-roof.png) |
+
+- **Any colour, by region or a single strip (New)**, on a see-through 3D cabin you turn and tap.
+- **It moves**: breathing, rainbow, wave, a fade through 2 to 5 of your colours. **New:** Power, the harder the engine works the
+  redder the cabin.
+- **Up to 8 saved looks**, and a colour or a whole look for each drive mode, fading over 1.5 s.
+- **New: Roof.** The lamps by the reading lights take only the car's own twelve colours; Lights learns them and picks the nearest.
+- **New: while you drive**, each its own switch and off at the start: the doors glow amber on the side you signal, half brightness at
+  night, a soft red flash at the shift point.
+- **Open door red**, and **Charge light (New)**: the cabin fills with light up to the battery's charge.
+- **BMW colours only**: for those who want the car to do all the lighting, the app moves the car's own menu and writes no colour.
+- **Light shows on your own car**: ready made ones, or your own built beat by beat on a 3D car, started from the high beam stalk.
+  Only while the car stands.
+- **Read coding**: reads the coding of the body, headlight and engine units, keeps every read as a backup and lists what changed.
+
+[All of Lights](#p96_lights)
+
+<a id="apart-exhaust"></a>
+### The exhaust flap, your way
+
+- **AUTO, OPEN, CLOSE**, and AUTO follows your own rules: by revs, speed, load, gear, drive mode, coolant, time of day or exhaust
+  temperature, with an "and" and a margin so the flap never clicks at the edge.
+- **It says only what the car confirmed.** What you asked, what the engine unit took and what was read back are shown apart.
+- **Two flaps** on a V8, each on its own. **New:** an option for a car with an MHD map.
+- **The particulate filter** with its load, soot and ash, each regeneration, and drives too short to clean it. Diesels: AdBlue and the
+  nitrogen oxides (New).
+- **The sound explained**: what each part damps, and what sounds better without changing anything on the car.
+
+[All of Exhaust](#p96_exhaust)
+
+<a id="apart-datalog"></a>
+### Datalog: a strip, a track and a dyno in the car
+
+- **201 m, 402 m, 1/2 mile and 1000 m** with 0 to 100, 60 to 100, trap speed and reaction, corrected for the weather so two days compare
+  fairly, and start lights that tell you apart from the car.
+- **Laps with no list of tracks (New)**: drive one lap and the track is known, three sectors, green where you gain.
+- **Drift (New)**: your car in 3D at its real angle, points, a multiplier, and every slide played again.
+- **A dyno sheet** from one full throttle pull, and **Bottleneck**: what holds the car back under load and what to upgrade first,
+  with the evidence.
+- **Warm-up**: how far you may rev right now, what holds it, and when full revs come, also on the home screen (New).
+- **A cockpit you arrange yourself**, two runs side by side, and clips of the last minute when something hard happened.
+- **New: the Engine page** shows all 13 values at once, says when the engine is off, and names why a value is missing.
+- **New: the xDrive page**: where the torque goes, each wheel's speed, and xDrive off by a held key.
+- **Fuel**: the ethanol share or an E85 blend calculator, and the speed your car burns least at (New).
+
+[All of Datalog](#p96_datalog)
+
+<a id="apart-health"></a>
+### Health: the whole car, and the fault nobody can catch
+
+| Recorder: what happened before it went wrong | Diagnose: Freeze, the last 30 seconds |
+|---|---|
+| ![Health Recorder](docs/media/p96_health/recorder.png) | ![Health Diagnose, Freeze](docs/media/p96_health/diagnose-freeze.png) |
+
+- **One score** over faults, the 12 V battery, service, tyres, oil and messages, and a report your mechanic opens from a QR code.
+- **Every fault with its story**: when it came and went, its freeze frame, the values each time it came, the unit's place in the car.
+- **Recorder (New)**: the clock gone, the map gone, a warning that came and went. The last 10 minutes are kept with one tap, or by a held key.
+- **Diagnose (New)**: learns how your car usually runs, shows the moment a value left its line, and runs a garage test: what you change, what
+  answers it, what must stay the same.
+- **Events**: misfire, knock, lean or rich, each with the 20 seconds before it.
+- **Clear with care**: it reads again first, saves the report, warns what clearing the engine unit costs, and tells unit by unit
+  what was cleared or why not.
+- **Service reset**, your parts and their intervals, summer and winter tyre sets, your own rules, and what loads the head unit.
+
+[All of Health](#p96_health)
+
+<a id="apart-more"></a>
+### Standby, Electric, Road Conditions and Video
+
+- **Standby**: a calm clock whose digits never move, the car at a glance, where you parked, a trip book that writes itself, a valet
+  log behind a PIN, what is playing. **New:** six days of weather for a place you pick, the charging page, and the steering wheel
+  heating from one button.
+- **Electric (New)**: the range learned from your own driving, electric and engine km, every cell, the battery's health by the
+  month, every charge with its cost. Plug-in hybrids, electric cars and 48 V.
+- **Road Conditions (New)**: ice risk with its trend, and the side wind read from your steering.
+- **Video** (iDrive 7, still being built): files, live streams, lists, a USB stick and YouTube with its search; a link added from your
+  phone by a QR code; it goes on where you stopped. **New:** the picture fills the whole screen under BMW's top strip, or
+  shows whole. **New: video while driving**, for the front passenger and the people in the back only: off by default, behind a
+  warning you must accept. The driver must not watch, and in many countries a screen the driver can see is against the law.
+
+<a id="apart-all"></a>
+### In every app
+
+- **Only what your car has.** A page, a value or a button appears once your car has sent it. Three cylinders to a V8, diesel, plug-in
+  hybrid or electric: found from the car's own answers.
+- **Set once, for all**: theme, colour, units, pressure, torque, language and the side of the steering wheel.
+- **Real data unless you choose demo**, and demo always says DEMO.
+- **Careful with your car.** The apps mostly read. Each thing they can change is [listed](docs/SAFE_USE.md), and it starts only from
+  your own tap, or from a rule or a switch you turned on.
+- **Private**: no account, no ads, no tracking, nothing sent by itself ([Your data](#your-data)).
+- **PIN lock** in Exhaust, Lights and Health for a passenger's fingers.
+- **A report that helps**: a QR code opens it on your phone, you see every line first. **New:** the whole log as one file, over the car's own Wi-Fi.
+- **Free and open source**, GPL-3.0: every line is here to read.
+
 | What you see live | |
 |---|---|
 | **Boost** against its target, intake and charge air, oil, coolant and gearbox temperatures | Datalog |
@@ -55,11 +255,25 @@
 > yet. On a head unit no one has tried
 > yet, send a report from the app's Settings: that is how support for it gets fixed.
 
-> **Status, December 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
-> (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. They are offered for iDrive 8
-> too, laid out for its 2880 x 960 screen and drawn at that size here, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Road Conditions is new too and not tried on a car yet. Still a preview: report what you see with
-> **Send a report** in each app's Settings, and see what an app did on its **Log** page there. The apps are in active development: issues and pull requests are
-> resolved within a few hours, 24 hours at most, in the order they were opened ([Contributing](#contributing)).
+<a id="status"></a>
+
+> **Status, December 2026.** Seen in a car so far:
+>
+> - **iDrive 7**, the developer's own BMW G20 330i (B48): Health, Datalog, Exhaust and Standby with touch, the side menu and live
+>   values; the exhaust flap opened and closed from Exhaust's Home; the ambient colours of Lights in the doors, dash and footwells; the HUD's
+>   picture on the glass; Video.
+> - **iDrive 8**, other drivers' cars: the ambient colours of Lights in a BMW XM, the HUD's picture in a G20. Most apps install there,
+>   but on some iDrive 8 units the Store could not install Datalog and HUD: that is being worked on.
+> - **No car yet:** Road Conditions, Electric, the light shows and everything marked **New**.
+>
+> **On the `develop` branch now, in Releases with the next update:** the button you choose, in every app that has one; HUD around BMW's speed,
+> during calls, with the dashboard's speed, the speed limit sign, lanes and hybrid values; the cabin while you drive and the roof that learns its
+> colours; the weather; Datalog's Engine page with all values; the whole log to your phone; the faster 3D car; and the full screen picture
+> and video while driving in Video. To have them now, pick the `develop` branch as the source in the Store instead of Releases.
+>
+> Still a preview: report what you see with **Send a report** in each app's Settings, and see what an app did on its **Log** page
+> there. The apps are in active development: issues and pull requests are resolved within a few hours, 24 hours at most, in the
+> order they were opened ([Contributing](#contributing)).
 
 ### BMW Operating System X on your iDrive 7
 
@@ -86,6 +300,7 @@ of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 
 ## Contents
 
+- [What sets Paget96 Garage apart](#what-sets-paget96-garage-apart)
 - [Install](#install)
 - [The apps](#the-apps)
 - [Gallery](#gallery)
@@ -151,13 +366,13 @@ code of any bundle of the same length, so the old app would keep running (the St
 
 | | App | What it does |
 |---|---|---|
-| <img src="apps/p96_health/icon.png" width="48"> | [Health](#p96_health) | One look at the whole car: faults with their history, 12 V battery, service, tyres, fluids, a score and a report to share |
+| <img src="apps/p96_health/icon.png" width="48"> | [Health](#p96_health) | One look at the whole car: faults with their history, 12 V battery, service, tyres, fluids, a score and a report to share, and a recorder for the fault that is gone before you can look |
 | <img src="apps/p96_datalog/icon.png" width="48"> | [Datalog](#p96_datalog) | 402 m runs with splits and weather corrected times, a dyno sheet, the bottleneck under load (what to upgrade first), boost, the air, tyres, temperatures, a log and two runs compared |
-| <img src="apps/p96_standby/icon.png" width="48"> | [Standby](#p96_standby) | A calm clock for waiting and night drives, the car at a glance, this drive and today |
+| <img src="apps/p96_standby/icon.png" width="48"> | [Standby](#p96_standby) | A calm clock for waiting and night drives, the car at a glance, this drive and today, a trip book, a valet log, the weather and the steering wheel heating from one button |
 | <img src="apps/p96_roadconditions/icon.png" width="48"> | [Road Conditions](#p96_roadconditions) | Ice risk from the outside temperature and its last 30 minutes, and the side wind estimated from your steering on straight roads (new, not yet tried on a car) |
-| <img src="apps/p96_lights/icon.png" width="48"> | [Lights](#p96_lights) | The ambient light in any colour, by region, on a cabin you turn with a finger, and light shows over the outside lamps: ready made, or your own beat by beat, flashing or fading |
-| <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules, the particulate filter and its regenerations, and a better sound without changing anything |
-| <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; it gives way to calls and the car's own lists (new, seen on the glass of one iDrive 8 car so far) |
+| <img src="apps/p96_lights/icon.png" width="48"> | [Lights](#p96_lights) | The ambient light in any colour, by region and by drive mode, saved looks and a night button, on a cabin you turn with a finger, and light shows over the outside lamps: ready made, or your own beat by beat, flashing or fading |
+| <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules or from a button you choose, the particulate filter and its regenerations, and a better sound without changing anything |
+| <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; four layouts, one per drive mode if you like, fitted around BMW's own speed, and our own dials on the iDrive 7 cluster (new, its picture was seen on the glass of an iDrive 7 and an iDrive 8 car) |
 | <img src="apps/p96_electric/icon.png" width="48"> | [Electric](#p96_electric) | The high-voltage battery of a plug-in hybrid or an electric car (a mild hybrid's 48 V battery): the real electric range learned from your driving, electric and engine km per drive, where the power goes, regen, cells, health, charging and every charge with its cost (new, not yet tried on a car) |
 | <img src="apps/p96_video/icon.png" width="48"> | [Video](#p96_video) | Your video links kept in the car: video files, live streams, whole lists and YouTube, added from your phone by a QR code or typed in; the picture while parked, or for passengers while driving if you turn that on (still being built, not in the Store yet) |
 
@@ -365,8 +580,8 @@ the bus; runs are still timed from the broadcasts.
 - The wastegate position is the engine unit's own reading of its electric actuator; engines with a vacuum wastegate
   do not report one, and the engine unit gives no wastegate target to compare with.
 - The identifiers are BMW's DME8FF_R ones (B38, B48, B58, the V8s' engine units in the same family); a diesel's
-  engine unit answers some of them. Not tried on a car yet: tested with demo data in the PC preview and the emulator.
-  iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
+  engine unit answers some of them. The Engine page's values were seen in a G20 330i (B48, iDrive 7) with the engine off; other
+  engines wait for a car, and iDrive 8 is not tried yet.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, whatever its engine. Four and six cylinders
 with one turbo: boost, the electric wastegate, the dyno. Two turbos (S58): both drawn in the air path and the
@@ -452,8 +667,8 @@ from the engine unit the oil level and the km on the
 oil and spark plugs. While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
 car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not. Nothing is read in the background over the diagnostic link.
 
-**What it writes, and only these two.** Both only when you tap and confirm, with the engine off and the ignition on,
-never by themselves:
+**What it writes, and only these three.** Each only when you tap and confirm, with the engine off and the ignition on,
+never by itself:
 
 - **Clear faults** empties the fault memory of the units you tick (UDS 14 FF FF FF to each of them, never to all
   units at once), the way a workshop tester does. Every unit with a fault is ticked for you except the engine unit
@@ -461,10 +676,12 @@ never by themselves:
   (catalyst, oxygen sensors, misfire, fuel system and the others) back to not ready and erases its freeze frames;
   they come back only after a drive cycle, so an emissions test can fail until then. The dialog says so as soon as
   the engine unit is ticked. The learned adaptations (fuel trims, throttle, knock) are a separate function and
-  should not be cleared by this (not yet checked on a car). Health saves the full report first. Info memory and
-  permanent emission faults stay. Afterwards it scans again and shows which faults came back at once: their cause
+  should not be cleared by this (not yet checked on a car). Health saves the full report first. Info memory (its own clear,
+  below) and permanent emission faults stay. Afterwards it scans again and shows which faults came back at once: their cause
   is still there; after an engine unit clear it says the readiness was reset and opens Faults, Readiness on a tap.
   History notes the clear and each monitor that is ready again.
+- **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way and after the same report. They
+  are notes the units keep, not faults, and many come back after a few drives. Not tried on a car yet.
 - **Reset a service item** (oil, front or rear brakes, brake fluid, vehicle check) in the instrument cluster, the
   workshop's own CBS reset, and only when the cluster itself says the item may be reset now. Afterwards the item is
   read again.
@@ -482,7 +699,7 @@ never by themselves:
 - Air filter, gearbox oil and coolant are counted from when you mark them done on the Service page.
 - Health cannot put up a notification on the screen: reminders show on its home-screen widget and once when you
   open the app.
-- Tested on the PC preview with demo data only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
+- Runs with live values in a G20 330i (iDrive 7); not every function was tried there, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's
 cylinders, as many as its engine unit lists (3, 4, 6 or 8); a V8's two banks side by side, bank 2's ignition from its
@@ -661,6 +878,9 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | Now: engine to tail pipe, live | ![](docs/media/p96_exhaust/now.png) |
 | Home: the flap in words, AUTO, OPEN, CLOSE, three live values (the app opens here) | ![](docs/media/p96_exhaust/home.png) |
 | Flap, Rules: a tile per rule with its switch, the top rule that holds wins | ![](docs/media/p96_exhaust/flap.png) |
+| Settings: the flap by a button you hold | ![](docs/media/p96_exhaust/settings-key.png) |
+| Choose: hold a button and the app names it | ![](docs/media/p96_exhaust/key-any.png) |
+| What the flap did after the hold | ![](docs/media/p96_exhaust/key-sign.png) |
 | Flap: a car with two flaps | ![](docs/media/p96_exhaust/flap-two.png) |
 | Flap: add a rule | ![](docs/media/p96_exhaust/rule-new.png) |
 | Flap: change a rule, with an "and" | ![](docs/media/p96_exhaust/rule-edit.png) |
@@ -688,6 +908,10 @@ condition), then the flap OPEN, CLOSE or CAR DECIDES". Every number has a margin
 hands it back. With two flaps (a V8 with two engine units) each can be set on its own. On a plug-in hybrid its own
 driving modes count: the Sport ones open with the Sport mode rule, Hybrid and Hybrid comfort leave the flap to the car,
 and an "Electric modes" rule (Hybrid Eco, Electric, Electric individual: close) is added once, switched off.
+
+**From a button.** Settings, Flap by a held key (off by default): Open / auto or Open / close. With the car standing and the ignition on,
+hold the button for about 2 seconds and the flap switches, with the app closed too. It is the cruise control's Cancel until you
+tap Choose and hold another one. The whole description: [apps/p96_exhaust/README.md](apps/p96_exhaust/README.md#bigger-and-a-button-for-the-flap).
 
 **What it writes, and only this.** The exhaust flap, through BMW's own flap control on the engine unit (2F 60 FD: open at 10 %, close at 90 %, hand back), sent again every
 15 s because the engine unit lets a tester's command go after about 20 s. It works at once, there is no arming
@@ -723,7 +947,9 @@ status and its km counters, and the standard engine load.
 - The sound percentages illustrate each part; they are not a measurement. The app records your setup and never
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.
-- Tested on the PC preview with demo data and a pretend engine unit only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
+- Tried in a G20 330i (iDrive 7): OPEN and CLOSE on Home move the flap. The hold of the Cancel button did not work there on version
+  1.2.192; it was changed since and waits for its next try. The rest is tested on the PC with demo data and a pretend engine
+  unit, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own
 cylinders, one or two turbos and one or two pipes. One flap (60 FD) or a V8's two flaps, each on its own engine unit
@@ -756,7 +982,8 @@ shows over the outside lamps (high beam, cornering, fog, indicators, parking lig
 the cabin's colour, played on a turning 3D G20: ready made ones in Flash, Party, Rear and Strobe (among them
 Flow, light running from the front fog lights up the nose, back through the cabin and down the tail), and your
 own, copied from any of them and edited beat by beat, each at the speed you set, flashing or fading. **Outside:**
-the car's own light settings and the lamp outputs read live.
+the car's own light settings and the lamp outputs read live. **While driving**, each effect off until you turn it on: the doors glow amber on
+the side you signal, your colours dim at night, and the dash flashes red at the shift point.
 
 ![Lights working](docs/media/p96_lights/lights.gif)
 
@@ -771,10 +998,16 @@ the car's own light settings and the lamp outputs read live.
 | Ambient, Backlight: door pockets and handles in one colour | ![](docs/media/p96_lights/ambient-backlight.png) |
 | Ambient, Night: the ambient light off with one press | ![](docs/media/p96_lights/ambient-night.png) |
 | Ambient, Saved looks | ![](docs/media/p96_lights/ambient-looks.png) |
+| Ambient, a saved look for each drive mode | ![](docs/media/p96_lights/ambient-modes-look.png) |
+| Ambient, Power: the harder the engine works, the redder the cabin | ![](docs/media/p96_lights/ambient-power.png) |
+| Ambient, Roof: the lamps by the reading lights follow in the car's own colours | ![](docs/media/p96_lights/ambient-roof.png) |
+| Settings, While driving | ![](docs/media/p96_lights/settings-driving.png) |
+| Choose a key for Night | ![](docs/media/p96_lights/key.png) |
 | Shows | ![](docs/media/p96_lights/party.png) |
 | Shows on a car that flashes the high beam only (BCP_SP21) | ![](docs/media/p96_lights/shows-high-beam.png) |
 | Edit a show | ![](docs/media/p96_lights/party-edit.png) |
 | Outside | ![](docs/media/p96_lights/outside.png) |
+| Read coding: reads only, every read kept as a backup | ![](docs/media/p96_lights/coding.png) |
 | Settings | ![](docs/media/p96_lights/settings.png) |
 
 **Safety.** Colours and shows go to the car at once (Demo data stays on the drawing). The shows run only while the car stands still,
@@ -785,13 +1018,14 @@ locked and left, nothing is written.
 
 **Limits.**
 
-- Not tried on a car yet.
+- The ambient colours were seen in a G20 (iDrive 7) and a BMW XM (iDrive 8). The roof lamps, the effects while driving, the held key, the saved looks
+  by drive mode and the shows are not tried on a car yet.
 - A show runs slower on the car than in the picture when a beat has many lamps or a new cabin colour: the car takes one request at a time. Smooth fades the picture only; on the car a show steps.
 - Which lamps a car has is not read yet: every body controller of these cars has the same twelve light functions.
 - On a BCP_SP21 body controller only the high beam flashes (High beams and Police), and only while the car's last speed reading, at most 5 s old, is 0. Shows then lists only those two.
 - The Outside settings are kept, not written yet: writing waits for a read of the car's own coding first.
 
-**Works with.** BMWs with the MGU Store on iDrive 7 and a body controller of the G series (BDC); the ambient
+**Works with.** BMWs with the MGU Store on iDrive 7 or 8 and a body controller of the G series (BDC); the ambient
 lights the body controller lists decide the regions shown.
 
 **Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (the line on an open door
@@ -803,7 +1037,7 @@ tap on 1 to 12 moves the car's own Ambient light menu to that place, as the menu
 
 ### HUD
 
-A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. While the oil is cold, the red zone, the shift cue and the limiter flash start at the safe rev limit for now (the same number as Datalog's Warm-up page) and climb to the redline as the oil warms; the redline keeps a dim mark. Calls, notifications and the lists you open on the steering wheel come first: the HUD gives way to them and comes back after. With The next turn on, it also stays on the glass while a phone or BMW's navigation shows a turn card. On iDrive 8 the car gives apps one part of the HUD, over the right end of its own speed bar; the picture fills that part. The app shows the same picture on the central screen, as the driver sees it. With Show on the HUD on, it starts with the head unit and puts its picture back by itself after a restart or a long sleep; off, nothing is drawn. The picture fits the car's own HUD, the smaller ones (480 x 240) too. HUD is new: so far its picture was seen on the glass of one car, a G20 with iDrive 8. Start with Show on the HUD Off or Test.
+A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. While the oil is cold, the red zone, the shift cue and the limiter flash start at the safe rev limit for now (the same number as Datalog's Warm-up page) and climb to the redline as the oil warms; the redline keeps a dim mark. Calls, notifications and the lists you open on the steering wheel come first: the HUD gives way to them and comes back after. With The next turn on, it also stays on the glass while a phone or BMW's navigation shows a turn card. On iDrive 8 the car gives apps one part of the HUD, over the right end of its own speed bar; the picture fills that part. The app shows the same picture on the central screen, as the driver sees it. With Show on the HUD on, it starts with the head unit and puts its picture back by itself after a restart or a long sleep; off, nothing is drawn. The picture fits the car's own HUD, the smaller ones (480 x 240) too. HUD is new: so far its picture was seen on the glass of an iDrive 7 and an iDrive 8 car. Start with Show on the HUD Off or Test.
 
 ![HUD working](docs/media/p96_hud/hud.gif)
 
@@ -814,6 +1048,9 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | HUD, the Drive layout | ![](docs/media/p96_hud/hud.png) |
 | HUD, the Track layout | ![](docs/media/p96_hud/hud-track.png) |
 | Position | ![](docs/media/p96_hud/position.png) |
+| Instrument cluster (iDrive 7), our dials | ![](docs/media/p96_hud/panel-theme.png) |
+| Instrument cluster (iDrive 7), six values | ![](docs/media/p96_hud/panel-tiles.png) |
+| Instrument cluster (iDrive 7), the phone's map between our dials (an example map) | ![](docs/media/p96_hud/panel-map.png) |
 | How to use | ![](docs/media/p96_hud/help.png) |
 
 #### Pages
@@ -825,6 +1062,29 @@ After the car starts, the picture comes about half a minute after the car's disp
 turns the HUD off when that display drops out twice just after something was put there. Once it has counted one drop, HUD
 waits two minutes. If the renderer has turned the HUD off, the line under the picture says so and nothing is sent: it
 stays off until Cluster renderer is updated in the Store. Not tried on a car yet.
+
+#### What it can show
+
+Each of these has its own setting. Not tried on a car yet, unless [Status](#status) says so.
+
+| | |
+|---|---|
+| **Around BMW's speed** (iDrive 7, 800 x 480 HUD) | BMW's own speed and limit sign stay free under our picture; the gearbox oil and the outside temperature take our speed's place; beside them the call's time and the cruise control's set speed |
+| **During a call** (iDrive 7) | The picture gives way while the phone rings and asks to stay once you answer; the report says for how long and why it was gone |
+| **Speed, Speed limit sign** | The true speed or the dashboard's; the limit the car's own camera reads |
+| **By drive mode** | A layout of its own, or hidden, in Comfort, Eco Pro, Sport and Sport plus; its own place on the glass too |
+| **The engine** | Red line and shift point from your engine, lower while the oil or the gearbox is cold; a shift point learned per gear; your own reaction learned for shifts by hand |
+| **Track** | Twelve shift lights or stages, the gears you may shift down to under braking, the launch time, LESS POWER with HOT AIR, Cool down |
+| **Warnings** | COOLANT HOT and OIL HOT over every layout, the low tyre with its pressure |
+| **The road** | The next turn with its arrival time, lanes and the turn after it, a roundabout's exit, and what the car knows of ahead |
+| **Around you** | Turn arrows in your colour and size, the blind spot, Auto Hold |
+| **Hybrid values** | The battery, the driving mode and the electric power in place of the revs |
+| **From a button** | HUD on or off, or the next layout, by a button you choose |
+| **Instrument cluster** (iDrive 7) | Our dials, or six values between BMW's; the phone's map between the dials; the next turn; the cold engine mark; large values in the middle; the filter cleaning itself |
+| **Setup** | The switches of the other Garage apps in one list |
+| **Remove a frozen HUD** | The last picture leaves the glass by itself if the app ever hangs |
+
+Every one of them in full: [apps/p96_hud/README.md](apps/p96_hud/README.md).
 
 <a id="p96_electric"></a>
 ### Electric
@@ -860,7 +1120,8 @@ your favourites and the place where you stopped. The picture goes over the whole
 stands; while driving only the sound goes on, unless you turn on Video while driving, for passengers only, and accept its
 warning. The driver must not watch. Netflix, HBO, Disney+, Prime and other protected services do not play. Video is still being built and is not
 in the Store yet (the Store lists it as in development, with no download); its player (video files, live streams and
-YouTube) is tried on a PC and waits for its first car. It is made for iDrive 7 only for now, so on an iDrive 8 the Store
+YouTube) runs on the developer's iDrive 7 car. A faster start for YouTube, the picture over the whole screen and video while driving came after
+that and wait for their try there. It is made for iDrive 7 only for now, so on an iDrive 8 the Store
 shows it as not available.
 
 ![Video working](docs/media/p96_video/video.gif)
@@ -912,15 +1173,19 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
   it) and the car's own values are back at once. Demo car picks which engine the samples show.
 - **Colours mean something.** Green is fine, amber look at it soon, red now. The accent follows your
   front ambient light, but data colours never change.
-- **Read first.** The apps read what the car already reports. The only things they ever change, and
-  only when you tap and confirm: clearing the fault memory and resetting a service item (Health),
-  and the exhaust flap (Exhaust).
+- **Read first.** The apps mostly read what the car already reports. What they can change, only by your own tap or a rule or switch
+  you turned on: the fault and info memory and a service item (Health), the exhaust flap (Exhaust), the car's lights (Lights),
+  xDrive and the DSC buttons (Datalog), a plug-in hybrid's driving mode (Electric) and the steering wheel heating (Standby). The list,
+  app by app: [docs/SAFE_USE.md](docs/SAFE_USE.md).
+- **On the button you choose.** Where a function makes sense on a button, hold the one you want and the app takes it
+  ([how](#apart-buttons)).
+- **Day and night.** Sunrise / sunset follows the car's own day and night; Light and Dark hold one ([how it looks](#apart-night)).
 - **Edge to edge.** Every app takes the whole screen: the side menu and its < start at the screen's left edge,
   with the same margin the pages use. There is no setting for it.
 - **Settings like the car's.** A list of sections on the left (the app's own, All apps, Display, Demo, Time, About) and
   the chosen section's settings on the right, so every control has room.
 - **Set once, for all apps.** Settings, All apps: Theme (Sunrise / sunset, Dark or Light), Follow ambient lighting (on by
-  default), Colour (nine to pick from, used when the car has no ambient light or following is off), Steering wheel (left or right, for the pictures of the car) and Units. A change in one
+  default), Colour (nine to pick from, used when the car has no ambient light or following is off), Steering wheel (left or right, for the pictures of the car), Language (English or Russian) and Units, with Pressure and Torque of their own. A change in one
   Garage app reaches all the others within half a minute, and the page says so.
 
   ![Settings, All apps](docs/media/settings-all-apps.png)
@@ -1027,7 +1292,8 @@ draws them on the head unit's GPU. Paget96 Garage has its own renderer, **p96-re
 [renderer/](renderer/README.md). It starts from mgu-render (Robert Nisipeanu and IterioDev, GPL-3.0-or-later) and speaks the same protocol, so any app written for that renderer
 runs on ours unchanged.
 
-**Status: it builds and its tests pass on a PC. It has not run on a car yet, and no app uses it yet.**
+**Status: every Garage app uses it, and the MGU Store installs it with the first one.** It runs in the developer's G20 (iDrive 7). An app can
+go back to the Store's own renderer in Settings, Display, Renderer.
 
 What it does differently, each point checked on a PC (the full list, with how each was checked, is in
 [renderer/COMPARISON.md](renderer/COMPARISON.md)):
@@ -1044,7 +1310,7 @@ What it does differently, each point checked on a PC (the full list, with how ea
 - **Fixes from their history** that the renderer we started from did not have yet: a slow firewall tool no longer
   stops the drawing or gets the renderer restarted, and the touch rule comes out even when `/tmp` is full.
 
-Not measured yet: CPU, memory and frame time on the head unit. Nothing here says it is faster.
+No comparison with the other renderers was measured on a head unit, so nothing here says it is faster.
 
 ## Building
 

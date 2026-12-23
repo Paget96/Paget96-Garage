@@ -4,6 +4,18 @@ The high-voltage battery of a plug-in hybrid or an electric car, and a mild hybr
 it is in the Store for iDrive 7 and iDrive 8, and has not been tried on a car yet. Report what you see with Send a
 report in its Settings.
 
+## What is special
+
+- **The range from your own driving**, by speed and outside temperature, with its spread until enough is learned.
+- **Electric and engine km apart** for every drive of a plug-in hybrid, with the battery's charge and the oil and coolant at each engine start.
+- **Every cell**, the battery's health month by month, and the power it can give right now.
+- **Every charge with its cost**, in your currency, and the cheapest and dearest drive.
+- **Three kinds of car**: plug-in hybrid, electric and a mild hybrid's 48 V, found by itself.
+- **Works with the others**: it gives the HUD its hybrid values, Lights its charge light and Standby its charging page.
+
+## Pages and pictures
+
+
 | Page | What it shows |
 |---|---|
 | Range | The charge (with where a hybrid's engine starts), the electric range learned from your driving per speed and outside temperature (an estimate with its spread until then), what the climate costs, the energy in the battery and its health, the last charge or, while charging, the power going in and the time to the charge target |

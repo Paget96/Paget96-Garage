@@ -9,6 +9,17 @@ folder, a star for your favourites and the place where you stopped.
 
 ![Video working](../../docs/media/p96_video/video.gif)
 
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet.
+
+- **One place for every kind of link**: files, live streams, whole lists, a USB stick, and YouTube with its own search.
+- **Add a link from your phone** by a QR code, and go on where you stopped.
+- **The whole screen** (New): the picture fills everything under BMW's top strip, or shows whole; the choice is kept.
+- **Video while driving** (New), for the front passenger and the people in the back only: off by default, behind a warning you must accept, with a
+  reminder each drive. The driver must not watch, and in many countries a screen the driver can see is against the law.
+- **Play and pause by a button you choose** (New), while the car stands.
+
 | My links | Add a link |
 |---|---|
 | ![](../../docs/media/p96_video/links.png) | ![](../../docs/media/p96_video/add.png) |

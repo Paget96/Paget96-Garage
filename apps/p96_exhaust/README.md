@@ -14,6 +14,27 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 
 ![Exhaust working](../../docs/media/p96_exhaust/demo.gif)
 
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet.
+
+- **The flap by your own rules**: revs, speed, load, gear, drive mode, coolant, time of day or exhaust temperature, with an "and" and
+  a margin, so it never clicks at the edge.
+- **The flap on the button you choose** ([how](#bigger-and-a-button-for-the-flap)): hold any wheel key your car lists, or another button
+  the head unit tells apps about, and the app names it. **New** for every key but Cancel, and for Cancel since its last change.
+- **A sign of what the flap did**, on the head-up display or the iDrive 7 cluster, with a tone if you want one (New).
+- **It says only what the car confirmed**: asked, taken and read back are shown apart.
+- **Two flaps** on a V8, each on its own, and an option for a car with an MHD map (New).
+- **The filter's whole life**: load, soot, ash, each regeneration, and drives too short to clean it; AdBlue on a diesel (New).
+- **The sound explained**, and what sounds better without changing anything on the car.
+- **PIN lock** for a passenger's fingers.
+
+| Choose: hold the button, the app names it | What the flap did |
+|---|---|
+| ![](../../docs/media/p96_exhaust/key-any.png) | ![](../../docs/media/p96_exhaust/key-sign.png) |
+
+## Pages and pictures
+
 | Page | Screenshot |
 |---|---|
 | Home: the flap in words, AUTO, OPEN, CLOSE, three live values (the app opens here) | ![](../../docs/media/p96_exhaust/home.png) |
@@ -139,7 +160,9 @@ to the car for it.
 - The sound percentages illustrate each part; they are not a measurement. The app records your setup and never
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.
-- Tested on the PC preview with demo data and a pretend engine unit only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
+- Tried in a G20 330i (iDrive 7): OPEN and CLOSE on Home move the flap. The hold of the Cancel button did not work there on version
+  1.2.192; it was changed since and waits for its next try. The rest is tested on the PC with demo data and a pretend engine
+  unit, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own
 cylinders, one or two turbos and one or two pipes. One flap (60 FD) or a V8's two flaps, each on its own engine unit

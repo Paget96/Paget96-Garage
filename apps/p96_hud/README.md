@@ -4,6 +4,25 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 
 ![HUD working](../../docs/media/p96_hud/hud.gif)
 
+## What is special
+
+**New**: built and tested on a PC, not tried in a car yet. The picture itself was seen on the glass of an iDrive 7 and an iDrive 8 car.
+
+- **Four layouts, and one for each drive mode** if you like (New), each mode with its own place and size on the glass.
+- **The shift point comes from your engine**, is held lower while the oil is cold and says why. It learns a point for each gear and your
+  own reaction (New).
+- **Around BMW's own speed and sign** (New, iDrive 7, 800 x 480 HUD): ours leaves them free and puts other values beside them.
+- **Stays during a call** once you answer (New, iDrive 7).
+- **The dashboard's speed or the true one, and the speed limit sign** your car's own camera reads (New).
+- **Lanes, the turn after this one and roundabout exits** (New) from CarPlay, Android Auto or BMW's navigation.
+- **Turn arrows, blind spot, Auto Hold, low tyre, the road ahead** (New), each with its own switch.
+- **For the track** (New): shift lights in two styles, gears to shift down to, launch time, LESS POWER with HOT AIR.
+- **Hybrid values** (New) in place of the revs while the engine is off.
+- **The instrument cluster** (New, iDrive 7): our dials, six values, the phone's map, the next turn, with BMW's lamps, gear and messages always
+  in sight.
+- **From the button you choose** (New): HUD on or off, or the next layout.
+- **Remove a frozen HUD** (New): no old numbers left on the glass if an app ever hangs.
+
 | Page | Screenshot |
 |---|---|
 | HUD, the Drive layout | ![](../../docs/media/p96_hud/hud.png) |
