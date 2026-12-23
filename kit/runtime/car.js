@@ -21,7 +21,8 @@
  * data().stage = the selector position 'P' / 'R' / 'N' / 'D' (gearbox signal), else undefined.
  * data().condition = BMW's vehicle state number ('condition' group; 10 = drive-ready), else undefined;
  * data().conditionKnown = false while the last state sent isn't one of those (e.g. 15, no value).
- * data().pedal = the accelerator in % 0 to 100 ('pedal' group), else undefined.
+ * data().pedal = the accelerator in % 0 to 100 ('pedal' group), else undefined; undefined too until the car's number has
+ * moved like a pedal for 3 s, and while it jumps (pedalcheck.js; car.pedal.lines() for a report).
  * data().program = the gearbox programme 'D' / 'S' / 'M' / 'L' / 'C' / 'B' ('program' group), else undefined;
  * data().handShift = true while the driver shifts by hand (M held 2 s, or a paddle tap in the last 8 s, 'program'
  * and / or 'paddle' group; shiftmode.js), false when not, undefined while neither source has said anything or in demo.
@@ -30,6 +31,7 @@ const Sim = require('./sim');
 const ClusterGear = require('./cluster-gear');
 const ShiftMode = require('./shiftmode');
 const Steady = require('./steady');
+const { PedalCheck } = require('./pedalcheck');
 
 const SCALE = {
     rpm: { factor: 0.25, offset: 0, invalid: 65535 },
@@ -216,7 +218,12 @@ class Car {
         // negative torque (engine braking while the rpm falls) counts as 0
         if (groups.includes('torque')) add('de.bmw.infotainment.drivingexcitement.FES', 'statusActualValueTorque2', S((v) => { const tq = sc('torque', v.actualValueTorqueCrankshaft); put('torque', tq === null ? null : Math.max(0, tq)); }));
         // the accelerator in % (0 to 100), the driver's foot (T629)
-        if (groups.includes('pedal')) add('de.bmw.powertrain.AcceleratorPedal', 'AngleAcceleratorPedal', S((v) => { const a = sc('pedal', v.actualValueAngleAcceleratorPedal); put('pedal', a === null ? null : Math.min(100, Math.max(0, a))); }));
+        // only while it moves like a pedal: on some cars the number jumps with the foot held still (pedalcheck.js)
+        this.pedal = groups.includes('pedal') ? new PedalCheck(this.log) : null;
+        if (this.pedal) add('de.bmw.powertrain.AcceleratorPedal', 'AngleAcceleratorPedal', S((v) => {
+            const a = sc('pedal', v.actualValueAngleAcceleratorPedal), ok = this.pedal.feed(a === null ? null : Math.min(100, Math.max(0, a)), v, Steady.now());
+            if (this.pedal.state !== 'good') delete this.live.pedal; else put('pedal', ok);
+        }));
         // the gearbox programme and the paddles, read only (T766): is the driver shifting by hand; each new raw value
         // logged once (at most 12 each), so a drive log shows what a car sends
         this.shift = null;

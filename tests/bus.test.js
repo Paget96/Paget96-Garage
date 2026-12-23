@@ -6,7 +6,12 @@ const h = {};
 const ctx = { signals: { watch: (i, inst, handlers) => { h[i] = Object.assign(h[i] || {}, handlers); return Promise.resolve({ iface: i }); } } };
 const bus = Bus.start(ctx, null, ['pedal', 'boost', 'gLat', 'steer']);
 assert.strictEqual(bus.get('pedal'), null, 'nothing before the car sends it');
-h['de.bmw.powertrain.AcceleratorPedal'].AngleAcceleratorPedal({ actualValueAngleAcceleratorPedal: 2000 });
+// the pedal counts once its number has moved like a pedal for 3 s (kit/runtime/pedalcheck.js)
+const clock = Date.now; let ahead = 0; Date.now = () => clock() + ahead;
+const press = (raw) => { ahead += 160; h['de.bmw.powertrain.AcceleratorPedal'].AngleAcceleratorPedal({ actualValueAngleAcceleratorPedal: raw }); };
+press(2000);
+assert.strictEqual(bus.get('pedal'), null, 'one number proves nothing');
+for (let i = 0; i < 24; i++) press(2000);
 assert.strictEqual(Math.round(bus.get('pedal')), 50, 'pedal 2000 x 0.025 = 50 %');
 h['de.bmw.infotainment.drivingexcitement.FES'].statusSwitchDriveDynamicSport2({ displayBoostPressure: 120 });
 assert.ok(Math.abs(bus.get('boost') - 1.2) < 1e-9, 'boost 120 x 0.01 = 1.2 bar');
@@ -14,6 +19,9 @@ h['de.bmw.infotainment.drivingexcitement.FES'].statusSwitchDriveDynamicSport2({ 
 assert.ok(Math.abs(bus.get('boost') - 1.2) < 1e-9 || bus.get('boost') === null, '255 is no value');
 h['de.bmw.infotainment.vehicle.CDS2'].statusLateralAccelerationMassCenter({ lateralAccelerationCentreOfGravity: 32500 });
 assert.ok(Math.abs(bus.get('gLat')) < 0.01, 'raw 32500 is 0 g');
+[2840, 320, 3360, 120, 2240, 160, 3680, 640, 2000].forEach(press);
+assert.strictEqual(bus.get('pedal'), null, 'a number that jumps is no pedal');
+assert.ok(bus.pedalLines().some((l) => /jumped: .*2840 320 3360/.test(l)), 'the raw numbers for a report: ' + bus.pedalLines().join(' | '));
 const real = Date.now; Date.now = () => real() + 2500;
 assert.strictEqual(bus.get('pedal'), null, 'older than 2 s: gone');
 Date.now = real;

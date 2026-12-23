@@ -134,7 +134,9 @@ demo, kept in memory for the drive only. Not tried on a car yet.
 Target, Wings and Tape (layouts, New, not tried on a car yet): the sport layouts. Each shows the gear with the gearbox's
 own programme beside it (S or M, where the car sends it), the revs up to your shift point and four values: torque, pedal,
 side force and oil temperature; coolant and gearbox oil take the places of values the car does not send, and a hot one always
-gets a place. A low tyre, a hybrid's charge and the speed limit sign come into the row when there is one. Target runs the revs to the
+gets a place. The pedal is the car's own broadcast (raw x 0.025 %, not confirmed on every car): on some cars the number jumps
+with the foot held still, so it shows, and counts for the less power mark and the learned shift points, only once it has moved
+like a pedal for 3 s, and not at all while it jumps. Send a report then carries the raw numbers. A low tyre, a hybrid's charge and the speed limit sign come into the row when there is one. Target runs the revs to the
 next gear's number, Wings closes two blades on the gear, Tape slides the scale under a fixed mark. Amber is shift soon or now,
 red the limit. Drive stays the layout the app starts with.
 
@@ -240,7 +242,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/target-wings-tape.gif" width="400" alt="Target, Wings, Tape"></td>
-<td><b>2. Target, Wings, Tape</b><br><br>Three sport layouts. Each shows the gear, the revs up to your shift point and four values: torque, pedal, side force and oil. A value your car does not send leaves its place to the next one.<br><br>Target: the revs run to the number of the next gear. Wings: two blades close in on the gear. Tape: the scale slides under a fixed mark.<br><br>Amber means shift soon, all amber shift now, red the limit.<br><br>At night the same picture is darker and calmer: warm greys, thinner lines, and the shift mark swells slowly. Day and night look, in Settings, follows your car or stays on one.<br><br><b>New, not tried on a car yet.</b></td>
+<td><b>2. Target, Wings, Tape</b><br><br>Three sport layouts. Each shows the gear, the revs up to your shift point and four values: torque, pedal, side force and oil. A value your car does not send leaves its place to the next one. The pedal shows once the car's number has run steadily for a few seconds; on some cars it jumps, and then it is left out.<br><br>Target: the revs run to the number of the next gear. Wings: two blades close in on the gear. Tape: the scale slides under a fixed mark.<br><br>Amber means shift soon, all amber shift now, red the limit.<br><br>At night the same picture is darker and calmer: warm greys, thinner lines, and the shift mark swells slowly. Day and night look, in Settings, follows your car or stays on one.<br><br><b>New, not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/drive.gif" width="400" alt="Drive"></td>

@@ -70,8 +70,9 @@ mgu.run({
         // Settings, Send a report (lib/report.js), with the engine as found on this car
         // and a short self-test (selftest.js, T246): the engine unit's requests and answers, how long ago each signal came
         // the log to the phone takes the Car facts file with it (a missing file is skipped)
+        let pedalLines = () => [];
         m.report = Report.forApp(ctx, { files: () => [require('path').join(ctx.dataDir, 'carfacts.txt')], engineFacts: () => (detector ? detector.facts : engineStore.get()),
-            details: () => require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, facts: m.facts ? m.facts.facts : null, now: Steady.now() }) });
+            details: () => pedalLines().concat(require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, facts: m.facts ? m.facts.facts : null, now: Steady.now() })) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -111,6 +112,8 @@ mgu.run({
         // what the car sends on its own (lib/bus.js); sideways and forward g come with the car object (accel), the outside
         // air with the watch above, so they are not watched twice (F111: each needs its app.json signals entry)
         const bus = Bus.start(ctx, log, ['pedal', 'boost', 'steer']);
+        pedalLines = bus.pedalLines;
+        let pedalBus = false;   // L.pedal came from the bus: gone with it, never a last number kept
         // the car's boost is read before the throttle: its spike when the throttle snaps shut is held off (maths.js BoostGate, T241)
         const boostGate = new BoostGate();
         const busBoost = (x) => { const now = Steady.now(); L.busBoost = boostGate.boost(now, x); L.busBoostT = now; };
@@ -131,16 +134,16 @@ mgu.run({
             // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
             const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
             if (num(b('steer'))) { L.steer = b('steer'); L.steerT = Steady.now() - (bus.age('steer') || 0); }
-            if (!fresh(L.dmeT) || !num(L.pedal)) { const pd = b('pedal'); if (num(pd)) L.pedal = pd; }
+            if (!fresh(L.dmeT) || !num(L.pedal)) { const pd = b('pedal'); if (num(pd)) { L.pedal = pd; pedalBus = true; } else if (pedalBus) { L.pedal = null; pedalBus = false; } } else pedalBus = false;
             if (num(d.torque) && car.at.torque) boostGate.torque(car.at.torque, d.torque);
             if (num(b('boost'))) busBoost(b('boost'));
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
             L.torque = fresh(L.dmeT) && typeof L.torqueDme === 'number' ? L.torqueDme : d.torque;
             // the car's own pedal on the bus, while fresh, for the rolling times and the Shifts page; the gearbox oil, the
             // engine oil and the driving mode for the Shifts page (T200)
-            const pb = b('pedal'), pedalBus = num(pb) && (bus.age('pedal') || 0) < 1500 ? pb : undefined;
+            const pb = b('pedal'), pedalSent = num(pb) && (bus.age('pedal') || 0) < 1500 ? pb : undefined;
             m.carSample(t, { speed: d.speed, speedAt: car.at.speed, rpm: d.rpm, gear: d.gear, gearGuessed: !!d.gearGuessed, gLong: d.gLong, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined,
-                pedalBus: pedalBus, gearbox: L.gearbox, oil: d.oil, mode: L.mode });
+                pedalBus: pedalSent, gearbox: L.gearbox, oil: d.oil, mode: L.mode });
         }));
 
         // tyres: the car's TPMS in the car's own units (lib/bus.js, the same for Health)

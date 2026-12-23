@@ -617,7 +617,7 @@ mgu.run({
         }, true), 250);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
-        st.report = Report.forApp(ctx, { details: () => speedLag.lines().concat(gaps.lines(), around.lines(), hudKey.lines()) }); st.keys = hudKey.page;
+        st.report = Report.forApp(ctx, { details: () => car.pedal.lines().concat(speedLag.lines(), gaps.lines(), around.lines(), hudKey.lines()) }); st.keys = hudKey.page;
         ui.onVisible(guard.wrap('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
         if (ui.isVisible('MAIN')) setShown(true);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };
