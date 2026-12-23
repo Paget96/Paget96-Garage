@@ -25,7 +25,11 @@ const ids = argv.filter((a) => !/^--/.test(a));
 const APPS = ids.length ? ids : fs.readdirSync(path.join(ROOT, 'apps')).filter((d) => fs.existsSync(path.join(ROOT, 'apps', d, 'app.json')));
 
 function stage(id) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96perf-'));
+    // an app folder of its own inside an empty one, as on the car (<apps>/<app>/data): the apps look at the folders beside
+    // theirs (lib/units.js notes), and the system's temp folder full of other files made every app read it in a loop,
+    // a whole core while hidden that the car never spends
+    const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96perf-')), id);
+    fs.mkdirSync(dir);
     const APP = path.join(ROOT, 'apps', id);
     fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.copyFileSync(path.join(APP, f), path.join(dir, f)));
     Object.keys(LIB).forEach((f) => fs.copyFileSync(path.join(ROOT, 'lib', f), path.join(dir, LIB[f])));
@@ -103,7 +107,7 @@ async function bench(id) {
     for (const id of APPS) {
         const r = await bench(id);
         console.log(JSON.stringify(r));
-        if (r.dir) fs.rmSync ? fs.rmSync(r.dir, { recursive: true, force: true }) : null;
+        if (r.dir) fs.rmSync ? fs.rmSync(path.dirname(r.dir), { recursive: true, force: true }) : null;
     }
     process.exit(0);
 })();
