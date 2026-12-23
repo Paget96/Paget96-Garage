@@ -97,12 +97,12 @@ const unitStatus = (addr) => { const u = ONLINE[unitKey(addr)]; return (u && Arr
 const unitFrames = (addr) => { const u = ONLINE[unitKey(addr)]; return (u && u._frames && typeof u._frames === 'object' && u._frames) || null; };
 /** Whether a fault has words (else the button to fetch them is offered). */
 const known = (code, addr, demo) => !!textOf(code, demo, addr);
-/** The plain words of a fault, or its code and unit. */
-function faultText(code, unit, demo, addr) {
+/** The plain words of a fault, or its code and unit (note: an entry of the info memory, which is not a fault). */
+function faultText(code, unit, demo, addr, note) {
     const t = textOf(code, demo, addr);
     if (t) return t[1];
     const g = groupOf(String(code).trim().toUpperCase());
-    return 'Fault ' + code + (unit ? ' in ' + unit : '') + (g ? ', ' + g : '') + ': look it up by code';
+    return (note ? 'Note ' : 'Fault ') + code + (unit ? ' in ' + unit : '') + (g ? ', ' + g : '') + ': look it up by code';
 }
 function faultShort(code, demo, addr) {
     const t = textOf(code, demo, addr);
@@ -224,7 +224,7 @@ const INFO = {
     huUp: { label: 'Running for', title: 'Since the head unit started', art: 'headunit',
         text: 'The hours since the head unit last started. It mostly sleeps when you leave the car, so this can be days.', note: '' },
     huApps: { label: 'Apps by memory', title: 'Who uses the memory', art: 'headunit',
-        text: 'The programs on the head unit that use the most memory, the largest first. Paget96 apps are in bold with an orange bar, the others in blue under the name the car\'s system gives them, with the user they run as in brackets.\n\nMB is the memory a program has for itself, where the head unit tells it: libraries that several programs share are left out, so the sizes are not counted twice. CPU the share of the whole processor since the last reading. An amber share is 15 % or more.',
+        text: 'The programs on the head unit that use the most memory, the largest first. Paget96 apps are in bold with an orange bar, the others in blue under the name the car\'s system gives them, with the user they run as in brackets. (node) is another app, or a Garage app from before this update.\n\nMB is the memory a program has for itself, where the head unit tells it: libraries that several programs share are left out, so the sizes are not counted twice. CPU the share of the whole processor since the last reading. An amber share is 15 % or more.',
         note: 'Health only shows this, it closes nothing.' },
     zf: { label: 'Gearbox', title: 'The ZF 8HP automatic', art: 'fluids',
         text: 'Read from the gearbox unit every 2 s while this page is shown: the oil temperature, its two electronics temperatures, the gear and the lever, the input and output shaft speeds and the converter clutch.\n\nShown only when the gearbox unit names a ZF 8HP variant Health knows (GSZFBCE, or the 330e\'s hybrid one). Read only: Health asks, it never resets or adapts anything.',
@@ -252,11 +252,11 @@ const INFO = {
     rulesFired: { label: 'Fired', title: 'What fired', art: 'warm',
         text: 'Every firing with its time, the rule and the value that set it off, the newest first. Apps cannot show a message over another screen, so the firings wait here; the ones you have not seen yet are amber.',
         note: 'Kept on the head unit, never sent.' },
-    diag: { label: 'Diagnose', title: 'What left its usual line', art: 'warm',
-        text: 'Health learns how this car usually behaves in each condition: the forward g for the torque in each gear, the engine speed for the road speed in each gear, the boost for the torque at each 1000 rpm, the oil for the coolant temperature, and the sideways g for the steering at each speed. The first drives only learn.\n\nA value well away from its usual line for longer than 0.4 s is kept with the 25 s before it and the 5 s after it. Freeze keeps the last 30 s up to your tap when you noticed something yourself, also up to 10 minutes after the engine stopped, and opens them. Save as healthy marks how the car behaves now: the line above the buttons says what has moved since, and Found names a check that slowly moves away from it. Start test compares what you choose, for example the boost by the engine speed; Stop test keeps it, and the last two of the same kind are compared.',
+    diag: { label: 'Diagnose', title: 'What was not as usual', art: 'warm',
+        text: 'Health learns how this car usually behaves in each condition: the forward g for the torque in each gear, the engine speed for the road speed in each gear, the boost for the torque at each 1000 rpm, the oil for the coolant temperature on a warm engine, and the sideways g for the steering at each speed. The first drives only learn.\n\nA value that stays well away from usual for a second or longer, while you drive steadily, is kept with the 25 s before it and the 5 s after it. Quick presses of the pedal and a cold engine are left out. Freeze keeps the last 30 s up to your tap when you noticed something yourself, also up to 10 minutes after the engine stopped, and opens them. Save as healthy marks how the car behaves now: the line above the buttons says what has moved since, and Found names a check that slowly moves away from it. Start test compares what you choose, for example the boost by the engine speed; Stop test keeps it, and the last two of the same kind are compared.',
         note: 'Only what the car sends anyway: nothing is asked of a control unit. An estimate from the car\'s own signals, not a diagnosis.' },
     diagFound: { label: 'Found', title: 'What went off, and what moved first', art: 'warm',
-        text: 'Each moment a check left its usual line, the newest first: the condition, how far off it was in its usual spreads, and what moved first, a check off its line or a value that jumped, with the time before the moment. The same check in the same condition a third time is marked REPEATS.\n\nThe lines on top say it in plain words, the most important first. Tap a moment to see its 30 s drawn, tap it again to go back.',
+        text: 'On top, in plain words: what was not as usual, how often, and what to do. Once or twice is normal driving, a wet road, a hill or a quick pedal; from the third time in the same condition it is worth a look.\n\nUnder it each moment, the newest first: the value then and what it usually is, and what moved before it. Scroll for the older ones. Tap a moment to see its 30 s drawn, tap it again to go back.',
         note: 'Kept on the head unit, the newest 20, never sent. Your last 8 Freezes stay when the list is full.' },
     diagTimeline: { label: 'Timeline', title: 'The 30 seconds around it', art: 'warm',
         text: 'One lane per value, from 25 s before the moment to 5 s after it; a Freeze shows the 30 s up to your tap. On top the value that left its usual line, under it the one it should follow, then what moved with it, the first mover first. The red line is the moment, the number under each name its value then, and a dot marks where a value began to move.\n\nA value that moved before the moment may be the cause, or only the driving: a pull moves nearly everything.',

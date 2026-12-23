@@ -20,7 +20,7 @@
  * The learning (Analyser): per check and condition a straight line y = a + b x from running sums with forgetting (each
  * new sample weighs as one of the last ~600, about a minute of that condition at 10 a second), and how far y usually
  * sits from it. z = (y - the line at x) / max(that spread, minSpread). An anomaly is |z| of Z_ODD or more for HOLD_MS;
- * it ends once |z| is below Z_OK. The third time in the same condition it "repeats". An odd sample is not learned (a
+ * it ends once |z| is below Z_OK. An odd sample is not learned (a
  * fault must not become the new normal while it lasts); one in between counts one time in ten.
  *
  * Files: diagnose.json (the learned lines, the healthy baseline, the tests; at most every 5 min while learning) and
@@ -34,6 +34,9 @@ const CAPTURE_BACK = 25000, CAPTURE_AFTER = 5000, CAUGHT_MAX = 20, TESTS_MAX = 1
 /* Freeze: how far back it keeps, how old the last value may be (the engine that just stopped is what a driver wants to
  * keep), and how many of the driver's own stay when Health's own finds fill the list. */
 const FREEZE_BACK = 30000, FREEZE_OLD = 10 * 60000, FREEZE_KEEP = 8;
+/* A line knows only the x it was learned on: further out than REACH of its spread there it is not judged, only learned. */
+const REACH = 2.5;
+const RULE = 2;                       // how a moment is judged; what an older rule kept is marked, see _load
 const DRIFT_SPREADS = 2;              // a check this many of its spreads from the healthy line has moved away
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 
@@ -74,6 +77,7 @@ class Analyser {
         this.now = {};                 // check id -> { bucket, expected, actual, z, level, t }
         this.events = []; this.open = {}; this.fired = {}; this.zr = {};   // fired: check|bucket -> count
         this.t = 0; this.learnt = 0;   // learnt: samples learned since the last save
+        this.ran = {}; this.next = {}; // check id -> since when its long condition holds (after), when it takes a sample again (every)
     }
 
     push(t, v) {
@@ -82,31 +86,60 @@ class Analyser {
         this.checks.forEach((ck) => this._check(ck, t, v));
     }
 
+    /** Nothing the check waits for moved by more than its limit over the last ms (calm: { ms, by: { channel: limit } }). */
+    _calm(ck, t) {
+        const c = ck.calm;
+        return !c || Object.keys(c.by).every((id) => {
+            const a = this.rings[id] ? this.rings[id].a : [];
+            let lo = Infinity, hi = -Infinity, i = a.length - 1;
+            for (; i >= 0 && a[i][0] >= t - c.ms; i--) { lo = Math.min(lo, a[i][1]); hi = Math.max(hi, a[i][1]); }
+            return i >= 0 && hi - lo <= c.by[id];           // i < 0: not known for that long yet
+        });
+    }
+
+    /** The condition a sample is judged in, or null: not now. */
+    _where(ck, t, v) {
+        if (!isNum(v[ck.x]) || !isNum(v[ck.y]) || (ck.when && !ck.when(v))) return null;
+        const b = ck.bucket ? ck.bucket(v) : 'all';
+        return b === null || b === undefined || !this._calm(ck, t) ? null : b;
+    }
+
     _check(ck, t, v) {
-        const x = v[ck.x], y = v[ck.y];
-        const ok = isNum(x) && isNum(y) && (!ck.when || ck.when(v));
-        const b = ok ? ck.bucket ? ck.bucket(v) : 'all' : null;
-        if (b === null || b === undefined) { this.now[ck.id] = { level: 'off', t }; delete this.open[ck.id]; return; }
-        const L = ((this.lines[ck.id] = this.lines[ck.id] || {})[b] = this.lines[ck.id][b] || new Line());
+        // a check that needs the engine warmed through counts from its start; a stop at a light is not a new start
+        if (ck.after) {
+            const g = this.ran[ck.id] || (this.ran[ck.id] = { from: null, at: 0 });
+            if (ck.after.on(v)) { if (g.from === null || t - g.at > ck.after.gap || t < g.at) g.from = t; g.at = t; }
+        }
+        const ran = !ck.after || (this.ran[ck.id].from !== null && t - this.ran[ck.id].from >= ck.after.ms);
+        const b = ran ? this._where(ck, t, v) : null, x = v[ck.x], y = v[ck.y];
+        if (b === null) { this.now[ck.id] = { level: 'off', t }; delete this.open[ck.id]; return; }
+        if (ck.every) {
+            // a slow value (the oil) is taken every few seconds, else its memory is only the last minute
+            const at = this.next[ck.id];
+            if (at != null && t < at && at - t <= ck.every && this.now[ck.id] && this.now[ck.id].bucket === b) return;
+            this.next[ck.id] = t + ck.every;
+        }
+        const key = ck.part ? b + '|' + ck.part(v) : b, need = ck.learn || LEARN_N;
+        const L = ((this.lines[ck.id] = this.lines[ck.id] || {})[key] = this.lines[ck.id][key] || new Line());
         const expected = L.at(x), sd = Math.max(L.sd(), ck.minSpread || 0), z = sd > 0 ? (y - expected) / sd : 0;
-        const learned = L.n >= LEARN_N;
-        const st = this.now[ck.id] = { bucket: b, expected, actual: y, x, z: learned ? z : null, level: learned ? Math.abs(z) >= Z_ODD ? 'odd' : 'ok' : 'learning', t, n: L.n, spread: sd };
+        const learned = L.n >= need && Math.abs(x - L.mx) <= REACH * Math.sqrt(Math.max(0, L.cxx)) + (CH[ck.x] ? CH[ck.x].minSpread : 0);
+        const st = this.now[ck.id] = { bucket: b, expected, actual: y, x, z: learned ? z : null, level: learned ? Math.abs(z) >= Z_ODD ? 'odd' : 'ok' : 'learning', t, n: Math.min(L.n, need), need, spread: sd };
         if (learned) { const zr = (this.zr[ck.id] = this.zr[ck.id] || []); zr.push([t, z]); while (zr.length && zr[0][0] < t - this.window) zr.shift(); }
         if (!learned || Math.abs(z) < Z_OK || (Math.abs(z) < Z_ODD && ++L.skip % 10 === 0)) { L.learn(x, y); this.learnt++; }
         if (!learned) return;
         const o = this.open[ck.id];
         if (Math.abs(z) >= Z_ODD) {
-            if (!o) this.open[ck.id] = { since: t, peakZ: z, bucket: b };
-            else if (Math.abs(z) > Math.abs(o.peakZ)) o.peakZ = z;
+            if (!o) this.open[ck.id] = { since: t, peakZ: z, bucket: b, y, expected };
+            else if (Math.abs(z) > Math.abs(o.peakZ)) { o.peakZ = z; o.y = y; o.expected = expected; }
             const oo = this.open[ck.id];
-            if (!oo.ev && t - oo.since >= HOLD_MS) {
-                const key = ck.id + '|' + b, before = this.fired[key] || 0;
-                this.fired[key] = before + 1;
+            if (!oo.ev && t - oo.since >= (ck.hold || HOLD_MS)) {
+                const fk = ck.id + '|' + b, before = this.fired[fk] || 0;
+                this.fired[fk] = before + 1;
                 oo.ev = { id: (this.events.length ? this.events[this.events.length - 1].id : 0) + 1, check: ck.id, t0: oo.since, t1: t, peakZ: oo.peakZ, bucket: b, repeat: before >= REPEAT_N, times: before + 1 };
                 this.events.push(oo.ev);
                 if (this.events.length > 200) this.events.shift();
             }
-            if (oo.ev) { oo.ev.t1 = t; oo.ev.peakZ = oo.peakZ; }
+            if (oo.ev) { oo.ev.t1 = t; oo.ev.peakZ = oo.peakZ; oo.ev.y = oo.y; oo.ev.expected = oo.expected; }
             st.level = oo.ev ? 'odd' : 'ok';
         } else if (o && Math.abs(z) < Z_OK) delete this.open[ck.id];
         else if (o && o.ev) st.level = 'odd';
@@ -161,7 +194,7 @@ class Analyser {
         Object.keys(this.lines).forEach((id) => {
             const bs = this.lines[id];
             out[id] = {};
-            Object.keys(bs).forEach((b) => { if (bs[b].n >= LEARN_N) out[id][b] = { a: bs[b].at(0), b: bs[b].b(), sd: bs[b].sd(), n: bs[b].n }; });
+            Object.keys(bs).forEach((b) => { if (bs[b].n >= LEARN_N) out[id][b] = { a: bs[b].at(0), b: bs[b].b(), sd: bs[b].sd(), n: bs[b].n, x: bs[b].mx }; });
         });
         return out;
     }
@@ -176,7 +209,7 @@ class Analyser {
             Object.keys(h).forEach((b) => {
                 const L = now[b];
                 if (!L || L.n < LEARN_N) return;
-                const x = (typicalX && typicalX[ck.id]) || 1;
+                const x = isNum(h[b].x) ? h[b].x : (typicalX && typicalX[ck.id]) || 1;
                 const was = h[b].a + h[b].b * x, is = L.at(x), sd = Math.max(h[b].sd, ck.minSpread || 1e-6);
                 sum += (is - was) / sd; n++;
             });
@@ -253,19 +286,34 @@ const band = (v, w) => String(Math.floor(v / w) * w);
 /* What is compared with what: y should follow x in one condition (bucket). */
 const CHECKS = [
     { id: 'pull', name: 'Torque against forward g', short: 'Pull', x: 'torque', y: 'gLong',
-        bucket: (v) => (v.gear >= 1 ? 'gear ' + v.gear : null), when: (v) => v.speed > 20 && v.torque > 80, minSpread: 0.03,
+        bucket: (v) => (v.gear >= 1 ? 'gear ' + v.gear : null), when: (v) => v.speed > 20 && v.torque > 80, minSpread: 0.03, hold: 1000, calm: { ms: 1000, by: { gear: 0, torque: 60 } },
+        low: 'The car pulled less than usual', high: 'The car pulled more than usual', off: 'pull not as usual',
+        todo: 'Watch for wheelspin or a slipping gearbox, and mention it at the next service.',
         hint: 'The car pulls less or more than the torque the engine reports, in this gear: wheelspin, a slipping clutch or gearbox, or a torque figure that is off.' },
     { id: 'ratio', name: 'Engine speed against road speed', short: 'Ratio', x: 'speed', y: 'rpm',
-        bucket: (v) => (v.gear >= 1 ? 'gear ' + v.gear : null), when: (v) => v.speed > 15, minSpread: 70,
+        bucket: (v) => (v.gear >= 1 ? 'gear ' + v.gear : null), when: (v) => v.speed > 15, minSpread: 70, hold: 1000, calm: { ms: 1500, by: { gear: 0 } },
+        low: 'The engine turned slower than usual at this speed', high: 'The engine turned faster than usual at this speed', off: 'engine speed not as usual',
+        todo: 'Watch for a slipping gearbox or clutch, and mention it at the next service.',
         hint: 'The engine turns faster or slower than this gear usually gives at this speed: the converter or clutch slipping, or a shift caught half way.' },
     { id: 'boost', name: 'Torque against boost', short: 'Boost', x: 'torque', y: 'boost',
-        bucket: (v) => (v.rpm > 1500 ? band(v.rpm, 1000) + ' rpm' : null), when: (v) => v.torque > 60, minSpread: 0.05,
+        bucket: (v) => (v.rpm > 1500 ? band(v.rpm, 1000) + ' rpm' : null), when: (v) => v.torque > 60, minSpread: 0.06, learn: 120,
+        // the torque answers a pedal at once and the turbo a second or more later: judged only once the torque stood still.
+        // Every 50 Nm its own line: under what the engine makes without the turbo the boost is flat, above it rises
+        part: (v) => band(v.torque, 50), hold: 1000, calm: { ms: 1500, by: { torque: 60 } },
+        low: 'Less boost than usual', high: 'More boost than usual', off: 'boost not as usual',
+        todo: 'Have the boost hoses checked for a leak at the next service.',
         hint: 'The boost does not match the torque at these revs: a boost leak, a wastegate, a sensor, or a tune that runs it differently.' },
     { id: 'warm', name: 'Oil against coolant', short: 'Temps', x: 'coolant', y: 'oil',
-        bucket: (v) => band(v.coolant, 10) + ' °C coolant', when: (v) => v.rpm > 500 && v.coolant > 0, minSpread: 2,
+        bucket: (v) => band(v.coolant, 10) + ' °C coolant', when: (v) => v.rpm > 500 && v.coolant >= 70, minSpread: 5,
+        // the oil warms and cools for many minutes after the coolant: only on an engine that ran a while, over many minutes
+        every: 5000, hold: 120000, after: { ms: 15 * 60000, gap: 5 * 60000, on: (v) => v.rpm > 500 },
+        low: 'The oil was cooler than usual', high: 'The oil was warmer than usual', off: 'oil temperature not as usual',
+        todo: 'Watch the oil temperature, and have the thermostat and the oil cooler checked if it goes on.',
         hint: 'The oil is warmer or cooler than it usually is at this coolant temperature: the thermostat, the oil cooler, or a hard drive just before.' },
     { id: 'steer', name: 'Steering against sideways g', short: 'Steering', x: 'turn', y: 'gLat',
-        bucket: (v) => (v.speed > 30 ? band(v.speed, 30) + ' km/h' : null), when: (v) => Math.abs(v.steer) < 120, minSpread: 0.03,
+        bucket: (v) => (v.speed > 30 ? band(v.speed, 30) + ' km/h' : null), when: (v) => Math.abs(v.steer) < 120, minSpread: 0.03, hold: 800, calm: { ms: 600, by: { steer: 25 } },
+        low: 'The car turned less than usual for the steering', high: 'The car turned more than usual for the steering', off: 'turning not as usual',
+        todo: 'Check the tyre pressures, and the wheel alignment if it goes on.',
         hint: 'The car turns more or less than the steering says at this speed: tyre grip or pressure, alignment, or a slippery road.' },
 ];
 const CK = {}; CHECKS.forEach((c) => { CK[c.id] = c; });
@@ -296,6 +344,12 @@ function pickTest(p, what, id) {
     const r = testOf(n);
     return { x: r.x, y: r.y, hold: r.hold };
 }
+/** What a kept moment was, in words, without the condition: "Less boost than usual". */
+function whatOf(c) { const ck = CK[c.check]; return ck ? (isTurned(c) ? c.peakZ >= 0 : c.peakZ < 0) ? ck.low : ck.high : c.name; }
+/* In a left curve the g is under zero: more turn is then further under it. */
+const isTurned = (c) => c.check === 'steer' && isNum(c.expected) && c.expected < 0;
+/* A third time in the same condition is worth a look; once or twice is what a wet road, a hill or a quick pedal does. */
+const SEEN_ENOUGH = 3;
 const TYPICAL_X = { pull: 250, ratio: 80, boost: 250, warm: 85, steer: 1 };
 
 class Diag {
@@ -315,11 +369,18 @@ class Diag {
         if (s) {
             this.A.restore(s.analyser);
             this.healthy = s.healthy && typeof s.healthy === 'object' ? s.healthy : null;
+            if (s.v !== RULE) {
+                // learned by the older rule: these two compared another thing in the same line, and its counts were mostly false
+                ['boost', 'warm'].forEach((id) => { delete this.A.lines[id]; if (this.healthy) delete this.healthy[id]; });
+                this.A.fired = {};
+            }
             this.healthyAt = isNum(s.healthyAt) ? s.healthyAt : null;
             this.tests = Array.isArray(s.tests) ? s.tests.filter((x) => x && Array.isArray(x.points)) : [];
         }
         const c = Keep.load(this.fs, this._file('diagnose-caught.json'), Date.now()).data;
         this.caught = c && Array.isArray(c.caught) ? c.caught.filter((x) => x && x.data && Array.isArray(x.movers)) : [];
+        // kept by the older rule, which called turbo lag and a warming engine a find: shown as such, never counted
+        if (c && c.v !== RULE) this.caught.forEach((x) => { if (x.check !== 'freeze') { x.old = true; x.repeat = false; x.times = 1; } });
     }
     _write(n, o) {
         if (this.demo || !this.fs || !this.dir) return;
@@ -327,10 +388,10 @@ class Diag {
     }
     /** The learned lines, the healthy baseline and the tests. */
     save(now) {
-        this._write('diagnose.json', { v: 1, analyser: this.A.snapshot(), healthy: this.healthy, healthyAt: this.healthyAt, tests: this.tests });
+        this._write('diagnose.json', { v: RULE, analyser: this.A.snapshot(), healthy: this.healthy, healthyAt: this.healthyAt, tests: this.tests });
         this.A.learnt = 0; this.savedAt = now || this.lastT;
     }
-    _saveCaught() { this._write('diagnose-caught.json', { v: 1, caught: this.caught }); }
+    _saveCaught() { this._write('diagnose-caught.json', { v: RULE, caught: this.caught }); }
 
     sample(v) {
         const t = v.t, s = Object.assign({}, v);
@@ -352,7 +413,7 @@ class Diag {
         CHANNELS.forEach((c) => { data[c.id] = this.A.series(c.id, t0, t1).filter((p, i) => i % 2 === 0).map((p) => [p[0] - ev.t0, Math.round(p[1] * 1000) / 1000]); });
         const movers = this.A.firstMovers(ev.t0 + 1000, CAPTURE_BACK).filter((m) => m.at !== null).map((m) => ({ kind: m.kind, id: m.id, at: m.at - ev.t0 }));
         const ck = CK[ev.check];
-        const item = { id: ev.id, check: ev.check, name: ck.name, t: this.date(ev.t0), peakZ: ev.peakZ, bucket: ev.bucket, repeat: ev.repeat, times: ev.times, data, movers };
+        const item = { id: ev.id, check: ev.check, name: ck.name, t: this.date(ev.t0), peakZ: ev.peakZ, y: ev.y, expected: ev.expected, bucket: ev.bucket, repeat: ev.repeat, times: ev.times, data, movers };
         this._keep(item);
         const first = movers.find((m) => m.kind === 'check');
         this.log.info('diagnose: ' + item.name + ' (' + item.bucket + ', ' + ev.peakZ.toFixed(1) + ' spreads)' + (first ? ', first off: ' + first.id : '') + (ev.repeat ? ', repeats' : ''));
@@ -443,16 +504,15 @@ class Diag {
         const out = [], seen = {};
         this.caught.slice().reverse().forEach((c) => {
             const key = c.check + '|' + c.bucket;
-            if (c.check === 'freeze' || seen[key]) return;
+            if (c.check === 'freeze' || c.old || !CK[c.check] || seen[key]) return;
             seen[key] = true;
-            const ck = CK[c.check], m = c.movers.find((x) => x.kind === 'check');
-            const n = this.caught.filter((x) => x.check === c.check && x.bucket === c.bucket).length;
-            out.push({ level: n >= 3 ? 'bad' : 'warm', check: c.check,
-                text: (ck ? ck.name : c.check) + ', ' + c.bucket + ': ' + (n >= 3 ? 'happened ' + n + ' times' : n === 2 ? 'happened twice' : 'happened once')
-                    + (m && CK[m.id] ? '. First off its usual line: ' + CK[m.id].name.toLowerCase() : '') + '.' });
+            const n = this.caught.filter((x) => x.check === c.check && x.bucket === c.bucket && !x.old).length;
+            out.push({ level: n >= SEEN_ENOUGH ? 'warm' : 'dim', check: c.check, bucket: c.bucket, what: whatOf(c),
+                seen: n >= SEEN_ENOUGH ? n + ' times' : n === 2 ? 'twice' : 'once',
+                text: n >= SEEN_ENOUGH ? CK[c.check].todo : 'Nothing to do: a wet road, a hill or a quick pedal can do this.' });
         });
         this.drift().filter((d) => Math.abs(d.spreads) >= DRIFT_SPREADS).forEach((d) => {
-            out.push({ level: 'warm', check: d.check, text: CK[d.check].name + ' moved ' + Math.abs(d.spreads).toFixed(1) + ' spreads from the healthy baseline (slow drift).' });
+            out.push({ level: 'warm', check: d.check, text: CK[d.check].name + ' slowly moved away from when you saved it as healthy. ' + CK[d.check].todo });
         });
         const lt = this.lastTwo();
         if (lt && CH[lt.b.x] && CH[lt.b.y]) {
@@ -461,18 +521,18 @@ class Diag {
                 + (lt.more ? v : v === 'better' ? 'higher' : v === 'worse' ? 'lower' : v) + '.' });
             if (broke && CH[lt.b.hold.id]) out.push({ level: 'warm', text: lt.b.name + ': ' + CH[lt.b.hold.id].name.toLowerCase() + ' did not stay where it was, so compare it with care.' });
         }
-        const rank = { bad: 0, warm: 1, ok: 2 };
+        const rank = { bad: 0, warm: 1, dim: 2, ok: 3 };
         return out.sort((a, b) => rank[a.level] - rank[b.level]);
     }
 
     /** The findings for Send a report (I489), the most important first, at most n. Nothing found: no line. */
-    lines(n) { return this.findings().slice(0, n || 3).map((f) => 'Diagnose: ' + f.text); }
+    lines(n) { return this.findings().slice(0, n || 3).map((f) => 'Diagnose: ' + (f.what ? f.what + ', ' + f.bucket + ': seen ' + f.seen + '. ' : '') + f.text); }
 
     /** What the Diagnose page draws. */
     view(now) {
         const checks = CHECKS.map((c) => {
             const s = this.A.state(c.id);
-            return { id: c.id, name: c.name, short: c.short, hint: c.hint, level: s.level, bucket: s.bucket || null, n: s.n || 0,
+            return { id: c.id, name: c.name, short: c.short, hint: c.hint, level: s.level, bucket: s.bucket || null, n: s.n || 0, need: s.need || c.learn || LEARN_N,
                 expected: isNum(s.expected) ? s.expected : null, actual: isNum(s.actual) ? s.actual : null, z: isNum(s.z) ? s.z : null, unit: CH[c.y] ? CH[c.y].unit : '' };
         });
         const lt = this.lastTwo();
@@ -508,17 +568,17 @@ function lanes(item, n) {
 function laneAt(lane, ms) { const p = lane.pts.filter((q) => q[0] <= ms && q[0] >= ms - 2000).pop(); return p ? p[1] : null; }
 
 /** A mover's name for the page: a check by its name, a channel by its own. */
-function moverName(m) { return m.kind === 'check' ? (CK[m.id] ? CK[m.id].name : m.id) + ' off its line' : CH[m.id] ? CH[m.id].name : m.id; }
+function moverName(m) { return m.kind === 'check' ? (CK[m.id] ? CK[m.id].off : m.id) : CH[m.id] ? CH[m.id].name : m.id; }
 
 /* ---------- the made-up drive (Demo data on) ---------- */
 
 /*
  * A 50 s loop from a fixed start, so the same seconds always look the same: cruise, a pull through the gears, lift, a
- * stop, corners. Every second loop the pull goes wrong on purpose: the boost falls away first, half a second later the
+ * stop, corners. From the eighth loop on, every second time, the pull goes wrong on purpose: the boost falls away first, half a second later the
  * car pulls less (forward g) while the engine still reports the torque of a normal pull. That is what Diagnose is for.
  */
 const RATIOS = [0, 4.7, 3.1, 2.1, 1.67, 1.29, 1.0, 0.84, 0.67];
-const FINAL = 3.15, R = 0.335, MASS = 1650, G0 = 9.80665, LOOP = 50;
+const FINAL = 3.15, R = 0.335, MASS = 1650, G0 = 9.80665, LOOP = 50, FIRST_BAD = 7;      // healthy until then, so there is a usual line
 const rpmFor = (kmh, g) => (kmh / 3.6) / (R * 2 * Math.PI) * 60 * RATIOS[g] * FINAL;
 class Drive {
     constructor(t0) { this.t0 = t0; this.t = t0; this.v = 50; this.gear = 3; this.coolant = 22; this.oil = 14; this.soc = 84; }
@@ -534,8 +594,8 @@ class Drive {
     _tick(still) {
         const sec = (this.t - this.t0) / 1000, s = sec % LOOP, loop = Math.floor(sec / LOOP);
         const p = this.plan(s, this.v), dt = still ? 0 : 0.1;
-        const bad = loop % 2 === 1 && s >= 10 && s < 14;
-        const accOk = p.acc, acc = bad && s >= 10.5 ? accOk * 0.35 : accOk;
+        const bad = loop >= FIRST_BAD && loop % 2 === 1 && s >= 10.8 && s < 15.8;
+        const accOk = p.acc, acc = bad && s >= 11.3 ? accOk * 0.2 : accOk;
         this.v = Math.max(0, this.v + acc * dt);
         const rpm0 = rpmFor(this.v, this.gear);
         if (rpm0 > (p.pull ? 5600 : 2600) && this.gear < 8) this.gear++;
@@ -543,7 +603,7 @@ class Drive {
         const v = this.v / 3.6, need = accOk / 3.6 + 0.00042 * v * v + 0.12;
         const torque = p.brake ? 20 : Math.max(30, Math.min(460, need * MASS * R / (RATIOS[this.gear] * FINAL)));
         let boost = Math.max(0, (torque - 30) * 0.0034);
-        if (bad) boost *= s < 10.4 ? 1 - (s - 10) * 1.1 : 0.55;
+        if (bad) boost *= s < 11.2 ? 1 - (s - 10.8) * 1.1 : 0.55;
         const rpm = Math.max(780, rpmFor(this.v, this.gear));
         if (!still) {
             this.coolant += (90 - this.coolant) * 0.004; this.oil += (Math.min(this.coolant + 12, 104) - this.oil) * 0.003;
@@ -555,14 +615,14 @@ class Drive {
     }
 }
 
-/* Learned once on 400 s of the made-up drive, then stepped to the time asked; a healthy baseline after 120 s and two
+/* Learned once on 12 min of the made-up drive, then stepped to the time asked; a healthy baseline after 340 s and two
  * tests, so every part of the page has something. Never saved. */
 let demoState = null;
 function demoDiag(now) {
     // a clock set back a little waits for the drive to catch up; learned again it would drop the moment tapped on the page
     if (!demoState || now < demoState.d.lastT - 60000) {
-        const t0 = now - 400000, drive = new Drive(t0), d = new Diag({ demo: true });
-        for (let t = t0; t < now; t += 100) { d.sample(drive.step(t)); if (t - t0 === 120000) d.saveHealthy(t); }
+        const t0 = now - 720000, drive = new Drive(t0), d = new Diag({ demo: true });
+        for (let t = t0; t < now; t += 100) { d.sample(drive.step(t)); if (t - t0 === 340000) d.saveHealthy(t); }
         const mk = (name, f, at) => { const T = { x: 'rpm', y: 'boost', name, points: [], ms: 20000, at, hold: { id: 'oil', start: 96, band: 5, broke: null } };
             for (let r = 1500; r <= 6000; r += 25) T.points.push([r, Math.max(0, Math.min(1.3, (r - 1300) / 2600 * 1.25 * f) + 0.04 * Math.sin(r / 97))]); return T; };
         d.tests = [mk('Test 1', 0.86, now - 3 * 86400000), mk('Test 2', 1, now - 3600000)];
@@ -574,6 +634,6 @@ function demoDiag(now) {
     return s.d;
 }
 
-module.exports = { Diag, Analyser, Ring, Line, compareTests, binTest, CHANNELS, CHECKS, CH, CK, TEST, Drive, demoDiag, moverName, lanes, laneAt,
+module.exports = { Diag, Analyser, Ring, Line, compareTests, binTest, CHANNELS, CHECKS, CH, CK, TEST, Drive, demoDiag, moverName, whatOf, SEEN_ENOUGH, lanes, laneAt,
     TEST_X, TEST_Y, TEST_HOLD, testOf, pickTest,
     Z_ODD, Z_OK, HOLD_MS, LEARN_N, CAUGHT_MAX, FREEZE_KEEP };

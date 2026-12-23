@@ -42,16 +42,24 @@ const gifDir = args[0] === '--gif' ? args[1] : null;
 const out = gifDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p96_health');
 fs.mkdirSync(out, { recursive: true });
 
+const ONLY = process.env.SHOTS_ONLY ? new RegExp(process.env.SHOTS_ONLY) : null;      // some pictures alone, by name
 const demo = DEMO.state(clock, CAR);
+let ipLong = false;      // Share with three networks, for its one picture
 let diagOwn = null;      // Diagnose with a Freeze in it, for its one picture
 let KEYS = null;         // the wheel key's rows and its page, for their pictures
 let pinLock = null;      // the PIN lock's pad, for its one picture
 function state() {
     const S = M.derive(Object.assign({}, demo, { at: clock, demo: true, live: false, engine: CAR || E.demoCar('b48'), eng: DEMO.engineValues(clock, CAR || E.demoCar('b48')), dc: DEMO.driveCheck(clock, CAR || E.demoCar('b48')), misfires: DEMO.misfires(clock, CAR || E.demoCar('b48')), events: DEMO.events(clock, CAR || E.demoCar('b48')) }), Object.assign({}, UI.DISPLAY_DEFAULTS,
-        { batteryWarn: 12.4, tyreWarn: 0.1, nightly: 'on', units: 'metric', intervals: 'strict' }), (c) => T.faultShort(c, true));
+        { batteryWarn: 12.4, tyreWarn: 0.1, nightly: 'on', units: 'metric', intervals: 'strict' }), (c, a) => (T.known(c, a, true) ? T.faultShort(c, true, a) : ''));
     S.checkedText = 'checked 2 min ago';
     S.downBecause = 'the rear left tyre and the stored charge air fault.';
     S.lock = pinLock;
+    if (ipLong) {
+        S.ip = [['wlan_bridge', '172.16.222.97', '255.255.255.224', 27], ['vlan77', '160.48.199.225', '255.255.255.224', 27], ['vlan73', '160.48.199.99', '255.255.255.224', 27]].map((q) => ({ name: q[0], address: q[1], mask: q[2], bits: q[3] }));
+        S.ipSeen = [{ name: 'wlan_bridge', address: '172.16.222.105' }, { name: 'vlan77', address: '160.48.199.226' }, { name: 'vlan73', address: '160.48.199.16' }];
+        const at = S.report.split('\n');
+        S.report = at.slice(0, 3).concat(['801C7D', 'CD043D', 'CD0468', 'CD0BFF', 'CD1410', 'CD990B'].map((c) => '  ' + c + ' Fault words of this code (gateway), seen 11 times.'), ['  and 8 more.'], at.slice(-6)).join('\n');
+    }
     if (diagOwn) S.diag = diagOwn;
     Object.assign(S, KEYS);
     S.tyreSets = TYRE_SETS;   // the driver's own sets (main.js puts them in with the demo on too)
@@ -88,6 +96,7 @@ function settle(ms) { for (let i = 0; i < (ms || 2000) / 16; i++) { clock += 16;
 
 const shots = [];
 function shot(name, setup, check) {
+    if (ONLY && !ONLY.test(name)) { setup(); return null; }
     Object.assign(V, { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: null, histSel: 0, dialog: null, helpSel: 0, diagSel: null, diagSetup: false });
     UI.closeInfo(); settle(400);
     setup();
@@ -129,6 +138,12 @@ if (CAR) {
     // Faults, Car: every unit that answered the scan where it sits in the car
     shot('faults-car', () => { V.page = 1; V.mem = 'car'; });
     shot('fault-details', () => { V.page = 1; V.detail = M.listOf(S0.units, 'fault')[0]; });
+    // words on two lines (his car 2026-12-23), a raw freeze frame, and a note without words
+    const DME8 = require('../faults/60.json');
+    shot('fault-two-lines', () => { T.setOnline({ 60: DME8 }); V.page = 1; V.detail = { addr: 0x60, code: 'E12C3B', status: 0x27, mem: 'fault' }; V.context = M.contextRows({ records: [{ record: 1, did: 0x1750, data: [1, 2, 0x51, 0x19, 9, 9, 0x17, 0, 4, 4, 0x85, 0x17, 3, 3] }], snapshot: { record: 1, did: 0x1750, data: [1, 2, 0x51, 0x19, 9, 9, 0x17, 0, 4, 4, 0x85, 0x17, 3, 3] } }); });
+    shot('fault-note', () => { T.setOnline({}); V.context = null; V.page = 1; V.mem = 'info'; V.detail = { addr: 0x5D, code: '5D006B', status: 0x2F, mem: 'info' }; });
+    // Share with three networks and fourteen faults: more than the room holds
+    shot('share-long', () => { V.page = VIEW.TABS.indexOf('Share'); ipLong = true; }); ipLong = false;
     shot('fault-records', () => { V.page = 1; V.mem = 'info'; V.detail = M.listOf(S0.units, 'info').filter((d) => d.code === '482FE1')[0]; });
     // Diagnose: a kept moment drawn, and the garage test's choices
     const DG = require('../apps/p96_health/diagnose'), diagAt = () => DG.demoDiag(clock).view(clock);
@@ -172,6 +187,12 @@ if (CAR) {
         dlg({ label: 'Reminder', labelColor: 'warm', h: 330, title: '2 things coming up',
             text: 'Engine oil (our interval): 2 800 km\n\nLosing about 0.03 bar a week while the others hold.', buttons: [{ label: 'OK', kind: 'primary', run: noop }] });
     });
+    // Clear pressed on a list read with the engine running, and the engine unit's own refusal (his car 2026-12-23)
+    shot('clear-read-again', () => { const s = M.clearStop({ ran: true, car: 5 }); dlg({ label: 'Clear fault memory', labelColor: 'warm', title: s.title, text: s.text, h: 420, buttons: [{ label: 'Cancel', run: noop }, { label: 'Read again', kind: 'primary', run: noop }] }); });
+    shot('clear-ignition-off', () => { const s = M.clearStop({ car: 5 }); dlg({ label: 'Clear fault memory', labelColor: 'warm', title: s.title, text: s.text, h: 420, buttons: [{ label: 'Cancel', run: noop }, { label: 'Clear anyway...', run: noop }, { label: 'Read again', kind: 'primary', run: noop }] }); });
+    shot('clear-code-22', () => dlg({ label: 'Clear fault memory', labelColor: 'warm', title: 'Fault memory cleared, 1 not cleared', text: VIEW.clearedText([0x60], [{ addr: 0x12, why: 'code 22: conditions not right' }], false, [], 5), h: 420, buttons: [{ label: 'OK', kind: 'primary', run: noop }] }));
+    // Describe faults: every code still without words, under its unit
+    shot('describe-left', () => dlg(VIEW.wordsDialog([[0x10, 21], [0x12, 3], [0x40, 6], [0x60, 2], [0x61, 1], [0x63, 1]].map((q) => ({ addr: q[0], name: M.unitName(q[0]), codes: Array.from({ length: q[1] }, (_, i) => (0x100100 + q[0] * 4096 + i).toString(16).toUpperCase()) })), noop)));
     // Describe faults without internet: what the uplink says is missing, in a dialog whose OK stays readable on any accent
     shot('describe-offline', () => {
         const w = require('../lib/uplink').why(path.join(out, 'no-uplink-status.json'));

@@ -108,7 +108,7 @@ function describe(e, list) {
     if (e.kind === 'misfire') {
         const again = (list || []).some((x) => x !== e && x.kind === 'misfire' && x.cyl === e.cyl && x.t < e.t);
         return ctx + (knockBefore >= 1 ? ' Knock control pulled the timing back ' + knockBefore.toFixed(1) + ' ° just before.' : '') +
-            (num(a.coolant) && a.coolant < 60 ? ' A misfire on a cold engine is often normal.' : again ? ' Cylinder ' + e.cyl + ' again.' : '');
+            (num(a.coolant) && a.coolant < 60 ? ' A misfire on a cold engine is often normal.' : again ? ' Cylinder ' + e.cyl + ' again.' : '') + (!((e.n || 1) >= 10) ? ' So few are often not felt: the engine unit counts each one.' : '');
     }
     if (e.kind === 'knock') return 'Knock control took ' + (e.peak || a.knock || 0).toFixed(1) + ' ° of timing back. ' + ctx + ' Often fuel of a lower octane, or heat.';
     if (e.kind === 'lean') return 'Lambda went to ' + (num(a.lambda) ? a.lambda.toFixed(2) : '?') + ', leaner than asked. ' + ctx + ' Once is nothing; if it repeats, the fuel supply or an air leak is worth a look.';

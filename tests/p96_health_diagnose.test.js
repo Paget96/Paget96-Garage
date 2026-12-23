@@ -83,9 +83,9 @@ t('the made-up drive: the fault found each time, the boost first, kept, Freeze, 
     try {
         const t0 = 1.7e12, d = new DG.Drive(t0), E = new DG.Diag({ fs, dir });
         let tm = t0;
-        for (; tm < t0 + 300000; tm += 100) E.sample(d.step(tm));
+        for (; tm < t0 + 1000000; tm += 100) E.sample(d.step(tm));
         const pull = E.caught.filter((c) => c.check === 'pull'), boost = E.caught.filter((c) => c.check === 'boost');
-        assert.ok(pull.length >= 3 && boost.length >= 3, 'pull ' + pull.length + ', boost ' + boost.length);
+        assert.ok(pull.length >= 5 && boost.length >= 5, 'pull ' + pull.length + ', boost ' + boost.length);
         assert.strictEqual(E.caught.filter((c) => c.check !== 'pull' && c.check !== 'boost').length, 0, 'nothing else on a normal drive');
         const first = pull[0].movers.find((m) => m.kind === 'check');
         assert.ok(first && first.id === 'boost', 'first off: ' + (first && first.id));
@@ -96,7 +96,7 @@ t('the made-up drive: the fault found each time, the boost first, kept, Freeze, 
         assert.ok(fs.existsSync(path.join(dir, 'diagnose.json')), 'the lines saved within 5 min');
         const fz = E.freeze(tm);
         assert.ok(fz.name === 'Freeze' && fz.data.speed.length > 100);
-        E.testStart({ x: 'rpm', y: 'boost', hold: 'oil', band: 0.01 });
+        E.testStart({ x: 'rpm', y: 'boost', hold: 'speed', band: 5 });
         for (let i = 0; i < 300; i++) E.sample(d.step(tm += 100));
         const T1 = E.testStop(tm);
         assert.ok(T1 && T1.points.length > 100 && T1.hold.broke && T1.name === 'Test 1');
@@ -107,7 +107,7 @@ t('the made-up drive: the fault found each time, the boost first, kept, Freeze, 
         assert.strictEqual(E.testStop(tm), null, 'too short to keep');
         assert.ok(['better', 'same', 'worse'].indexOf(E.lastTwo().cmp.verdict) >= 0);
         const f = E.findings();
-        assert.ok(f.length >= 2 && /happened/.test(f[0].text) && f.some((x) => /First off its usual line: torque against boost/.test(x.text)), f.map((x) => x.text).join(' / '));
+        assert.ok(f.length >= 2 && f.some((x) => x.what === 'Less boost than usual' && /^\d+ times$/.test(x.seen)) && f.some((x) => x.what === 'The car pulled less than usual'), f.map((x) => x.text).join(' / '));
         E.saveHealthy(tm);
         const E2 = new DG.Diag({ fs, dir });
         assert.ok(E2.tests.length === 2 && E2.caught.length === E.caught.length && Object.keys(E2.A.lines).length >= 3 && E2.healthyAt === tm);
@@ -139,7 +139,7 @@ t('demo: learned once, never saved, its pages full; nothing asked of a unit', ()
 t('page: the demo draws the checks, what was found, what moved first and the findings', () => {
     const VIEW = require(path.join(APP, 'view'));
     const texts = [];
-    const cv = new Proxy({ textScale: 1, w: 1600, h: 520 }, { get: (o, k) => {
+    const cv = new Proxy({ textScale: 1, w: 1600, h: 520, extra: 0 }, { get: (o, k) => {
         if (k in o) return o[k];
         if (k === 'text') return (x) => { texts.push(String(x)); return String(x).length * 8; };
         if (k === 'textWidth') return (x, size) => String(x).length * (size || 16) * 0.5;
@@ -150,7 +150,7 @@ t('page: the demo draws the checks, what was found, what moved first and the fin
     VIEW.draw(cv, S, { page: M.DIAG_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0);
     const all = texts.join(' | ');
     ['Torque against forward g', 'Torque against boost', 'Freeze', 'Save as healthy', 'Start test'].forEach((w) => assert.ok(all.indexOf(w) >= 0, w + ' in ' + all));
-    assert.ok(/REPEATS/.test(all) && /First: Torque against boost off its line/.test(all), all);
+    assert.ok(/Less boost than usual, 3000 rpm: seen \d+ times/.test(all) && /0\.\d+ g, usually 0\.\d+ g/.test(all) && /First: boost not as usual/.test(all) && !/REPEATS|spreads/.test(all), all);
     assert.strictEqual(VIEW.TABS[M.DIAG_PAGE], 'Diagnose');
 });
 
@@ -197,14 +197,14 @@ t('the healthy baseline: not saved with nothing learned, then says what moved si
     const m = r.E.health();
     assert.deepStrictEqual([m.same, m.moved.map((x) => x.check)], [1, ['boost', 'oil']]);
     const VIEW = require(path.join(APP, 'view')), day = M.dayMonthYear(r.end);
-    assert.deepStrictEqual(VIEW.healthLine({ health: m }), ['Since healthy on ' + day + ': ' + DG.CK.boost.name + ' moved 3.1 spreads, 1 more moved', 'warm']);
+    assert.deepStrictEqual(VIEW.healthLine({ health: m }), ['Since healthy on ' + day + ': ' + DG.CK.boost.name + ' moved away, 1 more too', 'warm']);
     assert.deepStrictEqual(VIEW.healthLine({ health: h }), ['As when healthy on ' + day, 'ok']);
     assert.ok(/nothing to compare yet/.test(VIEW.healthLine({ health: { at: r.end, same: 0, moved: [] } })[0]));
     assert.ok(/^No healthy baseline yet/.test(VIEW.healthLine({ health: null })[0]));
 });
 t('a Freeze\'s Timeline runs from -30 s to the tap', () => {
     const VIEW = require(path.join(APP, 'view')), r = drive(120000), it = r.E.freeze(r.end), texts = [];
-    const cv = new Proxy({ textScale: 1, w: 1600, h: 520 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
+    const cv = new Proxy({ textScale: 1, w: 1600, h: 520, extra: 0 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
         : k === 'textWidth' ? (x, size) => String(x).length * (size || 16) * 0.5 : () => 0) });
     VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: r.E.view(r.end), values: {}, cards: [], score: {} },
         { page: M.DIAG_PAGE, mode: 'main', values: {}, diagSel: VIEW.diagKey(it) }, new Proxy({}, { get: () => () => {} }), 0);
@@ -254,13 +254,13 @@ t('page: a tap on a kept moment draws its Timeline, Start test asks what to comp
     const VIEW = require(path.join(APP, 'view')), now = Date.now(), g = DG.demoDiag(now).view(now);
     const drawn = (more) => {
         const texts = [], keys = [];
-        const cv = new Proxy({ textScale: 1, w: 1600, h: 520 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
+        const cv = new Proxy({ textScale: 1, w: 1600, h: 520, extra: 0 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
             : k === 'textWidth' ? (x, size) => String(x).length * (size || 16) * 0.5 : k === 'target' ? (x, y, w, h, fn, id) => { keys.push([id, fn]); } : () => 0) });
         const got = [], A = new Proxy({}, { get: (o, k) => function () { got.push([k].concat(Array.from(arguments))); } });
         VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: g, values: {}, cards: [], score: {} }, Object.assign({ page: M.DIAG_PAGE, mode: 'main', values: {} }, more), A, 0);
         return { all: texts.join(' | '), keys: keys, got: got };
     };
-    const c = g.caught[1], key = c.id + '|' + c.t, one = drawn({});
+    const one = drawn({}), key = one.keys.filter((k) => /^diagc\|/.test(k[0]))[0][0].slice(6);
     one.keys.filter((k) => k[0] === 'diagc|' + key)[0][1]();
     assert.deepStrictEqual(one.got.pop(), ['diagSel', key]);
     const tl = drawn({ diagSel: key });

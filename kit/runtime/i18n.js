@@ -55,12 +55,21 @@ function template(key, value) {
     const parts = key.split(/\{(\d)\}/), order = [];
     let re = '^';
     parts.forEach((p, i) => { if (i % 2) { order.push(+p); re += '(.+?)'; } else re += escape(p); });
-    return { re: new RegExp(re + '$'), order: order, value: value, weight: key.replace(/\{\d\}/g, '').length, range: key === '{0} to {1}' };
+    return { re: new RegExp(re + '$'), order: order, value: value, weight: key.replace(/\{\d\}/g, '').length, range: /^(\{\d\}|to|of| )+$/.test(key), tail: /^\{0\}[ A-Za-z]+\.?$/.test(key) && key.split(' ').length <= 4 };
 }
 // A template with little text of its own ("{0} to {1}", "of {0}") takes values, not sentences: matched against an
 // untranslated sentence it turned "add the photos to the issue" into Russian around English (issue #3, 2026-12-15).
-// (a bare range, "{0} to {1}", holds numbers at both ends: "heating to 22 °C, fan 3" and "Tap Check to run it." are none)
-const fits = (tp, m) => tp.weight >= 8 || m.slice(1).every((v) => (v.match(/ /g) || []).length < 4 && (!tp.range || /\d/.test(v)));
+// (a bare range, "{0} to {1}" or "{0} of {1}", holds numbers at both ends: "heating to 22 °C, fan 3" and "Tap Check to run it." are none)
+// (nor does one that is a value and up to three words after it, when the value stays English: "{0} battery" took a fault's
+// whole English explanation that ended in "the 12 V battery", "{0} fault" its short words, 2026-12-23)
+const english = (v) => (v.match(/(^|[ (])[a-z]{3,}/g) || []).length > 1 && part(v) === v;
+const known = (v) => Object.prototype.hasOwnProperty.call(dict, v);
+const fits = (tp, m) => {
+    const v = m.slice(1);
+    if (tp.range) return v.every((x) => /\d/.test(x) && x.split(' ').length < 5);
+    if (tp.tail && english(m[1])) return false;
+    return tp.weight >= 8 || v.every((x) => x.split(' ').length < 5 || known(x)); // ("The car pulled less than usual", gear 4)
+};
 /** The lookups built from dict: one pass per language, not per text. */
 function index() {
     templates = Object.keys(dict).filter((k) => /\{\d\}/.test(k)).map((k) => template(k, dict[k])).sort((a, b) => b.weight - a.weight);

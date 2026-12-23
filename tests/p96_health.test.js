@@ -876,6 +876,58 @@ test('a clear the unit answers busy (7F 14 21) is sent once more after a short w
     assert.ok(at40[1][2] - at40[0][2] >= 300, 'after a short wait');
     assert.ok(sent.every((q) => q[1] === 0x14), 'no session change for busy');
 });
+test('one slow or failing unit never ends a clear: the others are asked, and the result names each (his car 2026-12-23)', async () => {
+    const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => 'NO_ERROR' };
+    let off = true;
+    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => off });
+    await link.init();
+    link.setShown(true);
+    const real = Date.now; let skip = 0;
+    Date.now = () => real() + skip;
+    try {
+        // 0x40: silent for 8 s, then refuses after 8 more, so the 15 s grant is over before the extended session; 0x18: the
+        // transport throws; 0x60 answers
+        const seen = [], n = {};
+        link._send = async (kind, a, sid, data, opts, grant) => {
+            link._gate(); link._use(grant, kind);                       // the real checks before each request
+            seen.push([a, sid, data[0]]); n[a] = (n[a] || 0) + 1;
+            if (a === 0x40) { skip += 8000; return sid === 0x10 ? [0x50, data[0]] : n[a] === 1 ? null : n[a] === 2 ? [0x7F, 0x14, 0x22] : [0x54]; }
+            if (a === 0x18) throw new Error('transport refused: X');
+            return [0x54];
+        };
+        const units = [0x40, 0x18, 0x60], told = [];
+        let res = await link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units, 'fault', (a, i, k) => told.push([a, i, k]));
+        assert.deepStrictEqual(res.cleared, [0x40, 0x60]);
+        assert.deepStrictEqual(res.failed, [{ addr: 0x18, why: 'the car took no request' }]);
+        assert.deepStrictEqual(told, [[0x40, 0, 3], [0x18, 1, 3], [0x60, 2, 3]]);
+        assert.ok(seen.some((q) => q[0] === 0x40 && q[1] === 0x10 && q[2] === 0x01), 'back to the default session');
+        // the engine starts during the first unit: nothing more goes out, and it says so
+        seen.length = 0;
+        link._send = async (kind, a, sid, data, opts, grant) => { link._gate(); link._use(grant, kind); seen.push(a); off = false; return null; };
+        res = await link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units);
+        assert.deepStrictEqual(seen, [0x40]);
+        assert.deepStrictEqual(res.failed.map((f) => f.why), ['the engine was started', 'the engine was started', 'the engine was started']);
+        // the screen is left
+        off = true; seen.length = 0;
+        link._send = async (kind, a, sid, data, opts, grant) => { link._gate(); link._use(grant, kind); seen.push(a); link.setShown(false); return null; };
+        res = await link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units);
+        assert.deepStrictEqual(seen, [0x40]);
+        assert.deepStrictEqual(res.failed.map((f) => f.why), ['Health was left', 'Health was left', 'Health was left']);
+    } finally { Date.now = real; }
+});
+test('a clear: what it did comes from the scan after it, and history says cleared, not gone by itself', () => {
+    const u = (addr, n, read) => ({ addr: addr, read: read, dtcs: Array.from({ length: n }, (_, i) => ({ code: '80000' + i, status: 8, mem: 'fault' })) });
+    const res = { cleared: [0x10, 0x60], failed: [{ addr: 0x40, why: 'no answer' }, { addr: 0x12, why: 'refused' }, { addr: 0x18, why: 'Health was left' }], asked: [0x10, 0x60, 0x40, 0x12] };
+    const r = M.clearResult(res, [u(0x10, 2, true), u(0x40, 0, true), u(0x12, 1, true), u(0x18, 0, true)], 'fault');
+    assert.deepStrictEqual(r, { cleared: [0x10, 0x60, 0x40], failed: [{ addr: 0x12, why: 'refused' }, { addr: 0x18, why: 'Health was left' }], back: [0x10], unread: [0x60] });
+    assert.deepStrictEqual(M.clearResult(res, null, 'fault').unread, [0x10, 0x60], 'no scan: nothing is called clean');
+    // one unit asked, the clear cut short after it: its faults are cleared, another unit's went by themselves
+    const log = {};
+    M.addScan(log, { at: 1, units: [u(0x10, 1, true), u(0x40, 1, true)] });
+    M.markCleared(log, 2, 0x10);
+    const e = M.addScan(log, { at: 3, units: [u(0x10, 0, true), u(0x40, 0, true)] });
+    assert.strictEqual(M.scanSummary(e, true), 'Since the last scan: 1 gone by itself, 1 cleared. History shows each one.');
+});
 test('the info memory is cleared with 31 01 0F 06, only on the ticked units', async () => {
     const sent = [];
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true),
@@ -1250,6 +1302,31 @@ test('history: a unit that did not answer, or permanent faults not read, are not
     assert.deepStrictEqual(sc(3, [u(0x12, ['P0300'], 'perm'), u(0x40, ['801C20'])]), [], 'still there: neither new nor back');
     sc(4, [u(0x12, [])], false);
     assert.deepStrictEqual(sc(5, [u(0x12, []), u(0x40, [])], true).map((x) => x.kind), ['gone', 'gone']);
+});
+test('history: a unit that answered, but not about its fault memory, keeps its faults: none gone, none back', () => {
+    const log = {}, u = (addr, codes, read) => ({ addr: addr, read: read, dtcs: codes.map((c) => ({ code: c, status: 0x08, mem: 'fault' })) });
+    M.addScan(log, { at: 1, units: [u(0x10, ['801C76'], true)] });
+    assert.deepStrictEqual(M.addScan(log, { at: 2, units: [u(0x10, [], false)] }), [], 'not gone');
+    assert.strictEqual(M.scanSummary(M.addScan(log, { at: 3, units: [u(0x10, ['801C76'], true)] }), true), '', 'not back');
+    assert.deepStrictEqual(M.addScan(log, { at: 4, units: [u(0x10, [], true)] }).map((x) => x.kind), ['gone']);
+});
+test('every code without words is named, under its unit, on the screen and in the saved report', () => {
+    const codes = Array.from({ length: 34 }, (_, i) => '10' + ('000' + i).slice(-4));
+    const units = [{ addr: 0x61, read: true, dtcs: [{ code: '610036', status: 8, mem: 'info' }] },
+        { addr: 0x10, read: true, dtcs: codes.concat(['100000', '801C76']).map((c) => ({ code: c, status: 8, mem: 'fault' })) }, { addr: 0x40, read: false, dtcs: [] }];
+    const left = M.noWords(units, (c) => c === '801C76');
+    assert.deepStrictEqual(left.map((x) => x.addr), [0x10, 0x61]);
+    assert.deepStrictEqual(left[0].codes, codes);
+    const lines = M.codeLines(units, (c) => c === '801C76');
+    assert.strictEqual(lines.length, 3);
+    codes.forEach((c) => assert.ok(lines[0].indexOf(c + '?') > 0, c));
+    assert.ok(/801C76$/.test(lines[0]) && /info 610036\?$/.test(lines[2]) && /fault memory not read$/.test(lines[1]));
+});
+test('after a clear, a unit that gave no answer is named and not called clean', () => {
+    const VIEW = require(path.join(APP, 'view'));
+    assert.ok(/Nothing came back/.test(VIEW.clearedText([], [], false, [])));
+    const t = VIEW.clearedText([], [], false, [0x10]);
+    assert.ok(!/Nothing came back/.test(t) && /^No answer after the clear: Gateway/.test(t));
 });
 test('old reports go by their date, whatever kind they are', () => {
     const f = ['scan-2026-12-01', 'health-2026-12-20', 'scan-2026-12-03', 'health-2026-12-02'];

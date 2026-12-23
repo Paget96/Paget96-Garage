@@ -1,0 +1,1230 @@
+{
+"023700": [
+"Energy saving mode on",
+"Audio unit: the car was in energy saving mode (transport or low battery). A note, not a fault; it goes once the mode is ended"
+],
+"023703": [
+"Outside check condition not met",
+"Audio unit: a condition from outside the unit for its activation check was not met"
+],
+"023704": [
+"Internal activation check failed",
+"Audio unit: the unit's own activation check failed"
+],
+"023708": [
+"Unit not coded",
+"Audio unit: the unit has no coding data. It needs to be coded before it works as it should"
+],
+"023709": [
+"Coding data transfer failed",
+"Audio unit: an error happened while coding data was being written. Try the coding again; keep the 12 V battery supported meanwhile"
+],
+"02370A": [
+"Coding data signature invalid",
+"Audio unit: the signature on the coding data was not accepted. The data may be damaged or not from a valid source; code it again"
+],
+"02370B": [
+"Coding data does not fit the car",
+"Audio unit: the coding data does not match this car. Check that the right data was used and code it again"
+],
+"02370C": [
+"Coding data not plausible",
+"Audio unit: the coding data received did not make sense. Try the coding again"
+],
+"02FF37": [
+"Test entry",
+"Audio unit: an entry made only for tests. No part is faulty; it can be cleared"
+],
+"031D01": [
+"Front left speaker: open wire",
+"Audio unit: the wire to the front left speaker is open. Check its plug, its wire and the speaker"
+],
+"031D02": [
+"Front left speaker: short to plus",
+"Audio unit: the wire to the front left speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D03": [
+"Front left speaker: short to ground",
+"Audio unit: the wire to the front left speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D04": [
+"Front left speaker: wires touch each other",
+"Audio unit: the two wires of the front left speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D06": [
+"Front right speaker: open wire",
+"Audio unit: the wire to the front right speaker is open. Check its plug, its wire and the speaker"
+],
+"031D07": [
+"Front right speaker: short to plus",
+"Audio unit: the wire to the front right speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D08": [
+"Front right speaker: short to ground",
+"Audio unit: the wire to the front right speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D09": [
+"Front right speaker: wires touch each other",
+"Audio unit: the two wires of the front right speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D0B": [
+"Left surround speaker: open wire",
+"Audio unit: the wire to the left surround speaker is open. Check its plug, its wire and the speaker"
+],
+"031D0C": [
+"Left surround speaker: short to plus",
+"Audio unit: the wire to the left surround speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D0D": [
+"Left surround speaker: short to ground",
+"Audio unit: the wire to the left surround speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D0E": [
+"Left surround speaker: wires touch each other",
+"Audio unit: the two wires of the left surround speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D10": [
+"Right surround speaker: open wire",
+"Audio unit: the wire to the right surround speaker is open. Check its plug, its wire and the speaker"
+],
+"031D11": [
+"Right surround speaker: short to plus",
+"Audio unit: the wire to the right surround speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D12": [
+"Right surround speaker: short to ground",
+"Audio unit: the wire to the right surround speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D13": [
+"Right surround speaker: wires touch each other",
+"Audio unit: the two wires of the right surround speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D14": [
+"Left central bass speaker: open wire",
+"Audio unit: the wire to the left central bass speaker is open. Check its plug, its wire and the speaker"
+],
+"031D15": [
+"Left central bass speaker: short to plus",
+"Audio unit: the wire to the left central bass speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D16": [
+"Left central bass speaker: short to ground",
+"Audio unit: the wire to the left central bass speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D17": [
+"Left central bass speaker: wires touch each other",
+"Audio unit: the two wires of the left central bass speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D18": [
+"Right central bass speaker: open wire",
+"Audio unit: the wire to the right central bass speaker is open. Check its plug, its wire and the speaker"
+],
+"031D19": [
+"Right central bass speaker: short to plus",
+"Audio unit: the wire to the right central bass speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D1A": [
+"Right central bass speaker: short to ground",
+"Audio unit: the wire to the right central bass speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D1B": [
+"Right central bass speaker: wires touch each other",
+"Audio unit: the two wires of the right central bass speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D1D": [
+"Centre speaker: open wire",
+"Audio unit: the wire to the centre speaker is open. Check its plug, its wire and the speaker"
+],
+"031D1E": [
+"Centre speaker: short to plus",
+"Audio unit: the wire to the centre speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D1F": [
+"Centre speaker: short to ground",
+"Audio unit: the wire to the centre speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D20": [
+"Centre speaker: wires touch each other",
+"Audio unit: the two wires of the centre speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D22": [
+"Rear left speaker: open wire",
+"Audio unit: the wire to the rear left speaker is open. Check its plug, its wire and the speaker"
+],
+"031D23": [
+"Rear left speaker: short to plus",
+"Audio unit: the wire to the rear left speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D24": [
+"Rear left speaker: short to ground",
+"Audio unit: the wire to the rear left speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D25": [
+"Rear left speaker: wires touch each other",
+"Audio unit: the two wires of the rear left speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D27": [
+"Rear right speaker: open wire",
+"Audio unit: the wire to the rear right speaker is open. Check its plug, its wire and the speaker"
+],
+"031D28": [
+"Rear right speaker: short to plus",
+"Audio unit: the wire to the rear right speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D29": [
+"Rear right speaker: short to ground",
+"Audio unit: the wire to the rear right speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D2A": [
+"Rear right speaker: wires touch each other",
+"Audio unit: the two wires of the rear right speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D2B": [
+"Front left passive tweeter: open wire",
+"Audio unit: the wire to the front left passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D2C": [
+"Front right passive tweeter: open wire",
+"Audio unit: the wire to the front right passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D2D": [
+"Left surround passive tweeter: open wire",
+"Audio unit: the wire to the left surround passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D2E": [
+"Right surround passive tweeter: open wire",
+"Audio unit: the wire to the right surround passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D2F": [
+"Centre passive tweeter: open wire",
+"Audio unit: the wire to the centre passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D30": [
+"Rear left passive tweeter: open wire",
+"Audio unit: the wire to the rear left passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D31": [
+"Rear right passive tweeter: open wire",
+"Audio unit: the wire to the rear right passive tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D33": [
+"Front left 3D speaker: open wire",
+"Audio unit: the wire to the front left 3D speaker is open. Check its plug, its wire and the speaker"
+],
+"031D34": [
+"Front left 3D speaker: short to plus",
+"Audio unit: the wire to the front left 3D speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D35": [
+"Front left 3D speaker: short to ground",
+"Audio unit: the wire to the front left 3D speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D36": [
+"Front left 3D speaker: wires touch each other",
+"Audio unit: the two wires of the front left 3D speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D37": [
+"Front right 3D speaker: open wire",
+"Audio unit: the wire to the front right 3D speaker is open. Check its plug, its wire and the speaker"
+],
+"031D38": [
+"Front right 3D speaker: short to plus",
+"Audio unit: the wire to the front right 3D speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D39": [
+"Front right 3D speaker: short to ground",
+"Audio unit: the wire to the front right 3D speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D3A": [
+"Front right 3D speaker: wires touch each other",
+"Audio unit: the two wires of the front right 3D speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D3B": [
+"Rear left 3D speaker: open wire",
+"Audio unit: the wire to the rear left 3D speaker is open. Check its plug, its wire and the speaker"
+],
+"031D3C": [
+"Rear left 3D speaker: short to plus",
+"Audio unit: the wire to the rear left 3D speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D3D": [
+"Rear left 3D speaker: short to ground",
+"Audio unit: the wire to the rear left 3D speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D3E": [
+"Rear left 3D speaker: wires touch each other",
+"Audio unit: the two wires of the rear left 3D speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D3F": [
+"Rear right 3D speaker: open wire",
+"Audio unit: the wire to the rear right 3D speaker is open. Check its plug, its wire and the speaker"
+],
+"031D40": [
+"Rear right 3D speaker: short to plus",
+"Audio unit: the wire to the rear right 3D speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D41": [
+"Rear right 3D speaker: short to ground",
+"Audio unit: the wire to the rear right 3D speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D42": [
+"Rear right 3D speaker: wires touch each other",
+"Audio unit: the two wires of the rear right 3D speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D43": [
+"Front left headrest speaker, left: open wire",
+"Audio unit: the wire to the left speaker in the front left headrest is open. Check its plug, its wire and the speaker"
+],
+"031D44": [
+"Front left headrest speaker, left: short to plus",
+"Audio unit: the wire to the left speaker in the front left headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D45": [
+"Front left headrest speaker, left: short to ground",
+"Audio unit: the wire to the left speaker in the front left headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D46": [
+"Front left headrest speaker, left: wires touch each other",
+"Audio unit: the two wires of the left speaker in the front left headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D47": [
+"Front left headrest speaker, right: open wire",
+"Audio unit: the wire to the right speaker in the front left headrest is open. Check its plug, its wire and the speaker"
+],
+"031D48": [
+"Front left headrest speaker, right: short to plus",
+"Audio unit: the wire to the right speaker in the front left headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D49": [
+"Front left headrest speaker, right: short to ground",
+"Audio unit: the wire to the right speaker in the front left headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D4A": [
+"Front left headrest speaker, right: wires touch each other",
+"Audio unit: the two wires of the right speaker in the front left headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D4B": [
+"Front right headrest speaker, left: open wire",
+"Audio unit: the wire to the left speaker in the front right headrest is open. Check its plug, its wire and the speaker"
+],
+"031D4C": [
+"Front right headrest speaker, left: short to plus",
+"Audio unit: the wire to the left speaker in the front right headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D4D": [
+"Front right headrest speaker, left: short to ground",
+"Audio unit: the wire to the left speaker in the front right headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D4E": [
+"Front right headrest speaker, left: wires touch each other",
+"Audio unit: the two wires of the left speaker in the front right headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D4F": [
+"Front right headrest speaker, right: open wire",
+"Audio unit: the wire to the right speaker in the front right headrest is open. Check its plug, its wire and the speaker"
+],
+"031D50": [
+"Front right headrest speaker, right: short to plus",
+"Audio unit: the wire to the right speaker in the front right headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D51": [
+"Front right headrest speaker, right: short to ground",
+"Audio unit: the wire to the right speaker in the front right headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D52": [
+"Front right headrest speaker, right: wires touch each other",
+"Audio unit: the two wires of the right speaker in the front right headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D53": [
+"Rear left headrest speaker, left: open wire",
+"Audio unit: the wire to the left speaker in the rear left headrest is open. Check its plug, its wire and the speaker"
+],
+"031D54": [
+"Rear left headrest speaker, left: short to plus",
+"Audio unit: the wire to the left speaker in the rear left headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D55": [
+"Rear left headrest speaker, left: short to ground",
+"Audio unit: the wire to the left speaker in the rear left headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D56": [
+"Rear left headrest speaker, left: wires touch each other",
+"Audio unit: the two wires of the left speaker in the rear left headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D57": [
+"Rear left headrest speaker, right: open wire",
+"Audio unit: the wire to the right speaker in the rear left headrest is open. Check its plug, its wire and the speaker"
+],
+"031D58": [
+"Rear left headrest speaker, right: short to plus",
+"Audio unit: the wire to the right speaker in the rear left headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D59": [
+"Rear left headrest speaker, right: short to ground",
+"Audio unit: the wire to the right speaker in the rear left headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D5A": [
+"Rear left headrest speaker, right: wires touch each other",
+"Audio unit: the two wires of the right speaker in the rear left headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D5B": [
+"Rear right headrest speaker, left: open wire",
+"Audio unit: the wire to the left speaker in the rear right headrest is open. Check its plug, its wire and the speaker"
+],
+"031D5C": [
+"Rear right headrest speaker, left: short to plus",
+"Audio unit: the wire to the left speaker in the rear right headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D5D": [
+"Rear right headrest speaker, left: short to ground",
+"Audio unit: the wire to the left speaker in the rear right headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D5E": [
+"Rear right headrest speaker, left: wires touch each other",
+"Audio unit: the two wires of the left speaker in the rear right headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D5F": [
+"Rear right headrest speaker, right: open wire",
+"Audio unit: the wire to the right speaker in the rear right headrest is open. Check its plug, its wire and the speaker"
+],
+"031D60": [
+"Rear right headrest speaker, right: short to plus",
+"Audio unit: the wire to the right speaker in the rear right headrest touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D61": [
+"Rear right headrest speaker, right: short to ground",
+"Audio unit: the wire to the right speaker in the rear right headrest touches ground. Check it where it is pinched or rubbed"
+],
+"031D62": [
+"Rear right headrest speaker, right: wires touch each other",
+"Audio unit: the two wires of the right speaker in the rear right headrest touch each other. Check the wire, its plug and the speaker"
+],
+"031D63": [
+"Left outside sound speaker: open wire",
+"Audio unit: the wire to the left outside sound speaker is open. Check its plug, its wire and the speaker"
+],
+"031D64": [
+"Left outside sound speaker: short to plus",
+"Audio unit: the wire to the left outside sound speaker touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D65": [
+"Left outside sound speaker: short to ground",
+"Audio unit: the wire to the left outside sound speaker touches ground. Check it where it is pinched or rubbed"
+],
+"031D66": [
+"Left outside sound speaker: wires touch each other",
+"Audio unit: the two wires of the left outside sound speaker touch each other. Check the wire, its plug and the speaker"
+],
+"031D6B": [
+"Front vehicle sound speaker: open wire",
+"Audio unit: the wire to the front speaker of the vehicle sound generator is open. Check its plug, its wire and the speaker"
+],
+"031D6C": [
+"Front vehicle sound speaker: short to plus",
+"Audio unit: the wire to the front speaker of the vehicle sound generator touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D6D": [
+"Front vehicle sound speaker: short to ground",
+"Audio unit: the wire to the front speaker of the vehicle sound generator touches ground. Check it where it is pinched or rubbed"
+],
+"031D6E": [
+"Front vehicle sound speaker: wires touch each other",
+"Audio unit: the two wires of the front speaker of the vehicle sound generator touch each other. Check the wire, its plug and the speaker"
+],
+"031D6F": [
+"Rear vehicle sound speaker: open wire",
+"Audio unit: the wire to the rear speaker of the vehicle sound generator is open. Check its plug, its wire and the speaker"
+],
+"031D70": [
+"Rear vehicle sound speaker: short to plus",
+"Audio unit: the wire to the rear speaker of the vehicle sound generator touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D71": [
+"Rear vehicle sound speaker: short to ground",
+"Audio unit: the wire to the rear speaker of the vehicle sound generator touches ground. Check it where it is pinched or rubbed"
+],
+"031D72": [
+"Rear vehicle sound speaker: wires touch each other",
+"Audio unit: the two wires of the rear speaker of the vehicle sound generator touch each other. Check the wire, its plug and the speaker"
+],
+"031D74": [
+"Front left tweeter: open wire",
+"Audio unit: the wire to the front left tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D75": [
+"Front left tweeter: short to plus",
+"Audio unit: the wire to the front left tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D76": [
+"Front left tweeter: short to ground",
+"Audio unit: the wire to the front left tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D77": [
+"Front left tweeter: wires touch each other",
+"Audio unit: the two wires of the front left tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D79": [
+"Front right tweeter: open wire",
+"Audio unit: the wire to the front right tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D7A": [
+"Front right tweeter: short to plus",
+"Audio unit: the wire to the front right tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D7B": [
+"Front right tweeter: short to ground",
+"Audio unit: the wire to the front right tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D7C": [
+"Front right tweeter: wires touch each other",
+"Audio unit: the two wires of the front right tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D7E": [
+"Left surround tweeter: open wire",
+"Audio unit: the wire to the left surround tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D7F": [
+"Left surround tweeter: short to plus",
+"Audio unit: the wire to the left surround tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D80": [
+"Left surround tweeter: short to ground",
+"Audio unit: the wire to the left surround tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D81": [
+"Left surround tweeter: wires touch each other",
+"Audio unit: the two wires of the left surround tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D83": [
+"Right surround tweeter: open wire",
+"Audio unit: the wire to the right surround tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D84": [
+"Right surround tweeter: short to plus",
+"Audio unit: the wire to the right surround tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D85": [
+"Right surround tweeter: short to ground",
+"Audio unit: the wire to the right surround tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D86": [
+"Right surround tweeter: wires touch each other",
+"Audio unit: the two wires of the right surround tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D88": [
+"Centre tweeter: open wire",
+"Audio unit: the wire to the centre tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D89": [
+"Centre tweeter: short to plus",
+"Audio unit: the wire to the centre tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D8A": [
+"Centre tweeter: short to ground",
+"Audio unit: the wire to the centre tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D8B": [
+"Centre tweeter: wires touch each other",
+"Audio unit: the two wires of the centre tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D8D": [
+"Rear left tweeter: open wire",
+"Audio unit: the wire to the rear left tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D8E": [
+"Rear left tweeter: short to plus",
+"Audio unit: the wire to the rear left tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D8F": [
+"Rear left tweeter: short to ground",
+"Audio unit: the wire to the rear left tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D90": [
+"Rear left tweeter: wires touch each other",
+"Audio unit: the two wires of the rear left tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D92": [
+"Rear right tweeter: open wire",
+"Audio unit: the wire to the rear right tweeter is open. Check its plug, its wire and the speaker"
+],
+"031D93": [
+"Rear right tweeter: short to plus",
+"Audio unit: the wire to the rear right tweeter touches battery plus. Check it where it is pinched or rubbed"
+],
+"031D94": [
+"Rear right tweeter: short to ground",
+"Audio unit: the wire to the rear right tweeter touches ground. Check it where it is pinched or rubbed"
+],
+"031D95": [
+"Rear right tweeter: wires touch each other",
+"Audio unit: the two wires of the rear right tweeter touch each other. Check the wire, its plug and the speaker"
+],
+"031D96": [
+"Front left speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front left speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D97": [
+"Front right speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front right speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D98": [
+"Left surround speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left surround speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D99": [
+"Right surround speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right surround speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D9A": [
+"Left central bass speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left central bass speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D9B": [
+"Right central bass speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right central bass speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D9C": [
+"Centre speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the centre speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D9D": [
+"Rear left speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear left speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031D9E": [
+"Rear right speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear right speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA1": [
+"Front left 3D speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front left 3D speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA2": [
+"Front right 3D speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front right 3D speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA3": [
+"Rear left 3D speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear left 3D speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA4": [
+"Rear right 3D speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear right 3D speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA5": [
+"Front left headrest speaker, left: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left speaker in the front left headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA6": [
+"Front left headrest speaker, right: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right speaker in the front left headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA7": [
+"Front right headrest speaker, left: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left speaker in the front right headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA8": [
+"Front right headrest speaker, right: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right speaker in the front right headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DA9": [
+"Rear left headrest speaker, left: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left speaker in the rear left headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DAA": [
+"Rear left headrest speaker, right: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right speaker in the rear left headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DAB": [
+"Rear right headrest speaker, left: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left speaker in the rear right headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DAC": [
+"Rear right headrest speaker, right: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right speaker in the rear right headrest, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DAD": [
+"Left outside sound speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left outside sound speaker, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DAF": [
+"Front vehicle sound speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front speaker of the vehicle sound generator, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB0": [
+"Rear vehicle sound speaker: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear speaker of the vehicle sound generator, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB1": [
+"Front left tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front left tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB2": [
+"Front right tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the front right tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB3": [
+"Left surround tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the left surround tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB4": [
+"Right surround tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the right surround tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB5": [
+"Centre tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the centre tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB6": [
+"Rear left tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear left tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031DB7": [
+"Rear right tweeter: steady voltage",
+"Audio unit: a steady voltage sits on the output for the rear right tweeter, where only sound should be. It points to the amplifier or the wire to that speaker"
+],
+"031E00": [
+"FM 1 and AM aerial: open after its amplifier",
+"Audio unit: the link between the FM 1 and AM aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E01": [
+"FM 1 and AM aerial: open cable",
+"Audio unit: the cable from the audio unit to the FM 1 and AM aerial is open. Check the cable and its plugs"
+],
+"031E02": [
+"FM 1 and AM aerial: short to ground",
+"Audio unit: the cable from the audio unit to the FM 1 and AM aerial touches ground. Check the cable and its plugs"
+],
+"031E03": [
+"FM 2 aerial: open after its amplifier",
+"Audio unit: the link between the FM 2 aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E04": [
+"FM 2 aerial: open cable",
+"Audio unit: the cable from the audio unit to the FM 2 aerial is open. Check the cable and its plugs"
+],
+"031E05": [
+"FM 2 aerial: short to ground",
+"Audio unit: the cable from the audio unit to the FM 2 aerial touches ground. Check the cable and its plugs"
+],
+"031E06": [
+"DAB 1 aerial: open after its amplifier",
+"Audio unit: the link between the DAB 1 aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E07": [
+"DAB 1 aerial: open cable",
+"Audio unit: the cable from the audio unit to the DAB 1 aerial is open. Check the cable and its plugs"
+],
+"031E08": [
+"DAB 1 aerial: short to ground",
+"Audio unit: the cable from the audio unit to the DAB 1 aerial touches ground. Check the cable and its plugs"
+],
+"031E09": [
+"DAB 2 aerial: open after its amplifier",
+"Audio unit: the link between the DAB 2 aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E0A": [
+"DAB 2 aerial: open cable",
+"Audio unit: the cable from the audio unit to the DAB 2 aerial is open. Check the cable and its plugs"
+],
+"031E0B": [
+"DAB 2 aerial: short to ground",
+"Audio unit: the cable from the audio unit to the DAB 2 aerial touches ground. Check the cable and its plugs"
+],
+"031E0D": [
+"Satellite radio aerial: open cable",
+"Audio unit: the cable from the audio unit to the satellite radio aerial is open. Check the cable and its plugs"
+],
+"031E0E": [
+"Satellite radio aerial: short to ground",
+"Audio unit: the cable from the audio unit to the satellite radio aerial touches ground. Check the cable and its plugs"
+],
+"031E10": [
+"TV 1 aerial: open after its amplifier",
+"Audio unit: the link between the TV 1 aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E11": [
+"TV 1 aerial: open cable",
+"Audio unit: the cable from the audio unit to the TV 1 aerial is open. Check the cable and its plugs"
+],
+"031E12": [
+"TV 1 aerial: short to ground",
+"Audio unit: the cable from the audio unit to the TV 1 aerial touches ground. Check the cable and its plugs"
+],
+"031E13": [
+"TV 2 aerial: open after its amplifier",
+"Audio unit: the link between the TV 2 aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E14": [
+"TV 2 aerial: open cable",
+"Audio unit: the cable from the audio unit to the TV 2 aerial is open. Check the cable and its plugs"
+],
+"031E15": [
+"TV 2 aerial: short to ground",
+"Audio unit: the cable from the audio unit to the TV 2 aerial touches ground. Check the cable and its plugs"
+],
+"031E16": [
+"TV 3 aerial: open after its amplifier",
+"Audio unit: the link between the TV 3 aerial and its amplifier is open. Reception is weak or gone; check the plug at the aerial"
+],
+"031E17": [
+"TV 3 aerial: open cable",
+"Audio unit: the cable from the audio unit to the TV 3 aerial is open. Check the cable and its plugs"
+],
+"031E18": [
+"TV 3 aerial: short to ground",
+"Audio unit: the cable from the audio unit to the TV 3 aerial touches ground. Check the cable and its plugs"
+],
+"031E30": [
+"File system changed",
+"Audio unit: the unit found a change in its file system that it did not expect. It is seen as tampering; programming the unit anew puts the original back"
+],
+"031E31": [
+"Adjustment data changed",
+"Audio unit: the unit found a change in its adjustment data that it did not expect. It is seen as tampering"
+],
+"031E32": [
+"Debug ports open",
+"Audio unit: the ports used for development are open in this unit. The sound does not depend on it"
+],
+"031E80": [
+"Microphone 1: open wire",
+"Audio unit: the wire to microphone 1 is open. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E81": [
+"Microphone 1: short to plus",
+"Audio unit: the wire to microphone 1 touches battery plus. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E82": [
+"Microphone 1: short to ground",
+"Audio unit: the wire to microphone 1 touches ground. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E83": [
+"Microphone 2: open wire",
+"Audio unit: the wire to microphone 2 is open. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E84": [
+"Microphone 2: short to plus",
+"Audio unit: the wire to microphone 2 touches battery plus. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E85": [
+"Microphone 2: short to ground",
+"Audio unit: the wire to microphone 2 touches ground. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E86": [
+"Microphone 3: open wire",
+"Audio unit: the wire to microphone 3 is open. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E87": [
+"Microphone 3: short to plus",
+"Audio unit: the wire to microphone 3 touches battery plus. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E88": [
+"Microphone 3: short to ground",
+"Audio unit: the wire to microphone 3 touches ground. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E89": [
+"Microphone 4: open wire",
+"Audio unit: the wire to microphone 4 is open. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E8A": [
+"Microphone 4: short to plus",
+"Audio unit: the wire to microphone 4 touches battery plus. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E8B": [
+"Microphone 4: short to ground",
+"Audio unit: the wire to microphone 4 touches ground. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E8C": [
+"Microphone 5: open wire",
+"Audio unit: the wire to microphone 5 is open. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E8D": [
+"Microphone 5: short to plus",
+"Audio unit: the wire to microphone 5 touches battery plus. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031E8E": [
+"Microphone 5: short to ground",
+"Audio unit: the wire to microphone 5 touches ground. Calls, voice control or noise control can suffer; check its plug and wire"
+],
+"031F00": [
+"LIN module 1: fault",
+"Audio unit: module 1 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F01": [
+"LIN module 2: fault",
+"Audio unit: module 2 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F02": [
+"LIN module 3: fault",
+"Audio unit: module 3 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F03": [
+"LIN module 4: fault",
+"Audio unit: module 4 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F04": [
+"LIN module 5: fault",
+"Audio unit: module 5 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F05": [
+"LIN module 6: fault",
+"Audio unit: module 6 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F06": [
+"LIN module 7: fault",
+"Audio unit: module 7 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F07": [
+"LIN module 8: fault",
+"Audio unit: module 8 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F08": [
+"LIN module 9: fault",
+"Audio unit: module 9 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F09": [
+"LIN module 10: fault",
+"Audio unit: module 10 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F0A": [
+"LIN module 11: fault",
+"Audio unit: module 11 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F0B": [
+"LIN module 12: fault",
+"Audio unit: module 12 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F0C": [
+"LIN module 13: fault",
+"Audio unit: module 13 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F0D": [
+"LIN module 14: fault",
+"Audio unit: module 14 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F0E": [
+"LIN module 15: fault",
+"Audio unit: module 15 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F0F": [
+"LIN module 16: fault",
+"Audio unit: module 16 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F10": [
+"LIN module 17: fault",
+"Audio unit: module 17 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F11": [
+"LIN module 18: fault",
+"Audio unit: module 18 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F12": [
+"LIN module 19: fault",
+"Audio unit: module 19 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F13": [
+"LIN module 20: fault",
+"Audio unit: module 20 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F14": [
+"LIN module 21: fault",
+"Audio unit: module 21 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F15": [
+"LIN module 22: fault",
+"Audio unit: module 22 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F16": [
+"LIN module 23: fault",
+"Audio unit: module 23 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F17": [
+"LIN module 24: fault",
+"Audio unit: module 24 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F18": [
+"LIN module 25: fault",
+"Audio unit: module 25 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"031F19": [
+"LIN module 26: fault",
+"Audio unit: module 26 on its LIN line reports a fault in itself. Which part of the car has that number is not in our source"
+],
+"371000": [
+"Too warm: warning",
+"Audio unit: the unit is getting too warm. The sound may be turned down; let it cool and keep things away from it"
+],
+"371004": [
+"Processors do not talk",
+"Audio unit: the unit's processors lost contact with each other. If it comes back, the unit or its software is at fault"
+],
+"371800": [
+"Vehicle security error",
+"Audio unit: the unit noted an error in the car's security functions. The source says no more"
+],
+"373000": [
+"Sound connection too slow",
+"Audio unit: a sound connection was not set up in time. A one time note; if sound is missing, look at the Ethernet link and the head unit"
+],
+"373001": [
+"Sound source did not answer in time",
+"Audio unit: a sound source did not confirm a change in time. A one time note if the sound is fine"
+],
+"374000": [
+"Booster too warm: warning",
+"Audio unit: the extra amplifier (booster) is getting too warm. The sound may be turned down until it cools"
+],
+"B7F480": [
+"No contact with the booster",
+"Audio unit: the extra amplifier (booster) does not answer. Check its supply, fuse and plugs"
+],
+"B7F481": [
+"Booster software not as expected",
+"Audio unit: the extra amplifier (booster) has software the unit does not expect. Programming both to one level fixes it"
+],
+"B7F490": [
+"Unit restarted",
+"Audio unit: the unit restarted by itself. Once is nothing; often means its supply or the unit"
+],
+"B7F491": [
+"Switched off: too hot",
+"Audio unit: the unit switched off because it was too hot. Check that its fan turns and nothing covers it"
+],
+"B7F492": [
+"Temperature sensing fault",
+"Audio unit: the unit's own temperature sensing has a fault, inside the unit"
+],
+"B7F493": [
+"Amplifier faulty",
+"Audio unit: the amplifier inside the unit is faulty. The unit needs repair or replacement"
+],
+"B7F495": [
+"Software error",
+"Audio unit: the unit's software hit an error. If it comes back, program the unit"
+],
+"B7F496": [
+"Fan faulty",
+"Audio unit: the unit's fan is faulty. It can get too hot and turn the sound down"
+],
+"B7F497": [
+"DAB tuner faulty",
+"Audio unit: the digital radio (DAB) part inside the unit is faulty"
+],
+"B7F498": [
+"TV tuner faulty",
+"Audio unit: the TV part inside the unit is faulty"
+],
+"B7F499": [
+"Voltage too low",
+"Audio unit: the unit saw too low a voltage. Often a weak 12 V battery; else its supply wire or fuse"
+],
+"B7F49A": [
+"Voltage too high",
+"Audio unit: the unit saw too high a voltage. Check the charging voltage"
+],
+"B7F49B": [
+"Satellite radio faulty",
+"Audio unit: the satellite radio part inside the unit is faulty"
+],
+"B7F4B0": [
+"Booster faulty",
+"Audio unit: the extra amplifier (booster) reports a fault in its hardware"
+],
+"B7F4B1": [
+"Booster: amplifier faulty",
+"Audio unit: the amplifier part of the booster is faulty"
+],
+"B7F4B2": [
+"Booster: fan faulty",
+"Audio unit: the fan of the extra amplifier (booster) is faulty. It can get too hot"
+],
+"B7F4B3": [
+"Booster restarted",
+"Audio unit: the extra amplifier (booster) restarted by itself. Once is nothing; often means its supply or the booster"
+],
+"B7F4B4": [
+"Booster switched off: too hot",
+"Audio unit: the extra amplifier (booster) switched off because it was too hot"
+],
+"B7F4B5": [
+"Booster: temperature sensing fault",
+"Audio unit: the booster's own temperature sensing has a fault"
+],
+"B7F4B6": [
+"Booster: voltage too low (30B)",
+"Audio unit: the switched supply (terminal 30B) of the extra amplifier (booster) was too low"
+],
+"B7F4B7": [
+"Booster: voltage too high (30B)",
+"Audio unit: the switched supply (terminal 30B) of the extra amplifier (booster) was too high"
+],
+"B7F4B8": [
+"Booster: voltage too low (30)",
+"Audio unit: the permanent supply (terminal 30) of the extra amplifier (booster) was too low. Often a weak 12 V battery"
+],
+"B7F4B9": [
+"Booster: voltage too high (30)",
+"Audio unit: the permanent supply (terminal 30) of the extra amplifier (booster) was too high. Check the charging voltage"
+],
+"B7F4BA": [
+"Booster: software error",
+"Audio unit: the software of the extra amplifier (booster) hit an error"
+],
+"B7F4BB": [
+"Booster: wrong configuration",
+"Audio unit: the extra amplifier (booster) is set up for another car or sound system. Coding fixes it"
+],
+"B7F4D0": [
+"Tracing mode on",
+"Audio unit: the unit is recording for tests. No part is faulty"
+],
+"B7F4E0": [
+"Cabin engine sound: no valid data",
+"Audio unit: the unit has no valid data for the engine sound played inside. Coding or programming brings it back"
+],
+"B7F4E1": [
+"Outside engine sound: no valid data",
+"Audio unit: the unit has no valid data for the engine sound played outside. Coding or programming brings it back"
+],
+"B7F4E2": [
+"Electric drive sound: no valid data",
+"Audio unit: the unit has no valid data for the electric drive's sound. Coding or programming brings it back"
+],
+"B7F4E4": [
+"Pedestrian warning sound: no valid data",
+"Audio unit: the unit has no valid data for the sound that warns pedestrians. People may not hear the car at low speed; have it coded or programmed"
+],
+"B7F500": [
+"Driver's microphone not calibrated",
+"Audio unit: the microphone on the driver's side has not been calibrated"
+],
+"B7F501": [
+"A safety chime could not be played",
+"Audio unit: a warning chime could not be played. Watch the display for warnings until the sound is checked"
+],
+"B7F510": [
+"Satellite radio: before activation",
+"Audio unit: the satellite radio is in its mode before activation. A note, not a fault"
+],
+"B7F511": [
+"TV card adapter not there",
+"Audio unit: the adapter for the TV access card does not answer"
+],
+"B7F520": [
+"LIN line: hardware fault",
+"Audio unit: the unit's own LIN line has a hardware fault"
+],
+"B7F521": [
+"LIN line: software fault",
+"Audio unit: the unit's own LIN line has a software fault"
+],
+"B7F522": [
+"LIN line: numbering failed",
+"Audio unit: the modules on the unit's LIN line could not be given their numbers. One may be missing or have a loose plug"
+],
+"B7F523": [
+"LIN line: wrong number of modules",
+"Audio unit: the count of modules on the unit's LIN line does not match its coding. One is missing or the coding is for another car"
+],
+"B7F524": [
+"Light module too warm",
+"Audio unit: a coloured light module on the unit's LIN line is too warm"
+],
+"B7F555": [
+"Restart after low voltage",
+"Audio unit: the unit restarted after the voltage fell too low. Often a weak 12 V battery"
+],
+"D6C415": [
+"Infotainment CAN: wiring",
+"Audio unit: a physical fault on the infotainment CAN bus: wiring, a connector or a unit on it"
+],
+"D6C41E": [
+"Infotainment CAN off",
+"Audio unit: the unit left the infotainment CAN bus after too many errors. Check the wiring and plugs"
+],
+"D6C601": [
+"Ethernet: damaged data",
+"Audio unit: data arrived damaged over Ethernet. Check the Ethernet wire and its plugs"
+],
+"D6C602": [
+"Ethernet: weak link",
+"Audio unit: the quality of the Ethernet link is low. Check the Ethernet wire and its plugs"
+],
+"D6CBFF": [
+"Test entry, network",
+"Audio unit: a network entry made only for tests. No part is faulty; it can be cleared"
+],
+"D6CC00": [
+"LIN line silent",
+"Audio unit: no module answers on the unit's LIN line. Check its wire, plugs and supply"
+],
+"D6CC01": [
+"LIN line disturbed",
+"Audio unit: the talk on the unit's LIN line is disturbed. Check its wire and plugs"
+],
+"D6D408": [
+"Message missing: drive power shown",
+"Audio unit: the message with the drive power shown (0x2AE) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D409": [
+"Message missing: engine speed shown",
+"Audio unit: the message with the engine speed shown (0x0F3) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D40A": [
+"Message missing: crankshaft torque",
+"Audio unit: the message with the crankshaft torque (0x0A5) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D40C": [
+"Message missing: accelerator position",
+"Audio unit: the message with the accelerator position (0x0D9) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D40D": [
+"Message missing: M display control",
+"Audio unit: the message with the M display control (0x0DE) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D40E": [
+"Message missing: forward acceleration",
+"Audio unit: the message with the forward acceleration (0x199) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D40F": [
+"Message missing: drivetrain data",
+"Audio unit: the message with the drivetrain data (0x3F9) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D410": [
+"Message missing: convertible roof",
+"Audio unit: the message with the convertible roof (0x342) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D411": [
+"Message missing: vehicle speed",
+"Audio unit: the message with the vehicle speed (0x1A1) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D412": [
+"Message missing: driving mode",
+"Audio unit: the message with the driving mode (0x329) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D413": [
+"Message missing: crash status",
+"Audio unit: the message with the crash status (0x0AB) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D414": [
+"Message missing: indicator control",
+"Audio unit: the message with the indicator control (0x0CA) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D415": [
+"Message missing: indicators",
+"Audio unit: the message with the indicators (0x1F6) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D416": [
+"Message missing: safety chime",
+"Audio unit: the message with the safety chime (0x26D) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D417": [
+"Message missing: emergency call status",
+"Audio unit: the message with the emergency call status (0x2C3) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+],
+"D6D418": [
+"Message missing: engine status",
+"Audio unit: the message with the engine status (0x032) did not come or made no sense. The unit that sends it, or the bus between, is the place to look, not the audio unit"
+]
+}

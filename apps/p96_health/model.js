@@ -35,7 +35,7 @@ const UNITS = {
     0x18: ['Gearbox', 'EGS'], 0x1D: ['Fuel tank', 'TFM'], 0x29: ['Brakes', 'DSC'], 0x30: ['Steering', 'EPS'],
     0x19: ['xDrive', 'VTG'], 0x38: ['Air suspension', 'EHC'], 0x40: ['Body', 'BDC'], 0x43: ['Lights', 'FLE'], 0x44: ['Lights', 'FLE'],
     0x56: ['Roof', 'FZD'], 0x5D: ['Camera', 'KAFAS'], 0x60: ['Cluster', 'KOMBI'], 0x61: ['Telematics', 'ATM'],
-    0x63: ['Head unit', 'HU'], 0x64: ['Parking', 'PDC'], 0x6D: ['Driver seat', 'SMFA'], 0x6E: ['Passenger seat', 'SMBF'], 0x76: ['Dampers', 'VDP'],
+    0x37: ['Audio', 'RAM'], 0x63: ['Head unit', 'HU'], 0x64: ['Parking', 'PDC'], 0x6D: ['Driver seat', 'SMFA'], 0x6E: ['Passenger seat', 'SMBF'], 0x76: ['Dampers', 'VDP'],
     0x78: ['Climate', 'IHKA'], 0x2C: ['Park sensors', 'USS'], 0x21: ['Front radar', 'FRR'],
     0x0F: ['Rear differential', 'GSD'], 0x2B: ['Rear steering', 'HSR'], 0x55: ['48 V starter', 'SGE'], 0x5E: ['Gear selector', 'GWS'],
     0x67: ['iDrive controller', 'ZBE'], 0x17: ['Rear light, left', 'RLM'], 0x1A: ['Rear light, right', 'RLM'], 0x1C: ['Rear light, tailgate', 'RLM'],
@@ -58,7 +58,7 @@ function unitName(addr) {
 const UNIT_WEIGHT = {
     0x01: 1, 0x12: 1, 0x13: 1, 0x18: 1, 0x1D: 1, 0x29: 1, 0x30: 1, 0x38: 1, 0x76: 1,
     0x0F: 1, 0x19: 1, 0x2B: 1, 0x55: 1, 0x5E: 1,
-    0x60: 0, 0x61: 0, 0x63: 0,
+    0x37: 0, 0x60: 0, 0x61: 0, 0x63: 0,
 };
 const FAULT_BASE = { active: 15, perm: 10, stored: 4 };
 /** { cost, kind ('active', 'perm', 'stored', 'info'), why } for one fault: what it takes off the score. */
@@ -223,7 +223,7 @@ function contextRows(c, frames) {
     // the identifier's ISO 14229 range after it (T290), as we have no names for them
     const rg = (did) => { const r = didRange(did); return r ? ', ' + r.text : ''; };
     if (recs.length > 1 || (recs.length === 1 && !s)) {
-        return { wide: true, trend: contextTrend(c), rows: recs.map((r) => (r.refused != null ? ['Record ' + r.record, 'refused (' + hex([r.refused]) + ')']
+        return { wide: true, raw: true, trend: contextTrend(c), rows: recs.map((r) => (r.refused != null ? ['Record ' + r.record, 'refused (' + hex([r.refused]) + ')']
             : r.silent ? ['Record ' + r.record, 'no answer']
                 : ['Record ' + r.record + (r.did != null ? ', id ' + id4(r.did) + rg(r.did) : ''), r.data.length ? hex(r.data.slice(0, 8)) + (r.data.length > 8 ? ' ...' : '') : 'no values'])) };
     }
@@ -234,7 +234,8 @@ function contextRows(c, frames) {
         if (Array.isArray(defs) && defs.length) defs.slice(0, 7).forEach((f) => { const v = frameField(f, s.data); rows.push([v.name, v.text]); });
         else for (let i = 0; i < s.data.length && rows.length < 8; i += 2) rows.push(['Bytes ' + (i + 1) + '-' + (i + 2), hex(s.data.slice(i, i + 2))]);
     }
-    return { rows: rows };
+    // raw: only bytes, whose meaning is not public (the page says so); silent: the unit answered nothing at all
+    return { rows: rows, raw: !!s && !(frames && frames[id4(s.did)]), failed: !!(c && c.silent) };
 }
 
 /**
@@ -287,7 +288,7 @@ const CAR_SPOTS = {
     0x40: [0.44, 0.6], 0x78: [0.47, 0], 0x10: [0.50, 0.6], 0x01: [0.53, 0], 0x6D: [0.58, -0.45], 0x56: [0.66, 0],
     0x1D: [0.72, 0.3], 0x76: [0.80, -0.5], 0x61: [0.86, 0], 0x64: [0.95, 0], 0x2C: [0.97, 0.4],
     0x55: [0.11, 0.3], 0x5E: [0.50, 0.2], 0x67: [0.53, 0.3], 0x6E: [0.58, 0.45], 0x0F: [0.80, 0.1], 0x2B: [0.84, 0.45], 0x38: [0.88, -0.35],
-    0x17: [0.96, -0.85], 0x1A: [0.96, 0.85], 0x1C: [0.98, -0.45],
+    0x37: [0.90, 0.6], 0x17: [0.96, -0.85], 0x1A: [0.96, 0.85], 0x1C: [0.98, -0.45],
 };
 const CAR_LABELS = 9;
 /**
@@ -354,7 +355,9 @@ const fkey = (addr, d) => addr + ':' + d.code + ':' + (d.mem || 'fault');
  * Events: 'first' (never seen before), 'again' (back after it had gone, or it failed again this drive while stored),
  * 'gone' (no longer there, nobody cleared it), 'cleared' (gone after a clear by this app). Only what was answered counts:
  * a unit that stayed silent, or permanent faults that could not be read (scan.perm false), keep their faults as they
- * were until they answer again. Returns the events added.
+ * were until they answer again. A unit with read false answered something (its info memory, a refusal) but not its fault
+ * memory: it counts as silent, else its faults looked gone and came "back" at the next scan (his car 2026-12-23, 35 back).
+ * Returns the events added.
  */
 function addScan(log, scan) {
     log.faults = log.faults || {};
@@ -380,24 +383,47 @@ function addScan(log, scan) {
             // not there at the last scan: back again, if its unit answered then or it had gone before that
             const lastKind = f.events.length ? f.events[f.events.length - 1].kind : '';
             if (answered.has(u.addr) || lastKind === 'gone' || lastKind === 'cleared') ev(key, f, 'again');
+        } else if (((log.clearedOk || {})[u.addr] || 0) > (f.at || 0) && d.mem !== 'perm') {
+            // its unit took our clear since the last scan and it is there again: both are told, not nothing
+            ev(key, f, 'cleared'); ev(key, f, 'again');
         } else if ((d.status & 0x02) && !(f.status & 0x02)) {
             ev(key, f, 'again');                     // still stored, and it failed again during this drive
             added[added.length - 1].stored = true;
         }
         f.status = d.status; f.at = scan.at;
     }));
-    const nowUnits = new Set((scan.units || []).map((u) => u.addr));
+    const heard = new Set((scan.units || []).map((u) => u.addr));
+    const nowUnits = new Set((scan.units || []).filter((u) => u.read !== false).map((u) => u.addr));
     const silent = [];
     before.forEach((key) => {
         const f = log.faults[key];
         if (!f || now.has(key)) return;
-        if (!nowUnits.has(f.addr) || (f.mem === 'perm' && scan.perm === false)) { silent.push(key); return; }
-        ev(key, f, log.clearedAt && log.clearedAt > (f.at || log.lastAt || 0) ? 'cleared' : 'gone');
+        if (f.mem === 'perm' ? scan.perm === false || !heard.has(f.addr) : !nowUnits.has(f.addr)) { silent.push(key); return; }
+        const by = Math.max(log.clearedAt || 0, (log.clearedUnits || {})[f.addr] || 0);
+        ev(key, f, by > (f.at || log.lastAt || 0) ? 'cleared' : 'gone');
     });
     log.last = Array.from(now).concat(silent);
     log.units = Array.from(nowUnits);
     log.lastAt = scan.at;
     return added;
+}
+/** The units' codes known(code, addr) has no words for: [{ addr, name, codes }], each code once, by address. */
+function noWords(units, known) {
+    return (units || []).map((u) => ({ addr: u.addr, name: unitName(u.addr),
+        codes: u.dtcs.map((d) => d.code).filter((c, i, all) => all.indexOf(c) === i && !known(c, u.addr)) }))
+        .filter((u) => u.codes.length).sort((a, b) => a.addr - b.addr);
+}
+/**
+ * Every code of every unit as lines for the saved report and Send a report (the QR report holds only the first six):
+ * "10 Gateway (ZGW): faults 801C76; info 100104". A code without words ends with "?".
+ */
+function codeLines(units, known) {
+    return (units || []).slice().sort((a, b) => a.addr - b.addr).map((u) => {
+        const of = (mem) => u.dtcs.filter((d) => (d.mem || 'fault') === mem).map((d) => d.code + (known && !known(d.code, u.addr) ? '?' : ''));
+        const parts = [['fault', 'faults '], ['perm', 'permanent '], ['info', 'info ']].map((m) => [m[1], of(m[0])]).filter((m) => m[1].length).map((m) => m[0] + m[1].join(' '));
+        if (u.read === false) parts.push('fault memory not read');
+        return parts.length ? hex2(u.addr) + ' ' + unitName(u.addr) + ': ' + parts.join('; ') : null;
+    }).filter(Boolean);
 }
 /**
  * One line for the Faults page from addScan's events: what is new and what is gone since the previous scan, or ''
@@ -427,8 +453,63 @@ function oldReports(files, keep) {
     const when = (f) => f.replace(/^[a-z]+-/, '');
     return files.slice().sort((a, b) => (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0)).slice(0, Math.max(0, files.length - keep));
 }
-/** Marks that this app cleared the fault memory now: the next scan calls what went missing 'cleared'. */
-function markCleared(log, t) { log.clearedAt = t; }
+/**
+ * Marks that this app asks to clear the fault memory now: what the next scan misses is 'cleared', not gone by itself.
+ * addr: only that unit's faults (marked before the request, so a clear cut short still counts); none: every unit's.
+ * done: the unit confirmed it, so a fault still there at the next scan came back.
+ */
+function markCleared(log, t, addr, done) { if (addr == null) log.clearedAt = t; else { const k = done ? 'clearedOk' : 'clearedUnits'; (log[k] = log[k] || {})[addr] = t; } }
+/** "Fault memory cleared: Gateway (BDC), Body (BDC) and 2 more", for What changed: only the units that were. */
+function clearedWhat(kind, addrs) {
+    return kind + ' memory cleared: ' + addrs.slice(0, 2).map(unitName).join(', ') + (addrs.length > 2 ? ' and ' + (addrs.length - 2) + ' more' : '');
+}
+/**
+ * What a clear did, from its result and the scan after it (units: null when that scan did not run). A unit that gave no
+ * clear answer, but whose fault memory reads empty now, was cleared. Returns { cleared, failed, back, unread } (addresses,
+ * failed as { addr, why }). mem: 'fault' or 'info'.
+ */
+function clearResult(res, units, mem) {
+    const of = (a) => (units || []).filter((u) => u.addr === a)[0], read = (u) => !!u && (mem === 'info' ? u.readInfo : u.read) === true;
+    const has = (u) => u.dtcs.some((d) => d.mem === mem), asked = res.asked || [];
+    const late = res.failed.filter((f) => asked.indexOf(f.addr) >= 0 && read(of(f.addr)) && !has(of(f.addr))).map((f) => f.addr);
+    const cleared = res.cleared.concat(late);
+    return { cleared: cleared, failed: res.failed.filter((f) => late.indexOf(f.addr) < 0),
+        back: cleared.filter((a) => read(of(a)) && has(of(a))), unread: cleared.filter((a) => !read(of(a))) };
+}
+
+/**
+ * Why Clear waits, or null: the list on the page was read with the engine running (or it ran since), or the ignition is
+ * off or was off at the reading. s: { ran, running, car, scanCar } (car states as in kit/runtime/sleep.js: 7 = ignition on).
+ * anyway: the driver may still clear (many units answer without the ignition; his car 2026-12-23: all but the engine unit).
+ */
+const IGN_ON = 'press Start three times quickly, foot off the brake';
+function clearStop(s) {
+    const noIgn = s.car != null && s.car < 7;
+    if (s.running) return { running: true, title: 'The engine is running', text: 'Switch the engine off and turn the ignition on without it: ' + IGN_ON + '. Then tap Read again, and clear after that.' };
+    if (s.ran) return { title: 'Read the faults again first', text: 'These faults were read with the engine running, or the engine ran since. Now it is off, so the list may no longer be true.\n\n'
+        + (noIgn ? 'The ignition is off too. Turn it on without the engine: ' + IGN_ON + '. Then tap Read again, and clear after that.' : 'Tap Read again, and clear after that.') };
+    if (noIgn) return { anyway: true, title: 'The ignition is off', text: 'Some units, most of all the engine unit, may refuse to clear now. Turn the ignition on without the engine: ' + IGN_ON + '. Then tap Read again, and clear after that.' };
+    if (s.scanCar != null && s.scanCar < 7) return { title: 'Read the faults again first', text: 'These faults were read with the ignition off. Tap Read again, and clear after that.' };
+    return null;
+}
+/** Whether the engine ran at the last scan: a fault "failing at this moment" means another thing with it off. [] = not known. */
+const scanLine = (s) => (s && s.on != null ? ['Scanned with the engine ' + (s.on ? 'running' : 'off') + '.'] : []);
+/** The car's state (VehicleCondition) in words: whether the ignition was on decides what the engine unit allows. */
+const carStateWord = (n) => (n == null ? 'not known' : n === 7 ? 'ignition on' : n === 5 ? 'ignition off, car awake' : n < 5 ? 'parked' : 'ready to drive') + (n == null ? '' : ' (' + n + ')');
+/**
+ * The last clear for Send a report: what each engine unit and each unit that refused answered every time it was asked
+ * (22: conditions not right, x: in the extended session, --: no answer), with the car's state and how long the engine
+ * was off. c: { t, mem, car, off (s), cleared: [addr], failed: [{ addr, why }], tries: { addr: [..] } } or null.
+ */
+function clearLines(c) {
+    if (!c || !c.t) return [];
+    const hm = (t) => { const d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    const hx = (a) => '0x' + Number(a).toString(16).toUpperCase(), ok = c.cleared || [], bad = (c.failed || []).map((f) => f.addr);
+    const said = Object.keys(c.tries || {}).map(Number).filter((a) => bad.indexOf(a) >= 0 || isEngine(a));
+    return ['Last clear (' + c.mem + ' memory) ' + dateText(c.t) + ' ' + hm(c.t) + ': ' + ok.length + ' cleared, ' + bad.length + ' not. Car: ' + carStateWord(c.car)
+        + ', engine off for ' + (c.off == null ? 'an unknown time' : c.off + ' s') + '.']
+        .concat(said.map((a) => '  ' + hx(a) + ' ' + unitName(a).toLowerCase() + ': ' + (bad.indexOf(a) >= 0 ? 'refused' : 'cleared') + ', answers ' + c.tries[a].join(' ')));
+}
 
 /**
  * The History tab's rows: the faults with events, newest first, each with bars between its events.
@@ -1362,7 +1443,7 @@ function report(s) {
     const f = (s.faults || []).filter((d) => d.mem !== 'info');
     const act = f.filter((d) => d.status & 1).length;
     if (s.faults) L.push('Faults: ' + (f.length ? f.length + ' stored, ' + (act ? act + ' active' : 'none active') : 'none') + '.');
-    if (s.faults) f.slice(0, 6).forEach((d) => L.push('  ' + d.code + ' ' + (d.text || '') + ' (' + (UNITS[d.addr] ? UNITS[d.addr][0].toLowerCase() : unitName(d.addr)) + ')' +
+    if (s.faults) f.slice(0, 6).forEach((d) => L.push('  ' + d.code + (d.text ? ' ' + d.text : '') + ' (' + (UNITS[d.addr] ? UNITS[d.addr][0].toLowerCase() : unitName(d.addr)) + ')' +
         (d.count ? ', seen ' + (d.count === 1 ? 'once' : d.count + ' times') : '') + '.'));
     if (s.faults && f.length > 6) L.push('  and ' + (f.length - 6) + ' more.');
     if (s.battery != null) L.push('12 V battery: rests at ' + s.battery.toFixed(2) + ' V, ' + String((s.batteryVerdict || batteryVerdict(s.battery)).word).toLowerCase() + '.');
@@ -1393,7 +1474,7 @@ function report(s) {
 /**
  * The derived parts of the page state, the same for live and demo data: service items, our intervals, tyres, the
  * score and the report. S: the raw state (units, battery, cbs, used, pressures, cold, fluids, cc, seen, parts, km).
- * values: the settings. textOf(code): a fault's short words. Returns S, filled in.
+ * values: the settings. textOf(code, addr): a fault's short words, '' when there are none. Returns S, filled in.
  */
 function derive(S, values, textOf) {
     const vals = values || {}, now = S.at || Date.now();
@@ -1414,7 +1495,7 @@ function derive(S, values, textOf) {
     S.score.checks = S.score.checks.filter((c) => c.color !== 'dim');
     // readiness (I22): shown on its own, never part of the score: "not ready" after a clear is normal, not a fault
     S.ready = has(caps, 'readiness') && S.obd ? readiness(S.obd.r01, has(caps, 'readinessDrive') ? S.obd.r41 : null) : null;
-    const rep = fl && fl.map((f) => Object.assign({}, f, { text: textOf ? textOf(f.code) : '', count: S.seen && S.seen[f.code] ? S.seen[f.code].count : null }));
+    const rep = fl && fl.map((f) => Object.assign({}, f, { text: textOf ? textOf(f.code, f.addr) : '', count: S.seen && S.seen[f.code] ? S.seen[f.code].count : null }));
     S.report = report({ at: now, km: S.km, units: vals.units, score: S.score, faults: rep, battery: bat, oil: oil, service: S.service, tyres: S.tyres,
         pressures: S.pressures, parts: S.parts, mods: S.mods, ready: S.ready, variant: S.variant, storage: S.storage });
     S.cards = null;
@@ -1479,7 +1560,7 @@ module.exports = {
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE, HEADUNIT_PAGE, SELFCHECK_PAGE, ZF_PAGE, COMFORT_PAGE, HUNTER_PAGE, RULES_PAGE, DIAG_PAGE, RECORDER_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
     kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSizeText, tyreSetText,
-    fkey, addScan, oldReports, scanSummary, markCleared, historyRows, EVENT_WORDS,
+    fkey, addScan, oldReports, scanSummary, clearResult, clearLines, clearStop, IGN_ON, scanLine, carStateWord, clearedWhat, noWords, codeLines, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,

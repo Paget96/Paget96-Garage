@@ -1117,7 +1117,7 @@
 ],
 "E11518": [
 "M systems display control missing",
-"Cluster: the M systems display control message from the engine control is not arriving. Check that module, its wiring and the 12 V battery"
+"Cluster: the M systems display control message from the engine control is not arriving. On a car whose cluster was coded to the M display it can stay and come back after each clear; otherwise check that module, its wiring and the 12 V battery"
 ],
 "E11524": [
 "Look ahead display message missing",
@@ -1537,7 +1537,7 @@
 ],
 "E12C3B": [
 "Invalid signal: engine start stop status",
-"Cluster: the auto start stop status message from the engine control unit (DME or DDE) arrived with an invalid value. Check that unit, its wiring and the 12 V battery"
+"Cluster: the auto start stop status message from the engine control unit (DME or DDE) arrived with an invalid value. On a car with the start stop memory coded it can come back after each clear; otherwise check that unit, its wiring and the 12 V battery"
 ],
 "E12C3C": [
 "Invalid signal: engine fuel consumption",

@@ -834,6 +834,7 @@ async function run(impl) {
 }
 async function runInner(impl) {
     carclock.start(require('./signals'), log);
+    require('./running').mark(SPEC.id);       // who this process is, for Health's Head unit page and the report
     starts = require('./starts').Starts.begin(SPEC.id, DATA_DIR);
     log.info('start: ' + (starts.mine ? starts.mine.kind : 'not recorded'));
     // a perf: line once a minute and a CPU profile on SIGUSR2 (perf.js, T434)

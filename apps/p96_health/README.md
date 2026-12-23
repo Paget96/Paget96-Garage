@@ -44,7 +44,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Share: the report as a QR code | ![](../../docs/media/p96_health/share.png) |
 | Head unit: how busy its processor is, the free memory, which apps use it (ours in orange) and what that means | ![](../../docs/media/p96_health/head-unit.png) |
 | Recorder: what changed in the minutes before a clock at --:-- or a map gone from the cluster, and what stands out | ![](../../docs/media/p96_health/recorder.png) |
-| Diagnose: a moment a value left its usual line, drawn from 25 s before to 5 s after it | ![](../../docs/media/p96_health/diagnose-timeline.png) |
+| Diagnose: a moment a value was not as usual, drawn from 25 s before to 5 s after it | ![](../../docs/media/p96_health/diagnose-timeline.png) |
 | Diagnose: Freeze, the 30 s up to your tap, one lane per value | ![](../../docs/media/p96_health/diagnose-freeze.png) |
 | Diagnose: the garage test, what you change, what answers it and what must stay the same | ![](../../docs/media/p96_health/diagnose-test.png) |
 | A reminder when something is due | ![](../../docs/media/p96_health/reminder.png) |
@@ -102,13 +102,15 @@ Only then Health reads the body unit's list of the wheel's keys (`22 E4 B4`), ne
 kept, on the head-up display or the cluster (with our HUD app). Not tried on a car yet; a car that does not list its
 keys says so in Settings.
 Choose also hears the car's other buttons where the head unit announces them (see Another key in the [Exhaust page](../p96_exhaust/README.md)).
-The Diagnose page learns how this car usually behaves in each condition and shows what left its usual line: the
+The Diagnose page learns how this car usually behaves in each condition and shows what was not as usual: the
 forward g for the engine torque in each gear, the engine speed for the road speed in each gear, the boost for the
 torque at each 1000 rpm, the engine oil for the coolant temperature, and the sideways g for the steering at each
 speed. It samples 10 times a second while the engine runs, with or without the screen; the first drives only learn.
-A value well off its line for longer than 0.4 s is kept with the 25 s before and the 5 s after it (the newest 20),
-with the first check that went off and what moved before it; the same check in the same condition a third time is
-marked REPEATS. Freeze keeps the last 30 s up to your tap and draws them at once, also up to 10 minutes after the
+It judges only steady driving (no gear change or quick pedal in the last second or so) and only where it has learned
+enough, the oil only on an engine that ran for 15 minutes. A value well off its line for about a second is kept with
+the 25 s before and the 5 s after it (the newest 20), with its value, the usual one and what moved before it. Found says
+in plain words what it was, how often it was seen and what to do; from the third time in the same condition it is worth
+a look. Freeze keeps the last 30 s up to your tap and draws them at once, also up to 10 minutes after the
 engine stopped (then the last 30 s it ran); the last 8 stay when the list is full. Save as healthy marks a baseline: a
 line on the page says since when and how many checks have slowly moved away from it, and it asks before it replaces an
 older one. Tap a kept moment to see its 30 s drawn, one lane per value: the one that went off, the one it
@@ -180,6 +182,9 @@ never by themselves:
   permanent emission faults stay. Afterwards it scans again and shows which faults came back at once: their cause
   is still there; after an engine unit clear it says the readiness was reset and opens Faults, Readiness on a tap.
   History notes the clear and each monitor that is ready again.
+- **Read again** (on Faults) reads every unit again. A list read while the engine ran is old once it is switched off,
+  so Clear faults then asks for a new read first, and it asks for the ignition when that is off: switch it on without
+  starting the engine (Start three times, foot off the brake), read again, then clear. A unit that refuses says why.
 - **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way: UDS 31 01
   0F 06 (RoutineControl, the routine BMW calls ClearSecondaryDTCMemory) to each ticked unit, in the default session,
   never to all units at once; the engine unit needs its own tick. The engine must stay off, the report is saved

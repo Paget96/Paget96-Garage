@@ -109,6 +109,15 @@ function pattern(list, now) {
     const out = { total: total, by: by, drives: Object.keys(drives).length, cyl: null, words: '' };
     if (!total) return Object.assign(out, { words: 'No misfire seen in the last 90 days.' });
     const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0], mine = l.filter((e) => String(e.cyl) === top);
+    // what Health saw itself tells more than what the unit had counted while Health was closed: said apart, both honestly
+    const live = l.filter((e) => !e.away), liveBy = {}, liveAll = live.reduce((a, e) => a + e.n, 0);
+    live.forEach((e) => { liveBy[e.cyl] = (liveBy[e.cyl] || 0) + e.n; });
+    const lt = Object.keys(liveBy).sort((a, b) => liveBy[b] - liveBy[a])[0];
+    if (total >= 5 && by[top] < 0.7 * total && liveAll >= 5 && liveBy[lt] >= 0.7 * liveAll && live.filter((e) => String(e.cyl) === lt).length >= 3) {
+        out.cyl = Number(lt);
+        out.words = 'Over all cylinders, but those Health saw itself were mostly cylinder ' + lt + ': have its plug and coil looked at first if it goes on.';
+        return out;
+    }
     if (total < 5 || mine.length < 3 || by[top] < 0.7 * total) {
         return Object.assign(out, { words: total < 5 ? 'Too few to say anything: a few are normal, most of all after a cold start.' : 'Spread over the cylinders: no single plug or coil stands out.' });
     }

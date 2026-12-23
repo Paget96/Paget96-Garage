@@ -55,6 +55,14 @@
 "Test entry (dummy)",
 "Front camera: a dummy entry in the component fault area, made only for testing. A note, not a real fault"
 ],
+"0D0031": [
+"Internal measuring error",
+"Camera: the camera's own voltage measuring (analogue input) reported an error. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0000": [
+"Calibration mode reset",
+"Camera: the camera's calibration mode was reset. Usually left by work on the camera"
+],
 "5D0001": [
 "Event entry",
 "Front camera: a general internal event entry in the info memory. Not a fault by itself; it only helps a workshop when tracing a problem"
@@ -139,6 +147,62 @@
 "Vehicle detection static data error",
 "Front camera: info memory entry, the fixed input data for detecting other vehicles was wrong. Not a fault memory entry; a workshop may check the coding if it misbehaves"
 ],
+"5D0036": [
+"Memory: writing failed",
+"Camera: a write to the camera's own memory failed. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0037": [
+"Memory: reading failed",
+"Camera: a read from the camera's own memory failed. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0038": [
+"Memory tidy-up: reading failed",
+"Camera: the camera could not read its memory while tidying it up. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0039": [
+"Memory tidy-up: writing failed",
+"Camera: the camera could not write its memory while tidying it up. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0040": [
+"Memory tidy-up: erasing failed",
+"Camera: the camera could not erase its memory while tidying it up. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0041": [
+"Memory: entry not marked invalid",
+"Camera: the camera could not mark an old entry in its memory as invalid. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0042": [
+"Memory worn out",
+"Camera: the camera's memory has reached its number of writes. The camera may stop keeping its settings"
+],
+"5D0043": [
+"Memory tidy-up started",
+"Camera: the camera's memory was full enough to be tidied up. A note about the unit itself"
+],
+"5D0044": [
+"Memory: too many unknown entries",
+"Camera: the camera's memory holds more entries it does not know than it allows. Programming the camera anew tidies it"
+],
+"5D0045": [
+"Processor: FlexRay part not ready",
+"Camera: a part of the camera's processor was not ready in time. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0046": [
+"Ethernet part: no access",
+"Camera: the camera's processor could not reach its Ethernet part. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0047": [
+"Ethernet part: no answer in time",
+"Camera: the camera's Ethernet part did not answer in time. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0048": [
+"Ethernet: data in the wrong order",
+"Camera: Ethernet data reached the camera in the wrong order. Check the Ethernet wire and plugs if it returns"
+],
+"5D0049": [
+"Working memory check failed",
+"Camera: the check of the camera's working memory at its start failed. If it comes back, the camera itself is at fault"
+],
 "5D0050": [
 "Temporary internal software fault",
 "Front camera: info memory entry, a short lived internal software fault. Not a fault memory entry; if it repeats, a workshop can check for a software update"
@@ -150,6 +214,14 @@
 "5D0052": [
 "Free space development error",
 "Front camera: info memory entry from the free space (drivable area) detection, flagged as a development error. Not a fault memory entry; mainly of use to a workshop"
+],
+"5D0053": [
+"Processor clock: crystal fault",
+"Camera: the clock source of the camera's processor failed. If it comes back, the camera itself is at fault"
+],
+"5D0054": [
+"Processor clock fault",
+"Camera: the clock of the camera's processor failed. If it comes back, the camera itself is at fault"
 ],
 "5D0060": [
 "Communication handler input fault",
@@ -175,9 +247,113 @@
 "Coarse calibration fallback",
 "Front camera: info memory entry, the camera fell back to a rough calibration. Check the windscreen is clean; if assistance seems off, a workshop should recalibrate"
 ],
+"5D0066": [
+"Camera memory faults, group 1",
+"Camera: a group entry for faults in the camera's stored data. The entries beside it say more"
+],
+"5D0067": [
+"Camera memory faults, group 2",
+"Camera: a group entry for faults in the camera's stored data. The entries beside it say more"
+],
+"5D0068": [
+"Camera safety checks",
+"Camera: a group entry: one of the camera's own safety checks found something. The entries beside it say more"
+],
+"5D0069": [
+"Camera calibration",
+"Camera: a group entry for the camera's calibration. If the assistants do not work, have the camera calibrated"
+],
+"5D006A": [
+"Camera hardware",
+"Camera: a group entry for the camera's hardware. The entries beside it say more"
+],
+"5D006B": [
+"Camera configuration",
+"Camera: a group entry: the camera's configuration does not fit together, as after coding or a retrofit. Which value it is, the code does not say"
+],
+"5D006C": [
+"Camera supply voltage",
+"Camera: a group entry for the camera's supply voltage. Often a weak 12 V battery"
+],
+"5D006D": [
+"Picture processor kept a crash record",
+"Camera: the camera's picture processor crashed once and kept a record of it for the maker. If it comes back, have the camera programmed"
+],
 "5D0100": [
 "Vehicle security fault",
 "Front camera: info memory entry about a vehicle security fault, for example a failed security check on data. Not a fault memory entry; a workshop should read it if it repeats"
+],
+"5D011C": [
+"Program ran out of order",
+"Camera: the camera's software noticed that its steps did not run in order. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0122": [
+"CAN off, second bus",
+"Camera: the camera left its second CAN bus after too many errors. Check the wiring and plugs"
+],
+"5D0123": [
+"CAN part: no answer in time",
+"Camera: the camera's CAN part did not answer in time. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0125": [
+"Windscreen heating: no answer",
+"Camera: the heating of the windscreen in front of the camera did not answer in time. The camera may see badly in frost or mist"
+],
+"5D0126": [
+"Test bench mode on",
+"Camera: the camera is in a mode used only on a test bench. It should not be on in a car"
+],
+"5D0131": [
+"PAD message missing",
+"Camera: the message about PAD did not come in time. What PAD stands for is not in our source"
+],
+"5D0132": [
+"PAD message damaged",
+"Camera: the message about PAD failed its safety check. What PAD stands for is not in our source"
+],
+"5D0133": [
+"PAD message invalid",
+"Camera: the message about PAD said its value is not valid. What PAD stands for is not in our source"
+],
+"5D0140": [
+"Cause of a camera message, group 1",
+"Camera: this note keeps why a camera message was shown in the car (PFGS, group 1). What PFGS covers is not in our source"
+],
+"5D0141": [
+"Cause of a camera message, group 2",
+"Camera: this note keeps why a camera message was shown in the car (PFGS, group 2). What PFGS covers is not in our source"
+],
+"5D0142": [
+"Cause of a camera message, group 3",
+"Camera: this note keeps why a camera message was shown in the car (PFGS, group 3). What PFGS covers is not in our source"
+],
+"5D0143": [
+"Cause of a camera message",
+"Camera: this note keeps why a camera message was shown in the car (PFGS). What PFGS covers is not in our source"
+],
+"5D0144": [
+"Robustness mode on",
+"Camera: the camera runs in its robustness mode. The source says no more about it"
+],
+"5D0145": [
+"Camera restarted by its own check",
+"Camera: an unexpected error made the camera restart. Once is nothing; if it returns, have it programmed"
+],
+"5D0146": [
+"Software exception",
+"Camera: the camera's software met an unexpected error. If it comes back after a clear, have the camera programmed or checked"
+],
+"5D0147": [
+"Ethernet buffer error, hardware part",
+"Camera: the buffer of the camera's Ethernet part had an error. Check the Ethernet wire and plugs if it returns"
+],
+"5D0148": [
+"Ethernet buffer error, software part",
+"Camera: the buffer of the camera's Ethernet software had an error. If it returns, have the camera programmed"
+],
+"5D0149": [
+"Security: development port opened",
+"Camera: a port used for development was opened in the camera. Expected only after work on its software"
 ],
 "800A00": [
 "Internal communication disturbed",
@@ -203,9 +379,81 @@
 "Sensitivity changed",
 "Front camera: its sensitivity setting was changed or is off. A workshop should check the unit and its calibration"
 ],
+"800A21": [
+"High beam assistant: activation missing",
+"Camera: the activation code for the high beam assistant is missing. The assistant stays off until it is there"
+],
 "800A22": [
 "Internal unit fault",
 "Front camera: an internal fault in the control unit. Check the 12 V battery and wiring; if it returns, a workshop should check the unit"
+],
+"800A24": [
+"Temporary software error",
+"Camera: the camera's software had an error that went away. A note if it does not return"
+],
+"800A6A": [
+"Temperature sensor fault",
+"Camera: the camera's own temperature sensor has a fault, inside the camera"
+],
+"800A6B": [
+"Camera out of line",
+"Camera: the camera found that it no longer looks where it was calibrated to, and holds back its functions. Check its holder and the windscreen, then have it calibrated"
+],
+"800A90": [
+"Picture processor: wrong setting",
+"Camera: a setting for the camera's picture processor is wrong. Have the camera coded or programmed"
+],
+"800A91": [
+"Development setting: urban safety",
+"Camera: a development setting for the city braking function is in the camera. It should not be there in a car"
+],
+"800A92": [
+"Object detection: data damaged",
+"Camera: the check of the object detection's data failed. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A93": [
+"Stored data: too many requests",
+"Camera: the camera had more to store than it could take. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A94": [
+"Stored data: second copy lost",
+"Camera: one of the two copies of the camera's stored data is lost. It works from the other; if it returns, have the camera programmed"
+],
+"800A95": [
+"Stored data damaged",
+"Camera: the check of the camera's stored data failed. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A96": [
+"Stored data: wrong block",
+"Camera: the camera found another block of stored data than it asked for. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A97": [
+"Stored data: request failed",
+"Camera: the camera could not read or write its stored data. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A98": [
+"Stored data: write protected",
+"Camera: the camera tried to write data that is protected. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A99": [
+"Stored data: check after writing failed",
+"Camera: what the camera stored did not read back the same. If it comes back after a clear, have the camera programmed or checked"
+],
+"800A9A": [
+"Front warning and braking: data damaged",
+"Camera: the check of the data for the front warning with emergency braking failed. Do not count on it until the camera is checked"
+],
+"800A9B": [
+"Camera security",
+"Camera: a group entry for the camera's security functions. The entries beside it say more"
+],
+"800AB4": [
+"Default data in use",
+"Camera: the camera works with default data instead of this car's own. Have it coded"
+],
+"800AB5": [
+"Engineering mode on",
+"Camera: a mode for engineers is on in the camera, which lets settings be changed and turns a memory protection off. It should not be on in a car"
 ],
 "800AB8": [
 "Overvoltage",
@@ -214,6 +462,10 @@
 "800AB9": [
 "Undervoltage",
 "Front camera: its supply voltage was too low. Check the 12 V battery, its terminals and the wiring to the unit"
+],
+"800ABA": [
+"Supply voltage too high",
+"Camera: the voltage at the camera was too high. Check the charging voltage"
 ],
 "800ABB": [
 "Camera to unit link fault",
@@ -230,6 +482,10 @@
 "800ABE": [
 "Camera blind",
 "Front camera: the camera cannot see enough, as if blinded. Check that the windscreen in front of the camera is clean and not covered or fogged; if not, a workshop check"
+],
+"800ABF": [
+"Camera view blocked for a moment",
+"Camera: the camera could not see well for a short time: sun, rain, snow, dirt or a misted windscreen. Clean the glass in front of it; a note if it goes"
 ],
 "800AC0": [
 "Shut off by overheating",
@@ -255,6 +511,22 @@
 "Screen heater short to ground",
 "Front camera: the heater of the windscreen area in front of the camera has a short to ground. Check its wiring and plug; a workshop check is advised"
 ],
+"800AC8": [
+"Calibration fails for good",
+"Camera: the camera could not be calibrated. Check its holder and the windscreen, then have it calibrated"
+],
+"800AD0": [
+"Activation code does not match",
+"Camera: an activation code in the camera does not match. The function it belongs to stays off"
+],
+"800AD1": [
+"Diagnostic port open",
+"Camera: a port for diagnosis is open in the camera. A note"
+],
+"805D30": [
+"Vehicle security error",
+"Camera: the camera noted an error in the car's security functions. The source says no more"
+],
 "E04601": [
 "Ethernet CRC error",
 "Front camera: info memory entry, data on the Ethernet link arrived damaged (CRC check failed). Not a fault memory entry; if it repeats, check the wiring and plugs"
@@ -274,6 +546,10 @@
 "E04606": [
 "Ethernet physical fault, link off",
 "Front camera: a physical fault on the Ethernet link, which is off. Check the wiring and plugs between the camera unit and the car; a workshop check is advised"
+],
+"E04700": [
+"Time not synchronised",
+"Camera: the camera's clock did not get in step with the car's. Often a one time entry at the start; if it returns, look at the Ethernet link"
 ],
 "E04BFF": [
 "Test entry (dummy)",
@@ -339,6 +615,30 @@
 "Vehicle model signal invalid",
 "Front camera: the vehicle model data it received is not valid. Look for faults in the sending unit; a workshop check is advised"
 ],
+"E05412": [
+"Ethernet message missing: climate",
+"Camera: the Ethernet message about the climate did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05413": [
+"Ethernet message missing: assistance status",
+"Camera: the Ethernet message about the assistance status did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05414": [
+"Ethernet message missing: driving direction",
+"Camera: the Ethernet message about the driving direction did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05415": [
+"Ethernet message missing: surroundings",
+"Camera: the Ethernet message about the surroundings did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05416": [
+"Ethernet message missing: lights",
+"Camera: the Ethernet message about the lights did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05417": [
+"Ethernet message missing: high beam",
+"Camera: the Ethernet message about the high beam did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
+],
 "E05418": [
 "Wheel torque message missing",
 "Front camera: the wheel torque message did not arrive in time. Check the 12 V battery and wiring; look for faults in the drive or brake unit"
@@ -350,6 +650,10 @@
 "E0541B": [
 "Stability control message missing",
 "Front camera: the message from the vehicle stability control did not arrive in time. Check the 12 V battery and wiring; look for faults in the stability unit"
+],
+"E0541C": [
+"Ethernet message missing: stability control",
+"Camera: the Ethernet message about the stability control did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
 ],
 "E0541D": [
 "Stability control signal invalid",
@@ -378,6 +682,10 @@
 "E05424": [
 "Assistance control message missing",
 "Front camera: the driver assistance control and status message did not arrive in time. Check the 12 V battery and wiring; look for faults in the sending unit"
+],
+"E05425": [
+"Ethernet message missing: energy status",
+"Camera: the Ethernet message about the energy status did not come in time. The unit that sends it, or the link between, is the place to look, not the camera"
 ],
 "E05426": [
 "Assistance control signal invalid",
@@ -454,6 +762,130 @@
 "E0544D": [
 "Accelerator pedal signal invalid",
 "Front camera: the accelerator pedal data it received is not valid. Look for faults in the engine or drive control unit; a workshop check is advised"
+],
+"E05511": [
+"Ethernet message safety check failed: accelerator pedal",
+"Camera: the Ethernet message about the accelerator pedal failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05514": [
+"Ethernet message safety check failed: driving direction",
+"Camera: the Ethernet message about the driving direction failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05516": [
+"Ethernet message safety check failed: lights",
+"Camera: the Ethernet message about the lights failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05518": [
+"Ethernet message safety check failed: speed and acceleration",
+"Camera: the Ethernet message about the speed and acceleration failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0551A": [
+"Ethernet message safety check failed: steering angle",
+"Camera: the Ethernet message about the steering angle failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0551B": [
+"Ethernet message safety check failed: vehicle movement model",
+"Camera: the Ethernet message about the vehicle movement model failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0551C": [
+"Ethernet message safety check failed: stability control",
+"Camera: the Ethernet message about the stability control failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0551E": [
+"Ethernet message safety check failed: vehicle condition",
+"Camera: the Ethernet message about the vehicle condition failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05520": [
+"Ethernet message safety check failed: assistance settings",
+"Camera: the Ethernet message about the assistance settings failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05524": [
+"Ethernet message safety check failed: FASuS",
+"Camera: the Ethernet message about the FASuS failed its safety check. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05610": [
+"Ethernet message value invalid: route ahead (ADAS)",
+"Camera: the Ethernet message about the route ahead (ADAS) said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05611": [
+"Ethernet message value invalid: accelerator pedal",
+"Camera: the Ethernet message about the accelerator pedal said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05612": [
+"Ethernet message value invalid: climate",
+"Camera: the Ethernet message about the climate said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05613": [
+"Ethernet message value invalid: assistance status",
+"Camera: the Ethernet message about the assistance status said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05614": [
+"Ethernet message value invalid: driving direction",
+"Camera: the Ethernet message about the driving direction said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05615": [
+"Ethernet message value invalid: surroundings",
+"Camera: the Ethernet message about the surroundings said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05616": [
+"Ethernet message value invalid: lights",
+"Camera: the Ethernet message about the lights said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05617": [
+"Ethernet message value invalid: high beam",
+"Camera: the Ethernet message about the high beam said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05618": [
+"Ethernet message value invalid: speed and acceleration",
+"Camera: the Ethernet message about the speed and acceleration said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05619": [
+"Ethernet message value invalid: display status",
+"Camera: the Ethernet message about the display status said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0561A": [
+"Ethernet message value invalid: steering angle",
+"Camera: the Ethernet message about the steering angle said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0561B": [
+"Ethernet message value invalid: vehicle movement model",
+"Camera: the Ethernet message about the vehicle movement model said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0561C": [
+"Ethernet message value invalid: stability control",
+"Camera: the Ethernet message about the stability control said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0561D": [
+"Ethernet message value invalid: wheel torque",
+"Camera: the Ethernet message about the wheel torque said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0561E": [
+"Ethernet message value invalid: vehicle condition",
+"Camera: the Ethernet message about the vehicle condition said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E0561F": [
+"Ethernet message value invalid: vehicle information",
+"Camera: the Ethernet message about the vehicle information said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05620": [
+"Ethernet message value invalid: assistance settings",
+"Camera: the Ethernet message about the assistance settings said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05621": [
+"Ethernet message value invalid: environment",
+"Camera: the Ethernet message about the environment said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05622": [
+"Ethernet message value invalid: wipers",
+"Camera: the Ethernet message about the wipers said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05623": [
+"Ethernet message value invalid: steering wheel feedback",
+"Camera: the Ethernet message about the steering wheel feedback said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
+],
+"E05624": [
+"Ethernet message value invalid: FASuS",
+"Camera: the Ethernet message about the FASuS said its value is not valid. The unit that sends it, or the link between, is the place to look, not the camera"
 ],
 "FFFFFF": [
 "Unknown fault location",

@@ -239,15 +239,18 @@ function faults(cv, S, V, A, t) {
     const by = TOP + UI.hh() - 64;
     let bx = X1 - 20;
     const clearW = UI.dialogButton(cv, bx, by, V.mem === 'info' ? 'Clear info...' : 'Clear faults...', 'bad');
-    if (cv.target) cv.target(bx - clearW, by, clearW, 48, A.askClear, 'clear', 24);
+    if (cv.target) cv.target(bx - clearW, by, clearW, 48, () => A.askClear(), 'clear', 24);
     bx -= clearW + 8;
     const saveW = UI.dialogButton(cv, bx, by, 'Save report', null);
     if (cv.target) cv.target(bx - saveW, by, saveW, 48, A.save, 'save', 24);
+    bx -= saveW + 8;
+    const readW = UI.dialogButton(cv, bx, by, S.reading ? 'Reading...' : 'Read again', null);
+    if (cv.target && A.readAgain) cv.target(bx - readW, by, readW, 48, A.readAgain, 'readagain', 24);
     let list = M.listOf(S.units, V.mem);
     if (V.unit != null) list = list.filter((d) => d.addr === V.unit);
     // a fault without its words: they can come from the internet (owner 2026-12-09 05:34), only on a tap
     if (!S.demo && A.describe && list.some((d) => !T.known(d.code, d.addr))) {
-        bx -= saveW + 8;
+        bx -= readW + 8;
         const dw = UI.dialogButton(cv, bx, by, 'Describe faults...', 'primary');
         if (cv.target) cv.target(bx - dw, by, dw, 48, A.describe, 'describe', 24);
     }
@@ -323,7 +326,7 @@ function carView(cv, S, V, A, t, rx, rw) {
 /** One fault row's parts: its state, the words, the line under them, and how each lays out in width w. */
 function faultRowParts(cv, S, d, w) {
     const state = d.mem === 'info' ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status);
-    const title = T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr);
+    const title = T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr, d.mem === 'info');
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
@@ -367,33 +370,43 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     chev(cv, x + 26, TOP + 38, 16, 'left', C.accent);
     cv.text('Back to the list', x + 46, TOP + 45, 18, C.text, { font: 'bold', literal: true });
     if (cv.target) cv.target(x, TOP + 14, bw, 48, A.back, 'detailback', 24);
-    cv.text(d.code + '   ' + M.unitName(d.addr), x, TOP + 92, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr), x, TOP + 124, 24, C.text, { font: 'bold', literal: true }, rw - 60);
-    const fcd = M.faultCost(d), ptsd = Math.round(fcd.cost);
-    UI.fitText(cv, (ptsd ? 'Takes ' + ptsd + ' off the score: ' : 'No effect on the score: ') + fcd.why, x, TOP + 150, 16, ptsd ? C.dim : C.green, { literal: true }, rw - 60);
+    // the words whole: on two lines they take the code's line, and the code goes beside the button; what they need beyond that
+    // moves the rest down (the score line was drawn over the second line, his car 2026-12-23)
+    const code = d.code + '   ' + M.unitName(d.addr), co = { font: 'bold', spacing: 1, literal: true }, tf = { font: 'bold', literal: true };
+    const words = T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr, d.mem === 'info');
+    let ts = 24, tl = UI.fitLines(cv, words, ts, tf, rw - 60);
+    if (tl.lines.length > 2) tl = UI.fitLines(cv, words, ts = 20, tf, rw - 60);
+    const two = tl.lines.length > 1;
+    cv.text(code, two ? x + bw + 20 : x, TOP + (two ? 45 : 92), 16, C.dim, co);
+    UI.fitText(cv, words, x, TOP + (two ? 94 : 124), ts, C.text, tf, rw - 60);
+    const fcd = M.faultCost(d), ptsd = Math.round(fcd.cost), cost = (ptsd ? 'Takes ' + ptsd + ' off the score: ' : 'No effect on the score: ') + fcd.why;
+    const sl = UI.fitLines(cv, cost, 16, { literal: true }, rw - 60), sy = two ? Math.max(150, 94 + (tl.lines.length - 1) * tl.pitch + 28) : 150;
+    UI.fitText(cv, cost, x, TOP + sy, 16, ptsd ? C.dim : C.green, { literal: true }, rw - 60);
+    const dy = sy - 150 + (sl.lines.length - 1) * sl.pitch, Y = TOP + dy;
     // status
-    cv.text('STATUS', x, TOP + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
-    M.statusWords(d.status, T.unitStatus(d.addr)).slice(0, 4).forEach((s, i) => { cv.circle(x + 6, TOP + 202 + i * 28, 5, i ? C.dim : C.amber); cv.text(s, x + 20, TOP + 208 + i * 28, 17, C.text, { literal: true }); });
+    cv.text('STATUS', x, Y + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+    const sw = M.statusWords(d.status, T.unitStatus(d.addr)).slice(0, 4);
+    sw.forEach((s, i) => { cv.circle(x + 6, Y + 202 + i * 28, 5, i ? C.dim : C.amber); cv.text(s, x + 20, Y + 208 + i * 28, 17, C.text, { literal: true }); });
     // freeze frame
-    const fx = x + 270;
-    cv.text('FREEZE FRAME (WHEN IT WAS STORED)', fx, TOP + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+    const fx = x + Math.max(270, Math.min(340, 40 + Math.ceil(Math.max.apply(null, sw.map((s) => cv.textWidth(s, 17, { literal: true })).concat([0])))));       // past the longest state (Russian ran under it)
     const snap = (S.snapshots || {})[d.code] || (V.context && V.context.rows ? V.context : null);
-    if (V.context && V.context.reading) cv.text('Reading from ' + M.unitName(d.addr) + '...', fx, TOP + 208, 17, C.dim, { literal: true });
+    cv.text(snap && snap.raw && snap.rows.length ? 'FREEZE FRAME, RAW (ITS MEANING IS NOT PUBLIC)' : 'FREEZE FRAME (WHEN IT WAS STORED)', fx, Y + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+    if (V.context && V.context.reading) cv.text('Reading from ' + M.unitName(d.addr) + '...', fx, Y + 208, 17, C.dim, { literal: true });
     else if (snap && snap.wide && snap.rows.length) {
         // every record the unit kept, one per line (I414): four lines fit, the rest counted on the last; records on one
         // identifier (T474) keep two lines and are drawn as a line under them
         const tr = snap.trend, fit = tr ? 2 : 4;
         const ww = X1 - 24 - fx, rows = snap.rows.length > fit ? snap.rows.slice(0, fit - 1).concat([['and ' + (snap.rows.length - fit + 1) + ' more records', '']]) : snap.rows;
         rows.forEach((r, i) => {
-            const cy = TOP + 210 + i * 34, vw = r[1] ? Math.ceil(cv.textWidth(r[1], 17, { font: 'bold' })) : 0;
+            const cy = Y + 210 + i * 34, vw = r[1] ? Math.ceil(cv.textWidth(r[1], 17, { font: 'bold' })) : 0;
             UI.fitText(cv, r[0], fx, cy, 16, C.dim, { literal: true }, Math.max(80, ww - vw - 16));
             if (r[1]) cv.text(r[1], fx + ww, cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
         });
         if (tr) {
             // two records or more: a dot for each with its number under it, the highest and lowest value on the right
-            const nw = Math.ceil(Math.max(cv.textWidth(String(tr.hi), 14), cv.textWidth(String(tr.lo), 14))) + 22, top = TOP + 284, h = 44;
+            const nw = Math.ceil(Math.max(cv.textWidth(String(tr.hi), 14), cv.textWidth(String(tr.lo), 14))) + 22, top = Y + 284, h = Math.max(18, 44 - dy);
             const span = tr.hi - tr.lo, px = (i) => fx + 8 + (ww - nw - 16) * i / (tr.values.length - 1), py = (v) => top + 6 + (h - 12) * (span ? (tr.hi - v) / span : 0.5);
-            UI.fitText(cv, tr.label, fx, TOP + 272, 14, C.dim, { literal: true }, ww);
+            UI.fitText(cv, tr.label, fx, Y + 272, 14, C.dim, { literal: true }, ww);
             cv.text(String(tr.hi), fx + ww, top + 12, 14, C.dim, { align: 'right', literal: true });
             if (span) cv.text(String(tr.lo), fx + ww, top + h, 14, C.dim, { align: 'right', literal: true });
             cv.polyline(tr.values.map((v, i) => [px(i), py(v)]), 3, C.blue);
@@ -404,17 +417,17 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
         }
     } else if (snap && snap.rows && snap.rows.length) {
         snap.rows.slice(0, 8).forEach((r, i) => {
-            const cw = (X1 - 24 - fx) / 2, cx = fx + (i % 2) * cw, cy = TOP + 210 + Math.floor(i / 2) * 34;
+            const cw = (X1 - 24 - fx) / 2, cx = fx + (i % 2) * cw, cy = Y + 210 + Math.floor(i / 2) * 34;
             const vw = Math.ceil(cv.textWidth(r[1], 17, { font: 'bold' }));
             UI.fitText(cv, r[0], cx, cy, 16, C.dim, { literal: true }, Math.max(80, cw - (i % 2 ? 0 : 24) - vw - 12));
             cv.text(r[1], cx + cw - (i % 2 ? 0 : 24), cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
         });
-    } else cv.text(d.mem === 'perm' ? 'Permanent faults carry no freeze frame here.' : V.context && V.context.failed ? 'Not read: no answer. Open it again to retry.' : 'The unit kept no freeze frame for it.', fx, TOP + 208, 17, C.dim, { literal: true });
+    } else cv.text(d.mem === 'perm' ? 'Permanent faults carry no freeze frame here.' : V.context && V.context.failed ? 'Not read: no answer. Open it again to retry.' : 'The unit kept no freeze frame for it.', fx, Y + 208, 17, C.dim, { literal: true });
     // events
     const f = S.log && S.log.faults && S.log.faults[M.fkey(d.addr, d)];
     const evs = f ? f.events.slice(-3) : [];
-    cv.text(evs.length ? evs.map((e) => M.EVENT_WORDS[e.kind] + ' ' + M.dayMonth(e.t) + (e.km != null ? ' (' + M.distText(e.km, (S.values || {}).units) + ')' : '')).join('   .   ') : 'First seen at this scan',
-        x, TOP + 372, 15, C.dim, { literal: true });
+    UI.fitText(cv, d.mem === 'info' ? 'A note, not a fault: History keeps only faults.' : evs.length ? evs.map((e) => M.EVENT_WORDS[e.kind] + ' ' + M.dayMonth(e.t) + (e.km != null ? ' (' + M.distText(e.km, (S.values || {}).units) + ')' : '')).join('   .   ') : 'First seen at this scan',
+        x, TOP + 372, 15, C.dim, { literal: true }, rw - 60);
 }
 
 /** Faults, History tab: one row per fault with bars between its events over 8 weeks, the selected fault's timeline. */
@@ -584,9 +597,42 @@ function clearDialog(units, ticked, h, mem) {
 }
 
 /** The words after a clear: what came back, what was refused, and (engine unit cleared) that the readiness was reset. */
-function clearedText(back, failed, engine) {
-    let t = back.length ? 'Back at once: ' + back.map(M.unitName).join(', ') + '. ' + (back.length === 1 ? 'Its' : 'Their') + ' cause is still there: have it looked at.' : 'Nothing came back.';
+/**
+ * What Describe faults still has no words for: every code, by unit, in a list a finger scrolls (it named 8 and said "and
+ * 26 more", so nobody could send them; his car 2026-12-23). list: model noWords(); done: OK.
+ */
+function wordsDialog(list, done) {
+    return { label: 'Describe faults', labelColor: 'warm', w: 1240, h: 520, title: 'Words for some of them', body: (cv, x, y, w, hh) => {
+        const nw = UI.pw(380), ls = { font: 'label', literal: true }, rows = [];
+        list.forEach((u, i) => {
+            const names = UI.wrap(cv, u.name, 17, nw - 20, 'label'), codes = UI.wrap(cv, u.codes.join('   '), 17, w - nw - 24);
+            for (let k = 0; k < Math.max(names.length, codes.length); k++) rows.push({ name: names[k], codes: codes[k], first: k === 0 && i > 0 });
+        });
+        const head = UI.wrap(cv, 'Not in our list yet. Use Send a report in Settings, or a photo of this list, and we add what can be proven.', 16, w);
+        head.forEach((ln, i) => cv.text(ln, x, y + 6 + i * 22, 16, C.soft, { literal: true }));
+        const ly = y + 6 + head.length * 22, sc = UI.scroller(cv, 'nowords', x - 4, ly, w + 8, y + hh - ly, rows.length * 27 + 4);
+        sc.begin();
+        rows.forEach((r, i) => {
+            const yy = ly + i * 27 - sc.off;
+            if (!sc.shows(yy, 27)) return;
+            if (r.first) rule(cv, x, yy + 1, w - 20);
+            if (r.name) cv.text(r.name, x, yy + 21, 17, C.text, ls);
+            if (r.codes) cv.text(r.codes, x + nw, yy + 21, 17, C.amber, { literal: true });
+        });
+        sc.end();
+    }, buttons: [{ label: 'OK', kind: 'primary', run: done }] };
+}
+
+/** unread: units that took the clear but did not answer the scan after it, so whether a fault came back is not known. */
+/** car: the car's state when it was cleared (kit/runtime/sleep.js): 7 is ignition on, 5 and lower is ignition off. */
+function clearedText(back, failed, engine, unread, car) {
+    let t = back.length ? 'Back at once: ' + back.map(M.unitName).join(', ') + '. ' + (back.length === 1 ? 'Its' : 'Their') + ' cause is still there: have it looked at.' : unread && unread.length ? '' : 'Nothing came back.';
+    if (unread && unread.length) t += (t ? '\n\n' : '') + 'No answer after the clear: ' + unread.map(M.unitName).join(', ') + '. Scan again to see if a fault came back.';
     if (failed && failed.length) t += '\n\nNot cleared: ' + failed.map((f) => M.unitName(f.addr) + ' (' + f.why + ')').join(', ') + '.';
+    if ((failed || []).some((f) => /^code 22/.test(f.why))) {
+        t += car != null && car < 7 ? '\n\nThe ignition was off. Turn it on without the engine: ' + M.IGN_ON + '. Wait a minute, then clear only that unit again.'
+            : '\n\nThe unit does not say which condition. Leave the ignition on without the engine for a few minutes, then clear only that unit again.';
+    }
     if (engine) t += '\n\nThe engine unit was cleared, so its emission readiness is reset: the monitors show not ready until a drive cycle has run them again. Faults, Readiness shows each one, and History notes when they are ready again.';
     return t;
 }
@@ -749,10 +795,11 @@ function headUnit(cv, S) {
         const extra = (L.lines.length - 1) * L.pitch;
         if (i > 0 && y + extra > TOP + h3 - 14) return true;
         UI.fitText(cv, nm, x3 + 20, y, 16, a.ours ? C.text : C.soft, fo, nw);
-        UI.bar(cv, bx, y - 9, bw, 6, Math.max(0.01, a.mb / top), a.ours ? 'accent' : 'info', 'hu|' + i);
-        cv.text(String(Math.round(a.mb)), mx, y, 16, C.text, { align: 'right', literal: true });
-        cv.text(a.cpu === null ? '--' : Math.round(a.cpu) + ' %', x3 + w3 - 20, y, 16, a.cpu !== null && a.cpu >= HU.HOT ? C.amber : C.soft, { align: 'right', literal: true });
-        y += 26 + extra;
+        const my = y + extra / 2;                    // the bar and the numbers in the middle of a name of two lines
+        UI.bar(cv, bx, my - 9, bw, 6, Math.max(0.01, a.mb / top), a.ours ? 'accent' : 'info', 'hu|' + i);
+        cv.text(String(Math.round(a.mb)), mx, my, 16, C.text, { align: 'right', literal: true });
+        cv.text(a.cpu === null ? '--' : Math.round(a.cpu) + ' %', x3 + w3 - 20, my, 16, a.cpu !== null && a.cpu >= HU.HOT ? C.amber : C.soft, { align: 'right', literal: true });
+        y += 26 + extra + (extra ? 6 : 0);
         return false;
     });
     if (!list.length) cv.text(S.headunitNone ? 'This head unit does not let an app read this.' : 'Reading...', x3 + 20, TOP + 92, 16, C.dim, { literal: true });
@@ -1369,6 +1416,11 @@ function eventTitle(e) {
     return (EV_KIND[e.kind] || e.kind) + (e.cyl ? ', cylinder ' + e.cyl : '') + (e.n > 1 ? ', ' + e.n + ' times' : '') +
         (e.kind === 'knock' && e.at && e.at.knock != null ? ', ' + e.at.knock.toFixed(1) + ' ° back' : '');
 }
+/** An event's words in the driver's language: whole when it is known so, else sentence by sentence (events.js joins them). */
+function eventWords(s) {
+    const w = UI.litText(s);
+    return w !== s ? w : s.split('. ').map((p, i, l) => UI.litText(i < l.length - 1 ? p + '.' : p)).join(' ');
+}
 function eventsPage(cv, S, V, A, t) {
     const U = unitsOf(S.values), list = S.events || [], H = UI.hh(), lw = UI.pw(600);
     // the list, newest first: a mark in the colour of how bad it was, what, when, and the revs, load and gear of that moment
@@ -1376,16 +1428,19 @@ function eventsPage(cv, S, V, A, t) {
     // under the list, what the misfires of the last 90 days have in common (misfires.js), when there were any
     const mp = (S.misfires || []).length ? MF.pattern(S.misfires, S.at) : null;
     // every line of it (cut after two, the Russian advice ended in the middle)
-    const mine = mp ? UI.wrap(cv, 'Misfires, 90 days: ' + mp.total + (mp.cyl ? '. ' + mp.words : '. ' + mp.words.charAt(0).toLowerCase() + mp.words.slice(1)), 14, lw - 48) : [], foot = mp ? 20 + Math.max(2, mine.length) * 19 : 0;
-    const per = Math.max(1, Math.floor((H - 64 - foot) / 64)), more = list.length > per, rows = more ? per - 1 : per;
-    const off = Math.max(0, Math.min(V.evOff || 0, Math.max(0, list.length - rows))), sel = Math.max(off, Math.min(list.length - 1, V.evSel || 0));
+    const mine = mp ? UI.wrap(cv, 'Misfires, 90 days: ' + mp.total + '. ' + mp.words, 14, lw - 48)
+        .concat(Object.keys(mp.by).length > 1 ? UI.wrap(cv, 'Per cylinder: ' + Object.keys(mp.by).map((k) => k + ' = ' + mp.by[k]).join(', '), 14, lw - 48) : []) : [], foot = mp ? 20 + Math.max(2, mine.length) * 19 : 0;
+    const sel = Math.max(0, Math.min(list.length - 1, V.evSel || 0)), top = TOP + 50, area = H - 50 - (foot ? foot + 6 : 10);
     if (!list.length) UI.wrap(cv, 'Nothing yet. While Health is open and the car drives, every misfire, knock and lean or rich moment is kept here with the values of that moment.', 17, lw - 48).forEach((ln, i) => cv.text(ln, X0 + 24, TOP + 92 + i * 25, 17, C.dim, { literal: true }));
-    const shown = list.slice(off, off + rows);
-    shown.forEach((e, k) => {
-        const i = off + k, y = TOP + 58 + k * 64, on = i === sel, col = e.level === 'bad' ? C.red : C.amber;
+    // all of them, by finger or the controller (owner 2026-12-23: "ovde dodaj skrol")
+    const sc = UI.scroller(cv, 'events', X0 + 8, top, lw - 14, area, list.length * 64);
+    sc.begin();
+    list.forEach((e, i) => {
+        const y = top + 6 + i * 64 - sc.off, on = i === sel, col = e.level === 'bad' ? C.red : C.amber;
+        if (!sc.shows(y - 6, 64)) return;
         if (on) cv.roundRect(X0 + 12, y - 4, lw - 24, 60, 10, UI.ink(16));
         cv.circle(X0 + 32, y + 15, 6, col);
-        if (k < shown.length - 1) cv.line(X0 + 32, y + 27, X0 + 32, y + 66, 2, UI.ink(40));
+        if (i < list.length - 1) cv.line(X0 + 32, y + 27, X0 + 32, y + 66, 2, UI.ink(40));
         // a name too long beside its time takes the whole width, and the time goes beside the values under it
         // (2026-12-18: "Knock control, 4.1° later" in Russian ran onto the line under it)
         const tf = { font: 'bold', literal: true }, when = M.ago(e.t, S.at) + ', ' + UI.T.hhmm(e.t), wide = UI.fitLines(cv, eventTitle(e), 18, tf, lw - 230).lines.length > 1;
@@ -1395,11 +1450,7 @@ function eventsPage(cv, S, V, A, t) {
         UI.fitText(cv, misfireAt(e.at || {}, U), X0 + 50, y + 43, 15, C.dim, { literal: true }, lw - 90 - ww);
         if (cv.target) cv.target(X0 + 12, y - 4, lw - 24, 60, () => A.evSel(i), 'hev|' + i, 10);
     });
-    if (more) {
-        const by = TOP + 58 + rows * 64 + 4;
-        if (off > 0) UI.button(cv, X0 + 20, by, 'Newer', () => A.events(Math.max(0, off - rows)), { key: 'hevnew' });
-        if (off + rows < list.length) UI.button(cv, X0 + lw - 130, by, 'Older', () => A.events(off + rows), { key: 'hevold' });
-    }
+    sc.end();
     if (mp) {
         cv.fillRect(X0 + 20, TOP + H - foot, lw - 40, 1, UI.ink(30));
         mine.forEach((ln, i) => cv.text(ln, X0 + 24, TOP + H - foot + 22 + i * 19, 14, mp.cyl ? C.amber : C.dim, { literal: true }));
@@ -1438,7 +1489,9 @@ function eventsPage(cv, S, V, A, t) {
     // the legend; what Health makes of it, in words, sits above the chart
     let lx = gx + 270;
     lines.forEach((ln) => { cv.roundRect(lx, gy - 21, 14, 4, 2, ln[4]); const w = cv.text(ln[1], lx + 20, gy - 14, 13, C.dim, { literal: true }); lx += 20 + w + 22; });
-    UI.wrap(cv, e.words || '', 16, rw - 40).slice(0, 2).forEach((ln, i) => cv.text(ln, rx + 20, TOP + 186 + i * 22, 16, e.level === 'bad' ? C.amber : C.text, { literal: true }));
+    // every line of it: more than two go smaller, into the room of two and a half
+    const words = eventWords(e.words || ''), two = UI.wrap(cv, words, 16, rw - 40), wl = two.length > 2 ? UI.wrap(cv, words, 14, rw - 40) : two;
+    wl.forEach((ln, i) => cv.text(ln, rx + 20, TOP + (two.length > 2 ? 182 + i * 18 : 186 + i * 22), two.length > 2 ? 14 : 16, e.level === 'bad' ? C.amber : C.text, { literal: true }));
     void t;
 }
 
@@ -1526,12 +1579,24 @@ function share(cv, S, V, A, t) {
     // the head unit's own address for SSH users: on screen only, never in the report or its QR code (T551, Q62)
     // and who else is on its network with the range a laptop needs (T194): one line under it, the same rule
     const ipLine = NetIp.line(S.ip), netLine = ipLine ? [NetIp.seenLine(S.ipSeen), NetIp.joinLine(S.ip)].filter(Boolean).join('. ') : '';
-    // the report's lines share the room above the notes at the bottom: closer together when there are many
-    const last = TOP + (netLine ? 300 : ipLine ? 322 : 340), step = lines.length > 1 ? Math.min(30, Math.floor((last - (TOP + 66)) / (lines.length - 1))) : 30;
-    lines.forEach((ln, i) => UI.fitText(cv, ln, rx + 20, TOP + 66 + i * step, step < 24 ? 15 : 17, C.text, { literal: true }, rw - 40));
-    if (ipLine) UI.fitText(cv, ipLine + ' (on screen only, not in the report)', rx + 20, TOP + (netLine ? 324 : 346), 15, C.dim, { literal: true }, rw - 40);
-    if (netLine) UI.fitText(cv, netLine, rx + 20, TOP + 346, 15, C.dim, { literal: true }, rw - 40);
-    cv.text(S.savedText || 'Plain text: any phone camera reads it, no app needed. Show it to your mechanic.', rx + 20, TOP + 370, 16, C.dim, { literal: true });
+    // every line whole and measured, the notes under the report's lines: closer together when there are many, and a finger
+    // scrolls them when even that is not enough (three networks ran over each other here, his car 2026-12-23)
+    const w = rw - 48, lo = { literal: true }, blocks = [];
+    const add = (str, size, colour, gap) => { const L = UI.fitLines(cv, str, size, lo, w); blocks.push({ s: str, size: size, c: colour, h: L.lines.length * L.pitch, up: L.pitch, gap: gap || 0 }); };
+    lines.forEach((ln) => add(ln, 17, C.text));
+    if (ipLine) add(ipLine + ' (on screen only, not in the report)', 15, C.dim, 8);
+    if (netLine) add(netLine, 15, C.dim);
+    add(S.savedText || 'Plain text: any phone camera reads it, no app needed. Show it to your mechanic.', 16, C.dim, 8);
+    const y0 = TOP + 46, room = UI.hh() - 58, used = blocks.reduce((a, b) => a + b.h + b.gap, 0);
+    const g = Math.max(3, Math.min(11, Math.floor((room - used) / blocks.length))), sc = UI.scroller(cv, 'share', rx + 16, y0, rw - 24, room, used + g * blocks.length);
+    sc.begin();
+    let yy = y0 - sc.off;
+    blocks.forEach((b) => {
+        yy += b.gap;
+        if (sc.shows(yy, b.h)) UI.fitText(cv, b.s, rx + 20, yy + b.up - 3, b.size, b.c, lo, w);
+        yy += b.h + g;
+    });
+    sc.end();
 }
 
 /* ---------- How to use, Settings ---------- */
@@ -1777,7 +1842,7 @@ function rulesPage(cv, S, V, A) {
 /* ---------- Diagnose (T5, the Diagnose app folded into Health): diagnose.js ---------- */
 
 const DIAG_COL = { off: 'dim', learning: 'warm', ok: 'ok', odd: 'bad' };
-const DIAG_WORD = { off: 'NOT NOW', learning: 'LEARNING', ok: 'USUAL', odd: 'OFF ITS LINE' };
+const DIAG_WORD = { off: 'NOT NOW', learning: 'LEARNING', ok: 'USUAL', odd: 'NOT USUAL' };
 /* A check's value in the user's units: the y of the check. */
 function diagValue(id, v, U) {
     if (typeof v !== 'number') return '--';
@@ -1888,7 +1953,7 @@ function healthLine(g) {
     const day = M.dayMonthYear(h.at);
     if (h.moved.length) {
         const m = h.moved[0], more = h.moved.length - 1;
-        return ['Since healthy on ' + day + ': ' + DG.CK[m.check].name + ' moved ' + Math.abs(m.spreads).toFixed(1) + ' spreads' + (more ? ', ' + more + ' more moved' : ''), 'warm'];
+        return ['Since healthy on ' + day + ': ' + DG.CK[m.check].name + ' moved away' + (more ? ', ' + more + ' more too' : ''), 'warm'];
     }
     return h.same ? ['As when healthy on ' + day, 'ok'] : ['Healthy baseline of ' + day + ', nothing to compare yet', 'dim'];
 }
@@ -1901,12 +1966,11 @@ function diagChecks(cv, g, w1, hh, U, live, A) {
     g.checks.forEach((c, i) => {
         const y = TOP + 56 + i * rowH;
         cv.text(c.name, X0 + 20, y + 16, 16, c.level === 'off' ? C.dim : C.text, { font: 'bold', literal: true });
-        const needs = { pull: 'driving in a gear with load', ratio: 'driving in a gear', boost: 'load over 1500 rpm', warm: 'the engine running',
+        const needs = { pull: 'driving in a gear with load', ratio: 'driving in a gear', boost: 'a steady pull over 1500 rpm', warm: 'a warm engine, 15 minutes after the start',
             steer: 'over ' + Math.round(U.speed(30)) + ' ' + U.speedU + ' with the steering angle' };
-        const now = c.level === 'off' ? 'Waits for ' + needs[c.id] : diagBucket(c.bucket, U) + ': now ' + diagValue(c.id, c.actual, U) + (c.level === 'learning' ? ', ' + c.n + ' of ' + DG.LEARN_N + ' learned' : ', usually ' + diagValue(c.id, c.expected, U));
-        UI.fitText(cv, now, X0 + 20, y + 36, 13, C.soft, { literal: true }, w1 - 200);
+        const now = c.level === 'off' ? 'Waits for ' + needs[c.id] : diagBucket(c.bucket, U) + ': now ' + diagValue(c.id, c.actual, U) + (c.level === 'learning' ? ', ' + c.n + ' of ' + c.need + ' learned' : ', usually ' + diagValue(c.id, c.expected, U));
+        UI.fitText(cv, now, X0 + 20, y + 36, 13, C.soft, { literal: true }, w1 - 40);
         cv.text(DIAG_WORD[c.level] || '', X0 + w1 - 20, y + 16, 12, col(DIAG_COL[c.level] || 'dim'), { font: 'bold', align: 'right', spacing: 1, literal: true });
-        if (c.z != null) cv.text((c.z >= -0.05 ? '+' + Math.abs(c.z).toFixed(1) : c.z.toFixed(1)) + ' spreads', X0 + w1 - 20, y + 36, 13, C.dim, { align: 'right', literal: true });
     });
     // what the driver can do: keep a moment, call now healthy, a garage test
     const by = TOP + hh - 54;
@@ -1918,38 +1982,51 @@ function diagChecks(cv, g, w1, hh, U, live, A) {
     diagBtn(cv, bx, by, g.test ? 'Stop test, ' + g.test.points + ' points' : 'Start test', A.diagTest || null, 'diag|test');
     return true;
 }
-/** What was found, newest first, and the findings in plain words; a tap on a moment opens its Timeline. */
+/** What was found, in plain words first, then each moment, newest first, all of them by scrolling; a tap opens its Timeline. */
 function diagFound(cv, g, x2, w2, hh, U, V, A) {
     UI.card(cv, x2, TOP, w2, hh, 'Found', { info: info('diagFound') });
-    let y = TOP + 72;
-    const fl = g.findings.slice(0, 3);
+    const w = w2 - 52, top = TOP + 50, h = hh - 62;
     // every text here takes as many lines as it needs and what follows moves down by them (in Russian most take two)
-    const text = (str, size) => { const L = UI.fitLines(cv, str, size, { literal: true }, w2 - 40); return { str, size, more: (L.lines.length - 1) * L.pitch }; };
-    const put = (tx, ty, c) => UI.fitText(cv, tx.str, x2 + 20, ty, tx.size, c, { literal: true }, w2 - 40);
-    fl.forEach((f) => { const tx = text(f.text, 14); put(tx, y, col(f.level)); y += 24 + tx.more; });
-    if (fl.length) y += 12;
-    if (!g.caught.length) {
-        cv.text(g.learning ? 'Learning how this car usually behaves.' : 'Nothing off its usual line yet.', x2 + 20, y + 8, 16, C.dim, { literal: true });
-        return;
-    }
-    let full = false;
-    g.caught.forEach((c) => {
-        const head = text(c.name + ', ' + diagBucket(c.bucket, U) + (c.check === 'freeze' ? '' : ', ' + Math.abs(c.peakZ).toFixed(1) + ' spreads ' + (c.peakZ < 0 ? 'under' : 'over')), 14);
-        // the first check off its line is the strongest sign; a value that moved before it may be the cause, or just driving
-        const at = (m) => ' (' + (m.at / 1000).toFixed(1) + ' s)', ck = c.movers.filter((m) => m.kind === 'check' && m.at <= 500)[0];
-        const pre = c.movers.filter((m) => m.kind === 'channel' && m.at <= (ck ? ck.at : 500))[0];
-        const str = (ck ? 'First: ' + DG.moverName(ck) + at(ck) : '') + (pre ? (ck ? '. Before it: ' : 'First: ') + DG.moverName(pre) + at(pre) : '');
-        const line = str ? text(str, 13) : null, tall = 19 + head.more + (line ? 18 + line.more : 0);
-        if (full || y + tall > TOP + hh - 12) { full = true; return; }   // an entry that does not fit whole is not begun
-        const key = diagKey(c);
-        if (V.diagSel === key) cv.roundRect(x2 + 10, y - 18, w2 - 20, tall + 27, 10, UI.ink(18));
-        if (cv.target && A.diagSel) cv.target(x2 + 10, y - 18, w2 - 20, tall + 27, () => A.diagSel(key), 'diagc|' + key, 10);
-        cv.text(M.dateText(c.t) + ', ' + UI.T.hhmm(c.t), x2 + 20, y, 13, C.dim, { literal: true });
-        if (c.times >= 3 || c.repeat) cv.text('REPEATS', x2 + w2 - 20, y, 12, col('bad'), { font: 'bold', align: 'right', spacing: 1, literal: true });
-        put(head, y + 19, C.text);
-        if (line) put(line, y + 37 + head.more, C.soft);
-        y += tall + (line ? 25 : 27);
+    const text = (str, size, c, font) => { const L = UI.fitLines(cv, str, size, { font: font, literal: true }, w); return { str, size, c, font, h: (L.lines.length - 1) * L.pitch + size + 6 }; };
+    const rows = g.findings.map((f) => {
+        const t = f.what ? [text(f.what + ', ' + diagBucket(f.bucket, U) + ': seen ' + f.seen, 15, f.level === 'dim' ? C.text : col(f.level), 'bold'), text(f.text, 14, C.soft)] : [text(f.text, 14, f.level === 'dim' ? C.soft : col(f.level))];
+        return { t, gap: 12 };
     });
+    if (!g.caught.length) rows.push({ t: [text(g.learning ? 'Learning how this car usually behaves.' : 'Nothing unusual yet.', 16, C.dim)], gap: 0 });
+    g.caught.forEach((c, i) => {
+        const own = c.check === 'freeze', known = !own && typeof c.y === 'number' && typeof c.expected === 'number';
+        const t = [text((own ? c.name : DG.whatOf(c)) + ', ' + diagBucket(c.bucket, U), 15, c.old ? C.dim : C.text, 'bold')];
+        if (known) t.push(text(diagValue(c.check, c.y, U) + ', usually ' + diagValue(c.check, c.expected, U), 14, C.soft));
+        if (c.old) t.push(text('Kept by the older, too strict rule: most likely nothing.', 13, C.dim));
+        else {
+            // another check off before it is the strongest sign; a value that moved before may be the cause, or just driving
+            const at = (m) => ' (' + (m.at / 1000).toFixed(1) + ' s)', ck = c.movers.filter((m) => m.kind === 'check' && m.id !== c.check && m.at <= 500)[0];
+            const pre = c.movers.filter((m) => m.kind === 'channel' && m.at <= (ck ? ck.at : 500))[0];
+            const str = (ck ? 'First: ' + DG.moverName(ck) + at(ck) : '') + (pre ? (ck ? '. Before it: ' : 'First: ') + DG.moverName(pre) + at(pre) : '');
+            if (str) t.push(text(str, 13, C.dim));
+        }
+        rows.push({ t, c, key: diagKey(c), line: !i && g.findings.length > 0, gap: 14 });
+    });
+    const tall = (r) => (r.line ? 12 : 0) + (r.c ? 23 : 0) + r.t.reduce((a, q) => a + q.h, 0) + r.gap;
+    const sc = UI.scroller(cv, 'diagfound', x2 + 10, top, w2 - 20, h, rows.reduce((a, r) => a + tall(r), 0));
+    let y = top - sc.off;
+    sc.begin();
+    rows.forEach((r) => {
+        const hr = tall(r);
+        if (sc.shows(y, hr)) {
+            let yy = y;
+            if (r.line) { cv.fillRect(x2 + 20, yy + 2, w, 1, C.hair); yy += 12; }
+            if (r.c) {
+                if (V.diagSel === r.key) cv.roundRect(x2 + 10, yy, w + 20, hr - (r.line ? 12 : 0) - 6, 10, UI.ink(18));
+                if (cv.target && A.diagSel) cv.target(x2 + 10, yy, w + 20, hr - (r.line ? 12 : 0) - 6, () => A.diagSel(r.key), 'diagc|' + r.key, 10);
+                cv.text(M.dateText(r.c.t) + ', ' + UI.T.hhmm(r.c.t), x2 + 20, yy + 17, 13, C.dim, { literal: true });
+                yy += 23;
+            }
+            r.t.forEach((q) => { UI.fitText(cv, q.str, x2 + 20, yy + q.size, q.size, q.c, { font: q.font, literal: true }, w); yy += q.h; });
+        }
+        y += hr;
+    });
+    sc.end();
 }
 
 /* ---------- Recorder (T789): what the head unit saw before something odd, recorder.js ---------- */
@@ -2032,4 +2109,4 @@ function draw(cv, S, V, A, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, diagKey, healthLine, APP_ROWS, appRowsFor, overviewCards, addPartBody, modsBody, baselineBody, tyreSetsBody, clearDialog, clearedText, info, helpTopics, MEMS };
+module.exports = { draw, TABS, diagKey, healthLine, APP_ROWS, appRowsFor, overviewCards, addPartBody, modsBody, baselineBody, tyreSetsBody, clearDialog, clearedText, eventWords, wordsDialog, info, helpTopics, MEMS };

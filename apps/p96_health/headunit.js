@@ -7,7 +7,7 @@
  * Read only, from the kernel's own files, every 10 s and only while the page is shown: /proc/stat (the processor),
  * /proc/meminfo (available, not free: Linux counts its file cache as used), /proc/<pid>/stat (each process's time and
  * memory), /proc/<pid>/status (its own memory, RssAnon, and its user) and, once for each process, /proc/<pid>/cmdline
- * (which Garage app it is); /etc/passwd once (user names); the temperatures in /sys/class/thermal and /sys/class/hwmon
+ * (which program it runs; kit/runtime/running.js says which Garage app); /etc/passwd once (user names); the temperatures in /sys/class/thermal and /sys/class/hwmon
  * and the graphics clock in /sys/class/devfreq or /sys/class/kgsl. Nothing is closed or changed, and nothing is sent to
  * the car. A process that is not ours keeps the name the system gives it. Where the other processes cannot be read,
  * only ours are listed and the page says so.
@@ -102,9 +102,18 @@ function oursOf(cmd) {
     return m ? m[1] : null;
 }
 
+/** A node process in words, from the script it runs: its folder's name, or null ("node /opt/x/player/index.js": "player"). */
+function nodeOf(name, cmd) {
+    if (!/^node(js)?$/.test(name)) return null;
+    const f = String(cmd).split('\0').slice(1).filter((a) => /^[^-].*\.js$/.test(a))[0];
+    const part = f ? f.replace(/\.js$/, '').replace(/^.*\/oap_\d+\//, '').split('/').filter((x) => x && !/^(\.+|oap_\d+|index|main|app|start|source|javascript|src|dist|lib|bin|data|build)$/.test(x)).pop() : null;
+    return part ? part + ' (node)' : null;
+}
+
 class HeadUnit {
     constructor(saved, o) {
         o = o || {};
+        this.running = o.running || (() => ({}));       // fs -> { pid: Garage app id } (kit/runtime/running.js)
         this.fs = o.fs || require('fs'); this.os = o.os || require('os'); this.pid = o.pid || process.pid;
         this.sizes = {};                // app id -> [MB, one per start of it]
         const s = saved && saved.sizes;
@@ -164,21 +173,23 @@ class HeadUnit {
         const share = (ticks) => (was && all > 0 ? Math.max(0, Math.min(100, 100 * ticks / all)) : null);
         let pids = [];
         try { pids = this.fs.readdirSync('/proc').filter((d) => /^\d+$/.test(d)); } catch (e) { pids = []; }
-        const by = {};
+        const by = {}, marked = this.running(this.fs) || {};
         let others = 0;
         pids.forEach((pid) => {
             let p = null;
             try { p = procOf(this._text('/proc/' + pid + '/stat')); } catch (e) { return; }       // gone, or not ours to read
             if (!p || !(p.pages > 0)) return;                                                     // the kernel's own threads have no memory
             const key = pid + ' ' + p.start, old = this.seen[key];
-            let id = old ? old.id : null;
-            if (!old) { try { id = oursOf(this._text('/proc/' + pid + '/cmdline').split('\0').join(' ')); } catch (e) { id = null; } }
+            let id = marked[pid] || (old ? old.id : null), what = old ? old.what : null;
+            if (!old) { try { const cmd = this._text('/proc/' + pid + '/cmdline'); id = id || oursOf(cmd.split('\0').join(' ')); what = nodeOf(p.name, cmd); } catch (e) { /* not ours to read */ } }
+            if (id === null && Number(pid) === this.pid) id = 'p96_health';
             let s = { anonKb: null, uid: null };
             try { s = statusOf(this._text('/proc/' + pid + '/status')); } catch (e) { /* an old kernel or gone: its pages count */ }
-            seen[key] = { id: id, ticks: p.ticks };
+            seen[key] = { id: id, ticks: p.ticks, what: what };
             if (id === null) others++;
-            // several processes of one program are one row (an app and its helpers)
-            const k = id || p.name, row = by[k] || (by[k] = { key: k, id: id, name: id === RENDERER ? 'Our renderer' : id ? NAMES[id] || id : p.name,
+            // several processes of one program are one row (an app and its helpers); "node" is no program but what runs
+            // apps, so each of those is a row of its own (his car 2026-12-23: one "node" row of 1 GB was all of them)
+            const node = id === null && /^node(js)?$/.test(p.name), k = id || (node ? 'node ' + pid : p.name), row = by[k] || (by[k] = { key: k, id: id, name: id === RENDERER ? 'Our renderer' : id ? NAMES[id] || id : node ? what || 'App (node)' : p.name,
                 user: id ? null : this._user(s.uid), ours: id !== null, mb: 0, ticks: 0, start: p.start });
             row.start = Math.min(row.start, p.start);
             // a process that started since the last reading: all its time is new

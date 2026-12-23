@@ -8103,6 +8103,34 @@
 "Message: road speed",
 "Engine (DME): the bus message with the road speed had a wrong checksum"
 ],
+"CD9909": [
+"Message: wanted speed, rear axle",
+"Engine (DME): the FlexRay message that asks for a speed of the rear axle had a wrong alive counter. The unit that sends it, its coding or the bus is the place to look, not the engine itself"
+],
+"CD990A": [
+"Message: wanted speed, rear axle",
+"Engine (DME): the FlexRay message that asks for a speed of the rear axle had a wrong checksum. The unit that sends it, its coding or the bus is the place to look, not the engine itself"
+],
+"CD990B": [
+"Message: wanted speed, rear axle",
+"Engine (DME): the FlexRay message that asks for a speed of the rear axle does not arrive. The unit that sends it, its coding or the bus is the place to look, not the engine itself"
+],
+"CD990C": [
+"Message: wanted speed, front axle",
+"Engine (DME): the FlexRay message that asks for a speed of the front axle had a wrong alive counter. The unit that sends it, its coding or the bus is the place to look, not the engine itself"
+],
+"CD990D": [
+"Message: wanted speed, front axle",
+"Engine (DME): the FlexRay message that asks for a speed of the front axle had a wrong checksum. The unit that sends it, its coding or the bus is the place to look, not the engine itself"
+],
+"CD990E": [
+"Message: wanted speed, front axle",
+"Engine (DME): the FlexRay message that asks for a speed of the front axle does not arrive. The unit that sends it, its coding or the bus is the place to look, not the engine itself"
+],
+"CD990F": [
+"Message: electric steering status",
+"Engine (DME): the FlexRay message with the status of the front electric steering does not arrive. Look at the steering unit or the bus, not the engine"
+],
 "CD9932": [
 "Message: yaw rate",
 "Engine (DME): the bus message with the yaw rate had a wrong alive counter"

@@ -58,6 +58,10 @@ I18N.setLanguage('ru');
 assert.strictEqual(I18N.t('4 to 6 °C'), 'от 4 до 6 °C');
 assert.ok(!/^от /.test(I18N.t('Any words to go here')), 'words around "to" are no range');
 assert.strictEqual(I18N.t('heating to 22 °C, fan 3'), 'обогрев до 22 °C, вентилятор 3');
+// nor a sentence that merely holds "of" or ends in a template's word: fault words came out half turned (2026-12-23)
+assert.strictEqual(I18N.t('Code 2 of 5'), 'Код 2 из 5');
+['Gateway: rotation rate out of range', 'Otherwise check that unit, its wiring and the 12 V battery',
+    'the engine computer stored an internal fault'].forEach((s) => assert.strictEqual(I18N.t(s), s, 'a sentence with no translation stays whole'));
 // volts is a unit, a small v the mark of a done line; what the driver types is never turned (canvas and recorder, raw)
 assert.strictEqual(I18N.t('V'), 'В');
 assert.strictEqual(I18N.t('v'), 'v');

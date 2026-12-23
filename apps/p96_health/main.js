@@ -65,6 +65,7 @@ const BC = require('./buscheck');           // what the car sends by itself, aga
 const UN = require('./garage_units');
 const { HealthLink, ENGINE } = require('./diaglink');
 const BODY = 0x40;                     // the body unit (BDC), the second VIN (I271)
+const Running = (function () { try { return require('./kit/running'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/running'); } })();   // which Garage app a process is
 const HU = require('./headunit');          // the head unit's processor, memory and apps, read only
 const Keep = require('./keep');            // health.json with a .bak, a damaged one never written over (T231)
 const ZF = require('./zf8hp');            // the ZF 8HP gearbox (T202), read only
@@ -116,7 +117,7 @@ mgu.run({
         const caps = () => (P.caps[P.carKey] = P.caps[P.carKey] || {});
         const found = (k, yes) => { if (M.found(caps(), k, yes)) { save(); changed(); } };
         const charging = new CHG.Charging(P.charging);
-        const headunit = new HU.HeadUnit(P.headunit);
+        const headunit = new HU.HeadUnit(P.headunit, { running: Running.ids });
         /*
          * The car slept: Health was last running more than REST_AFTER ago and the engine has not run since it started.
          * The engine's stop is not always seen (the head unit may go down with it), so this counts as parked too; the
@@ -174,6 +175,7 @@ mgu.run({
          * was 0. The car sends no new engine speed while the engine stands, so "within 5 s" said "running or not known" to an
          * engine that was off (owner 2026-12-09 04:33: "motor ugasen, i dalje pokazuje da ugasim motor").
          */
+        let ranSinceScan = false, scanCar = null;     // the engine ran during or after the last scan; the car's state at it
         let carState = null, sigAt = 0;     // sigAt: when the car last sent a value (the Self check, T497)
         const engineStopped = () => !(live.speed > 0.5) && (carState != null && carState <= 7 ? !(live.rpm > 0 && Steady.now() - live.rpmAt < 3000) : live.rpm === 0);
         /*
@@ -236,7 +238,7 @@ mgu.run({
                     const rpm = FD.rpm(v), was = live.rpm;
                     if (rpm === null) return;
                     live.rpm = rpm; live.rpmAt = Steady.now(); busc.feed('rpm', rpm, live.rpmAt);
-                    if (rpm > 0) { P.lastDriveEnd = null; ranSinceStart = true; }
+                    if (rpm > 0) { P.lastDriveEnd = null; ranSinceStart = true; ranSinceScan = true; }
                     if (rpm === 0 && was > 0) { P.lastDriveEnd = Date.now(); join.stopped(Steady.now()); keepDrive(Steady.now()); save(); }
                     if (rpm > 0 && was === 0) {
                         const goOn = join.started(Steady.now());
@@ -451,8 +453,10 @@ mgu.run({
         }
 
         /* ---------- scans and reads (only while shown) ---------- */
-        async function scan() {
+        /** must: units whose fault memory has to be asked again when they missed the question (the ones just cleared). */
+        async function scan(must) {
             if (reading || useDemo()) return;
+            let done = false;                    // the units answered this very scan
             reading = true; faultMsg = 'Reading the fault memories...'; faultMsgColor = 'info'; changed();
             try {
                 await getLink();
@@ -460,12 +464,28 @@ mgu.run({
                 let permRead = false;            // the permanent faults were answered in this scan
                 const take = (res, mem) => res.replies.forEach((uds, addr) => {
                     const p = M.parseDtcReply(uds, res.params, mem);
-                    const u = units.get(addr) || { addr: addr, dtcs: [] };
+                    const u = units.get(addr) || { addr: addr, dtcs: [], read: false, readInfo: false };
+                    if (mem === 'fault' && p.ok) u.read = true;      // only this says what faults it holds (model addScan)
+                    if (mem === 'info' && p.ok) u.readInfo = true;
                     p.dtcs.forEach((d) => u.dtcs.push(d));
                     units.set(addr, u);
                 });
                 const fm = await link.readMemory('fault', 0x0D);
                 take(fm, 'fault');
+                // a unit that was busy, or silent though the last scan read it, is asked once more on its own; one that has
+                // no such memory (11, 12) is not
+                if (units.size) {
+                    const none = (a) => { const r = fm.replies.get(a); return !!r && r[0] === 0x7F && (r[2] === 0x11 || r[2] === 0x12); };
+                    const again = (must || []).concat(P.log.units || [], Array.from(units.keys()))
+                        .filter((a, i, all) => all.indexOf(a) === i && !(units.get(a) || {}).read && !none(a));
+                    for (const a of again.slice(0, Math.max(6, (must || []).length))) {
+                        if (!shown) break;
+                        try {
+                            const r = await link.readFaultsOf(a, 0x0D);
+                            if (r) take({ params: fm.params, replies: new Map([[a, r]]) }, 'fault');
+                        } catch (e) { log.warn('fault memory of ' + a.toString(16) + ': ' + e); }
+                    }
+                }
                 if (units.size > 0) found('faults', true);      // no reply at all proves nothing (F111)
                 // the info memory and permanent faults only where the car answered them before, or has not been asked yet
                 if (shown && caps().info !== false) {
@@ -483,12 +503,15 @@ mgu.run({
                         const pr = await link.readPermanent(), perm = M.parsePermanent(pr);
                         permRead = perm.ok;
                         if (perm.ok) found('perm', true); else if (refusal(pr)) found('perm', false);
-                        if (perm.ok) { const u = units.get(ENGINE) || { addr: ENGINE, dtcs: [] }; perm.dtcs.forEach((d) => u.dtcs.push(d)); units.set(ENGINE, u); }
+                        if (perm.ok) { const u = units.get(ENGINE) || { addr: ENGINE, dtcs: [], read: false }; perm.dtcs.forEach((d) => u.dtcs.push(d)); units.set(ENGINE, u); }
                     } catch (e) { log.warn('permanent faults: ' + e); }
                 }
                 // no unit answered (ignition off): nothing was checked, which is not a car without faults (null, not an empty list)
+                done = units.size > 0;
                 live.units = units.size ? Array.from(units.values()) : null;
                 lastScanAt = units.size ? Steady.now() : null;      // every scan, a tapped one too
+                if (done) { ranSinceScan = live.rpm > 0 && !engineStopped(); scanCar = carState; }
+                if (done) P.lastScan = { t: Date.now(), on: live.rpm > 0 && !engineStopped() ? true : engineStopped() ? false : null };
                 const hadScan = !!P.log.lastAt;
                 const added = !live.units ? [] : M.addScan(P.log, { at: Date.now(), km: null, units: live.units, perm: permRead });
                 added.forEach((e) => {
@@ -500,7 +523,7 @@ mgu.run({
                     if (e.kind === 'cleared') change('info', what + ' fault cleared');
                 });
                 const since = M.scanSummary(added, hadScan);
-                faultMsg = live.units ? since : 'No unit answered: ignition on?';
+                faultMsg = live.units ? since || (ranSinceScan ? 'Read with the engine running. Before you clear: engine off, ignition on, then Read again.' : '') : 'No unit answered: ignition on?';
                 faultMsgColor = live.units ? (since ? 'info' : null) : 'warm';
                 save();
             } catch (e) {
@@ -508,6 +531,7 @@ mgu.run({
                 log.warn('scan: ' + e);
             }
             reading = false; changed();
+            return done;
         }
         const u16 = (r) => (r && r[0] === 0x62 && r.length >= 5 ? (r[3] << 8) | r[4] : null);
         const u32 = (r, at) => (r && r[0] === 0x62 && r.length >= 3 + at + 4 ? ((r[3 + at] << 24) | (r[4 + at] << 16) | (r[5 + at] << 8) | r[6 + at]) >>> 0 : null);
@@ -1342,7 +1366,7 @@ mgu.run({
             S.mods = M.modsFitted(P.mods);                                // your modifications, the same with the demo on (T269)
             S.engine = engineNow();
             S.keyName = WK.nameOf(keepKey()); S.keyList = keepHold.supported; S.keyTaken = keyTaken; S.keyPage = keyPage;
-            M.derive(S, vals, (c) => T.faultShort(c, S.demo));
+            M.derive(S, vals, (c, a) => (T.known(c, a, S.demo) ? T.faultShort(c, S.demo, a) : ''));
             S.reading = reading;
             if (d) S.checkedText = 'checked 2 min ago';
             else S.checkedText = lastScanAt ? 'checked ' + (now - lastScanAt < 60000 ? 'just now' : Math.round((now - lastScanAt) / 60000) + ' min ago') : reading ? 'checking...' : 'not checked yet';
@@ -1409,7 +1433,7 @@ mgu.run({
         // and the page's own report (faults, battery, service, tyres) in the issue, the same lines Share shows (I46)
         V.report = Report.forApp(ctx, { vin: () => (/^[A-HJ-NPR-Z0-9]{17}$/.test(P.carKey || '') ? P.carKey : null),
             details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1)
-                .concat(diag.lines(), RC.lines(recorder.list), IDS.missing(caps()), IDS.lines(caps().idents))) });
+                .concat(M.codeLines(S.units, T.known), M.scanLine(P.lastScan), M.clearLines(P.lastClear), diag.lines(), RC.lines(recorder.list), IDS.missing(caps()), IDS.lines(caps().idents))) });
         let S = null;
         /*
          * The PIN lock (lib/pin.js, T264): off until the driver sets a PIN in Settings. Locked, the three things Health
@@ -1429,7 +1453,7 @@ mgu.run({
             try { fs.mkdirSync(dir); } catch (e) { if (e.code !== 'EEXIST') throw e; }
             const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
             // flushed to the disk before the rename, so a power cut keeps the whole report or none (T732, F402)
-            Durable.writeWhole(path.join(dir, 'health-' + stamp + '.txt'), S.report + '\n', { fs: fs });
+            Durable.writeWhole(path.join(dir, 'health-' + stamp + '.txt'), [S.report].concat(M.codeLines(S.units, T.known)).join('\n') + '\n', { fs: fs });
             Durable.writeWhole(path.join(dir, 'scan-' + stamp + '.json'), JSON.stringify(S.units || []), { fs: fs });
             const files = fs.readdirSync(dir);
             M.oldReports(files, 20).forEach((f) => { try { fs.unlinkSync(path.join(dir, f)); } catch (e) { log.warn('old report ' + f + ': ' + e.message); } });
@@ -1484,7 +1508,6 @@ mgu.run({
             recMark: (k) => { if (useDemo()) return; recorder.mark(k, Steady.now(), Date.now()); V.recSel = 0; keepRecorder(); },
             recSel: (i) => { V.recSel = i; changed(); },
             evSel: (i) => { V.evSel = i; changed(); },
-            events: (off) => { V.evOff = off; V.evSel = off; changed(); },
             mem: (m) => { V.mem = m; V.first = 0; V.detail = null; changed(); },
             unit: (a) => { V.unit = V.unit === a ? null : a; V.first = 0; V.detail = null; if (V.mem === 'history') V.mem = 'fault'; changed(); },
             scroll: (d) => { V.first = Math.max(0, V.first + d); changed(); },
@@ -1493,8 +1516,11 @@ mgu.run({
                 V.detail = d; V.context = null; changed();
                 if (useDemo() || d.mem === 'perm') return;
                 V.context = { reading: true };
-                getLink().then(() => link.readContext(d.addr, d.code)).then((c) => {
-                    if (V.detail === d) { V.context = M.contextRows(c, T.unitFrames(d.addr)); changed(); }
+                // once more after a moment when the unit was busy or silent (his gearbox 2026-12-23: read at the second opening)
+                const ask = () => getLink().then(() => link.readContext(d.addr, d.code));
+                const again = () => new Promise((r) => setTimeout(r, 1500)).then(() => (V.detail === d ? ask() : null));
+                ask().then((c) => (c.silent ? again() : c), (e) => { log.warn('fault details, once more: ' + e); return again(); }).then((c) => {
+                    if (V.detail === d && c) { V.context = M.contextRows(c, T.unitFrames(d.addr)); changed(); }
                 }).catch((e) => { log.warn('fault details: ' + e); if (V.detail === d) { V.context = { rows: [], failed: true }; changed(); } });
             },
             back: () => {
@@ -1521,7 +1547,13 @@ mgu.run({
                         + 'Nothing about your car is sent, not even the codes. The words are kept, so they stay when the car is offline.',
                     buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Download', kind: 'primary', run: () => describeNow(units) }] });
             },
-            askClear: () => {
+            // Faults, Read again: the same reading as when the page opens, on a tap (owner 2026-12-23)
+            readAgain: () => {
+                if (useDemo()) { faultMsg = 'Demo data: nothing is read from the car.'; faultMsgColor = 'info'; return changed(); }
+                if (!reading) scan([]).catch((e) => log.warn('read again: ' + e));
+                changed();
+            },
+            askClear: (anyway) => {
                 // on the Info memory tab its notes, else the faults (owner 2026-12-09 05:25: the info memory as the faults)
                 const mem = V.mem === 'info' ? 'info' : 'fault';
                 const units = (S.units || []).filter((u) => u.dtcs.some((d) => d.mem === mem));
@@ -1530,6 +1562,13 @@ mgu.run({
                 let ticked = M.clearDefaults(units, mem);
                 // opened from the engine unit's own list: that is the unit wanted, so it comes ticked (its warning shows)
                 if (V.unit != null && M.isEngine(V.unit) && units.some((u) => u.addr === V.unit) && ticked.indexOf(V.unit) < 0) ticked = ticked.concat([V.unit]);
+                // a list read with the engine running, or without the ignition, is not cleared blindly (owner 2026-12-23)
+                const stop = useDemo() ? null : M.clearStop({ ran: ranSinceScan, running: live.rpm > 0 && !engineStopped(), car: carState, scanCar: scanCar });
+                if (stop && !(anyway && stop.anyway)) {
+                    const again = { label: 'Read again', kind: 'primary', run: () => { closeDialog(); A.readAgain(); } };
+                    return openDialog({ label: mem === 'info' ? 'Clear info memory' : 'Clear fault memory', labelColor: 'warm', title: stop.title, text: stop.text, h: 420,
+                        buttons: [{ label: 'Cancel', run: closeDialog }].concat(stop.anyway ? [{ label: 'Clear anyway...', run: () => { closeDialog(); A.askClear(true); } }] : [], stop.running ? [] : [again]) });
+                }
                 const h = {
                     tick: (a) => { ticked = ticked.indexOf(a) >= 0 ? ticked.filter((x) => x !== a) : ticked.concat([a]); show(); },
                     // All units ticks every unit, the engine unit too (his car 2026-12-22: E-Sys cleared all, we would not); pressed
@@ -1577,6 +1616,20 @@ mgu.run({
             },
         };
 
+        /** The dialog while units are cleared: which one is asked now, as a silent one takes a while. */
+        const clearing = (label) => (a, i, n) => {
+            const d = { label: label, labelColor: 'bad', title: 'Clearing ' + (i + 1) + ' of ' + n + '...', text: M.unitName(a) + '. Keep the engine off. A unit that does not answer takes up to half a minute.', h: 300, buttons: [] };
+            if (V.dialog && V.dialog.open) { V.dialog.d = d; changed(); } else if (shown) openDialog(d);
+        };
+        /** The scan after a clear: waits for one already running. The units it read, or null (nothing is known then). */
+        async function scanAfter(addrs) {
+            await new Promise((r) => setTimeout(r, 1500));
+            for (let i = 0; reading && i < 120; i++) await new Promise((r) => setTimeout(r, 500));
+            return (await scan(addrs)) ? live.units : null;
+        }
+        /** Why a clear could not begin, in words for the driver; the log keeps the rest. */
+        const notBegun = (e) => (/engine/i.test(String(e && e.message)) ? 'Switch the engine off, ignition on, and try again.' : 'The car took no request. Ignition on, Health open, and try again.');
+
         /** D19: the report saved, a grant (engine off, confirmed), 14 FF FF FF, a new scan, what came back. */
         async function doClear(units) {
             const engine = units.some((u) => M.isEngine(u.addr));
@@ -1596,23 +1649,27 @@ mgu.run({
             }
             if (!(await engineOffNow())) return okDialog('Not cleared', 'Switch the engine off first', 'Clearing works only with the engine off and the ignition on, and never while driving.', 'warm');
             try { saveReport(); } catch (e) { return okDialog('Not cleared', 'The report could not be saved', String(e.message || e) + '\n\nNothing was cleared.', 'bad'); }
+            // what the car was like, for the report: a unit that refuses gives only a code, not what it waits for
+            const state0 = carState, off0 = P.lastDriveEnd ? Math.round((Date.now() - P.lastDriveEnd) / 1000) : null;
+            log.info('clear: car state ' + state0 + ', engine off for ' + off0 + ' s');
             let res;
             try {
                 await getLink();
                 const grant = link.grant('clear', { confirmed: true, reportSaved: true });
                 openDialog({ label: 'Clear fault memory', labelColor: 'bad', title: 'Clearing...', text: 'Asking every unit to clear its fault memory. Keep the engine off.', h: 300, buttons: [] });
-                res = await link.clearFaults(grant, units.map((u) => u.addr));
-            } catch (e) { log.warn('clear: ' + e); return okDialog('Not cleared', 'Nothing was cleared', String(e.message || e), 'bad'); }
-            M.markCleared(P.log, Date.now());
-            log.info('clear: ' + res.cleared.length + ' cleared, ' + res.failed.length + ' not');
-            const engineCleared = res.cleared.some(M.isEngine);
-            if (res.cleared.length) change('info', what.replace(', readiness reset', '') + (engineCleared ? ', readiness reset' : ''));
-            await new Promise((r) => setTimeout(r, 1500));
-            await scan();
+                res = await link.clearFaults(grant, units.map((u) => u.addr), 'fault', (a, i, n) => { M.markCleared(P.log, Date.now(), a); save(); clearing('Clear fault memory')(a, i, n); });
+            } catch (e) { log.warn('clear: ' + e); return okDialog('Not cleared', 'Nothing was cleared', notBegun(e), 'bad'); }
+            P.lastClear = { t: Date.now(), mem: 'fault', car: state0, off: off0, cleared: res.cleared, failed: res.failed, tries: res.tries };
+            { const done = Date.now(); res.cleared.forEach((a) => M.markCleared(P.log, done, a, true)); save(); }
+            log.info('clear: ' + res.cleared.length + ' cleared, ' + res.failed.map((f) => f.addr.toString(16) + ' ' + f.why).join(', '));
+            if (shown) openDialog({ label: 'Clear fault memory', labelColor: 'info', title: 'Reading the fault memories...', text: 'Checking what came back.', h: 300, buttons: [] });
+            // a new scan always follows, whatever failed: the page never keeps the list from before the clear
+            res = M.clearResult(res, await scanAfter(units.map((u) => u.addr)), 'fault');
+            const engineCleared = res.cleared.some(M.isEngine), back = res.back, unread = res.unread;
+            if (res.cleared.length) change('info', M.clearedWhat('Fault', res.cleared) + (engineCleared ? ', readiness reset' : ''));
             if (engineCleared) await readReadiness();
-            const back = (live.units || []).filter((u) => res.cleared.indexOf(u.addr) >= 0 && u.dtcs.some((d) => d.mem === 'fault')).map((u) => u.addr);
-            const text = VIEW.clearedText(back, res.failed, engineCleared);
-            openDialog({ label: 'Fault memory cleared', labelColor: back.length || res.failed.length || engineCleared ? 'warm' : 'ok', h: engineCleared ? 420 : 330,
+            const text = VIEW.clearedText(back, res.failed, engineCleared, unread, state0);
+            openDialog({ label: res.cleared.length ? 'Fault memory cleared' : 'Not cleared', labelColor: back.length || unread.length || res.failed.length || engineCleared ? 'warm' : 'ok', h: engineCleared || res.failed.length ? 420 : 330,
                 title: 'Cleared ' + res.cleared.length + ' of ' + units.length + (units.length === 1 ? ' unit' : ' units'), text: text,
                 buttons: engineCleared && M.has(caps(), 'readiness') ? [{ label: 'OK', run: closeDialog }, { label: 'See readiness', kind: 'primary', run: () => { closeDialog(); A.tab(1); A.mem('ready'); } }]
                     : [{ label: 'OK', kind: 'primary', run: closeDialog }] });
@@ -1643,10 +1700,9 @@ mgu.run({
             changed();
             if (r.error === 'offline') return offlineDialog();
             if (r.error && !r.got) return okDialog('Describe faults', 'Nothing came', 'The download failed: ' + r.error + '. Check the connection and try again.', 'warm');
-            const left = [];
-            (S.units || []).forEach((u) => u.dtcs.forEach((d) => { if (!T.known(d.code, u.addr)) left.push(d.code); }));
-            okDialog('Describe faults', left.length ? 'Words for some of them' : 'Every fault has its words',
-                left.length ? 'Not in our list yet: ' + left.slice(0, 8).join(', ') + (left.length > 8 ? ' and ' + (left.length - 8) + ' more' : '') + '. They are added as they turn up; try again later.' : 'The words are kept for when the car is offline.', left.length ? 'warm' : 'ok');
+            const left = M.noWords(S.units, T.known);
+            if (left.length) return openDialog(VIEW.wordsDialog(left, closeDialog));
+            okDialog('Describe faults', 'Every fault has its words', 'The words are kept for when the car is offline.', 'ok');
         }
 
         /** The info memory of the ticked units (31 01 0F 06): the report saved, a grant (engine off, confirmed), a new scan. */
@@ -1669,16 +1725,17 @@ mgu.run({
                 await getLink();
                 const grant = link.grant('clear', { confirmed: true, reportSaved: true });
                 openDialog({ label: 'Clear info memory', labelColor: 'bad', title: 'Clearing...', text: 'Asking every ticked unit to clear its info memory. Keep the engine off.', h: 300, buttons: [] });
-                res = await link.clearFaults(grant, units.map((u) => u.addr), 'info');
-            } catch (e) { log.warn('clear info: ' + e); return okDialog('Not cleared', 'Nothing was cleared', String(e.message || e), 'bad'); }
+                res = await link.clearFaults(grant, units.map((u) => u.addr), 'info', clearing('Clear info memory'));
+            } catch (e) { log.warn('clear info: ' + e); return okDialog('Not cleared', 'Nothing was cleared', notBegun(e), 'bad'); }
             log.info('clear info: ' + res.cleared.length + ' cleared, ' + res.failed.map((f) => f.addr.toString(16) + ' ' + f.why).join(', '));
-            if (res.cleared.length) change('info', what);
-            await new Promise((r) => setTimeout(r, 1500));
-            await scan();
-            const back = (live.units || []).filter((u) => res.cleared.indexOf(u.addr) >= 0 && u.dtcs.some((d) => d.mem === 'info')).map((u) => u.addr);
-            let text = back.length ? 'Notes again at once in: ' + back.map(M.unitName).join(', ') + '. A unit writes a note again while what it noted still holds.' : 'Nothing came back.';
+            if (shown) openDialog({ label: 'Clear info memory', labelColor: 'info', title: 'Reading the fault memories...', text: 'Checking what came back.', h: 300, buttons: [] });
+            res = M.clearResult(res, await scanAfter([]), 'info');
+            const back = res.back, unread = res.unread;
+            if (res.cleared.length) change('info', M.clearedWhat('Info', res.cleared));
+            let text = back.length ? 'Notes again at once in: ' + back.map(M.unitName).join(', ') + '. A unit writes a note again while what it noted still holds.' : unread.length ? '' : 'Nothing came back.';
+            if (unread.length) text += (text ? '\n\n' : '') + 'No answer after the clear: ' + unread.map(M.unitName).join(', ') + '. Scan again to see if a fault came back.';
             if (res.failed.length) text += '\n\nNot cleared: ' + res.failed.map((f) => M.unitName(f.addr) + ' (' + f.why + ')').join(', ') + '.';
-            openDialog({ label: 'Info memory cleared', labelColor: back.length || res.failed.length ? 'warm' : 'ok', h: 330,
+            openDialog({ label: res.cleared.length ? 'Info memory cleared' : 'Not cleared', labelColor: back.length || unread.length || res.failed.length ? 'warm' : 'ok', h: 330,
                 title: 'Cleared ' + res.cleared.length + ' of ' + units.length + (units.length === 1 ? ' unit' : ' units'), text: text,
                 buttons: [{ label: 'OK', kind: 'primary', run: closeDialog }] });
         }
