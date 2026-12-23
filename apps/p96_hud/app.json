@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.243",
+  "version": "0.1.244",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -277,6 +277,18 @@
       "default": "drive",
       "options": [
         [
+          "target",
+          "Target"
+        ],
+        [
+          "wings",
+          "Wings"
+        ],
+        [
+          "tape",
+          "Tape"
+        ],
+        [
           "drive",
           "Drive"
         ],
@@ -331,12 +343,13 @@
     {"key": "hudFailSafe", "label": "Remove a frozen HUD", "type": "bool", "default": false},
     {"key": "clusterCentre", "label": "Cluster Centre", "type": "choice", "default": 0, "options": [[0, "Off"], [2, "Two values"], [4, "Four values"]]},
     {"key": "shiftBand", "label": "Yellow band", "type": "choice", "default": 0, "options": [["off", "Off"], [0, "At the shift point"], [500, "500 rpm before"], [1000, "1000 rpm before"], [1500, "1500 rpm before"]]},
+    {"key": "hudNight", "label": "Day and night look", "type": "choice", "default": "auto", "options": [["auto", "As the car"], ["day", "Always day"], ["night", "Always night"]]},
     {"key": "shiftLights", "label": "Shift lights", "type": "choice", "default": "segments", "options": [["segments", "Segments"], ["stages", "Stages"]]},
-    {"key": "modeComfort", "label": "HUD in Comfort", "type": "choice", "default": "same", "options": [["same", "As set"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
-    {"key": "modeEco", "label": "HUD in Eco Pro", "type": "choice", "default": "same", "options": [["same", "As set"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
-    {"key": "modeSport", "label": "HUD in Sport", "type": "choice", "default": "same", "options": [["same", "As set"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
+    {"key": "modeComfort", "label": "HUD in Comfort", "type": "choice", "default": "same", "options": [["same", "As set"], ["target", "Target"], ["wings", "Wings"], ["tape", "Tape"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
+    {"key": "modeEco", "label": "HUD in Eco Pro", "type": "choice", "default": "same", "options": [["same", "As set"], ["target", "Target"], ["wings", "Wings"], ["tape", "Tape"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
+    {"key": "modeSport", "label": "HUD in Sport", "type": "choice", "default": "same", "options": [["same", "As set"], ["target", "Target"], ["wings", "Wings"], ["tape", "Tape"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
     {"key": "placePerMode", "label": "Place per drive mode", "type": "bool", "default": false},
-    {"key": "modeSportPlus", "label": "HUD in Sport plus", "type": "choice", "default": "same", "options": [["same", "As set"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
+    {"key": "modeSportPlus", "label": "HUD in Sport plus", "type": "choice", "default": "same", "options": [["same", "As set"], ["target", "Target"], ["wings", "Wings"], ["tape", "Tape"], ["drive", "Drive"], ["track", "Track"], ["minimal", "Minimal"], ["hidden", "Hidden"]]},
     {"key": "modeM", "label": "HUD in M MODE", "type": "choice", "default": "same", "options": [["same", "As set"], ["hidden", "Hidden"]]},
     {"key": "launchTime", "label": "Launch time", "type": "bool", "default": true},
     {"key": "engineWarn", "label": "Engine warnings", "type": "bool", "default": true},

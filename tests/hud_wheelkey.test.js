@@ -48,8 +48,8 @@ const KEY = { at: 7, down: [1], rest: 0 }, quiet = { info() {}, warn() {} };
 
     const on = { hudOn: 'on', hudLayout: 'drive' }, n = HK.next;
     assert.deepStrictEqual([n('onoff', { hudOn: 'off' }).value, n('onoff', on).value, n('onoff', { hudOn: 'test' }).value], ['on', 'off', 'off']);
-    let l = 'drive'; const seen = []; for (let i = 0; i < 4; i++) { l = n('layout', { hudOn: 'on', hudLayout: l }).value; seen.push(l); }
-    assert.deepStrictEqual(seen, ['track', 'turn', 'minimal', 'drive']);
+    let l = 'drive'; const seen = []; for (let i = 0; i < 7; i++) { l = n('layout', { hudOn: 'on', hudLayout: l }).value; seen.push(l); }
+    assert.deepStrictEqual(seen, ['track', 'turn', 'minimal', 'target', 'wings', 'tape', 'drive']);
     assert.strictEqual(n('layout', { hudOn: 'off', hudLayout: 'drive' }).key, undefined, 'HUD off: the layout stays');
     assert.strictEqual(n('off', on), null);
     ['hudKey', 'openAction'].forEach((x) => { const r = P.APP_ROWS.filter((q) => q.key === x)[0]; assert.ok(r.default === 'off' || r.default === 'none', x + ' off at the start'); });
@@ -63,5 +63,5 @@ const KEY = { at: 7, down: [1], rest: 0 }, quiet = { info() {}, warn() {} };
             assert.ok(22 + w <= FL.CARD.w - 8, lng + ' "' + said + '" is ' + Math.round(w) + ' wide');
         }));
     });
-    console.log('ok   HUD on and off, the four layouts in turn, off at the start, the signs fit');
+    console.log('ok   HUD on and off, the layouts in turn, off at the start, the signs fit');
 })().catch((e) => { console.error(e); process.exit(1); });

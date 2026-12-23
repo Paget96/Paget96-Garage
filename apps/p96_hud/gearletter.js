@@ -9,8 +9,8 @@
  *                                  gearbox sends no gear) stays; anything else as the car sends it
  *   letterOf(stage, on)        -> 'D' with the setting on and the lever in D, else null
  *
- * The car's selector says P, R, N or D only (kit car.js): S and M have no signal we read yet, so only D gets a letter;
- * hud-draw.js has the colours for S and M ready (LETTER) for when one is found.
+ * The car's selector says P, R, N or D only (kit car.js), so only D gets a letter here. The gearbox's own programme (S or
+ * M in D, car.js program) is shown by the sport layouts (sport.js) at the gear's shoulder, without this setting.
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */

@@ -117,10 +117,12 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 <a id="apart-hud"></a>
 ### The head-up display and the cluster
 
-- **Four layouts**: Drive, Track, Turn and Minimal, one for each drive mode if you like, or hidden there. Its place and size on the
+- **Seven layouts**: Drive, Track, Turn, Minimal and, **new**, three sport ones, Target, Wings and Tape, one for each drive mode if you like, or hidden there. Its place and size on the
   glass can differ by drive mode too.
 - **The shift point comes from your engine**, not from a setting: the red line is read, held lower while the oil is cold, and it
   climbs as the oil warms, with the reason in a word. **New:** it learns a shift point for each gear and your own reaction time.
+- **New: a sport HUD by day and a calm one by night.** By day white numbers and bright revs; by night the same places in warm greys and
+  thin lines, and the shift mark swells slowly instead of flashing.
 - **New: it fits around BMW's own speed and speed limit sign.** Ours leaves them free, shows other values in that place, and puts the
   call's time and the cruise control's set speed beside them (iDrive 7, 800 x 480 HUD).
 - **New: it stays on the glass during a call.** It steps aside while the phone rings and comes back once you answer (iDrive 7).
@@ -266,7 +268,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 >   but on some iDrive 8 units the Store could not install Datalog and HUD: that is being worked on.
 > - **No car yet:** Road Conditions, Electric, the light shows and everything marked **New**.
 >
-> **On the `develop` branch now, in Releases with the next update:** the button you choose, in every app that has one; HUD around BMW's speed,
+> **On the `develop` branch now, in Releases with the next update:** the button you choose, in every app that has one; HUD's three sport layouts, HUD around BMW's speed,
 > during calls, with the dashboard's speed, the speed limit sign, lanes and hybrid values; the cabin while you drive and the roof that learns its
 > colours; the weather; Datalog's Engine page with all values; the whole log to your phone; the faster 3D car; and the full screen picture
 > and video while driving in Video. To have them now, pick the `develop` branch as the source in the Store instead of Releases.
@@ -372,7 +374,7 @@ code of any bundle of the same length, so the old app would keep running (the St
 | <img src="apps/p96_roadconditions/icon.png" width="48"> | [Road Conditions](#p96_roadconditions) | Ice risk from the outside temperature and its last 30 minutes, and the side wind estimated from your steering on straight roads (new, not yet tried on a car) |
 | <img src="apps/p96_lights/icon.png" width="48"> | [Lights](#p96_lights) | The ambient light in any colour, by region and by drive mode, saved looks and a night button, on a cabin you turn with a finger, and light shows over the outside lamps: ready made, or your own beat by beat, flashing or fading |
 | <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules or from a button you choose, the particulate filter and its regenerations, and a better sound without changing anything |
-| <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; four layouts, one per drive mode if you like, fitted around BMW's own speed, and our own dials on the iDrive 7 cluster (new, its picture was seen on the glass of an iDrive 7 and an iDrive 8 car) |
+| <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; seven layouts, three of them sport, one per drive mode if you like, fitted around BMW's own speed, and our own dials on the iDrive 7 cluster (new, its picture was seen on the glass of an iDrive 7 and an iDrive 8 car) |
 | <img src="apps/p96_electric/icon.png" width="48"> | [Electric](#p96_electric) | The high-voltage battery of a plug-in hybrid or an electric car (a mild hybrid's 48 V battery): the real electric range learned from your driving, electric and engine km per drive, where the power goes, regen, cells, health, charging and every charge with its cost (new, not yet tried on a car) |
 | <img src="apps/p96_video/icon.png" width="48"> | [Video](#p96_video) | Your video links kept in the car: video files, live streams, whole lists and YouTube, added from your phone by a QR code or typed in; the picture while parked, or for passengers while driving if you turn that on (still being built, not in the Store yet) |
 
@@ -1047,6 +1049,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 |---|---|
 | HUD, the Drive layout | ![](docs/media/p96_hud/hud.png) |
 | HUD, the Track layout | ![](docs/media/p96_hud/hud-track.png) |
+| The sport layouts Target, Wings and Tape, by day and by night (New) | ![](docs/media/p96_hud/sport.png) |
 | Position | ![](docs/media/p96_hud/position.png) |
 | Instrument cluster (iDrive 7), our dials | ![](docs/media/p96_hud/panel-theme.png) |
 | Instrument cluster (iDrive 7), six values | ![](docs/media/p96_hud/panel-tiles.png) |
@@ -1055,7 +1058,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 
 #### Pages
 
-- **HUD:** the picture on the glass, and four layouts: Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass). Test ends by itself once the car drives, and the HUD goes to On. The arrival time shows on the turn card when the phone's time and the car's clock agree.
+- **HUD:** the picture on the glass, and seven layouts: the sport ones Target, Wings and Tape (New), Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass). Test ends by itself once the car drives, and the HUD goes to On. The arrival time shows on the turn card when the phone's time and the car's clock agree.
 - **Position:** where the picture sits on the glass and how big it is; set Show on the HUD to Test to see the frame while you move it.
 
 After the car starts, the picture comes about half a minute after the car's display is up, because the Cluster renderer
@@ -1069,6 +1072,7 @@ Each of these has its own setting. Not tried on a car yet, unless [Status](#stat
 
 | | |
 |---|---|
+| **Target, Wings, Tape** | Three sport layouts: the gear, the revs up to your shift point and four values the car sends; a calmer, darker picture at night, as the car switches iDrive or as you set it |
 | **Around BMW's speed** (iDrive 7, 800 x 480 HUD) | BMW's own speed and limit sign stay free under our picture; the gearbox oil and the outside temperature take our speed's place; beside them the call's time and the cruise control's set speed |
 | **During a call** (iDrive 7) | The picture gives way while the phone rings and asks to stay once you answer; the report says for how long and why it was gone |
 | **Speed, Speed limit sign** | The true speed or the dashboard's; the limit the car's own camera reads |

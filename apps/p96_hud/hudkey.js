@@ -21,7 +21,7 @@ const WK = lib('wheelkey'), { KeyPage } = lib('keypage');
 const durable = (function () { try { return require('./kit/durable'); } catch (e) { return require('../../kit/runtime/durable'); } })();
 
 const APP = 'p96_hud', ACTIONS = ['onoff', 'layout'], SIGN_MS = 4000;
-const ORDER = ['drive', 'track', 'turn', 'minimal'], NAMES = { drive: 'Drive', track: 'Track', turn: 'Turn', minimal: 'Minimal' };
+const ORDER = ['target', 'wings', 'tape', 'drive', 'track', 'turn', 'minimal'], NAMES = { target: 'Target', wings: 'Wings', tape: 'Tape', drive: 'Drive', track: 'Track', turn: 'Turn', minimal: 'Minimal' };
 const actionOf = (x) => (ACTIONS.indexOf(x) >= 0 ? x : null);
 
 function next(action, s) {

@@ -51,7 +51,7 @@ const { PhoneMap } = require('./phonemap');
 const { attackOf, gearSlam, accentOf } = require('./panel-draw');
 const { Guard, KILL_NAME } = require('./guard');
 const { ShiftCue } = require('./shiftcue');
-const { Temps } = require('./temps');
+const { Temps, toneOf } = require('./temps');
 const { EngineOff } = require('./engineoff');
 const LowTyre = require('./lowtyre');
 const { GearHold, letterOf } = require('./gearletter');
@@ -70,6 +70,8 @@ const { ShiftPoint } = require('./shiftpoint');
 const { Downshift } = require('./downshift');
 const CarMap = require('./carmap');
 const AR = require('./around');
+const SP = require('./sport');
+const { DayNight } = require('./daynight');
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();
 const { DriveMode, modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const { GearOil } = (function () { try { return require('./garage_gearoil'); } catch (e) { return require('../../lib/gearoil'); } })();
@@ -212,6 +214,10 @@ mgu.run({
         // the turn signal (indicator.js, T213, T771): listened to only; its raw values logged so one drive confirms them.
         // On a clock that only goes forward: the head unit sets its own clock during a drive
         const steady = () => Steady.mono();
+        // the sport layouts' day or night picture (daynight.js)
+        const dayNight = new DayNight(UI.sunNight);
+        ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle', '1', { statusDayNightChangeOver: (v) => dayNight.feed(v, steady()) }, log)
+            .catch((e) => log.warn('day and night: ' + (e && e.message || e)));
         const indicator = new Ind.Indicator(log, { file: ctx.dataDir ? path.join(ctx.dataDir, 'turnpace.json') : null });
         ctx.signals.watch('de.bmw.body.Light', '1', {
             StatusFunctionsIndicators: (v) => indicator.feed('side', v, steady()),
@@ -265,6 +271,8 @@ mgu.run({
             f.band = H.bandOf(f, val('shiftBand'));
             // the Track layout's shift lights as segments or in stages (T433), the stages' limit flash 4 times a second
             f.lightStyle = val('shiftLights') === 'stages' ? 'stages' : 'segments';
+            f.night = dayNight.night(val('hudNight'), steady());
+            f.pulse = SP.pulseOf(t - t0);
             f.blink4 = Math.floor((t - t0) / 125) % 2 === 0;
             // the turn arrows (T213): the car's signal, or both lit for a while after a change of their settings, standing
             const live = car.carPresent() && !usingDemo(), kmh = live ? car.data().speed : null;
@@ -282,6 +290,7 @@ mgu.run({
             f.flap = live ? flapSign : null;
             // around BMW's own content: our speed is not said twice, the call and the cruise speed beside BMW's row
             f.around = aroundOn();
+            if (live) f.sport = sportOf(t, f);
             if (f.around) {
                 const more = live ? [['Gearbox', outer.gearbox], ['Outside', outer.outside]].map((q) => ({ label: q[0], value: typeof q[1] === 'number' && isFinite(q[1]) ? String(Math.round(q[1])) : null, unit: '°C' })) : [];
                 f.readouts = AR.readouts(f.readouts, more);
@@ -292,6 +301,13 @@ mgu.run({
         }
         // the temperatures when they matter (T196, T367), the gear held through a shift with its letter (T397)
         const engineOff = new EngineOff(), temps = new Temps(), gearHold = new GearHold(), rpmHold = new DigitHold(), readyFlash = new Cold.ReadyFlash();
+        /** The sport layouts' own values (sport.js): the forces held a moment, so the digits can be read. */
+        const nmHold = new DigitHold(), sideHold = new DigitHold();
+        function sportOf(t, f) {
+            const d = car.data() || {}, tone = (kind, v) => { const x = toneOf(kind, typeof v === 'number' && isFinite(v) ? v : null, !!f.cold).tone; return x === 'warm' ? null : x; };
+            return SP.sportValues({ torque: nmHold.of(d.torque, t), pedal: d.pedal, gLat: sideHold.of(d.gLat, t), oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox },
+                { oil: tone('oil', d.oil), coolant: tone('coolant', d.coolant) }, Cold.coolReadout(warm.coolLeft(), d.speed));
+        }
         /** A tyre off its pressure (T197) in the driver's unit, or null. */
         function tyreOf() {
             if (val('hudTyre') === false) return null;
@@ -321,14 +337,14 @@ mgu.run({
             const speedAt = car.at && car.at.speed;
             speedLag.sample(speedAt, d.speed);
             const kmh = speedLag.old(speedAt, d.speed, Steady.now()) ? null : n(val('speedAs') === 'dash' ? dash.of(d.speed, t, P.unitsOf(val).miles) : d.speed);
-            const letter = letterOf(d.stage, val('gearLetter') === true), gr = gearHold.step(d.stage, d.gear, t);
+            const letter = letterOf(d.stage, val('gearLetter') === true), own = d.stage === 'D' && (d.program === 'S' || d.program === 'M') ? d.program : null, gr = gearHold.step(d.stage, d.gear, t);
             const eoff = engineOff.step(Steady.now(), n(d.rpm), n(d.speed));
             const heat = temps.readouts(val('hudTemps'), { oil: d.oil, coolant: d.coolant, outside: outer.outside, oilCold: !!g.cold });
             return {
                 engineOff: eoff.off,
                 // in D with the letter on and no gear (standing, or the car between gears past the hold): the letter alone
                 gear: d.stage && d.stage !== 'D' ? d.stage : gr > 0 ? gr : letter ? null : gr === -1 ? 'R' : gr === 0 ? 'N' : null,
-                letter: letter, tyre: tyreOf(), launch: launchOf(t), warn: val('engineWarn') !== false ? engineWarn.view(t) : null,
+                letter: letter, program: own, tyre: tyreOf(), launch: launchOf(t), warn: val('engineWarn') !== false ? engineWarn.view(t) : null,
                 power: val('powerMark') !== false ? pullWatch.view(t) : null,
                 gearGuessed: !!d.gearGuessed,
                 rpm: n(d.rpm), rpmDigits: rpmHold.of(n(d.rpm), t), speed: kmh, shift: shift, redline: redline, max: r.max, cold: g.cold, ready: readyFlash.step(!!g.cold, t), peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,

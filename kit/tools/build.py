@@ -1015,8 +1015,8 @@ def build(app_id, language='en', preview_only=False):
         # the fields "_find" took on this unit, best first, for the app to watch by the unit's own names (T461)
         with open(os.path.join(src, 'javascript', 'kit', 'found-signals.json'), 'w', encoding='utf-8', newline='\n') as f:
             json.dump(found, f, indent=1)
-    if app_id != 'redline':
-        # Barlow is only the gear on Redline's HUD layouts: other apps don't carry its atlas
+    if app_id not in ('redline', 'p96_hud'):
+        # Barlow is only the gear on Redline's HUD layouts and on the HUD app's sport layouts: other apps don't carry its atlas
         for name in ('gear_barlow.json', 'OFL-Barlow.txt'):
             p = os.path.join(src, 'javascript', 'kit', 'fonts', name)
             if os.path.exists(p):

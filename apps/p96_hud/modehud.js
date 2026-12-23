@@ -10,7 +10,7 @@
  *   groupOf(raw)                   -> 'comfort' | 'eco' | 'sport' | 'sportplus' | null
  *   const m = new ModeHud();
  *   m.step(group, now)             -> the settled group, or null before the car said one
- *   layoutFor(group, settings)     -> null (as set) | 'drive' | 'track' | 'minimal' | 'hidden'
+ *   layoutFor(group, settings)     -> null (as set) | 'target' | 'wings' | 'tape' | 'drive' | 'track' | 'minimal' | 'hidden'
  *
  * The place per drive mode (setting Place per drive mode, off): each mode keeps its own size and position, set on the
  * Position tab while the car is in that mode; a mode never set takes the place as set. Kept in the app's data folder.
@@ -25,7 +25,7 @@ const { modeClass } = (function () { try { return require('./garage_drivemode');
 
 const SETTLE_MS = 6000, GAP_MS = 20000;
 const KEYS = { comfort: 'modeComfort', eco: 'modeEco', sport: 'modeSport', sportplus: 'modeSportPlus' };
-const CHOICES = ['drive', 'track', 'minimal', 'hidden'];
+const CHOICES = ['target', 'wings', 'tape', 'drive', 'track', 'minimal', 'hidden'];
 
 function groupOf(raw) {
     if (raw === undefined || raw === null || raw === '') return null;

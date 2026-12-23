@@ -27,8 +27,10 @@ const lit = { literal: true };
 const TITLE = 'HUD';
 const TABS = ['HUD', 'Position', 'Setup'];
 
-const LAYOUTS = [['drive', 'Drive', 'Your values'], ['track', 'Track', 'Shift lights'], ['turn', 'Turn', 'Next turn'], ['minimal', 'Minimal', 'Gear, speed']];
-const MODE_CHOICES = [['same', 'As set'], ['drive', 'Drive'], ['track', 'Track'], ['minimal', 'Minimal'], ['hidden', 'Hidden']];
+// the sport layouts first (sport.js), then the four calm ones
+const LAYOUTS = [['target', 'Target', 'Next gear ahead'], ['wings', 'Wings', 'Revs close in'], ['tape', 'Tape', 'Revs slide by'], ['drive', 'Drive', 'Your values'], ['track', 'Track', 'Shift lights'], ['turn', 'Turn', 'Next turn'], ['minimal', 'Minimal', 'Gear, speed']];
+const SPORTS = 3;
+const MODE_CHOICES = [['same', 'As set'], ['target', 'Target'], ['wings', 'Wings'], ['tape', 'Tape'], ['drive', 'Drive'], ['track', 'Track'], ['minimal', 'Minimal'], ['hidden', 'Hidden']];
 /** The choices from a to b in steps, as [v, '+20 px']. */
 function ARROW_STEPS(r, step) { const out = []; for (let v = r[0]; v <= r[1]; v += step) out.push([v, (v > 0 ? '+' : '') + v + ' px']); return out; }
 // no rev settings (owner 2026-12-02 01:54): the redline, the scale and the shift point come from the engine found
@@ -60,6 +62,8 @@ const APP_ROWS = [
     { key: 'clusterCentre', label: 'Cluster Centre', hint: 'Oil, coolant, gearbox oil and outside temperature with a line of their last two minutes, in the middle of BMW\'s cluster (set it to Map view). Shown while the HUD is off or on the glass', type: 'choice', default: 0, options: [[0, 'Off'], [2, 'Two values'], [4, 'Four values']] },
     // the M cars' yellow band on the revs once the engine is warm (I451): from the shift point, or this far before it
     { key: 'shiftBand', label: 'Yellow band', hint: 'Warm engine: the revs from here to the red zone in yellow', type: 'choice', default: 0, options: [['off', 'Off'], [0, 'At the shift point'], [500, '500 rpm before'], [1000, '1000 rpm before'], [1500, '1500 rpm before']] },
+    // the sport layouts' two pictures (daynight.js)
+    { key: 'hudNight', label: 'Day and night look', hint: 'Target, Wings and Tape: calmer and darker at night, as your car switches iDrive', type: 'choice', default: 'auto', options: [['auto', 'As the car'], ['day', 'Always day'], ['night', 'Always night']] },
     // T433: the Track layout's lights as today's segments, or ten lamps in stages (blue building, green to shift, red at the limit)
     { key: 'shiftLights', label: 'Shift lights', hint: 'Track layout: segments, or ten lamps in stages: blue builds, green to shift, red at the limit', type: 'choice', default: 'segments', options: [['segments', 'Segments'], ['stages', 'Stages']] },
     // T199: the layout per drive mode, as set by default; a new mode counts after 6 s, one change in 20 s at most
@@ -115,8 +119,8 @@ const INFO = {
         text: 'The HUD as you see it through the windscreen: everything is light and black is clear glass.\n\n' +
             'Calls, messages and the lists you open with the steering wheel come first: the app steps aside and comes back a moment after.\n\n' +
             'After a start it comes about half a minute after the car\'s display. How to use says more.' },
-    layout: { label: 'Layout', title: 'Four ways to use the glass', draw: ART.layoutArt,
-        text: 'Drive: the gear, up to four values and the revs with your shift point.\n\n' +
+    layout: { label: 'Layout', title: 'Seven ways to use the glass', draw: ART.layoutArt,
+        text: 'Target, Wings and Tape are the sport layouts: the gear, the revs up to your shift point and four values, with a calmer picture at night.\n\nDrive: the gear, up to four values and the revs with your shift point.\n\n' +
             'Track: twelve shift lights, the gear, the lap time and the delta to your best.\n\n' +
             'Turn: the next turn with its distance and street, while a route runs.\n\nMinimal: the gear and the speed.' },
     position: { label: 'Position', title: 'Where it sits on the glass', draw: ART.positionArt,
@@ -128,6 +132,8 @@ const INFO = {
 const TOPICS = [
     { title: 'Put it on the glass', draw: ART.showArt, note: 'New, seen on one car so far: start with Test.',
         text: 'On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there. Test ends by itself once the car drives or after 90 s, and the HUD goes to On.\n\nShow an example, under the picture on the HUD page, puts a sample turn card and values on the glass for 10 s, so you can set the place against a real looking picture. It is a sample, never your car\'s values: it ends at once when the car moves, and a second tap ends it.\n\nWhile Test is on, the page shows the frame the HUD gets and seven lines on how it went: a photo of them helps a report, and Save these lines keeps them as a file in the app\'s data folder (diag, the newest 10; no position, no VIN).\n\nEverything is light: black is clear glass, and the picture fades out towards the edge of the HUD\'s window.' },
+    { title: 'Target, Wings, Tape', draw: ART.sportArt, note: 'New, not tried on a car yet.',
+        text: 'Three sport layouts. Each shows the gear, the revs up to your shift point and four values: torque, pedal, side force and oil. A value your car does not send leaves its place to the next one.\n\nTarget: the revs run to the number of the next gear. Wings: two blades close in on the gear. Tape: the scale slides under a fixed mark.\n\nAmber means shift soon, all amber shift now, red the limit.\n\nAt night the same picture is darker and calmer: warm greys, thinner lines, and the shift mark swells slowly. Day and night look, in Settings, follows your car or stays on one.' },
     { title: 'Drive', draw: ART.driveArt,
         text: 'The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.\n\nWhile the oil is cold the red zone starts lower and climbs as it warms.\n\nThe gear is the car\'s own. A manual that does not send it gets it from the revs and the speed, in mint.' },
     { title: 'Track', draw: ART.trackArt, note: 'Only on a closed track, never on the road.',
@@ -158,7 +164,7 @@ const TOPICS = [
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 /** A layout's picture on a dark tile: the HUD picture as it is, black being the glass. */
-const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014 };
+const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014, target: 0x6b0d0016, wings: 0x6b0d0017, tape: 0x6b0d0018 };
 const tileKey = {};
 function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
     const key = JSON.stringify(f);
@@ -176,7 +182,7 @@ function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
     if (cv.image) cv.image(TILE_ID[id], x + 8, y + 8, w - 16, ih);
     if (on) cv.strokeRoundRect(x, y, w, h, 8, 2, C.accent);
     cv.text(name, x + 14, y + ih + 34, 18, on ? C.accent : C.text, { font: 'bold', literal: true });
-    UI.fitText(cv, sub, x + 14, y + ih + 56, 14, C.sub || C.dim, lit, w - 28);
+    if (sub) UI.fitText(cv, sub, x + 14, y + ih + 56, 14, C.sub || C.dim, lit, w - 28);
     if (cv.target) cv.target(x, y, w, h, onPress, 'hudlay|' + id, 10);
 }
 
@@ -308,11 +314,14 @@ function pageHud(cv, f, st, act) {
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, hh, 'Layout', { info: INFO.layout });
     // the tiles a line taller when a sub needs two lines (a longer language), so it stays inside them
-    const n = LAYOUTS.length, tw = (w - 40 - 12 * (n - 1)) / n, two = LAYOUTS.some((l) => UI.wrap(cv, l[2], 14, tw - 28).length > 1);
-    const th = Math.round((tw - 16) * H.IH / H.IW) + 72 + (two ? 18 : 0);
+    // two rows: the sport layouts, then the calm ones; all tiles the same size
+    const rowsOf = [LAYOUTS.slice(0, SPORTS), LAYOUTS.slice(SPORTS)], n = Math.max(rowsOf[0].length, rowsOf[1].length), tw = (w - 40 - 12 * (n - 1)) / n, two = LAYOUTS.some((l) => UI.wrap(cv, l[2], 14, tw - 28).length > 1);
+    const ih = Math.round((tw - 16) * H.IH / H.IW), full = ih + 72 + (two ? 18 : 0);
+    // a lower screen (iDrive 8) or a long note under the switches: the names alone, so the switches stay in the card
+    const tight = 52 + 2 * full + 12 + 36 + 56 + (st.navMute ? 106 : 26) > hh, th = tight ? ih + 46 : full;
     // the tiles show one still example (st.tileFrame) where the app gives one: drawn once, not every frame (D36)
-    LAYOUTS.forEach((l, i) => layoutTile(cv, x + 20 + i * (tw + 12), T + 52, tw, th, l[0], l[1], l[2], s.hudLayout === l[0], st.tileFrame || f, () => act.set('hudLayout', l[0])));
-    let ry = T + 52 + th + 42;
+    rowsOf.forEach((row, k) => row.forEach((l, i) => layoutTile(cv, x + 20 + i * (tw + 12), T + 52 + k * (th + 12), tw, th, l[0], l[1], tight ? '' : l[2], s.hudLayout === l[0], st.tileFrame || f, () => act.set('hudLayout', l[0]))));
+    let ry = T + 52 + 2 * th + 12 + 36;
     cv.text('Show on the HUD', x + 20, ry + 6, 16, C.dim, lit);
     UI.segmented(cv, x + w - 20, ry, [['off', 'Off'], ['on', 'On'], ['test', 'Test']], s.hudOn, (v) => act.set('hudOn', v), 'hudon');
     ry += 56;
@@ -360,17 +369,19 @@ function head(cv, st, act) {
 function shown(f, u) {
     if (!f) return f;
     const U = u && u.temp ? u : UNITS.of(u);
-    if (U.value === 'metric' && U.pressU === 'bar') return f;
+    if (U.value === 'metric' && U.pressU === 'bar' && U.torqueU === 'Nm') return f;
     const num = (x) => (x === null || x === undefined || x === '' ? null : Number(x));
     const conv = (r) => {
         const v = num(r.value);
         if (v === null || !isFinite(v)) return r;
         if (r.unit === '°C') return Object.assign({}, r, { value: String(Math.round(U.temp(v))), unit: U.tempU });
         if (r.unit === 'bar') return Object.assign({}, r, { value: U.press(v).toFixed(U.pressD), unit: U.pressU });
+        if (r.unit === 'Nm') return Object.assign({}, r, { value: String(Math.round(U.torque(v))), unit: U.torqueU });
         if (r.unit === 'km/h') return Object.assign({}, r, { value: String(Math.round(U.speed(v))), unit: U.speedU });
         return r;
     };
     const out = Object.assign({}, f, { readouts: (f.readouts || []).map(conv) });
+    if (f.sport) out.sport = f.sport.map(conv);
     // the sign in the driver's unit, to the nearest 5 (a limit of 50 km/h reads 30 mph); 255 is no limit and stays
     if (f.limit && f.limit.limit !== 255) out.limit = Object.assign({}, f.limit, { limit: Math.round(U.speed(f.limit.limit) / 5) * 5 });
     if (f.warn && f.warn.unit === '°C' && typeof f.warn.value === 'number') out.warn = Object.assign({}, f.warn, { value: U.temp(f.warn.value), unit: U.tempU });

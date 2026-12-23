@@ -3,7 +3,9 @@
 'use strict';
 /**
  * The HUD app's own screen on the demo drive, every page through the head unit's software path:
- *   node tools/hud_app_shots.js [out-dir]
+ *   node tools/hud_app_shots.js [out-dir]            the pages and sport.png, the sport layouts by day and by night
+ *   node tools/hud_app_shots.js frames <dir>         12 s of the HUD page, 8 frames a second, for hud.gif:
+ *                                                    python tools/frames_to_gif.py <dir> docs/media/p96_hud/hud.gif 8 --steady
  */
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +15,9 @@ const { Canvas } = require(path.join(RT, 'canvas'));
 const UI = require('../lib/ui');
 const P = require('../apps/p96_hud/pages');
 const D = require('../apps/p96_hud/demo');
-const out = process.argv[2] || path.join(__dirname, '..', 'docs', 'media', 'p96_hud');
+const H = require('../apps/p96_hud/hud-draw'), SP = require('../apps/p96_hud/sport');
+const film = process.argv[2] === 'frames';
+const out = (film ? process.argv[3] : process.argv[2]) || path.join(__dirname, '..', 'docs', 'media', 'p96_hud');
 if (!fs.existsSync(out)) fs.mkdirSync(out, { recursive: true });
 const st = { page: 'main', tab: 0, topic: 0, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }), status: 'LIVE', statusColor: 'ok', demo: true };
 st.report = new (require('../lib/report').Flow)(() => ({ spec: require('../apps/p96_hud/app.json'), get: () => undefined }));
@@ -29,8 +33,39 @@ function shot(name, set, ms) {
         if (i) { const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA); play(rec.words(), cv); fs.writeFileSync(path.join(out, name + '.png'), cv.png(9)); }
     }
 }
-shot('hud', {});
-shot('hud-track', { settings: Object.assign({}, st.settings, { hudLayout: 'track' }) }, 3900);
-shot('position', { tab: 1, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }) });
-shot('help', { page: 'help' });
-console.log('HUD app pictures in ' + out);
+/** The three sport layouts under each other, the day on the left and the night on the right. */
+function sport() {
+    const big = new Canvas(H.IW * 2 + 16, (H.IH + 16) * 3 - 16), base = D.frameAt(3300, st.settings);
+    big.clear([34, 37, 42, 255]);
+    H.SPORT.forEach((l, r) => [false, true].forEach((night, k) => {
+        const c = new Canvas(H.IW, H.IH);
+        H.draw(c, Object.assign({}, base, { layout: l, night: night, pulse: 1 }));
+        for (let y = 0; y < H.IH; y++) big.d.set(c.d.subarray(y * H.IW * 4, (y + 1) * H.IW * 4), ((r * (H.IH + 16) + y) * big.w + k * (H.IW + 16)) * 4);
+    }));
+    for (let i = 3; i < big.d.length; i += 4) big.d[i] = 255;
+    fs.writeFileSync(path.join(out, 'sport.png'), big.png(9));
+}
+/** The HUD page on the demo drive, each sport layout and Drive for 3 s; the clock steps, nothing waits. */
+function frames() {
+    let vt = Date.now();
+    Date.now = () => vt;
+    for (let i = -8; i < 96; i++) {
+        vt += 125;
+        const ms = 3000 + Math.max(0, i) * 125, sett = Object.assign({}, st.settings, { hudLayout: ['target', 'wings', 'tape', 'drive'][Math.floor(Math.max(0, i) / 24)] });
+        const rec = UI.shotRec(Recorder);
+        P.draw(rec, D.frameAt(ms, sett), Object.assign({}, st, { settings: sett }), 2, act);
+        if (i < 0) continue;
+        const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
+        play(rec.words(), cv);
+        fs.writeFileSync(path.join(out, String(i).padStart(4, '0') + '.png'), cv.png(1));
+    }
+}
+if (film) frames();
+else {
+    shot('hud', {});
+    shot('hud-track', { settings: Object.assign({}, st.settings, { hudLayout: 'track' }) }, 3900);
+    shot('position', { tab: 1, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }) });
+    shot('help', { page: 'help' });
+    sport();
+    console.log('HUD app pictures in ' + out);
+}

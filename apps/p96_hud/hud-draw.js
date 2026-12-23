@@ -14,6 +14,7 @@
  *   drive  the gear with OS X's glow line, up to four readouts, the rev bar
  *   track  the shift lights as a segment bar, the gear, lap time and delta on glass tiles, the revs
  *   turn   the next turn's card (arrow, distance, street) with the gear and the rev bar under it
+ *   target, wings, tape  the sport layouts, with a day and a night picture (sport.js)
  *   minimal  only the gear, the speed and a thin tick scale of the revs (owner's picture h-09)
  *
  * The rev bar follows Redline's drawBar (MIT, cauliflowermossgrape, apps/redline/hud-draw.js): 500 rpm slanted
@@ -45,7 +46,7 @@
  */
 const { Canvas, ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 
-const Lanes = require('./lanes');
+const Lanes = require('./lanes'), Sport = require('./sport');
 
 const IW = 560, IH = 240;              // the picture on the glass
 const DW = 800, DH = 343;              // the design space it is drawn in (0.7)
@@ -54,6 +55,9 @@ const K = IW / DW;
 // OS X: a light cyan accent, mint second lines, white values; the data colours of the dark theme
 const P = { acc: '#86e3f4', sub: '#a8f0ea', text: '#f2f8ff', low: '#86e3f4', mid: '#ffdc94', high: '#ff7a6c', good: '#92f0b8',
     off: [120, 170, 220, 46], line: [150, 210, 250, 70], tile: [40, 128, 215, 6] };
+const DAY = P;
+// what comes over a sport layout by night: its own warm greys, nothing brighter than the picture (sport.js)
+const NIGHT = { text: Sport.NIGHT.text, sub: Sport.NIGHT.cap, good: Sport.NIGHT.good, mid: Sport.NIGHT.amber, high: Sport.NIGHT.red }, NIGHT_ARROW = 0.4;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const lit = (o) => Object.assign({ literal: true }, o || {});
 const T = (cv, s, x, y, size, c, o) => cv.text(String(s), x, y, size, c, lit(o));
@@ -413,7 +417,8 @@ function turnArrows(cv, a) {
  * The blind spot (T785): a slim bar behind each arrow's tail, further in than the arrow so the rim's fade never dims it:
  * orange for a car beside, red and wider when the indicator is on towards it. At the arrows' place, also without them.
  */
-function blindBars(cv, b, a) {
+function blindBars(cv, b, a, pal) {
+    const P = pal || DAY;
     const h = 36 * (Number(a && a.size) || 100) / 100, cy = ARROW_Y - (Number(a && a.dy) || 0), g = Number(a && a.gap) || 0;
     [['left', ARROW_TIP - g + h * 1.8 + 8, 1], ['right', DW - ARROW_TIP + g - h * 1.8 - 8, -1]].forEach((s) => {
         const st = b[s[0]];
@@ -423,15 +428,16 @@ function blindBars(cv, b, a) {
     });
 }
 /** Auto Hold keeps the car (T785): the cluster's words in green, above everything, where no layout has anything. */
-function holdWord(cv) { T(cv, 'AUTO H', 400, 46, 24, P.good, { font: 'bold', align: 'center' }); }
+function holdWord(cv, pal, y) { const P = pal || DAY; T(cv, 'AUTO H', 400, y || 46, 24, P.good, { font: 'bold', align: 'center' }); }
 
 /** What is ahead on the road (T783, hazards.js), where AUTO H comes while standing: the words in orange, the distance white. */
-function hazardLine(cv, h) {
+function hazardLine(cv, h, pal, y) {
+    const P = pal || DAY;
     const d = h.dist ? h.dist + (h.unit ? ' ' + h.unit : '') : '', dw = d ? cv.textWidth(d, 24, lit({ font: 'bold' })) + 14 : 0;
     const n = fitName(cv, drawable(h.text, 24) ? h.text : 'ROAD WARNING', 24, 20, 440 - dw);
     const w = cv.textWidth(n.s, n.size, lit({ font: 'bold' })), x = 400 - (w + dw) / 2;
-    T(cv, n.s, x, 46, n.size, P.mid, { font: 'bold' });
-    if (d) T(cv, d, x + w + 14, 46, 24, P.text, { font: 'bold' });
+    T(cv, n.s, x, y || 46, n.size, P.mid, { font: 'bold' });
+    if (d) T(cv, d, x + w + 14, y || 46, 24, P.text, { font: 'bold' });
 }
 
 /** The rim fade: every pixel's light times an ellipse that is 1 in the middle and 0 at the picture's edge. */
@@ -512,7 +518,8 @@ function flapCard(cv, f) {
 
 /** Around BMW's own row: what BMW hides while ours is up, to the right of its speed. */
 const SLOT_X = 417, SLOT_Y = 320, SLOT_END = 700, WAITS = [176, 190, 200, 255];
-function slots(cv, list) {
+function slots(cv, list, pal) {
+    const P = pal || DAY;
     let x = SLOT_X;
     (list || []).forEach((s) => {
         const c = s.dim ? WAITS : P.good;
@@ -541,7 +548,8 @@ function bare(cv, f) {
     rpmText(cv, 622, 98, f);
 }
 
-const LAYOUTS = { drive, track, turn, minimal };
+const SPORT = { target: Sport.target, wings: Sport.wings, tape: Sport.tape };
+const LAYOUTS = Object.assign({}, SPORT, { drive, track, turn, minimal });
 /** The layout to draw for a saved choice: one this app no longer has (Map, until 0.1.147) shows as Minimal. */
 const layoutOf = (chosen) => (LAYOUTS[chosen] ? chosen : 'minimal');
 // what never moves and is the dearest to draw, under everything else: the glass tiles, drawn once a layout (a tile is
@@ -596,14 +604,16 @@ function draw(canvas, f) {
     }
     start(canvas, f.layout === 'turn' && f.around ? 'turn' + turnUp(f) : f.layout);
     (LAYOUTS[f.layout] || drive)(scaled(canvas), f);
-    if (f.around) slots(scaled(canvas), f.slots);
+    // Tape's gear stands higher: the line over it too
+    const topY = f.layout === 'tape' ? 36 : 46, night = f.night && SPORT[f.layout] ? NIGHT : null;
+    if (f.around) slots(scaled(canvas), f.slots, night);
     // the turn arrows over every layout but Track (its lap tiles sit where they would)
-    if (f.arrows && f.layout !== 'track') turnArrows(scaled(canvas), f.arrows);
-    if (f.blind && f.layout !== 'track') blindBars(scaled(canvas), f.blind, f.marksAt);
-    if (f.hold && f.layout !== 'track') holdWord(scaled(canvas));
-    else if (f.hazard && f.layout !== 'track') hazardLine(scaled(canvas), f.hazard);
+    if (f.arrows && f.layout !== 'track') turnArrows(scaled(canvas), night ? Object.assign({}, f.arrows, { bright: Math.min(NIGHT_ARROW, Number(f.arrows.bright) || 1) }) : f.arrows);
+    if (f.blind && f.layout !== 'track') blindBars(scaled(canvas), f.blind, f.marksAt, night);
+    if (f.hold && f.layout !== 'track') holdWord(scaled(canvas), night, topY);
+    else if (f.hazard && f.layout !== 'track') hazardLine(scaled(canvas), f.hazard, night, topY);
     fade(canvas);
     return canvas;
 }
 
-module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), layoutOf, segCol, bandOf, drawable, fitName, arrow, P, LETTER, STAGE_RPM, GREEN_RPM };
+module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), SPORT: Object.keys(SPORT), layoutOf, segCol, bandOf, drawable, fitName, arrow, P, LETTER, STAGE_RPM, GREEN_RPM };

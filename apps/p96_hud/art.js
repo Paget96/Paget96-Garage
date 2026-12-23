@@ -10,6 +10,7 @@ const UI = ui(), C = UI.C;
 const H = require('./hud-draw');
 const PV = require('./preview');
 const demo = require('./demo');
+const SP = require('./sport');
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const say = (cv, s, x, y, c) => cv.text(s, x, y, 17, c || C.soft, { font: 'bold', align: 'center', literal: true });
 const frame = (t, layout) => Object.assign(demo.frameAt(Math.floor(t * 10) * 100), { layout: layout });
@@ -29,8 +30,8 @@ function glassArt(cv, x, y, w, h, t) {
     }
     say(cv, call ? 'a call comes first: our picture steps aside' : p >= 7.2 ? 'and it is back' : 'only light on the glass', x + w / 2, y + h - 14, call ? C.amber : C.soft);
 }
-/** The four layouts one after the other. */
-const WAYS = [['drive', 'Drive', 'the gear, your values, the revs'], ['track', 'Track', 'shift lights, the lap and its delta'], ['turn', 'Turn', 'the next turn while a route runs'], ['minimal', 'Minimal', 'the gear and the speed']];
+/** The layouts one after the other. */
+const WAYS = [['target', 'Target', 'the revs run to the next gear'], ['wings', 'Wings', 'two blades close in on the gear'], ['tape', 'Tape', 'the scale slides under a fixed mark'], ['drive', 'Drive', 'the gear, your values, the revs'], ['track', 'Track', 'shift lights, the lap and its delta'], ['turn', 'Turn', 'the next turn while a route runs'], ['minimal', 'Minimal', 'the gear and the speed']];
 function layoutArt(cv, x, y, w, h, t) {
     const k = Math.floor(t / 4) % WAYS.length, g = glass(x, y + 44, w, h - 44), cw = (w - 12 * (WAYS.length - 1)) / WAYS.length;
     WAYS.forEach((q, i) => {
@@ -50,6 +51,13 @@ function positionArt(cv, x, y, w, h, t) {
     say(cv, s[3], x + w / 2, y + h - 14, done ? C.green : C.amber);
 }
 
+/** The three sport layouts, each by day and then by night. */
+function sportArt(cv, x, y, w, h, t) {
+    const k = Math.floor(t / 6) % 3, night = t % 6 >= 3, g = glass(x, y, w, h);
+    PV.draw(cv, g.x, g.y, g.w, g.h, Object.assign(frame(t, WAYS[k][0]), { night: night, pulse: SP.pulseOf(t * 1000) }), PLACE);
+    say(cv, WAYS[k][1], x + w / 2 - 60, y + h - 14, C.accent);
+    say(cv, night ? 'by night' : 'by day', x + w / 2 + 60, y + h - 14);
+}
 /** One layout on its own. */
 const layoutOf = (k) => function (cv, x, y, w, h, t) {
     const g = glass(x, y, w, h);
@@ -128,4 +136,4 @@ function keyArt(cv, x, y, w, h, t) {
     say(cv, held ? 'hold for 2 seconds' : p < 1 ? 'the car stands' : on ? 'the HUD is on' : 'the HUD is off', x + w / 2, y + h - 14);
 }
 
-module.exports = { keyArt, clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3), hybridArt, lanesArt };
+module.exports = { keyArt, clusterArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, driveArt: layoutOf(3), trackArt: layoutOf(4), turnArt: layoutOf(5), minimalArt: layoutOf(6), hybridArt, lanesArt };
