@@ -30,7 +30,8 @@ player, and a link does not change that.
 
 - **My links**: your links as tiles, with filters for Live streams, your folders and Favourites once there are some.
   Tap one to open it: Favourite, Remove (tap twice) and the player's row: previous, 10 s back, play or pause, 10 s
-  on, next (in the list the filter shows). Parked, the picture fills the screen with the same row over it. When the
+  on, next (in the list the filter shows). The picture then goes over the whole
+  screen, from edge to edge, with the same row over it. When the
   connection goes, the video starts again where it stopped, five times before it gives up.
 - **Add a link**: a QR code. Scan it with your phone, paste the link on the page that opens, give it a name and a
   folder if you like. The phone and the car must be on the same network (the car on your Wi-Fi or your phone's
@@ -47,11 +48,28 @@ player, and a link does not change that.
   written to; they are not kept as links and go when the stick is taken out, but each one continues where it stopped
   when the same stick comes back. No internet needed.
 
-## Only while parked
+## The size of the picture
+
+The screen is much wider than most videos. **Fill** (from the start) uses all of it and cuts the top and the bottom of a
+16:9 picture, **Whole** shows all of the picture and leaves black beside it. The button over the picture changes between the
+two, and so does Settings, Picture size; the choice is kept. The proportions of the picture never change. The strip at the
+top with the clock is the car's own, drawn over every app: no app can cover it.
+
+## While driving
 
 The picture shows only while the car stands, by its own speed, for 5 seconds. As soon as the car moves the picture goes
-and the sound goes on. When the car sends no speed, or its code for no value, the app stays on the safe side: sound only. There is no switch for
-the picture while driving.
+and the sound goes on. When the car sends no speed, or its code for no value, the app stays on the safe side: sound only.
+
+Settings, **Video while driving** keeps the picture on while the car moves, for the front passenger and the people in the
+back. It is off from the start and turns on only after its warning is accepted: a video the driver can see takes the eyes
+off the road, can cause a crash and is against the law in many countries. **The driver must not watch.** Each drive then
+starts with a short reminder, closed with one press; ten minutes standing still end a drive. Off again, the picture goes
+at once if the car moves.
+
+![The warning before it turns on](../../docs/media/p96_video/settings-driving.png)
+
+The car draws its own warnings and its camera over the app, and the app does nothing to change that. How it looks on a
+moving car is not seen yet.
 
 ## What it reads from the car
 
@@ -79,7 +97,7 @@ which takes longer, and says so. How long the last video took to start is in the
 
 ## Settings
 
-Continue where I stopped (on by default), and the settings every Paget96 Garage app shares.
+Continue where I stopped (on by default), Picture size (Fill or Whole), Video while driving (off by default), and the settings every Paget96 Garage app shares.
 
 ## Not there yet
 

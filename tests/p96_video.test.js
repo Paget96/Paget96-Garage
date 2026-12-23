@@ -222,7 +222,7 @@ test('phone page: the local address, never loopback or link-local', () => {
 });
 
 /* ---------- the pages ---------- */
-const ACT = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, demoOff() {}, filter() {}, more() {}, open() {}, close() {}, fav() {}, remove() {}, play() {},
+const ACT = { shape() {}, warnYes() {}, warnNo() {}, reminded() {}, tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, demoOff() {}, filter() {}, more() {}, open() {}, close() {}, fav() {}, remove() {}, play() {},
     type() {}, typeKey() {}, typeCaps() {}, typeSym() {}, typeSave() {}, typeCancel() {} };
 function drawn(S, V) {
     const rec = new Recorder(1600, 520), text = rec.text.bind(rec), out = [];
@@ -358,6 +358,64 @@ test('usb: the files as videos, the place kept by path, the shelf beside the lin
     assert.ok(/Continues at 10:00/.test(drawn({ links: shelf, player: { ready: true } }, { page: 'video', sel: id }).s));
     assert.ok(!page.rec.targets.some((q) => /vfav|vdel/.test(q.key)) && page.rec.targets.some((q) => /vback/.test(q.key)));
     assert.ok(drawn({ links: shelf }, { page: 'video', sel: links.list[0].id }).rec.targets.some((q) => /vdel/.test(q.key)), 'a link keeps Remove');
+});
+test('video while driving: off at first, on only with its warning accepted, one reminder a drive', () => {
+    const row = P.APP_ROWS.find((r) => r.key === 'moving');
+    assert.strictEqual(row.default, false);
+    const m = new M.Moving(false);
+    assert.ok(!m.on(true) && m.asks(true), 'the setting alone shows nothing, it asks');
+    assert.ok(!m.on(false) && !m.asks(false));
+    m.accept();
+    assert.ok(m.on(true) && !m.asks(true) && !m.on(false) && !m.on('on'));
+    // the reminder: not while parked, not without a picture, once closed not again at a red light, again after a long stop
+    assert.ok(!m.remind(T0, 'parked', true) && !m.remind(T0, 'driving', false));
+    assert.ok(m.remind(T0 + 1, 'driving', true) && m.remind(T0 + 2, 'unknown', true), 'no speed counts as moving');
+    m.reminded();
+    assert.ok(!m.remind(T0 + 3, 'driving', true));
+    m.remind(T0 + 1000, 'parked', true); m.remind(T0 + 121000, 'parked', true);
+    assert.ok(!m.remind(T0 + 122000, 'driving', true), 'a two minute stop is the same drive');
+    m.remind(T0 + 200000, 'parked', true); m.remind(T0 + 200000 + M.DRIVE_END_MS, 'parked', false);
+    assert.ok(m.remind(T0 + 900000, 'driving', true), 'a new drive');
+    m.off();
+    assert.ok(!m.on(true), 'off takes the acceptance with it: the next time it asks again');
+});
+test('pages: the picture while driving only with the setting, its two dialogs, and the wheel key stays standing only', () => {
+    const demo = M.Demo.links(), id = demo.list[0].id, V = { page: 'video', sel: id }, p = { ready: true, id: id, active: true, state: 'playing', at: 5, dur: 100, vw: 1280, vh: 720 };
+    const on = Object.assign({}, P.DEFAULTS, { moving: true }), keys = (d) => d.rec.targets.map((q) => q.key);
+    ['driving', 'unknown'].forEach((k) => {
+        assert.ok(!P.full({ links: demo, park: k, settings: P.DEFAULTS, player: p }, V), k + ', off: no picture');
+        assert.ok(P.full({ links: demo, park: k, settings: on, player: p }, V), k + ', on');
+        const d = drawn({ links: demo, park: k, settings: on, player: p }, V);
+        assert.ok(!/when you park|sound only/i.test(d.s), d.s);
+        assert.ok(keys(d).indexOf('vfback') >= 0 && keys(d).indexOf('vpp') >= 0);
+    });
+    drawn({ warn: true }, { page: 'settings' });
+    for (const e = Date.now() + 600; Date.now() < e;) { /* the dialog opens over 300 ms */ }
+    const warn = drawn({ warn: true }, { page: 'settings' });
+    assert.deepStrictEqual(keys(warn), ['p96dlg|1', 'p96dlg|0'], 'only its two buttons can be pressed');
+    assert.ok(/risk/.test(warn.s) && /The driver must not watch/.test(warn.s) && /responsible/.test(warn.s), warn.s);
+    drawn({}, {});
+    for (const e = Date.now() + 600; Date.now() < e;) { /* and closes */ }
+    drawn({}, {});
+    const main = fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_video', 'main.js'), 'utf8');
+    assert.ok(/if \(k === 'moving'\) \{ if \(x === true\) warnOpen = true; else setMoving\(false\); return; \}/.test(main), 'a press on the switch opens the warning, it does not turn it on');
+    assert.ok(/car: \(\) => \(\{ speed: speedNow\(\)/.test(main));
+});
+test('the picture over the whole area: from the left edge of the screen, under the car\'s strip, filled or whole', () => {
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, a + ' ' + b);
+    const a = { x: -300, y: 95, w: 1600, h: 500 };
+    let q = P.placed(a, 1280, 720, false);
+    near(q.h, 500); near(q.w / q.h, 16 / 9); near(q.x + q.w / 2, 500);
+    q = P.placed(a, 1280, 720, true);
+    near(q.w, 1600); near(q.w / q.h, 16 / 9); near(q.y + q.h / 2, 345); assert.ok(q.y < a.y && q.y + q.h > a.y + a.h, 'its edges are cut');
+    assert.deepStrictEqual(P.placed(a, 0, 0, true), a, 'no size yet: the renderer fits it');
+    const demo = M.Demo.links(), id = demo.list[0].id;
+    const page = (shape, w, h) => drawn({ links: demo, settings: Object.assign({}, P.DEFAULTS, { shape: shape }), player: { ready: true, id: id, active: true, state: 'paused', at: 5, dur: 100, vw: w, vh: h } }, { page: 'video', sel: id });
+    const button = (d) => d.rec.targets.find((t) => /vshape/.test(t.key)), got = [];
+    ACT.shape = (x) => got.push(x);
+    button(page('fill', 1280, 720)).run(); button(page('fit', 1280, 720)).run();
+    assert.deepStrictEqual(got, ['fit', 'fill'], 'a press changes to the other one');
+    assert.ok(!button(page('fill', 0, 0)), 'nothing to choose before the size is known');
 });
 test('app.json: a draft for iDrive 7, its settings are the pages\' defaults, no dashes', () => {
     assert.strictEqual(SPEC.id, 'p96_video');

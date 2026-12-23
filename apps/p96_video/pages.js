@@ -8,7 +8,8 @@
  *   draw(cv, S, V, t, act)
  *     S:   { pic(l): a link's own picture or null (thumbs.js), links (model.Links), status, statusColor, demo, now, date (the head unit's, else now), settings, park: 'parked' | 'driving' | 'unknown',
  *            phone: { address, on, why }, added: { ok, why, name, at } | null,
- *            player: { ready, why, id, active, state, at, dur, live, says,
+ *            warn, remind: a dialog of Video while driving is open (the warning before it goes on, the drive's reminder)
+ *            player: { ready, why, id, active, state, at, dur, live, says, vw, vh (the picture's size),
  *                      wait: on its way (the ring turns), waited: for how many seconds }, report,
  *            over: false while the controls are hidden over a playing picture (the whole screen), else they show
  *            yt: { ready, busy, why, query, searched, list } (the YouTube page: what the last search found) }
@@ -16,11 +17,13 @@
  *            typed: { text, caps, sym, why, mode } (the address typed on the screen; mode 'search': YouTube's words) }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), demoOff(), filter(name), more(d), open(id), close(),
  *            fav(id), remove(id), play(id), skip(s), step(id, d), type(tab), typeKey(k), typeCaps(), typeSym(), typeSave(), typeCancel(),
- *            search(), saveFound(id), over() (a tap on the picture: the controls again) }
+ *            search(), saveFound(id), over() (a tap on the picture: the controls again), shape('fill' | 'fit'),
+ *            warnYes(), warnNo(), reminded() }
  *     t:   seconds, for the illustrations
  *
  * The picture shows only while parked; while driving the sound goes on and the page says the picture comes back when
- * the car stands. There is no switch for the picture while driving.
+ * the car stands. With Settings, Video while driving on (off by default, and only after its warning was accepted) it also
+ * shows while the car moves, for the passengers; each drive then starts with a reminder (owner, 2026-12-23).
  */
 const UI = (function () { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
@@ -318,7 +321,7 @@ function pageType(cv, S, V, act) {
     PIECES.forEach((p) => { key(cv, x, y, pw, p, () => act.typeKey(p), 'vtp|' + p); x += pw + KG; });
 }
 
-/* ---------- one link: play it, the picture only while parked ---------- */
+/* ---------- one link: play it, the picture parked or as the user set it ---------- */
 
 const SKIP = 10;
 /** Is the player busy with this link (playing, paused, waiting), so its place and time are the player's. */
@@ -366,58 +369,107 @@ function spinner(cv, x, y, r, t, col) {
     cv.arc(x, y, r - k, r, 0, 360, UI.withAlpha(col, 0.18));
     cv.arc(x, y, r - k, r, a, a + 90, C.accent, { round: true });
 }
+/** May the picture show: parked, or Video while driving on (a car that sends no speed counts as moving). */
+const shows = (S) => S.park === 'parked' || S.settings.moving === true;
 /** What the page says under the name: the player's own state first, then the park check, then where it continues. */
 function says(S, l) {
     if (!S.player.ready) return S.player.why;
     if (playing(S, l) && S.player.says) return S.player.says;
-    if (S.park === 'driving') return 'The picture comes back when you park.';
-    if (S.park === 'unknown') return 'The car sends no speed now: sound only, to be safe.';
+    if (!shows(S) && S.park === 'driving') return 'The picture comes back when you park.';
+    if (!shows(S)) return 'The car sends no speed now: sound only, to be safe.';
     if (!playing(S, l) && S.settings.resume !== false && S.links.resumeAt(l.id)) return 'Continues at ' + M.fmtTime(l.pos) + '.';
     return '';
 }
 /**
- * Parked and playing: the picture fills the app's whole area (page picture 4). The renderer draws the player's frames
- * (UI.video); the name, the back arrow and the controls are over it, on a shade at the top and the bottom, and go a few
- * seconds after the last touch while it plays. A tap anywhere brings them back.
+ * The app's whole area on the screen, in the page's px: from the screen's left edge (the side menu's room too, which stands
+ * left of the page's x 0) to its right one, and from under the car's own strip to the bottom. free: from where a target of
+ * ours gets its taps (left of it is the car's back arrow column, where a tap is the car's Back). The strip itself is BMW's:
+ * it is drawn over every app, with the warnings and the camera, and nothing here tries to cover it.
+ */
+function area(cv) {
+    const rail = UI.railOn(cv), b = (rail && UI.look.bare) || {}, h = UI.H + Math.max(0, Math.floor(Number(cv.extra) || 0));
+    if (!rail) return { x: 0, y: 0, w: UI.W, h: h, free: 0, top: 0 };
+    // the menu's room as the kit placed it (a folded menu on the whole-screen page keeps the open one's place)
+    const x = -Math.max(UI.railW(), Math.round((b.rail || 0) / UI.ZOOM)) - (b.hmiBack ? 4 : 0), y = UI.RAIL_TOP - 5;
+    return { x: x, y: y, w: UI.W - x, h: h + 5 - y, free: b.hmiBack ? 0 : Math.ceil(84 / (cv.__zk || 1)), top: y };
+}
+/** Where the video goes in the area a: its shape is w to h. fill: over all of a, what does not fit cut off evenly. */
+function placed(a, w, h, fill) {
+    if (!(w > 0 && h > 0)) return { x: a.x, y: a.y, w: a.w, h: a.h };
+    const k = fill ? Math.max(a.w / w, a.h / h) : Math.min(a.w / w, a.h / h);
+    return { x: a.x + (a.w - w * k) / 2, y: a.y + (a.h - h * k) / 2, w: w * k, h: h * k };
+}
+/** The same picture either way (its shape is the area's, or not known yet): there is nothing to choose. */
+const sameShape = (a, w, h) => !(w > 0 && h > 0) || Math.abs(w / h / (a.w / a.h) - 1) < 0.02;
+/**
+ * The picture over the app's whole area: playing or paused, and parked or with Video while driving on. The renderer draws
+ * the player's frames (UI.video); the name, the back arrow and the controls are over it, on a shade at the top and the
+ * bottom, and go a few seconds after the last touch while it plays. A tap anywhere brings them back.
  */
 function pageFull(cv, S, V, act) {
-    // the height the screen shows (taller on the car than the 520 px drawing)
-    const l = S.links.get(V.sel), W = UI.W, H = Math.round(UI.H + (Number(cv.extra) || 0)), white = '#ffffff';
-    cv.fillRect(0, 0, W, H, '#000000');
+    const l = S.links.get(V.sel), a = area(cv), white = '#ffffff', p = S.player, fill = S.settings.shape !== 'fit';
+    const x1 = a.x + a.w, y1 = a.y + a.h, cx = a.x + a.w / 2, inL = a.x + Math.max(L, a.free + 16), inR = x1 - L;
+    cv.fillRect(a.x, 0, a.w + 4, y1 + 24, '#000000');
     // the demo has no player: its own picture stands in for the video
-    if (S.demo) scene(cv, 0, 0, W, H, hash(l.id + l.url));
-    else if (S.player.file && !UI.video(cv, 0, 0, W, H, 0)) {
-        UI.fitText(cv, 'The picture needs the Garage renderer: Settings, Renderer, Garage GPU. The sound goes on.', W / 2, H / 2, 22, white, mid, W - 160);
-    }
+    const vw = S.demo ? 1280 : p.vw, vh = S.demo ? 720 : p.vh, q = placed(a, vw, vh, fill), clip = fill && cv.clip && cv.noclip;
+    if (clip) cv.clip(a.x, a.y, a.w + 4, a.h + 24);
+    let drawn = true;
+    if (S.demo) scene(cv, q.x, q.y, q.w, q.h, hash(l.id + l.url));
+    else if (p.file) drawn = UI.video(cv, q.x, q.y, q.w, q.h, 0);
+    if (clip) cv.noclip();
+    if (!drawn) UI.fitText(cv, 'The picture needs the Garage renderer: Settings, Renderer, Garage GPU. The sound goes on.', cx, a.y + a.h / 2, 22, white, mid, a.w - 160);
     // on its way, or not coming: the video's own picture, darkened, so it is plain which one
-    if (!S.demo && !S.player.file && S.pic && S.pic(l)) { picture(cv, 0, 0, W, H, l, S); cv.fillRect(0, 0, W, H, UI.withAlpha('#000000', 0.62)); }
-    if (S.over === false) { if (cv.target) cv.target(0, 0, W, H, () => act.over(), 'vfover'); return; }
-    const top = UI.railOn(cv) ? UI.RAIL_TOP : 0;
-    if (top) cv.fillRect(0, 0, W, top, UI.withAlpha('#000000', 0.5));
-    for (let i = 0; i < 6; i++) cv.fillRect(0, top + i * 14, W, 14, UI.withAlpha('#000000', 0.5 - i * 0.08));
-    for (let i = 0; i < 8; i++) cv.fillRect(0, H - (i + 1) * 20, W, 20, UI.withAlpha('#000000', 0.62 - i * 0.07));
-    // under the car's own strip, which covers the top of the page beside the menu (the arrow, the name and what it says were
-    // drawn there, so a video on its way looked like a dead Play: the owner's car, 2026-12-22)
-    const cy = top + 44;
-    cv.line(L + 20, cy - 14, L + 8, cy, 3, white); cv.line(L + 8, cy, L + 20, cy + 14, 3, white);
-    if (cv.target) cv.target(L - 12, cy - 30, 64, 60, () => act.close(), 'vfback', 12);
-    UI.fitText(cv, l.name, L + 44, cy + 9, 26, white, lit, W / 2);
-    const s = says(S, l), p = S.player, mid0 = top + (H - 116 - top) / 2;
+    if (!S.demo && !p.file && S.pic && S.pic(l)) { picture(cv, a.x, a.y, a.w, a.h, l, S); cv.fillRect(a.x, a.y, a.w, a.h, UI.withAlpha('#000000', 0.62)); }
+    if (S.over === false) { if (cv.target) cv.target(a.x, a.y, a.w, a.h, () => act.over(), 'vfover'); return; }
+    for (let i = 0; i < 6; i++) cv.fillRect(a.x, a.y + i * 14, a.w + 4, 14, UI.withAlpha('#000000', 0.5 - i * 0.08));
+    cv.fillRect(a.x, y1, a.w + 4, 24, UI.withAlpha('#000000', 0.62));
+    for (let i = 0; i < 8; i++) cv.fillRect(a.x, y1 - (i + 1) * 20, a.w + 4, 20, UI.withAlpha('#000000', 0.62 - i * 0.07));
+    // under the car's own strip (the arrow, the name and what it says were drawn there once, so a video on its way looked
+    // like a dead Play: the owner's car, 2026-12-22)
+    const cy = a.y + 48;
+    cv.line(inL + 20, cy - 14, inL + 8, cy, 3, white); cv.line(inL + 8, cy, inL + 20, cy + 14, 3, white);
+    if (cv.target) cv.target(inL - 12, cy - 30, 64, 60, () => act.close(), 'vfback', 12);
+    UI.fitText(cv, l.name, inL + 44, cy + 9, 26, white, lit, a.w / 2);
+    const s = says(S, l), mid0 = a.y + (a.h - 116) / 2;
     if (p.wait) {
-        spinner(cv, W / 2, mid0 - 34, 34, S.now, white);
-        UI.fitText(cv, s, W / 2, mid0 + 40, 24, white, mid, W - 160);
-        if (p.waited > 1) cv.text(p.waited + ' s', W / 2, mid0 + 74, 20, UI.withAlpha(white, 0.7), mid);
+        spinner(cv, cx, mid0 - 34, 34, S.now, white);
+        UI.fitText(cv, s, cx, mid0 + 40, 24, white, mid, a.w - 160);
+        if (p.waited > 1) cv.text(p.waited + ' s', cx, mid0 + 74, 20, UI.withAlpha(white, 0.7), mid);
     } else if (p.state === 'failed') {
-        const n = UI.fitText(cv, s, W / 2, mid0 - 24, 24, white, mid, W - 200);
-        UI.button(cv, W / 2 - 80, mid0 + 10 + (n - 1) * 30, 'Try again', () => act.play(l.id), { filled: true, key: 'vagain' });
-    } else if (s) UI.fitText(cv, s, R, cy + 8, 18, white, right, W / 2 - 80);
-    controls(cv, L + 60, H - 116, R - L - 120, l, S, white);
-    transport(cv, W / 2, H - 42, S, l, act, white);
+        const n = UI.fitText(cv, s, cx, mid0 - 24, 24, white, mid, a.w - 200);
+        UI.button(cv, cx - 80, mid0 + 10 + (n - 1) * 30, 'Try again', () => act.play(l.id), { filled: true, key: 'vagain' });
+    } else if (s) UI.fitText(cv, s, inR, cy + 8, 18, white, right, a.w / 2 - 120);
+    controls(cv, inL + 8, y1 - 116, inR - inL - 16, l, S, white);
+    transport(cv, cx, y1 - 42, S, l, act, white);
+    // what a press gives: the whole picture with black beside it, or the whole screen with its edges cut
+    if (!sameShape(a, vw, vh)) {
+        const say = fill ? 'Whole picture' : 'Fill the screen', bw = Math.ceil(cv.textWidth(say, 17, { font: 'label' })) + 48;
+        UI.button(cv, inR - 8 - bw, y1 - 64, say, () => act.shape(fill ? 'fit' : 'fill'), { key: 'vshape' });
+    }
+}
+
+/* ---------- video while driving: the warning before it is on, and the reminder in each drive ---------- */
+
+const WARN = { title: 'Video while driving is a risk', text: ['A video the driver can see takes the eyes off the road and can cause a crash. In many countries it is against the law.',
+    'It is only for the front passenger and the people in the back. The driver must not watch.', 'You turn it on yourself and you are responsible for how it is used.'] };
+const REMIND = { title: 'The driver must not watch', text: ['The picture stays on while the car moves, for the passengers only. Eyes on the road.'] };
+function warnDialog(d, label, buttons, h) {
+    const body = (c, x, y, w) => {
+        let yy = y + 6;
+        d.text.forEach((s) => { UI.wrap(c, s, 21, w).forEach((ln) => { c.text(ln, x, yy, 21, C.text, { font: 'label', literal: true }); yy += 29; }); yy += 12; });
+    };
+    return { label: label, labelColor: 'warm', title: d.title, w: 1000, h: h, body: body, buttons: buttons };
+}
+/** The dialog that is open: asking before the setting goes on, or the drive's first picture; null for none. */
+function driveDialog(S, act) {
+    if (S.warn) return warnDialog(WARN, 'Video while driving', [{ label: 'Cancel', run: act.warnNo }, { label: 'I understand, turn it on', kind: 'primary', run: act.warnYes }], 420);
+    if (S.remind) return warnDialog(REMIND, 'Video while driving', [{ label: 'OK', kind: 'primary', run: act.reminded }], 260);
+    return null;
 }
 function pageVideo(cv, S, V, act, t) {
     const l = S.links.get(V.sel);
     if (!l) return;
-    const h = UI.hh(), w = R - L, parked = S.park === 'parked';
+    const h = UI.hh(), w = R - L, parked = shows(S);
     UI.card(cv, L, T, w, h, parked ? l.name : 'Sound only while driving', { info: INFO.park });
     // fits the smallest page (about 305 high) and anchors the controls to the bottom on a taller one
     const pw = 260, ph = Math.round(pw * 9 / 16);
@@ -480,6 +532,15 @@ function resumeArt(cv, x, y, w, h, t) {
     cv.text('continues where you stopped', x + w / 2, y + h - 26, 15, C.dim, mid);
 }
 
+function shapeArt(cv, x, y, w, h, t) {
+    const fill = Math.floor(t / 2.5) % 2 === 0, bw = 380, bh = 125, bx = x + (w - bw) / 2, by = y + h / 2 - bh / 2 - 10;
+    cv.roundRect(bx - 8, by - 8, bw + 16, bh + 16, 12, '#1d2633');
+    cv.fillRect(bx, by, bw, bh, '#000000');
+    const q = fill ? { x: bx, w: bw } : { x: bx + (bw - bh * 16 / 9) / 2, w: bh * 16 / 9 };
+    scene(cv, q.x, by, q.w, bh, 1);
+    cv.text(fill ? 'Fill the screen' : 'Whole picture', x + w / 2, y + h - 26, 15, C.dim, mid);
+}
+
 const INFO = {
     phone: { label: 'Scan with your phone', title: 'Adding a link with your phone', draw: phoneArt,
         text: 'While this page is open, the car shows a small page on its local network. Scan the code, paste the link, give it a name if you like, and it is saved in the car.\n\n' +
@@ -488,8 +549,8 @@ const INFO = {
         text: 'Video files (MP4, MKV, WebM) from a link or a USB stick, live streams (m3u8), whole lists (m3u) and YouTube videos, playlists and channels.\n\n' +
             'Netflix, HBO, Disney+, Prime and other protected services do not play: their video is encrypted and needs a licensed player. A link does not change that.' },
     park: { label: 'Sound only while driving', title: 'The picture only while parked', draw: parkArt,
-        text: 'The picture shows only while the car stands, by its own speed, for a few seconds. As soon as it moves, the picture goes and the sound goes on. There is no switch for the picture while driving.\n\n' +
-            'When the car sends no speed, the app stays on the safe side: sound only.' },
+        text: 'The picture shows only while the car stands, by its own speed, for a few seconds. As soon as it moves, the picture goes and the sound goes on. When the car sends no speed, the app stays on the safe side: sound only.\n\n' +
+            'For the front passenger and the people in the back there is Settings, Video while driving. It is off until you turn it on and accept its warning. The driver must not watch.' },
 };
 
 /* ---------- How to use and Settings ---------- */
@@ -507,7 +568,10 @@ const TOPICS = [
             'and Save to my links keeps it with your links. A search is not kept.\n\n' +
             'YouTube links play the same way; a playlist or a channel starts with its first video. Videos that need a sign in do not play. ' +
             'When YouTube changes something, it can stop working for a while, until Video is updated.' },
-    { title: 'Only while parked', draw: parkArt, text: INFO.park.text },
+    { title: 'While driving', draw: parkArt, text: INFO.park.text + '\n\nWith it on, each drive starts with a short reminder. The car draws its own warnings and its camera over the video.' },
+    { title: 'The size of the picture', draw: shapeArt,
+        text: 'The screen is much wider than most videos. Fill the screen uses all of it and cuts the top and the bottom of the picture. Whole picture cuts nothing and leaves black beside it.\n\n' +
+            'The button over the picture changes between the two, and so does Settings, Picture size. The strip at the top with the clock is the car\'s own: no app can cover it.' },
     { title: 'Pause by a wheel key', draw: parkArt,
         text: 'Settings, Play and pause by a wheel key (off by default): standing still, hold the key you chose for about 2 seconds and let go, and the video pauses or goes on.\n\n' +
             'It starts with the cruise control\'s Cancel key; The key, Choose picks another one. While you drive it does nothing, and the keys are read only while a video plays or waits.' },
@@ -521,6 +585,9 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 const APP_ROWS = [
     { key: 'resume', label: 'Continue where I stopped', hint: 'A video starts where you stopped it last time', type: 'bool', default: true },
+    { key: 'shape', label: 'Picture size', hint: 'Fill cuts the edges of the picture, Whole leaves black beside it', type: 'choice', default: 'fill', options: [['fill', 'Fill'], ['fit', 'Whole']] },
+    // off until its warning is accepted (main.js): the owner's decision of 2026-12-23, for the passengers
+    { key: 'moving', label: 'Video while driving', hint: 'For passengers only, at your own risk. Off: the picture only while parked', type: 'bool', default: false },
     // play and pause on a held wheel key (T806, lib/wheelkey.js): off until turned on; Cancel, or the one the driver picked
     { key: 'playKey', group: 'Play and pause by a wheel key', label: 'Play and pause by a held key', hint: 'Standing still: hold the key for 2 s and let go. Read only while a video plays or waits', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     { key: 'playWhich', group: 'Play and pause by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
@@ -536,8 +603,8 @@ function keyRow(r, S) {
 
 /* ---------- the frame ---------- */
 
-/** The whole page for the picture: parked, and this link playing or paused (never while driving or without a speed). */
-function full(S, V) { const l = S.links.get(V.sel); return !!l && S.park === 'parked' && playing(S, l); }
+/** The whole page for the picture: this link playing or paused, parked or with Video while driving on. */
+function full(S, V) { const l = S.links.get(V.sel); return !!l && shows(S) && playing(S, l); }
 function tabsWidth(cv) { return TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 64, 0) - 8 + 20; }
 function draw(cv, S, V, t, act) {
     if (V.page === 'help') {
@@ -562,10 +629,11 @@ function draw(cv, S, V, t, act) {
         else if (V.tab === 2) pageYouTube(cv, S, V, act);
         else pageLinks(cv, S, V, act);
     }
+    UI.dialogHold(cv, 'vdrive', driveDialog(S, act), t);
     UI.overlay(cv, t);
 }
 
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, full, onPage, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };
+module.exports = { draw, full, shows, area, placed, onPage, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE, KEYS, PIECES, typedSays };

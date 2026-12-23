@@ -381,7 +381,7 @@ const SPEED_OLD_MS = 15000;  // a speed older than this, while not standing, is 
 const STILL_OLD_MS = 5000;   // a standing speed older than this is not known (F250, I268): the car may have driven off
 const STILL_KMH = 1;
 /**
- * The picture shows only while the car stands, by its own speed, for PARK_HOLD_MS. No speed from the car means no
+ * Parked, for the picture: the car stands, by its own speed, for PARK_HOLD_MS. No speed from the car means no
  * picture: the safe side. It goes the moment the car moves. Sound goes on either way.
  * main.js reads the speed every second (a parked car notifies nothing that does not change, F275), so a standing
  * speed older than STILL_OLD_MS means the car's answers stopped: the picture goes until they come back.
@@ -438,5 +438,29 @@ const Demo = {
     },
 };
 
-module.exports = { isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U, typeKey, cleanName, nameFrom, fmtTime, Links, Park, speedKmh, SPEED_NONE, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS,
+/**
+ * Video while driving (the owner's decision of 2026-12-23): the user's own setting, off until its warning was accepted.
+ *   on():       the picture may show while the car moves. Both have to be there, the setting and the accepted warning: a
+ *               setting that came another way (the head unit's own settings screen) shows nothing before the warning
+ *   asks(set):  the setting is on without the warning: ask now
+ *   remind(t, state, shown): the drive's reminder is due: the picture shows while the car is not parked, and nobody closed
+ *               the reminder since the last long stop. A drive ends after DRIVE_END_MS parked, not at a red light
+ */
+const DRIVE_END_MS = 10 * 60000;
+class Moving {
+    constructor(accepted) { this.accepted = accepted === true; this.told = false; this.stoodAt = null; }
+    on(set) { return set === true && this.accepted; }
+    asks(set) { return set === true && !this.accepted; }
+    accept() { this.accepted = true; }
+    off() { this.accepted = false; this.told = false; }
+    reminded() { this.told = true; }
+    remind(t, state, shown) {
+        if (state !== 'parked') this.stoodAt = null;
+        else if (this.stoodAt === null) this.stoodAt = t;
+        else if (t - this.stoodAt >= DRIVE_END_MS) this.told = false;
+        return !this.told && shown === true && state !== 'parked';
+    }
+}
+
+module.exports = { Moving, DRIVE_END_MS, isNum, clamp, normalize, kindOf, refusal, isHLS, parseM3U, typeKey, cleanName, nameFrom, fmtTime, Links, Park, speedKmh, SPEED_NONE, Demo, FOLDERS, MAX_LINKS, MAX_NAME, PARK_HOLD_MS,
     scanUsb, fileUrl, fileName, UsbFiles, Shelf, USB_ROOTS, USB_FILTER, USB_MAX };

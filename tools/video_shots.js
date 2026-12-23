@@ -91,12 +91,21 @@ if (process.argv[2]) {
     shot('failed', video, 0, null, Object.assign({ state: 'failed', says: 'No connection: The server does not give this video to the car. Play tries again.' }, p), live);
     shot('failed-driving', video, 0, null, Object.assign({ state: 'failed', says: 'No connection: The server does not give this video to the car. Play tries again.' }, p), Object.assign({}, live, { park: 'driving' }));
     shot('finding-driving', video, 0, null, Object.assign({ state: 'finding', wait: true, waited: 12, says: 'Finding the video...' }, p), Object.assign({}, live, { park: 'driving' }));
-    shot('playing', video, 0, null, Object.assign({}, p, { state: 'playing', at: 73, dur: 1122, file: '/dev/shm/mgu-video-x' }), live);
+    shot('playing', video, 0, null, Object.assign({}, p, { state: 'playing', at: 73, dur: 1122, file: '/dev/shm/mgu-video-x', vw: 1280, vh: 720 }), live);
+    const on = (o) => ({ settings: Object.assign({}, S.settings, { moving: true }, o) });
+    const run = { id: first.id, active: true, state: 'playing', at: 673, dur: 1122 };
+    shot('whole', video, 0, null, run, on({ shape: 'fit' }));
+    shot('driving', video, 0, null, run, Object.assign({ park: 'driving' }, on()));
+    shot('driving-says', video, 0, null, Object.assign({ says: 'No sound yet: restart the head unit once after installing.' }, run), Object.assign({ park: 'driving' }, on()));
+    shot('driving-remind', video, 0, null, run, Object.assign({ park: 'driving', remind: true }, on()));
+    shot('help-driving', { page: 'help', topic: P.TOPICS.findIndex((x) => x.title === 'While driving') }, 2.2);
+    shot('help-shape', { page: 'help', topic: P.TOPICS.findIndex((x) => x.title === 'The size of the picture') }, 0.2);
 }
 shot('popup', { tab: 1 }, 2.4, P.INFO.phone);
 shot('popup-park', {}, 2.4, P.INFO.park);
 shot('help', { page: 'help' }, 2.2);
 shot('settings', { page: 'settings' });
+shot('settings-driving', { page: 'settings' }, 0, null, null, { warn: true });
 const keyRows = (n, o) => { UI.settingsShow('Play and pause by a wheel key'); shot('settings-key' + n, { page: 'settings' }, 0, null, null, o); };
 keyRows('', { keyList: true, keyName: 'Wheel key 12-4' }); keyRows('-nolist', { keyList: false }); keyRows('-taken', { keyTaken: 'Exhaust' });
 const nolist = new (require('../lib/keypage').KeyPage)({ hold: { supported: false, ready: () => true, watch() {} }, app: 'p96_video', key: () => null, save() {}, now: () => 0, other: 'Play and pause stay on the screen: tap the picture, then the button.' });

@@ -4,7 +4,7 @@
 /**
  * Video's side of the player. The player itself (p96-player: open the address, decode, the picture to the renderer,
  * the sound to the car) is a native program, the Store tool p96-player; this file is how the app speaks to it, so the
- * controls, the picture only while parked and the way back after a lost connection are the app's and are tested on a
+ * controls, when the picture may show and the way back after a lost connection are the app's and are tested on a
  * PC with a stand-in program (tests/p96_video_player.test.js).
  *
  * One JSON object per line, both ways.
@@ -19,11 +19,12 @@
  *                     { ev: 'paused' } { ev: 'end' }
  *                     { ev: 'stall' }               waiting for data (the internet went away or is slow)
  *                     { ev: 'error', why, net }     it cannot go on; net: because of the connection
- *                     { ev: 'video', path, w, h }   the file its pictures are in, for the renderer (lib/render.js)
+ *                     { ev: 'video', path, w, h }   the file its pictures are in, for the renderer (lib/render.js), and their size
  *                     { ev: 'sound', on }           the sound plays; off: the sound service does not answer
  *
  * The picture: 'picture' is sent first to every new player program and again on every change, so the program never
- * shows a picture the app has not allowed. The app allows it only while parked (model.js Park); sound goes on either way.
+ * shows a picture the app has not allowed. The app allows it while parked (model.js Park), and while driving
+ * only with the user's own setting for it (main.js); sound goes on either way.
  *
  * A lost connection: a stall longer than STALL_MS, an error with net, or the program ending while it played starts it
  * again where it was, after 2, 5, 10, 20 and 30 s. Five tries without one second played, and it stops with the reason.
@@ -66,7 +67,7 @@ class Player {
     reset() {
         this.state = 'idle'; this.id = null; this.url = null; this.at = 0; this.dur = 0; this.live = false;
         this.why = null; this.tries = 0; this.retryAt = 0; this.stallAt = 0;
-        this.audio = null; this.ua = null; this.file = null; this.sound = null;
+        this.audio = null; this.ua = null; this.file = null; this.vw = this.vh = 0; this.sound = null;
     }
     busy() { return ['opening', 'playing', 'paused', 'stalled', 'retry'].indexOf(this.state) >= 0; }
     send(o) { if (this.proc) { try { this.proc.write(JSON.stringify(o)); } catch (e) { this.log.warn('player write: ' + e); } } }
@@ -125,8 +126,12 @@ class Player {
         } else if (m.ev === 'pos' && isNum(m.at) && m.at >= 0) {
             this.at = m.at; this.tries = 0;
             if (this.state === 'stalled' || this.state === 'opening') this.state = 'playing';
-        } else if (m.ev === 'video') this.file = typeof m.path === 'string' && FRAMES.test(m.path) ? m.path : null;
-        else if (m.ev === 'sound') this.sound = !!m.on;
+        } else if (m.ev === 'video') {
+            this.file = typeof m.path === 'string' && FRAMES.test(m.path) ? m.path : null;
+            // the picture's shape, for filling the screen with it
+            const ok = isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0;
+            this.vw = ok ? m.w : 0; this.vh = ok ? m.h : 0;
+        } else if (m.ev === 'sound') this.sound = !!m.on;
         else if (m.ev === 'paused') this.state = 'paused';
         else if (m.ev === 'end') { this.kill(); this.state = 'ended'; this.at = 0; } else if (m.ev === 'stall') {
             if (this.state !== 'stalled') { this.state = 'stalled'; this.stallAt = t; }

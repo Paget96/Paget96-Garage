@@ -9,7 +9,8 @@
  * by default), the body unit's list of the wheel's keys, while a video plays or is paused and the car stands.
  *
  * Signals (all read only, each optional):
- *   Vehicle2.statusCarSpeed2              the picture only while the car stands (model.js Park); no speed: sound only
+ *   Vehicle2.statusCarSpeed2              the picture only while the car stands (model.js Park); no speed: sound only. With
+ *                                         Settings, Video while driving on also in motion (model.js Moving)
  *   Vehicle.statusDayNightChangeOver      Sunrise / sunset
  *   KombiIF.statusShowTimeDate            the cluster's clock, for the car's time zone (lib/cartime.js)
  *   ComfortFunctionIuK, FES               the ambient colour (the shared look)
@@ -21,7 +22,7 @@
  * The player (decoding, the picture to the renderer, the sound to its small service) and yt-dlp come with the Store tool
  * p96-player, which this app requires; without it Play and the YouTube page say so. player.js is how the app speaks to it,
  * route.js asks the car's audio manager for the speakers while something plays. The picture is allowed only while parked,
- * checked four times a second whether the screen shows or not. The internet is the Store's uplink (app.json "internet").
+ * or with the user's own setting for it, checked four times a second whether the screen shows or not. The internet is the Store's uplink (app.json "internet").
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
@@ -119,6 +120,24 @@ mgu.run({
                 .catch((e) => log.warn('signal ' + short + ': ' + (e && e.message || e)));
         });
 
+        // Video while driving: the setting counts only with its warning accepted, which is kept apart from it
+        const MOVING_FILE = path.join(ctx.dataDir, 'moving.json');
+        let warnedOk = false;
+        try { warnedOk = JSON.parse(fs.readFileSync(MOVING_FILE, 'utf8')).accepted === true; } catch (e) { /* not accepted */ }
+        const moving = new M.Moving(warnedOk);
+        const inMotion = () => moving.on(val('moving'));
+        const mayShow = (t) => park.picture(t) || inMotion();
+        let warnOpen = false;
+        function setMoving(on) {
+            warnOpen = false;
+            if (on) moving.accept(); else moving.off();
+            write(MOVING_FILE, { v: 1, accepted: on });
+            settings.set('moving', on, 'user');
+            log.info('video while driving: ' + (on ? 'on, the warning accepted' : 'off'));
+            // off: the picture goes with the press, not with the next look
+            if (!mayShow(now())) { pl.picture(false); UI.videoFile(null); }
+        }
+
         // the speed as the wheel key needs it: exactly 0 and at most 2.5 s old (it is re-read every second)
         const speedNow = () => (now() - park.at < 2500 ? park.speed : null);
 
@@ -180,7 +199,7 @@ mgu.run({
                 return { ready: true, id: finding.id, active: true, state: finding.busy ? 'finding' : 'failed', at: 0, dur: 0, live: false, wait: finding.busy, waited: waited(),
                     says: !finding.busy ? finding.why : yt.slow(finding.url) ? 'Finding the video another way, this takes longer...' : 'Finding the video...' };
             }
-            return { wait: pl.waits(), waited: waited(), ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at, dur: pl.dur, live: pl.live, file: pl.file, says: pl.says(now()) || noSound() };
+            return { wait: pl.waits(), waited: waited(), ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at, dur: pl.dur, live: pl.live, file: pl.file, vw: pl.vw, vh: pl.vh, says: pl.says(now()) || noSound() };
         };
         // where a link stopped, kept every 10 s while it plays and when it stops (only the car's own links, not the demo's)
         let keptAt = 0;
@@ -248,10 +267,10 @@ mgu.run({
             }
             halted = false;
             const t = now();
-            const parked = park.state(t) === 'parked';
-            pl.picture(parked);
+            const may = mayShow(t);
+            pl.picture(may);
             pl.tick(t);
-            UI.videoFile(parked ? pl.file : null);
+            UI.videoFile(may ? pl.file : null);
             speakers();
             if (pl.state === 'playing' && wait.id) {
                 wait.last = ((t - wait.at) / 1000).toFixed(1) + ' s';
@@ -285,7 +304,16 @@ mgu.run({
             settings: () => { V.page = 'settings'; },
             back: () => { V.page = 'main'; },
             topic: (i) => { V.topic = i; },
-            set: (k, x) => { if (k === 'playWhich') { keyLinkUp(); keyPage.open(x); return; } settings.set(k, x, 'user'); },
+            set: (k, x) => {
+                if (k === 'playWhich') { keyLinkUp(); keyPage.open(x); return; }
+                if (k === 'moving') { if (x === true) warnOpen = true; else setMoving(false); return; }
+                settings.set(k, x, 'user');
+            },
+            // Video while driving goes on only with its warning accepted; Cancel leaves it off
+            warnYes: () => setMoving(true),
+            warnNo: () => setMoving(false),
+            reminded: () => { moving.reminded(); touchedAt = now(); },
+            shape: (x) => { touchedAt = now(); settings.set('shape', x, 'user'); },
             demoOff: () => settings.set('demo', 'off', 'user'),
             filter: (f) => { V.filter = f; V.more = 0; },
             more: (d) => { const k = V.tab === 2 ? 'found' : 'more'; V[k] = Math.max(0, V[k] + d); },
@@ -432,13 +460,14 @@ mgu.run({
 
         const keys = Object.keys(P.DEFAULTS);
         const t0 = now();
-        let last = 0, picsAt = -1000;
+        let last = 0, picsAt = -1000, knobAt = null;
         async function render() {
             const t = now(), fps = UI.frameFps(val('fps'), t);
             if (!shown || t - last < 1000 / fps - 4) return;
             last = t;
             const st = {};
             keys.forEach((k) => { st[k] = val(k); });
+            st.moving = inMotion();
             const d = usingDemo(), L2 = shownLinks();
             const pics = d ? null : thumbs;
             const S = { links: L2, pic: (l) => (pics ? pics.get(videoId(l.url)) : null), status: d || heard ? 'LIVE' : 'WAIT', statusColor: d || heard ? 'ok' : 'dim', demo: d, now: t, date: date(), settings: st,
@@ -448,6 +477,12 @@ mgu.run({
                 added: added, player: player(), report: report, keyName: WK.nameOf(playKey), keyList: playHold.supported, keyTaken: keyTaken, keyPage: keyPage, yt: ytShown() };
             // parked with the picture on: the controls go a few seconds after the last touch, and stay while it waits or says something
             if (!d && pl.state === 'playing' && pl.file && !S.player.says && t - touchedAt > OVER_MS) S.over = false;
+            // the controller turned: the controls come back and stay while it is used
+            const knob = ctx.display ? ctx.display.focusKey : null;
+            if (knob !== knobAt) { knobAt = knob; touchedAt = t; S.over = true; }
+            // the setting came on another way: its warning first; and the reminder with the first picture of a drive
+            S.warn = warnOpen || moving.asks(val('moving'));
+            S.remind = moving.remind(t, S.park, !d && !!pl.file && pl.state === 'playing' && P.full(S, V) && V.page === 'video');
             if (V.ask && t - askAt > 4000) V.ask = null;
             // the pictures of what the page shows; a video on its way comes first, they wait for it
             if (pics && t - picsAt > 250) {
@@ -456,7 +491,7 @@ mgu.run({
             }
             const ty = V.page === 'type' && V.typed ? [V.typed.text, V.typed.caps, V.typed.sym, V.typed.why] : null;
             const ps = S.player, pv = [ps.id, ps.state, S.over === false && P.full(S, V) ? 0 : Math.floor(ps.at || 0), ps.dur, ps.says, ps.file, S.over, ps.wait ? Math.floor(t / 125) : 0], yv = [S.yt.ready, S.yt.busy && Math.floor(t / 125), S.yt.why, S.yt.query, ys.seq, thumbs.seq];
-            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.found, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.keyName, S.keyList, S.keyTaken, keyPage.sig(), S.phone.address, added && added.at, pv, yv,
+            const sig = UI.frameSig([V.page, V.tab, V.filter, V.more, V.found, V.sel, V.topic, V.ask, ty, st, S.status, d, S.park, S.warn, S.remind, S.keyName, S.keyList, S.keyTaken, keyPage.sig(), S.phone.address, added && added.at, pv, yv,
                 L2.list.length, L2.list.map((l) => l.id + (l.fav ? '*' : '')).join(','), usbSeq]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

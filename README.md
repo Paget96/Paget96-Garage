@@ -159,7 +159,7 @@ code of any bundle of the same length, so the old app would keep running (the St
 | <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules, the particulate filter and its regenerations, and a better sound without changing anything |
 | <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; it gives way to calls and the car's own lists (new, seen on the glass of one iDrive 8 car so far) |
 | <img src="apps/p96_electric/icon.png" width="48"> | [Electric](#p96_electric) | The high-voltage battery of a plug-in hybrid or an electric car (a mild hybrid's 48 V battery): the real electric range learned from your driving, electric and engine km per drive, where the power goes, regen, cells, health, charging and every charge with its cost (new, not yet tried on a car) |
-| <img src="apps/p96_video/icon.png" width="48"> | [Video](#p96_video) | Your video links kept in the car: video files, live streams, whole lists and YouTube, added from your phone by a QR code or typed in; the picture only while parked (still being built, not in the Store yet) |
+| <img src="apps/p96_video/icon.png" width="48"> | [Video](#p96_video) | Your video links kept in the car: video files, live streams, whole lists and YouTube, added from your phone by a QR code or typed in; the picture while parked, or for passengers while driving if you turn that on (still being built, not in the Store yet) |
 
 ## Gallery
 
@@ -856,8 +856,9 @@ Every page, the driving mode helpers and what is read from the car: [apps/p96_el
 
 Your video links, kept in the car: a video file, a live stream (m3u8), a whole list (m3u) or YouTube. Add a link from
 your phone by a QR code or type it on the screen, give it a name and a folder, and it stays in the app with a star for
-your favourites and the place where you stopped. The picture shows only while the car stands; while driving the sound
-goes on. Netflix, HBO, Disney+, Prime and other protected services do not play. Video is still being built and is not
+your favourites and the place where you stopped. The picture goes over the whole screen while the car
+stands; while driving only the sound goes on, unless you turn on Video while driving, for passengers only, and accept its
+warning. The driver must not watch. Netflix, HBO, Disney+, Prime and other protected services do not play. Video is still being built and is not
 in the Store yet (the Store lists it as in development, with no download); its player (video files, live streams and
 YouTube) is tried on a PC and waits for its first car. It is made for iDrive 7 only for now, so on an iDrive 8 the Store
 shows it as not available.
@@ -873,6 +874,7 @@ shows it as not available.
 | A link | ![](docs/media/p96_video/video.png) |
 | Card info | ![](docs/media/p96_video/popup.png) |
 | Only while parked | ![](docs/media/p96_video/popup-park.png) |
+| Video while driving | ![](docs/media/p96_video/settings-driving.png) |
 | How to use | ![](docs/media/p96_video/help.png) |
 | Settings | ![](docs/media/p96_video/settings.png) |
 
