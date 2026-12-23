@@ -40,5 +40,20 @@ test('numbers keep the big size', () => {
     assert.ok(big.size >= 42 * 2.2 && big.size > word.size);
 });
 
+test('the < stands at the left edge with the page margin on iDrive 8 as on iDrive 7, as large to the eye', () => {
+    const UI = require(path.join(__dirname, '..', 'lib', 'ui'));
+    const tip = (px) => {
+        const seen = [], cv = { __zk: 1.4, stroke: (p, w) => seen.push([p, w]) };
+        UI.setBare({ column: true, rail: 380, top: 100, hmiBack: true, px });
+        UI.backArrow(cv, 0);
+        const p = seen[0][0];
+        return { left: p[1][0] * 1.4 / px, tall: (p[2][1] - p[0][1]) * 1.4 / px };
+    };
+    const a = tip(1), b = tip(1.5);
+    assert.ok(Math.abs(a.left - 28) < 1 && Math.abs(b.left - 28) < 1, a.left + ' and ' + b.left);
+    assert.ok(Math.abs(a.tall - b.tall) < 0.01, a.tall + ' and ' + b.tall);
+    UI.setBare(null);
+});
+
 if (failed) { console.log(failed + ' failed'); process.exit(1); }
 console.log('all passed');

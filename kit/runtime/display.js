@@ -800,6 +800,7 @@ class Display {
             }
         }
         const B = FULL.bare;
+        if (B) B.px = HMI.screen.w / HMI7.screen.w;     // what lib/ui.js measures in iDrive 7 screen px, on this screen's finer ones
         if (B && pl.full && this.gpu.mode === 'embed' && this.gpu.embedBox) {
             // embed: the frame is the HMI page's box (under the HMI's own title bar); the rail and the page fill it
             const eb = this.gpu.embedBox, s = Math.floor(eb.w / (PAGE.w + (B.rail || 0)) * 1000) / 1000;
@@ -821,7 +822,9 @@ class Display {
             B.hmiBack = true; pl.fullEmbed = true;
             delete pl.oyTop; delete pl.oyMid;
         } else if (B && pl.full) {
-            B.hmiBack = false;
+            // iDrive 8 draws no back column, so the < and the menu start at the left edge there too, with the page's margin
+            // (owner 2026-12-23: why the < is not further left in every app)
+            B.hmiBack = HMI === HMI8;
             Object.assign(pl, barePlace(pl.w, pl.h, HMI, B));
             delete pl.oyTop; delete pl.oyMid;
         }

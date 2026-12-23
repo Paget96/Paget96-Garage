@@ -282,7 +282,8 @@ How to use topics.
 
 **Every app is edge to edge** (owner 2026-12-04 21:53): there is no layout setting, and a value an older version
 saved under `layout` is ignored. On mgu-render's whole-screen page the side menu starts at the screen's left edge and
-its < stands `FULL_PAD` (28) screen px in, the page's own margin. **Standard layout** is only what the kit falls back
+its < stands `FULL_PAD` (28) screen px in, the page's own margin. iDrive 8 draws no back column either, so there the < stands
+in the same place, 1.5 times the px for its finer screen (owner 2026-12-23). **Standard layout** is only what the kit falls back
 to on a screen it has no whole-screen geometry for: the car's own title strip shows the app name and the car's clock
 above our picture, so `title()` draws nothing and the tabs and back pill start at the page margin. Every app calls
 `UI.attach(ctx)` in `start()`: it hands the kit each target of a Standard frame as a tab so

@@ -5,13 +5,15 @@
  * Pictures as the car shows them (owner, 2026-11-26 22:18: README pictures must show the side menu, never the old
  * header): preload with `node -r ./tools/carframe.js tools/<app>_shots.js`. Every 1600 x 520 page a shot tool draws is
  * drawn in the side menu layout with the room the iDrive 7 screen has below it, and every picture it writes is the
- * whole 1920 x 720 screen: the HMI's status strip and back arrow column, and the page placed as the kit places it
+ * whole 1920 x 720 screen: the HMI's status strip and the page placed as the kit places it
  * (display.js FULL.bare). A tool tells the menu what to list with CF.tabs = () => [names, page index, mode].
  * GARAGE_FRAME=off leaves the tools as they were.
  * GARAGE_SCREEN=id8: the iDrive 8 screen instead, 2880 x 960, the page in the app area under its status bar
  * (0,76 2880 x 764) at the scale the kit gives it there (display.js barePlace), the car's climate bar below.
- * GARAGE_PAGE=whole: mgu-render's whole-screen page on iDrive 7, as the kit places it (display.js _place): the HMI's
- * title strip (88 px) over the top, no back arrow column, the side menu from the screen's left edge.
+ * iDrive 7 is drawn as the whole-screen page every app asks for (app.json embed: full), as the kit places it (display.js
+ * _place): the HMI's title strip (88 px) over the top, the side menu and the < from the screen's left edge.
+ * GARAGE_PAGE=column: the page the kit falls back to when the renderer has no whole-screen page, beside the HMI's own
+ * back arrow column.
  */
 const path = require('path');
 if (process.env.GARAGE_FRAME !== 'off') {
@@ -23,7 +25,7 @@ if (process.env.GARAGE_FRAME !== 'off') {
     const DISP = require(path.join(RT, 'display'));
     const UI = require('../lib/ui');
     const ID8 = process.env.GARAGE_SCREEN === 'id8';
-    const WHOLE = !ID8 && process.env.GARAGE_PAGE === 'whole';
+    const WHOLE = !ID8 && process.env.GARAGE_PAGE !== 'column';
     const GAP = 6, TOP = 100;
     // the menu's width in the kit's page px: the rail and our back column, drawn ZOOM times bigger (lib/ui.js zoom()),
     // read when a frame is drawn (an app's view sets its zoom after this loads)
@@ -51,7 +53,7 @@ if (process.env.GARAGE_FRAME !== 'off') {
     let g = geom();
     UI.useRail(true);
     if (UI.setBack) UI.setBack(() => {});
-    if (UI.setBare) UI.setBare(WHOLE ? { column: true, rail: RAIL(), top: TOP, hmiBack: true } : { column: true, rail: RAIL(), top: TOP });
+    if (UI.setBare) UI.setBare(WHOLE || ID8 ? { column: true, rail: RAIL(), top: TOP, hmiBack: true, px: ID8 ? 1.5 : 1 } : { column: true, rail: RAIL(), top: TOP });
     const CF = module.exports = { tabs: null, clock: '22:10', geom: () => g };
     global.CF = CF;
     const BaseRec = REC.Recorder;
