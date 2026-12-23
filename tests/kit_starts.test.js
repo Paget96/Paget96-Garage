@@ -93,6 +93,19 @@ test('why MainApp closed the app: the words and numbers its event carries, and n
     assert.strictEqual(Starts.begin('p96_x', data, opts()).mine.kind, KINDS.again, 'a stop with a reason is no unexpected end');
 });
 
+test('where a start and an open spend their time, in one line (T183)', () => {
+    let up = 1;
+    const s = Starts.begin('p96_t', null, Object.assign(opts(), { loaded: { up: 300, bmw: 700 }, uptime: () => up }));
+    up = 2; s.mark('sdk');
+    s.openStep('ask'); assert.ok(!/opened/.test(s.line()), 'no tap, no open');
+    up = 10; s.tap();
+    up = 10.02; s.openStep('ask'); up = 10.64; s.openStep('hmi'); up = 10.7; s.openStep('ok'); s.openStep('ask');
+    up = 12; s.picture(); s.openStep('ok');
+    assert.ok(/up 300 bmw 700 node 1000 sdk 2000 pic 12000 ms, 1 opened, last 2000 \(ask 20, ok 700, hmi 640\) max 2000 ms$/.test(s.line()), s.line());
+    up = 20; s.tap(); up = 20.5; s.picture();
+    assert.ok(/2 opened, last 500 max 2000 ms$/.test(s.line()), s.line());
+});
+
 test('runText and the Starts and stops page', () => {
     assert.strictEqual(runText(45), '45 s');
     assert.strictEqual(runText(720), '12 min');

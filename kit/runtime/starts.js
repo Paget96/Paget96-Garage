@@ -23,10 +23,14 @@
  *   closedWhy(args)                             the end's text for MainApp's shutdown event, with what it says about it
  *   s.mark(step)                                how far the start is, once each: 'sdk' (the platform's part), 'draw' (the
  *                                               app can draw), 'init' (ready for the HMI), 'pic' (the first picture)
+ *                                               (opts.loaded: { up, bmw }, before begin: the app's first file ran, BMW's
+ *                                               library was loaded; from there to 'node' it is our own files)
  *   s.tap(), s.picture()                        a tap on the tile and the first picture after it: how long an open took
+ *   s.openStep(step)                            how far that open is: 'ask' (the HMI was asked for the screen), 'ok' (it
+ *                                               answered), 'hmi' (it says the screen shows)
  *   s.line()                                    the start and the opens in one line, for the report
- *   s.list()                                    newest first: { n, at, hu, kind, reason, t: { node, sdk, draw, init, pic },
- *                                               open: { n, last, max }, end: { why, run } }; t in ms since the process began
+ *   s.list()                                    newest first: { n, at, hu, kind, reason, t: { up, bmw, node, sdk, draw, init, pic },
+ *                                               open: { n, last, max, at: { ask, ok, hmi } }, end: { why, run } }; t in ms since the process began
  */
 const nodeFs = require('fs');
 const path = require('path');
@@ -49,6 +53,8 @@ function readList(fs, file) {
         return Array.isArray(v) ? v.filter((e) => e && typeof e === 'object' && Number.isFinite(e.n)) : null;
     } catch (e) { return null; }
 }
+// where the last open's time went: (ask 20, ok 640, hmi 900)
+const steps = (at) => { const b = ['ask', 'ok', 'hmi'].filter((k) => at && at[k] !== undefined).map((k) => k + ' ' + at[k]); return b.length ? ' (' + b.join(', ') + ')' : ''; };
 const lastN = (list) => (list && list.length ? list[list.length - 1].n : -1);
 
 class Starts {
@@ -64,6 +70,8 @@ class Starts {
         this.runs = [];
         this.mine = null;
         this.tapAt = null;
+        this.steps = null;
+        this.loaded = o.loaded || null;
     }
 
     static begin(id, dataDir, opts) {
@@ -91,7 +99,7 @@ class Starts {
         } else kind = 'first';
         let hu = null;
         try { hu = Math.round(huUptime()); } catch (e) { /* not known */ }
-        this.mine = { n: lastN(list) + 1, at: this.now(), hu, kind: KINDS[kind], t: { node: this._ms() } };
+        this.mine = { n: lastN(list) + 1, at: this.now(), hu, kind: KINDS[kind], t: Object.assign({}, this.loaded, { node: this._ms() }) };
         this.runs = list.concat([this.mine]).slice(-KEEP);
         this.kind = kind;
         this._save(true);
@@ -112,7 +120,12 @@ class Starts {
         this._save(step === 'pic');
     }
 
-    tap() { this.tapAt = this.up(); }
+    tap() { this.tapAt = this.up(); this.steps = {}; }
+
+    openStep(step) {
+        if (this.tapAt === null || !this.steps || this.steps[step] !== undefined) return;
+        this.steps[step] = Math.round((this.up() - this.tapAt) * 1000);
+    }
 
     /** The first picture on the screen after it was opened. A tap over 30 s ago opened something else. */
     picture() {
@@ -122,6 +135,7 @@ class Starts {
         if (s !== null && s <= 30) {
             const ms = Math.round(s * 1000), o = this.mine.open || (this.mine.open = { n: 0, last: 0, max: 0 });
             o.n++; o.last = ms; o.max = Math.max(o.max, ms);
+            o.at = this.steps || {};
         }
         if (this.mine.t.pic === undefined) this.mark('pic');
         else if (s !== null) this._save(false);
@@ -131,9 +145,9 @@ class Starts {
         const e = run || this.mine;
         if (!e) return null;
         const t = e.t || {}, o = e.open, bits = [];
-        ['node', 'sdk', 'draw', 'init', 'pic'].forEach((k) => { if (t[k] !== undefined) bits.push(k + ' ' + t[k]); });
+        ['up', 'bmw', 'node', 'sdk', 'draw', 'init', 'pic'].forEach((k) => { if (t[k] !== undefined) bits.push(k + ' ' + t[k]); });
         return (e.reason || 'start') + (Number.isFinite(e.hu) ? ' ' + e.hu + ' s after the unit' : '') +
-            (bits.length ? ', ' + bits.join(' ') + ' ms' : '') + (o ? ', ' + o.n + ' opened, last ' + o.last + ' max ' + o.max + ' ms' : '');
+            (bits.length ? ', ' + bits.join(' ') + ' ms' : '') + (o ? ', ' + o.n + ' opened, last ' + o.last + steps(o.at) + ' max ' + o.max + ' ms' : '');
     }
 
     end(why) {

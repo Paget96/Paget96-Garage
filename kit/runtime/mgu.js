@@ -18,9 +18,12 @@
  * is a real RHMI state rendered by the head unit's own HMI; graphics are PNGs
  * the app draws (canvas.js) and hands to the HMI as resources.
  */
+// how far the start was when the app's first file ran, and when BMW's library was loaded (starts.js 'up', 'bmw', T183)
+const LOADED = { up: Math.round(process.uptime() * 1000) };
 const fs = require('fs');
 const path = require('path');
 const { OnlineApp, logging } = require('oap-sdk');
+LOADED.bmw = Math.round(process.uptime() * 1000);
 const themes = require('./themes');
 const { Display } = require('./display');
 const { HmiText } = require('./hmi-text');
@@ -835,7 +838,7 @@ async function run(impl) {
 async function runInner(impl) {
     carclock.start(require('./signals'), log);
     require('./running').mark(SPEC.id);       // who this process is, for Health's Head unit page and the report
-    starts = require('./starts').Starts.begin(SPEC.id, DATA_DIR);
+    starts = require('./starts').Starts.begin(SPEC.id, DATA_DIR, { loaded: LOADED });
     log.info('start: ' + (starts.mine ? starts.mine.kind : 'not recorded'));
     // a perf: line once a minute and a CPU profile on SIGUSR2 (perf.js, T434)
     try { require('./perf').start({ proc: process, dataDir: DATA_DIR, note: fileLog }); } catch (e) { log.warn('perf: ' + (e && e.message || e)); }
@@ -1104,7 +1107,7 @@ async function runInner(impl) {
     const tracked = (SPEC.screens || []).concat(settingsScreen ? [{ name: 'SETTINGS' }] : []);
     tracked.forEach((s) => {
         const st = ui.comp(s.name);
-        if (st && st.on) st.on('visible', (ev) => ui._setVisible(s.name, !!(ev && ev.visible)));
+        if (st && st.on) st.on('visible', (ev) => { if (ev && ev.visible) starts.openStep('hmi'); ui._setVisible(s.name, !!(ev && ev.visible)); });
         // a popup over the screen (options, warnings, calls) takes its focus: the display hides
         // the GPU overlay meanwhile, so the popup is never covered
         if (st && st.on) st.on('focus', (ev) => ui._setFocus(s.name, !(ev && ev.focus === false)));
@@ -1152,9 +1155,9 @@ async function runInner(impl) {
                 : ui.rhmi.mapEntryState(uuid, mainState).then(() => { mapped[uuid] = true; });
         },
         prepare: () => (mainState && mainState.updateResources ? mainState.updateResources().catch(() => {}) : null),
-        openEntry: (uuid) => ui.rhmi.openEntryState(uuid),
+        openEntry: (uuid) => { starts.openStep('ask'); return ui.rhmi.openEntryState(uuid); },
         openMain: () => ui.rhmi.openState(mainName),
-        shown: () => ui._setVisible(mainName, true),
+        shown: () => { starts.openStep('ok'); ui._setVisible(mainName, true); },
         log: log,
     });
     // a tap on the home-screen widget opens the app
