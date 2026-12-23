@@ -1245,7 +1245,7 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
 - **Day and night.** Sunrise / sunset follows the car's own day and night; Light and Dark hold one ([how it looks](#apart-night)).
 - **Edge to edge.** Every app takes the whole screen: the side menu and its < start at the screen's left edge,
   with the same margin the pages use. There is no setting for it.
-- **Settings like the car's.** A list of sections on the left (the app's own, All apps, Display, Demo, Time, About) and
+- **Settings like the car's.** A list of sections on the left (the app's own, All apps, Display, Demo, Time, What's new, About) and
   the chosen section's settings on the right, so every control has room.
 - **Set once, for all apps.** Settings, All apps: Theme (Sunrise / sunset, Dark or Light), Follow ambient lighting (on by
   default), Colour (nine to pick from, used when the car has no ambient light or following is off), Steering wheel (left or right, for the pictures of the car), Language (English or Russian) and Units, with Pressure and Torque of their own. A change in one
@@ -1255,6 +1255,13 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
 
   ![Settings, All apps](docs/media/settings-all-apps.png)
 
+- **What's new (New).** Every app's Settings has a list of what its versions brought, the newest first, so an update never
+  leaves you guessing what changed.
+
+  ![Settings, What's new in Health](docs/media/settings-whats-new.png)
+
+- **Codes instead of typing (New).** Settings, About: tap Suggest an idea or any of our names and its QR code takes the donate
+  code's place. Scan it with your phone; a second tap brings the donate code back.
 - **Send a report.** Every app has it in Settings, About: see [Send a report](#send-a-report).
 - **Your popups stay on top.** An app must never cover the car's own popups (work in progress).
 
@@ -1455,7 +1462,7 @@ New apps, videos from the car and early builds show up here first:
 | Web | [paget96projects.com](https://paget96projects.com) |
 | GitHub | [Paget96](https://github.com/Paget96) |
 
-The same names are in every app's Settings, About.
+The same names are in every app's Settings, About: tap one and scan its code with your phone (New).
 
 ## Credits
 

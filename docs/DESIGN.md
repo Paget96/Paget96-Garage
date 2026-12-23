@@ -51,7 +51,7 @@ the car's own screens). The look lives in `lib/ui.js`, so every app gets it; the
 - **The word behind.** `watermark(cv, word, x, y, size)`: the page's state in large faint capitals behind it.
 - **Type and corners.** Labels in the regular font, numbers thin, corners 3 to 6 px; buttons have a thin edge.
 - **Settings.** A list of sections on the left (`sectionList()`): the app's own rows (one section, or one per
-  `row.group`), All apps (the shared settings), Display, Demo, Time and About (the maker, Send a report, the app's log); the chosen section's
+  `row.group`), All apps (the shared settings), Display, Demo, Time, What's new and About (the maker, Send a report, the app's log); the chosen section's
   rows on the right, flat, paged with up and down when they do not fit. `settingsShow(name)` opens a section.
 - **Popups and dialogs** fit what the screen shows (a zoomed app is narrower), in the page's blue with a thin
   edge and small corners.
@@ -279,6 +279,10 @@ draws the whole page as a list of sections and the chosen section's rows ("OS X 
 `reportPage(cv, flow, t, opts)` (a `lib/report.js` Flow): what will be sent, line by line, then the QR code
 (`lib/qr.js`, dark on white, whole pixels, quiet zone of 4 modules). Every app adds `UI.REPORT_TOPIC` to its
 How to use topics.
+
+**What's new** lists the app's lines in `lib/news.js`, under the title its Settings page has: a version and one plain sentence,
+newest first. A change the driver can see adds its line there and its Russian in `kit/runtime/locales/garage/ru.json` in the
+same change (`tests/news.test.js`). In About a tap on a row of `LINKS` puts that link's QR code in the donate code's place.
 
 **Every app is edge to edge** (owner 2026-12-04 21:53): there is no layout setting, and a value an older version
 saved under `layout` is ignored. On mgu-render's whole-screen page the side menu starts at the screen's left edge and
