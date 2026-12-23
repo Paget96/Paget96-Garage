@@ -225,6 +225,8 @@ class Glass {
     askStatus() { if (this.cr && this.cr.ready) this.cr.status(); }
     /** Whether the renderer says our picture is on the glass now. */
     up() { return !!this.layer && this.may === 'ok' && /^shown/.test(this.state); }
+    /** Whether this HUD's scene is the one BMW's own row was measured on (around.js): iDrive 7, 800 x 480. */
+    wide() { return this.scene.w === SCENE.w && this.scene.h === SCENE.h && !(this.cr && this.cr.backend === 'id8'); }
     /** The last minute into the log (lib/lastminute.js, T587), at most once a minute per reason. */
     _dump(reason) { if (this.lm) this.lm.dump(reason); }
     _drop() { this.safeAnim = 0; this.safeAt = null; this.pendAt = null; if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; this.own = false; }

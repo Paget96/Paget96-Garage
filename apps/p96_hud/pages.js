@@ -40,6 +40,8 @@ const APP_ROWS = [
     { key: 'speedAs', label: 'Speed', hint: 'The dashboard reads a little above the true speed', type: 'choice', default: 'true', options: [['true', 'True speed'], ['dash', 'As the dashboard']] },
     // the limit from the car's own camera (carlimit.js): off until a drive has shown it is BMW's sign
     { key: 'carLimit', label: 'Speed limit sign', hint: 'The limit your car\'s camera reads, red when you drive over it. Not tried in a car yet, the road signs count', type: 'bool', default: false },
+    // our picture around BMW's own HUD content (around.js), iDrive 7
+    { key: 'aroundBmw', label: 'Around BMW\'s speed', hint: 'BMW\'s speed and sign stay free, ours above them. A call\'s time and the cruise speed show beside them', type: 'bool', default: false },
     { key: 'clusterLook', label: 'Instrument cluster', hint: 'Our own dials, or six values between BMW\'s. BMW\'s gear, lamps and messages stay', type: 'choice', default: 'off', options: [['off', 'BMW\'s own'], ['theme', 'Our dials'], ['tiles', 'Six values']] },
     { key: 'clusterWhen', label: 'Cluster picture in', hint: 'Comfort and Eco Pro give BMW\'s cluster back', type: 'choice', default: 'sport', options: [['sport', 'Sport only'], ['always', 'Every mode']] },
     // T456 (I404): the light of our dials; By drive mode is red in Sport, silver in Comfort, teal in Eco Pro
@@ -142,7 +144,7 @@ const TOPICS = [
     { title: 'Calls come first', draw: ART.glassArt,
         text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a phone rings it stays off; once the call is answered it is back and stays for the whole call.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
     { title: 'Where it sits', draw: ART.positionArt,
-        text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.\n\niDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.' },
+        text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.\n\nAround BMW\'s speed, in Settings (iDrive 7, not tried on a car yet), keeps ours above BMW\'s row, with a call\'s time and the cruise speed beside it.\n\niDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.' },
     { title: 'After the car starts', draw: ART.startArt,
         text: 'The picture comes about half a minute after the car\'s display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     { title: 'Instrument cluster', draw: ART.clusterArt, note: 'Off until you turn it on. Not tried on a car yet.',
@@ -426,7 +428,7 @@ function unitsOf(get) {
 
 const PAGES = [pageHud, pagePosition, pageSetup];
 /** The settings for this car: a row for something only some cars send stays away until this one has sent it. */
-const hides = (sv, st) => ({ modeM: !st.mCar && sv.modeM !== 'hidden', oncomingArrow: !st.laneCar && sv.oncomingArrow !== true });
+const hides = (sv, st) => ({ modeM: !st.mCar && sv.modeM !== 'hidden', aroundBmw: st.narrow === true, oncomingArrow: !st.laneCar && sv.oncomingArrow !== true });
 let rowsKey = '', rowsNow = APP_ROWS;
 /** The wheel key's rows as this car has them: the key's name, plain words where another app has it or the car lists none. */
 function keyRow(r, st) {

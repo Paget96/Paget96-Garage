@@ -15,6 +15,7 @@
  *   const c = new Call(log);
  *   c.feed(v, now)     an aggregatedCallState value (a name or a number, bare or in a one-field object)
  *   c.keeps(now)       true while a call runs, is dialled or held, and KEEP_MS after it
+ *   c.running() / c.since()   a call is on (not ringing) / when it was answered on this clock, null: not known
  *   c.away(now)        true while the picture gives way to the call card (now: ms, a clock that is never set)
  */
 const IFACE = 'de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator';
@@ -36,13 +37,15 @@ function stateOf(v) {
 }
 
 class Call {
-    constructor(log) { this.log = log; this.state = null; this.ringAt = null; this.endAt = null; this.overAt = null; this.odd = false; this.stale = false; }
+    constructor(log) { this.log = log; this.state = null; this.ringAt = null; this.endAt = null; this.overAt = null; this.talkAt = null; this.odd = false; this.stale = false; }
     feed(v, now) {
         if (now === undefined) now = clock();
         const n = stateOf(v);
         if (n === null) { if (!this.odd && this.log) { this.odd = true; this.log.info('hud: call state not read: ' + JSON.stringify(v)); } return; }
         if (n === this.state) return;
         if (n === 1) { this.ringAt = now; this.stale = false; } else if (this.state === 1) this.endAt = n >= 2 ? null : now;
+        // answered now; a call that ran before this app started has no known start
+        if (n === 2 && this.state !== null && this.state !== 4) this.talkAt = now; else if (n < 2 || n === 3) this.talkAt = null;
         // the card stays a moment after the call: held until it has gone
         if (this.state >= 2 && n < 2) this.overAt = n === 0 ? now : null;
         if (this.log) this.log.info('hud: phone ' + LABEL[n] + (n === 1 ? ', the picture gives way to the call card' : ''));
@@ -50,6 +53,8 @@ class Call {
     }
     /** 'none' | 'ringing' | 'active' | 'dialing' | 'held' | 'not known'. */
     word() { return this.state === null ? 'not known' : LABEL[this.state]; }
+    running() { return this.state >= 2; }
+    since() { return this.talkAt; }
     keeps(now) {
         if (now === undefined) now = clock();
         if (this.state >= 2) return true;

@@ -141,6 +141,13 @@ beside it; the default is the true speed, which reads a little lower. If the car
 while it drives, a line is shown instead of an old number. Speed limit sign (setting, off by default): the limit the
 car's own camera reads, as a sign in our picture. Not tried in a car yet.
 
+Around BMW's speed (setting, off by default; iDrive 7 with the 800 x 480 HUD): BMW's own speed and limit sign stay free
+under our picture. Our speed is not shown a second time, the gearbox oil and the outside temperature take its place. Right of
+BMW's speed: a green phone with the call's time while a call runs, and the cruise control's set speed (green while it
+holds, grey while it waits), as BMW hides its own cruise readout while an app's picture is up. Something on BMW's part of
+the HUD the app has never seen there leaves only the gear and the revs at the top; what stays 20 s belongs there and is
+remembered. The cruise values are read as two other projects saw them on their cars, not yet confirmed on ours.
+
 During a call: the picture gives way while the phone rings and asks to stay from the moment the call is answered. Not
 tried in a car yet. Whenever the picture leaves the glass while it should be there, the app notes for how long and why
 (BMW's pop-up, a list, a warning); Send a report carries the last ten, without numbers, names or places.
@@ -226,7 +233,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/where-it-sits.gif" width="400" alt="Where it sits"></td>
-<td><b>10. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.<br><br>iDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.</td>
+<td><b>10. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.<br><br>Around BMW's speed, in Settings (iDrive 7, not tried on a car yet), keeps ours above BMW's row, with a call's time and the cruise speed beside it.<br><br>iDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/after-the-car-starts.gif" width="400" alt="After the car starts"></td>

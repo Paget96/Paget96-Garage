@@ -39,6 +39,8 @@
  *       down: null | [4, 3] the gears to shift down to while braking with hand shifting (downshift.js, T118),
  *       launch: null | { label, time, delta } (the launch time for 5 s, over every layout, launch.js, T118),
  *       power: null | { pct } (less torque than earlier this drive on a full pull, power.js, T588),
+ *       around: BMW's own speed and sign stand under ours (around.js): slots: [{ kind: 'call' | 'cruise', text, unit, dim }]
+ *       to their right, bare: only the gear and the revs at the very top,
  *       warn: null | { title, value, unit, advice, flash } (a large engine warning over everything, warn.js, T87) }
  */
 const { Canvas, ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
@@ -352,37 +354,40 @@ function track(cv, f) {
     const dl = lap.delta, dcol = !isNum(dl) ? P.text : dl <= 0 ? P.good : P.high;
     T(cv, isNum(dl) ? (dl > 0 ? '+' : '') + dl.toFixed(2) : '--', cx + 124, 174, 48, dcol, { font: 'bold' });
     revs(cv, cx - 320, 262, 560, 12, f);
-    hybridLine(cv, cx + 236, 298, f, cx - 320 + coldWord(cv, cx - 320, 298, f));
+    const wy = f.around ? 290 : 298;       // above BMW's own row
+    hybridLine(cv, cx + 236, wy, f, cx - 320 + coldWord(cv, cx - 320, wy, f));
     rpmText(cv, cx + 262, 278, f);
 }
 const LANE_OFF = [150, 200, 235, 95];
+// around BMW's row the turn card sits higher, so its last line stays above BMW's speed
+const turnUp = (f) => (f.around ? (f.guide ? 26 : 2) : 0);
 function turn(cv, f) {
-    const cx = 400, t = f.turn || {};
-    arrow(cv, cx - 200, 94, t.dir, P.acc);
+    const cx = 400, t = f.turn || {}, u = turnUp(f);
+    arrow(cv, cx - 200, 94 - u, t.dir, P.acc);
     const dist = (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : '');
-    T(cv, dist, cx - 130, 124, 44, P.text, { font: 'bold' });
+    T(cv, dist, cx - 130, 124 - u, 44, P.text, { font: 'bold' });
     // a roundabout: which exit
-    if (isNum(t.exit)) T(cv, 'exit ' + t.exit, cx - 114 + cv.textWidth(dist, 44, lit({ font: 'bold' })), 124, 26, P.acc, { font: 'bold' });
+    if (isNum(t.exit)) T(cv, 'exit ' + t.exit, cx - 114 + cv.textWidth(dist, 44, lit({ font: 'bold' })), 124 - u, 26, P.acc, { font: 'bold' });
     // the road's numbers as plates (T438), E-roads green, then the rest of the name
     let rx = cx - 130;
     (t.plates || []).forEach((p) => {
         const c = p.kind === 'europe' ? P.good : P.text, w = cv.textWidth(p.num, 22, lit({ font: 'bold' })) + 16;
         if (rx + w > cx + 222) return;
-        cv.strokeRoundRect(rx, 138, w, 30, 6, 2, c);
-        T(cv, p.num, rx + w / 2, 160, 22, c, { font: 'bold', align: 'center' });
+        cv.strokeRoundRect(rx, 138 - u, w, 30, 6, 2, c);
+        T(cv, p.num, rx + w / 2, 160 - u, 22, c, { font: 'bold', align: 'center' });
         rx += w + 8;
     });
     const name = t.plates && t.plates.length ? t.name : t.road;
-    if (name && drawable(name, 24) && cx + 218 - rx > 40) { const n = fitName(cv, name, 24, 20, cx + 218 - rx); T(cv, n.s, rx, 160, n.size, P.sub); }
-    if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
-    if (hasSign(f)) sign(cv, cx + 300, 112, 40, f.limit);
+    if (name && drawable(name, 24) && cx + 218 - rx > 40) { const n = fitName(cv, name, 24, 20, cx + 218 - rx); T(cv, n.s, rx, 160 - u, n.size, P.sub); }
+    if (t.eta) T(cv, t.eta, cx + 210, 124 - u, 20, P.sub, { align: 'right' });
+    if (hasSign(f)) sign(cv, cx + 300, 112 - u, 40, f.limit);
     // with the lanes' line the revs sit lower, also while the line is empty: nothing jumps during a route
     const g = f.guide ? 24 : 0;
-    if (g && Lanes.has(t)) Lanes.draw(cv, cx - 230, 196, 460, 32, t, { on: P.acc, off: LANE_OFF, line: LANE_OFF, text: P.sub, size: 22, lit: lit });
-    gearText(cv, cx - 270 + g, 266 + g, 64, f, 0);    // too small for the downshift arrows
-    revs(cv, cx - 220 + g, 252 + g, 470 - g * 2.5, 14, f);
-    hybridLine(cv, cx + 246 - g * 1.5, 290 + g, f, cx - 220 - g + coldWord(cv, cx - 220 - g, 290 + g, f));
-    rpmText(cv, cx + 262 - g * 1.5, 264 + g, f);
+    if (g && Lanes.has(t)) Lanes.draw(cv, cx - 230, 196 - u, 460, 32, t, { on: P.acc, off: LANE_OFF, line: LANE_OFF, text: P.sub, size: 22, lit: lit });
+    gearText(cv, cx - 270 + g, 266 + g - u, 64, f, 0);    // too small for the downshift arrows
+    revs(cv, cx - 220 + g, 252 + g - u, 470 - g * 2.5, 14, f);
+    hybridLine(cv, cx + 246 - g * 1.5, 290 + g - u, f, cx - 220 - g + coldWord(cv, cx - 220 - g, 290 + g - u, f));
+    rpmText(cv, cx + 262 - g * 1.5, 264 + g - u, f);
 }
 
 /**
@@ -466,19 +471,20 @@ function ticks(cv, x, y, w, f) {
     }
 }
 function minimal(cv, f) {
-    const cx = 400;
-    const gx = gearText(cv, cx - 130, 170, 110, f);
+    // around BMW's own row its speed says the speed: ours goes, the gear stands in the middle
+    const cx = 400, ar = !!f.around, wy = ar ? 279 : 300;
+    const gx = gearText(cv, ar ? cx : cx - 130, 170, 110, f);
     glowLine(cv, gx - 30, 186, 60);
     // above where the left turn arrow comes
     if (f.tyre) tyrePic(cv, cx - 300, 66, f.tyre);
-    T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
-    T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
+    if (!ar) T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
+    if (!ar) T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
     if (hasSign(f)) sign(cv, cx + 300, 108, 44, f.limit);
     if (isEv(f)) {
         evBar(cv, cx - 280, 236, 460, 14, f.hybrid);
         rpmText(cv, cx + 204, 248, f);
-    } else ticks(cv, cx - 280, 214, 560, f);
-    if (f.hybrid) hybridLine(cv, cx + 230, 300, f, cx - 240 + coldWord(cv, cx - 240, 300, f)); else coldWord(cv, cx, 300, f, 'center');
+    } else ticks(cv, cx - 280, ar ? 204 : 214, 560, f);
+    if (f.hybrid) hybridLine(cv, cx + 230, wy, f, cx - 240 + coldWord(cv, cx - 240, wy, f)); else coldWord(cv, cx, wy, f, 'center');
 }
 
 /** The launch time (launch.js, T118) for its 5 s, over the layout: f.launch { label, time (s), delta (s) | null }. */
@@ -504,6 +510,37 @@ function flapCard(cv, f) {
     T(cv, f.flap.sub, 400, 206, 30, P.text, { align: 'center' });
 }
 
+/** Around BMW's own row: what BMW hides while ours is up, to the right of its speed. */
+const SLOT_X = 417, SLOT_Y = 320, SLOT_END = 700, WAITS = [176, 190, 200, 255];
+function slots(cv, list) {
+    let x = SLOT_X;
+    (list || []).forEach((s) => {
+        const c = s.dim ? WAITS : P.good;
+        if (s.kind === 'call') {
+            // the handset: green disc, the receiver dark in it
+            cv.circle(x, SLOT_Y, 18, c); cv.roundRect(x - 10, SLOT_Y - 6, 20, 7, 3, BLACK);
+            cv.roundRect(x - 11, SLOT_Y - 5, 7, 11, 2, BLACK); cv.roundRect(x + 4, SLOT_Y - 5, 7, 11, 2, BLACK);
+        } else {
+            // a dial with its needle
+            cv.circle(x, SLOT_Y, 18, c); cv.circle(x, SLOT_Y, 13.5, BLACK); cv.line(x, SLOT_Y + 2, x + 8, SLOT_Y - 8, 4, c);
+        }
+        x += 30;
+        if (s.text) {
+            T(cv, s.text, x, SLOT_Y + 12, 34, s.kind === 'call' ? P.text : c, { font: 'bold' });
+            x += cv.textWidth(s.text, 34, lit({ font: 'bold' })) + 8;
+            // the rim fades there: the number goes before its unit
+            if (s.unit && x + cv.textWidth(s.unit, 20, lit()) <= SLOT_END) { T(cv, s.unit, x, SLOT_Y + 12, 20, P.sub); x += cv.textWidth(s.unit, 20, lit()); }
+        }
+        x += 40;
+    });
+}
+/** Something of BMW's we do not know: the gear and the revs alone, at the very top. */
+function bare(cv, f) {
+    gearText(cv, 257, 110, 88, f, 0);
+    revs(cv, 314, 84, 290, 16, f);
+    rpmText(cv, 622, 98, f);
+}
+
 const LAYOUTS = { drive, track, turn, minimal };
 /** The layout to draw for a saved choice: one this app no longer has (Map, until 0.1.147) shows as Minimal. */
 const layoutOf = (chosen) => (LAYOUTS[chosen] ? chosen : 'minimal');
@@ -512,6 +549,8 @@ const layoutOf = (chosen) => (LAYOUTS[chosen] ? chosen : 'minimal');
 const STILL = {
     track: (cv) => { tile(cv, 70, 82, 230, 120); tile(cv, 500, 82, 230, 120); },
     turn: (cv) => { tile(cv, 170, 60, 460, 132); },
+    turn2: (cv) => { tile(cv, 170, 58, 460, 132); },
+    turn26: (cv) => { tile(cv, 170, 34, 460, 132); },
 };
 const BLACK = [0, 0, 0, 255], stills = {};
 /** The canvas seen in the design space. */
@@ -549,8 +588,15 @@ function draw(canvas, f) {
         fade(canvas);
         return canvas;
     }
-    start(canvas, f.layout);
+    if (f.around && f.bare) {
+        canvas.clear(BLACK);
+        bare(scaled(canvas), f);
+        fade(canvas);
+        return canvas;
+    }
+    start(canvas, f.layout === 'turn' && f.around ? 'turn' + turnUp(f) : f.layout);
     (LAYOUTS[f.layout] || drive)(scaled(canvas), f);
+    if (f.around) slots(scaled(canvas), f.slots);
     // the turn arrows over every layout but Track (its lap tiles sit where they would)
     if (f.arrows && f.layout !== 'track') turnArrows(scaled(canvas), f.arrows);
     if (f.blind && f.layout !== 'track') blindBars(scaled(canvas), f.blind, f.marksAt);

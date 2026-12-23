@@ -319,6 +319,7 @@
     },
     {"key": "speedAs", "label": "Speed", "type": "choice", "default": "true", "options": [["true", "True speed"], ["dash", "As the dashboard"]]},
     {"key": "carLimit", "label": "Speed limit sign", "type": "bool", "default": false},
+    {"key": "aroundBmw", "label": "Around BMW's speed", "type": "bool", "default": false},
     {"key": "clusterLook", "label": "Instrument cluster", "type": "choice", "default": "off", "options": [["off", "BMW's own"], ["theme", "Our dials"], ["tiles", "Six values"]]},
     {"key": "clusterWhen", "label": "Cluster picture in", "type": "choice", "default": "sport", "options": [["sport", "Sport only"], ["always", "Every mode"]]},
     {"key": "clusterColour", "label": "Dial colour", "type": "choice", "default": "ice", "options": [["ice", "Ice blue"], ["mode", "By drive mode"], ["amber", "Amber"], ["green", "Green"], ["white", "White"]]},

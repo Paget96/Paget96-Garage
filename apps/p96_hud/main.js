@@ -69,6 +69,7 @@ const { PullWatch } = require('./power');
 const { ShiftPoint } = require('./shiftpoint');
 const { Downshift } = require('./downshift');
 const CarMap = require('./carmap');
+const AR = require('./around');
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();
 const { DriveMode, modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const { GearOil } = (function () { try { return require('./garage_gearoil'); } catch (e) { return require('../../lib/gearoil'); } })();
@@ -99,12 +100,14 @@ mgu.run({
         const sign = new CarSign(log);
         // the limit of the car's camera as a sign on the glass (setting carLimit), and how late the speed is, for the report
         const carLimit = new CarLimit(), speedLag = new SpeedLag();
+        // our picture around BMW's own content (setting aroundBmw)
+        const around = new AR.Around(path.join(ctx.dataDir, 'hudusual.json'), log, fs);
         // the same value carries a manual G8x's gear (kit cluster-gear.js): handed to the kit here, so the interface
         // keeps one watch instead of a second through the kit's group 'clusterDisplay' (T616)
         ctx.signals.watch('de.bmw.infotainment.displaydataserver.DisplayDataServer', '1', {
             functionalLibraryData: (v) => {
                 car.displayGear(v);
-                sign.feed('display', v); if (car.carPresent()) dash.feed(v, car.data().speed, now());
+                sign.feed('display', v); around.feed(v, steady()); if (car.carPresent()) dash.feed(v, car.data().speed, now());
             },
         }, log).catch((e) => log.warn('dashboard speed: ' + (e && e.message || e)));
         ctx.signals.watch('de.bmw.dass.TrafficSignRecognition', '1', {
@@ -247,7 +250,7 @@ mgu.run({
         const laneWatch = watchWhile(() => ctx.signals.watch(LANES, '1', { LanesDetection: (v) => laneModel.feed(v, steady()) }, log), log, 'lane model');
         setInterval(guard.wrap('extra signals', () => {
             const there = car.carPresent();
-            if (!there) { hybrid.reset(); laneModel.reset(); carLimit.reset(); }
+            if (!there) { hybrid.reset(); laneModel.reset(); carLimit.reset(); around.reset(); }
             hybridWatch(val('hybridHud') === true);
             laneWatch(val('oncomingArrow') === true || !laneModel.known());
         }), 1000);
@@ -277,6 +280,14 @@ mgu.run({
             f.hazard = live && val('hazardMark') !== false && !f.hold ? hazards.view(steady(), kmh) : null;
             f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap };
             f.flap = live ? flapSign : null;
+            // around BMW's own content: our speed is not said twice, the call and the cruise speed beside BMW's row
+            f.around = aroundOn();
+            if (f.around) {
+                const more = live ? [['Gearbox', outer.gearbox], ['Outside', outer.outside]].map((q) => ({ label: q[0], value: typeof q[1] === 'number' && isFinite(q[1]) ? String(Math.round(q[1])) : null, unit: '°C' })) : [];
+                f.readouts = AR.readouts(f.readouts, more);
+                f.slots = live ? around.slots(steady(), call, P.unitsOf(val).speedU) : [];
+                f.bare = live && around.unknown(steady());
+            }
             return f;
         }
         // the temperatures when they matter (T196, T367), the gear held through a shift with its letter (T397)
@@ -338,7 +349,8 @@ mgu.run({
         const glass = new Glass(log, LastMinute.create({ log, stall: ctx.stall }));
         // each time our picture left the glass while it was wanted there, and why (gaps.js), for Send a report
         const gaps = new Gaps(path.join(ctx.dataDir, 'hudgaps.json'), log, fs);
-        glass.onStatus = (text) => { mMode.table(text, steady()); gaps.table(text); };
+        const aroundOn = () => val('aroundBmw') === true && glass.wide();
+        glass.onStatus = (text) => { mMode.table(text, steady()); gaps.table(text); if (aroundOn()) around.table(text, steady()); };
         // the car's own state (F193): no picture goes up while it starts or ends, and it comes down at switch-off, so the
         // renderer never counts a display drop against the HUD; a car that never says its state is not held back
         const gate = new DriveGate();
@@ -388,7 +400,7 @@ mgu.run({
             if (mode === 'on' && call.away()) { gapStep(live, 'we give way to a ringing phone'); glass.show('away'); return; }
             if (ex) {
                 // the demo's numbers with its turn card, in the place as set now; never the car's values
-                const pl = place(), f = Object.assign(P.shown(D.frameAt(3600, rev()), P.unitsOf(val)), { layout: 'turn', example: true });
+                const pl = place(), f = Object.assign(P.shown(D.frameAt(3600, rev()), P.unitsOf(val)), { layout: 'turn', example: true }, aroundOn() ? { around: true, slots: [{ kind: 'call', text: '2:14' }, { kind: 'cruise', text: '90', unit: P.unitsOf(val).speedU }] } : {});
                 glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: false }, f);
                 return;
             }
@@ -400,6 +412,7 @@ mgu.run({
             const pl = place();
             glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: val('navTurn') !== false, safe: val('hudFailSafe') === true, over: live && call.keeps() }, f);
             gapStep(live && mode === 'on');
+            if (live && f.around && around.due(steady())) glass.askStatus();
             if (live && glass.sentNow) speedLag.sent(car.at && car.at.speed, Steady.now());
         }, true), 33);
 
@@ -586,7 +599,7 @@ mgu.run({
         }, true), 250);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
-        st.report = Report.forApp(ctx, { details: () => speedLag.lines().concat(gaps.lines()) }); st.keys = hudKey.page;
+        st.report = Report.forApp(ctx, { details: () => speedLag.lines().concat(gaps.lines(), around.lines()) }); st.keys = hudKey.page;
         ui.onVisible(guard.wrap('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
         if (ui.isVisible('MAIN')) setShown(true);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };
@@ -664,7 +677,7 @@ mgu.run({
             const pl = place(), pg = placeGroup();
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
-            st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
+            st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.narrow = !glass.wide(); st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
             st.keyName = hudKey.name; st.keyClash = HK.actionOf(val('hudKey')) ? hudKey.clash : null; st.keyList = hudKey.hold.supported; st.keySig = hudKey.page.sig();
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves

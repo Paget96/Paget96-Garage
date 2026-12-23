@@ -74,6 +74,15 @@ process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
     await sleep(150);
     assert.strictEqual(last.hold, true); assert.strictEqual(last.blind, null); assert.strictEqual(last.hazard, null);
     settings.set('holdMark', false); await sleep(100); assert.strictEqual(last.hold, false);
+    // around BMW's own content: our speed goes, a call's time and the cruise speed come
+    assert.ok(!last.around && last.readouts.some((r) => r.label === 'Speed'));
+    settings.set('aroundBmw', true);
+    send('de.bmw.infotainment.displaydataserver.DisplayDataServer', 'functionalLibraryData', { ldmSymColor: 'LDM_ACTIVE', cruiseCtrlSpeedHUD: 90 });
+    send('de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator', 'aggregatedCallState', 'DISCONNECTED');
+    send('de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator', 'aggregatedCallState', 'ACTIVE'); drive(0); await sleep(150);
+    assert.strictEqual(last.around, true); assert.ok(!last.bare && !last.readouts.some((r) => r.label === 'Speed'));
+    assert.deepStrictEqual(last.slots, [{ kind: 'call', text: '0:00', unit: null, dim: false }, { kind: 'cruise', text: '90', unit: 'km/h', dim: false }]);
+    settings.set('aroundBmw', false); await sleep(100); assert.ok(!last.around);
     // opened from a favourite button (When the app opens): the HUD goes, comes back, and says so on the glass
     const open = () => { visible.forEach((f) => f('MAIN', true)); visible.forEach((f) => f('MAIN', false)); };
     open(); assert.strictEqual(store.hudOn, 'on', 'off by default');
