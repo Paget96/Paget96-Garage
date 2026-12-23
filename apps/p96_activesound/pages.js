@@ -232,7 +232,8 @@ const TOPICS = [
         text: 'On Setup. Start low and find the level at which you still hear everything around you. Tone makes it duller or more open. Crackle is the popping when you lift off; set 0 for none.' },
     { title: 'When it goes quiet', draw: quietArt,
         text: 'At once for a phone call, in reverse and until you drive on, and for the head unit\'s voice and warnings. It comes back by itself.\n\n' +
-            'The first time, try it standing: play it, let the navigation speak and put the car in reverse. If you do not hear everything as before, leave it off and send a report from Settings.' },
+            'It cannot go quiet for beeps the car makes by itself while you drive forward: they are not announced to apps. Keep it low enough to hear them.\n\n' +
+            'New: nobody has tried it in a car yet. The first time, try it standing: play it, let the navigation speak and put the car in reverse. If you do not hear everything as before, leave it off and send a report from Settings.' },
     { title: 'Nothing is changed', draw: overArt,
         text: 'The app writes nothing to the car\'s control units and changes no coding. It asks the head unit to play a sound and gives the speakers back when it is off. It never sets the car\'s volume.\n\n' +
             'Pedestrians and other drivers do not hear it: it plays only inside.' },

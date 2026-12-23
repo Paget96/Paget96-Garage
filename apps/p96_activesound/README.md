@@ -53,6 +53,9 @@ Broadcast signals only: the engine speed and torque, the speed, the gear, the ca
 cluster's clock and the ambient light's colour. It asks the head unit's audio manager to play its sound and what else
 plays. With the wheel key on, also the wheel's keys, read only. It uses no internet.
 
+When you open Send a report, it also looks through the head unit's own list of signals for the names of BMW's engine
+sound setting. Names only, nothing is asked of the car or changed.
+
 ## Limits
 
 - **Beeps the car makes by itself while you drive forward are not announced to apps.** The sound does not lower them, but
@@ -100,7 +103,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_activesound/howto/when-it-goes-quiet.gif" width="400" alt="When it goes quiet"></td>
-<td><b>6. When it goes quiet</b><br><br>At once for a phone call, in reverse and until you drive on, and for the head unit's voice and warnings. It comes back by itself.<br><br>The first time, try it standing: play it, let the navigation speak and put the car in reverse. If you do not hear everything as before, leave it off and send a report from Settings.</td>
+<td><b>6. When it goes quiet</b><br><br>At once for a phone call, in reverse and until you drive on, and for the head unit's voice and warnings. It comes back by itself.<br><br>It cannot go quiet for beeps the car makes by itself while you drive forward: they are not announced to apps. Keep it low enough to hear them.<br><br>New: nobody has tried it in a car yet. The first time, try it standing: play it, let the navigation speak and put the car in reverse. If you do not hear everything as before, leave it off and send a report from Settings.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_activesound/howto/nothing-is-changed.gif" width="400" alt="Nothing is changed"></td>

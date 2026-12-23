@@ -1,8 +1,8 @@
 {
   "id": "p96_activesound",
   "title": "Active Sound",
-  "description": "The sound of another engine through your car's speakers, made live from your engine's own speed and torque: eight engines to choose from, over your music. Off until you switch it on, quiet for calls, reverse and the car's voice. Nothing is written to the car",
-  "version": "0.0.1",
+  "description": "The sound of another engine through your car's speakers, made live from your engine's own speed and torque: eight engines to choose from, over your music. Off until you switch it on, quiet for calls, reverse and the car's voice. Nothing is written to the car. New, not tried in a car yet: beeps the car makes by itself while you drive forward do not lower it",
+  "version": "0.0.2",
   "draft": true,
   "vendor": "custom",
   "loggingId": "PGA1",
