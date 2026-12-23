@@ -278,6 +278,7 @@ async function watch(iface, instance, handlers, log, opts) {
  * this unit's catalog whose name matches (a name that differs per firmware, T461), and write them, best first, in
  * kit/found-signals.json ({ interface: [names] }). No file (no "_find", or nothing matched): nothing found.
  *   signals.found(iface) -> [names, best first]
+ *   signals.foundAll() -> { interface: [names] }, all of them
  *   signals.watchFound(iface, instance, fn(value, name), log, opts) -> watch() of every found field, or a result
  *       with its error when none was found
  */
@@ -288,6 +289,13 @@ function found(iface) {
     }
     const list = foundMap[iface];
     return Array.isArray(list) ? list.filter((n) => typeof n === 'string' && n).slice() : [];
+}
+/** Every interface with found fields: { interface: [names] }. */
+function foundAll() {
+    found('');
+    const out = {};
+    Object.keys(foundMap).forEach((i) => { const n = found(i); if (n.length) out[i] = n; });
+    return out;
 }
 function watchFound(iface, instance, fn, log, opts) {
     const names = found(iface);
@@ -343,6 +351,6 @@ function onAvailable(p, fn, log) {
         .then(() => { if (p.isAvailable && p.isAvailable()) tell(true); });
 }
 
-module.exports = { MAX_WATCHES, MAX_ON, watch, watching, shown, live: () => live.size, _wakeCheck: wakeCheck, _woke: woke, found, watchFound,
+module.exports = { MAX_WATCHES, MAX_ON, watch, watching, shown, live: () => live.size, _wakeCheck: wakeCheck, _woke: woke, found, foundAll, watchFound,
     _jobStuck: (ms) => { jobStuckMs = ms || JOB_STUCK_MS; },
     _foundFrom: (f) => { foundFile = f; foundMap = null; }, proxy, call, set, on, onAvailable, loadConfig, hasNative: () => !!someip };

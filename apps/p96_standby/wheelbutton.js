@@ -21,7 +21,7 @@ class WheelButton {
         this.key = WK.keyOf(o.saved);
         this.taken = null;         // the other app that answers to this key
         this.said = null; this.at = -Infinity;
-        this.hold = new WK.Hold({ on: () => !!this.action() && !this.taken && o.shown(), key: () => this.key, car: o.car, read: o.read, log: o.log, now: o.now,
+        this.hold = new WK.Hold({ signals: o.signals, on: () => !!this.action() && !this.taken && o.shown(), key: () => this.key, car: o.car, read: o.read, log: o.log, now: o.now,
             onHold: () => { this.table(true); if (this.action() && !this.taken) { o.log.info('wheel key held: ' + this.action()); o.act(this.action()); } } });
         this.page = new KeyPage({ hold: this.hold, app: APP, key: () => this.key, live: o.live, now: o.now, table: o.table, other: OTHER, log: o.log,
             save: (k) => { this.key = k; this.table(true); o.save(); } });

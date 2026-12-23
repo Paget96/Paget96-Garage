@@ -97,7 +97,8 @@ light off, and back on the next time. A short press does nothing here, and the k
 do not pick one that does something when held. The keys are only read (the body unit's own list), only while the car stands with the
 ignition on, and not during a show. A key another Garage app answers to is refused, and left to that app if it takes it later; the
 row then says so. A car that does not list its wheel keys: the favourite button above. With the PIN lock on, picking a key asks for
-the PIN; the held key does not, like the Night button. The light shows stay on the high beam stalk. Not tried on a car yet.
+the PIN; the held key does not, like the Night button. The light shows stay on the high beam stalk.
+Choose also hears the car's other buttons where the head unit announces them (see Another key in the [Exhaust page](../p96_exhaust/README.md)). Not tried on a car yet.
 
 <img src="../../docs/media/p96_lights/key.png" width="800" alt="Choose a key: the wheel key the car reported, with OK to use it">
 

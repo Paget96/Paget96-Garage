@@ -1383,7 +1383,7 @@ mgu.run({
             if (taken !== keyTaken) { keyTaken = taken; if (taken) log.info('wheel key: ' + taken + ' answers to it'); changed(); }
         };
         setInterval(safe('wheel key table', tellKey), 1000);
-        const keepHold = new WK.Hold({ log: log, key: keepKey, now: () => Steady.now(),
+        const keepHold = new WK.Hold({ log: log, signals: ctx.signals, key: keepKey, now: () => Steady.now(),
             on: () => keepOn() && !keyTaken && link.available,
             car: () => ({ speed: fresh(live.speed, live.speedAt, Steady.now(), 2500), cond: carState, awake: carState === null ? fresh(live.rpm, live.rpmAt, Steady.now(), 5000) > 0 : carState >= 7 }),
             read: () => link.readKey(),

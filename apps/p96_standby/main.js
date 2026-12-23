@@ -493,7 +493,7 @@ mgu.run({
         };
         /* ---------- a held wheel key (wheelbutton.js): off until turned on ---------- */
         const busy = () => st.pin || st.noteEdit || st.wxEdit || st.wxNet;
-        const wheelBtn = new WheelButton({ log: log, now: now, saved: saved.wheelKey,
+        const wheelBtn = new WheelButton({ log: log, signals: ctx.signals, now: now, saved: saved.wheelKey,
             // the heating only on a car that reports it
             action: () => { const a = val('heldKey'); return usingDemo() || (a === 'heat' && !wheel.has()) ? 'off' : a; },
             shown: () => shown && st.page === 'main' && !busy(),

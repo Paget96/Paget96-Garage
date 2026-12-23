@@ -568,7 +568,7 @@ mgu.run({
             keySign = n.words; keySignAt = Steady.now();
             log.info('hud: ' + n.words.title + ' (' + action + ')');
         };
-        const hudKey = new HK.HudKey({ log: log, file: path.join(ctx.dataDir, 'wheelkey.json'), fs: fs, now: () => Steady.now(),
+        const hudKey = new HK.HudKey({ log: log, signals: ctx.signals, file: path.join(ctx.dataDir, 'wheelkey.json'), fs: fs, now: () => Steady.now(),
             action: () => val('hudKey'), demo: usingDemo, run: runHud,
             live: () => !keyLink || keyLink.available,
             car: () => ({ speed: Steady.now() - sampleAt < 2500 ? (car.data() || {}).speed : null, cond: carState.state, awake: carState.ignition() !== false }),

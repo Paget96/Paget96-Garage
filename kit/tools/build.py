@@ -436,6 +436,7 @@ def build_ui(spec, language='en', hmi='ID7'):
 
 
 FIND_MAX = 6
+FIND_ANY_MAX = 40
 
 
 def check_description(xml, ui, state_ids):
@@ -468,7 +469,7 @@ def check_description(xml, ui, state_ids):
             raise SystemExit('screen description: screen %s has state id %s, which is no container' % (name, cid))
 
 
-def find_rule(iface, rule):
+def find_rule(iface, rule, top=FIND_MAX):
     """An interface's "_find" in app.json, checked on every build (also the PC's), so a wrong one stops the build here
     and never on the head unit: {"names": [patterns, best first], "mode": "rs", "max": 6}. A field whose name differs
     per firmware (T461): at install the build adds the fields of this unit's catalog whose whole name matches a pattern
@@ -478,13 +479,13 @@ def find_rule(iface, rule):
         return None
     names = rule.get('names') if isinstance(rule, dict) else None
     mode = rule.get('mode', 'rs') if isinstance(rule, dict) else None
-    most = rule.get('max', FIND_MAX) if isinstance(rule, dict) else None
+    most = rule.get('max', top) if isinstance(rule, dict) else None
     if not (isinstance(names, list) and names and all(isinstance(n, str) and n for n in names)):
         raise SystemExit('_find of %s needs "names": a list of name patterns, not %r' % (iface, rule))
     if not (isinstance(mode, str) and mode and set(mode) <= set('rs')):
         raise SystemExit('_find of %s: "mode" is r, s or rs (a found field is never written), not %r' % (iface, mode))
-    if not (isinstance(most, int) and not isinstance(most, bool) and 1 <= most <= FIND_MAX):
-        raise SystemExit('_find of %s: "max" is 1 to %d, not %r' % (iface, FIND_MAX, most))
+    if not (isinstance(most, int) and not isinstance(most, bool) and 1 <= most <= top):
+        raise SystemExit('_find of %s: "max" is 1 to %d, not %r' % (iface, top, most))
     try:
         # the whole name, written for any python 3 the unit may have (no re.fullmatch before 3.4)
         return [re.compile('(?:%s)\\Z' % n, re.IGNORECASE) for n in names], mode, most
@@ -513,6 +514,7 @@ def manifest_for(spec):
         else:
             entry = '*'
         proxies[iface] = entry
+    find_rule('"findAny"', spec.get('findAny'), FIND_ANY_MAX)
     # the car's time zone for every app (kit/runtime/carclock.js), beside the app's own KombiIF fields
     k = proxies.get(CLOCK_IFACE)
     if k is None:
@@ -547,18 +549,29 @@ def fit_to_unit(manifest, spec, catalog=None, found=None):
     deep), an interface whose base the unit lacks goes whole, a getter, notifier or setter counts only when it is set
     (not null, 0 or empty), a member only when its entry is, and an interface the unit has no instance map for goes
     whole even when the app asks for any instance. An interface's "_find" (find_rule) adds the unit's own fields that
-    match; found, a dict, gets {interface: [the names added]}, for kit/found-signals.json."""
+    match; found, a dict, gets {interface: [the names added]}, for kit/found-signals.json. app.json "findAny" is the
+    same rule for every interface of the unit with an instance 1 ("max" 40 at most, six an interface), also ones app.json
+    does not name. An interface named only for its "_find" is asked for only where a catalog shows what it has: in a
+    package built elsewhere it goes, or a unit without it would refuse the whole app."""
+    def unseen():
+        """No catalog to look in: the interfaces named only for their "_find" go, the rest stays as asked."""
+        for iface, f in spec.get('signals', {}).items():
+            entry = manifest['proxies'].get(iface)
+            if isinstance(f, dict) and f.get('_find') and isinstance(entry, dict) and not set(entry) - {'instances'}:
+                del manifest['proxies'][iface]
+        return {}
+
     path = catalog or UNIT_CATALOG
     if not os.path.isfile(path):
-        return {}
+        return unseen()
     try:
         with open(path, encoding='utf-8') as f:
             db = json.load(f)
         have, instance_ids = db.get('interfaces'), db.get('instanceIDs')
     except (OSError, ValueError, AttributeError):
-        return {}
+        return unseen()
     if not isinstance(have, dict) or not have:
-        return {}
+        return unseen()
     if not isinstance(instance_ids, dict):
         instance_ids = None
     signals = spec.get('signals', {})
@@ -569,6 +582,13 @@ def fit_to_unit(manifest, spec, catalog=None, found=None):
     def is_set(v):
         """Set as the Store's JavaScript sees it: an empty map or list counts, null, false, 0 and '' do not."""
         return isinstance(v, (dict, list)) or bool(v)
+
+    def can(f, mode):
+        """A found field has this access for certain: set, and no id of 0 in it, which BMW's generator refuses the
+        whole app for (SteeringWheelPushButton.requestSteerWheelFunctions, an upstream note)."""
+        def there(v):
+            return is_set(v) and not (isinstance(v, dict) and any(x in (0, '0', '0x0', '0x0000') and not isinstance(x, bool) for n, x in v.items() if n.lower().endswith('id')))
+        return all(there(f.get({'r': 'getter', 's': 'notifier'}[c])) for c in mode)
 
     def table(x):
         """A catalog member list as {name: entry} (the catalog keeps a map; a list of {name} is taken too)."""
@@ -671,7 +691,7 @@ def fit_to_unit(manifest, spec, catalog=None, found=None):
                     f = fields.get(n)
                     if n in attrs or n in took or not isinstance(f, dict) or not p.match(n):
                         continue
-                    if all(is_set(f.get({'r': 'getter', 's': 'notifier'}[c])) for c in mode):
+                    if can(f, mode):
                         took.append(n)
             for n in took:
                 attrs[n] = mode
@@ -685,6 +705,38 @@ def fit_to_unit(manifest, spec, catalog=None, found=None):
             missing[iface + ': ' + ', '.join(gone)] = reason.get(iface) or 'these signals'
             if not any(entry.get(k) for k in ('attributes', 'methods', 'broadcasts')):
                 del proxies[iface]
+    # "findAny": the unit's own interfaces app.json does not name
+    try:
+        rule = find_rule('"findAny"', spec.get('findAny'), FIND_ANY_MAX)
+    except SystemExit:
+        rule = None
+    if rule and instance_ids is not None:
+        patterns, mode, most = rule
+        left = most
+        for iface in sorted(have):
+            unit, known_inst, entry = have[iface], instance_ids.get(iface), proxies.get(iface)
+            if left <= 0:
+                break
+            if not isinstance(unit, dict) or not isinstance(known_inst, dict) or not known_inst.get('1') or (entry is not None and (
+                    not isinstance(entry, dict) or entry.get('instances') not in ('1', ['1']))):
+                continue
+            try:
+                fields = members(unit, 'fields')
+            except LookupError:
+                continue
+            attrs = dict((entry or {}).get('attributes') or {})
+            took = []
+            for p in patterns:
+                for n in sorted(fields):
+                    if len(took) < min(FIND_MAX, left) and n not in attrs and n not in took and isinstance(fields[n], dict) and p.match(n) and can(fields[n], mode):
+                        took.append(n)
+            if not took:
+                continue
+            attrs.update((n, mode) for n in took)
+            proxies[iface] = dict(entry or {'instances': '1'}, attributes=attrs)
+            left -= len(took)
+            if found is not None:
+                found[iface] = found.get(iface, []) + took
     return missing
 
 

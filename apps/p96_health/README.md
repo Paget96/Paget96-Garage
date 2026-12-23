@@ -101,6 +101,7 @@ control's Cancel, or another one picked in Settings (hold it, the app shows whic
 Only then Health reads the body unit's list of the wheel's keys (`22 E4 B4`), never while driving. A sign says it was
 kept, on the head-up display or the cluster (with our HUD app). Not tried on a car yet; a car that does not list its
 keys says so in Settings.
+Choose also hears the car's other buttons where the head unit announces them (see Another key in the [Exhaust page](../p96_exhaust/README.md)).
 The Diagnose page learns how this car usually behaves in each condition and shows what left its usual line: the
 forward g for the engine torque in each gear, the engine speed for the road speed in each gear, the boost for the
 torque at each 1000 rpm, the engine oil for the coolant temperature, and the sideways g for the steering at each

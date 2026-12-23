@@ -900,7 +900,7 @@ mgu.run({
             sign = FS.words(r); signAt = Steady.now(); share.put(r); changed();
             setTimeout(safe('flap sign', changed), FS.SHOW_MS + 100);
         };
-        const cancelKey = new CK.CancelKey({ log: log, key: flapKey,
+        const cancelKey = new CK.CancelKey({ log: log, signals: ctx.signals, key: flapKey,
             action: () => (!useDemo() && caps().flap && link.available ? settings.get('cancelFlap') : null),
             // a standing car may send its speed only when it changes: an old exact 0 stands while the ignition is known to be on
             car: () => ({ speed: v.speed === 0 && carState.ignition() ? 0 : fresh('speed', 2500), cond: carState.state, awake: awake() }),

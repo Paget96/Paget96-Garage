@@ -93,7 +93,8 @@ GitHub. That download is the Store's own, under its own rules; the apps add noth
 
 ## Check it yourself
 
-All of this is open source. What each app reads is in its `apps/<id>/app.json`; what a report carries is in
+All of this is open source. What each app reads is in its `apps/<id>/app.json`; with `"buttons"` there, also the buttons
+of `lib/buttons.json`, only listened to; what a report carries is in
 `lib/report.js`; the only internet use is `apps/p96_health/online.js` and
 `apps/p96_standby/weather.js`; the log to the phone is `lib/logshare.js` and `renderer/src/phonefile.c`. Questions: open
 an [issue](https://github.com/Paget96/Paget96-Garage/issues).

@@ -166,12 +166,12 @@ if (CAR) {
     {
         const { KeyPage } = require('../lib/keypage'), WK = require('../lib/wheelkey');
         let t = 0, table = [];
-        const hold = { supported: true, up: true, ready() { return this.up; }, watch() {} };
+        const hold = { supported: true, up: true, ready() { return this.up; }, watch() {}, list0: undefined };
         const kp = new KeyPage({ hold, app: 'p96_exhaust', key: () => WK.CANCEL, save() {}, now: () => t,
             other: 'Put Exhaust on one of the car\'s favourite buttons instead. With Settings, When the app opens, one press sets the flap and shows it.' });
         const REST = [0, 0, 0, 0, 0, 0, 0, 0, 0], key = (i, b) => REST.map((x, k) => (k === i ? b || 1 : x));
         const feed = (list, ms) => { for (let q = 0; q < (ms || 750); q += 250) { t += 250; kp.w.feed(list); } };
-        const page = (n, mode, go) => shot('key_' + n, () => { V.mode = 'settings'; V.keys = kp; hold.supported = true; hold.up = true; table = []; kp.o.table = null; kp.open(mode); go(); });
+        const page = (n, mode, go) => shot('key_' + n, () => { V.mode = 'settings'; V.keys = kp; hold.supported = true; hold.up = true; table = []; kp.o.table = null; hold.list0 = undefined; kp.open(mode); go(); });
         page('try', 'try', () => feed(REST));
         page('trydown', 'try', () => feed(key(5)));
         page('tryseen', 'try', () => { feed(key(5)); feed(REST); });
@@ -189,6 +189,13 @@ if (CAR) {
         page('two', 'pick', () => { feed(REST); feed(key(7).map((x, i) => (i === 3 ? 1 : x)), 250); });
         page('stuck', 'pick', () => { feed(REST); feed(key(7), 9000); });
         page('none', 'pick', () => feed(REST, 11000));
+        // a car that announces more buttons: the same page with its other words (lib/buttons.js)
+        const any = (n, o) => { page('any_' + n, 'pick', () => { kp.w = Object.assign({ alive: true, over: true }, o); }); };
+        const sig = (field, down) => ({ sig: 'a.SteeringWheelPushButton', field: field, leaf: '', down: [down || 1], rest: 0 });
+        any('wait', { state: 'wait', over: false }); any('none', { state: 'none' }); any('risk', { state: 'risk' });
+        any('known', { state: 'done', key: sig('statusSearchSwitch1', 2) }); any('voice', { state: 'done', key: sig('statusPTTButton1') });
+        any('plain', { state: 'done', key: sig('statusPushButtonParkDistanceControlRearCamera') });
+        page('any_other', 'try', () => { hold.list0 = false; });
         const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'keys-'));
         WK.publish('p96_datalog', 'Datalog', [{ key: { at: 7, down: [1], rest: 0 }, from: 4000 }], { tmp: dir });
         page('used', 'pick', () => { kp.o.table = { tmp: dir }; feed(REST); feed(key(7), 2000); feed(REST, 250); });

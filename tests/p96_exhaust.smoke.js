@@ -48,7 +48,7 @@ fs.writeFileSync(path.join(dir, 'garage_drivemode.js'), fs.readFileSync(path.joi
 fs.writeFileSync(path.join(dir, 'garage_ambient.js'), fs.readFileSync(path.join(ROOT, 'lib', 'ambient.js')));
 fs.writeFileSync(path.join(dir, 'garage_guard.js'), fs.readFileSync(path.join(ROOT, 'lib', 'guard.js')));
 fs.writeFileSync(path.join(dir, 'garage_regenshare.js'), fs.readFileSync(path.join(ROOT, 'lib', 'regenshare.js')));
-['pin', 'wheelkey', 'keypage', 'flapshare'].forEach((n) => fs.writeFileSync(path.join(dir, 'garage_' + n + '.js'), fs.readFileSync(path.join(ROOT, 'lib', n + '.js'))));
+['pin', 'wheelkey', 'buttons', 'keypage', 'flapshare'].forEach((n) => fs.writeFileSync(path.join(dir, 'garage_' + n + '.js'), fs.readFileSync(path.join(ROOT, 'lib', n + '.js'))));
 // every string drawn, so a test can look at the words on the page
 const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }

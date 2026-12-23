@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.240",
+  "version": "0.1.241",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -15,6 +15,7 @@
     "cluster-render": "0.9.14"
   },
   "_requires": "cluster-render 0.9.14 or newer: 0.8.18 keeps the HUD up past 10 s, 0.8.25 offers the picture again after the cluster restarts, 0.9.14 keeps to a lower upload after the cluster stopped answering",
+  "buttons": true,
   "signals": {
     "de.bmw.powertrain.AcceleratorPedal": {
       "_optional": "the accelerator, so a full pull with less power than earlier in the drive is marked",

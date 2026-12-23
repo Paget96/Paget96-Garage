@@ -1,0 +1,12 @@
+{
+  "why": "the car's own buttons, for one the driver picks (lib/buttons.js)",
+  "find": {
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": ["statusSearchSwitch1", "statusRotaryPress", "operationSteerWheelFAV", "statusPTTButton.*", "(status|operation).*(phone|telephone|volume).*", "(status|operation).*(button|switch|press).*"],
+    "de.bmw.infotainment.controlelements.FrontCCU": ["statusPushButtonsState", "(status|operation).*button.*"],
+    "de.bmw.infotainment.ControllerElements": ["(status|operation).*button.*"],
+    "de.bmw.infotainment.vehicle.CDS2": ["statusPushButton.*"],
+    "de.bmw.infotainment.vehicle.Vehicle2": ["statusPushButton.*"],
+    "de.bmw.body.DoorsWindowsRoofMirrors": ["statusPushButton.*"]
+  },
+  "any": { "names": ["(status|operation).*(push_?button|hard_?key|taster|key_?press|key_?state).*", "(status|operation).*button.*"], "mode": "s", "max": 40 }
+}

@@ -195,6 +195,14 @@ called Wheel key and a number, with a lamp that lights while you press. Resume i
 Garage app already uses. Tap the key's name to try it. A car whose body unit does not list the keys says so there; put
 Exhaust on a favourite button instead (When the app opens).
 
+**Any other button of the car.** Choose also listens to every button the head unit tells apps about, on the wheel or
+elsewhere: hold one, the app names it, says what else it does in the car, and uses it after OK. Which ones a car tells is
+not known ahead; in other people's cars the wheel's skip keys, roller, favourite and voice keys were seen. A button that
+the car keeps to itself cannot be used, and the page says so. Anything named after the brakes, gears, stability, the
+engine, hazard lights or cruise control is refused. The button always keeps its own job. These buttons are only listened
+to, and only in an app installed from our GitHub address, which is built on the head unit itself; the ready made packages
+have the wheel's list alone. Send a report says what changed while each button was held. Not tried on a car yet.
+
 **What the flap did.** After the hold a sign stays for 3 seconds: open, closed or auto, and whether the car confirmed it, or
 that the flap was not switched and why. With our HUD app it is on the head-up display, and on the instrument cluster while
 the HUD is off or the car has none (iDrive 7; on iDrive 8 apps have no place on the cluster). Shown + tone plays a short tone

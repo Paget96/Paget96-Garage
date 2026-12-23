@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.218",
+  "version": "0.6.219",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -13,6 +13,7 @@
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.3.1"
   },
+  "buttons": true,
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
       "_optional": "the car's day or night, for the Sunrise / sunset theme and Dimmer at night; 12 or 24 hours, for the times",

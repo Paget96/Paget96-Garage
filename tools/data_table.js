@@ -39,6 +39,14 @@ function rows(spec) {
     });
 }
 
+/** app.json "buttons" (lib/buttons.js): what a build on the unit may add, in words. */
+function buttons(spec) {
+    if (!spec.buttons) return null;
+    const f = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib', 'buttons.json'), 'utf8'));
+    return 'Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From '
+        + Object.keys(f.find).map(short).join(', ') + (spec.buttons === 'all' ? ', and up to ' + f.any.max + ' fields named like a button in any other interface' : '') + '.';
+}
+
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 function appTable(spec) {
@@ -50,6 +58,7 @@ function appTable(spec) {
     const changes = r.filter((x) => x.changes.length);
     out.push('', changes.length ? 'Writes or calls: ' + changes.map((x) => short(x.iface) + ' (' + x.changes.join(', ') + ')').join('; ') + '.'
         : 'Only reads: no field written, no method called.');
+    if (buttons(spec)) out.push('', buttons(spec));
     return out.join('\n');
 }
 
@@ -90,7 +99,7 @@ function table(list, proxies) {
         .concat(list.map(appTable).join('\n\n'), '', platformTable(proxies), '').join('\n');
 }
 
-module.exports = { rows, appTable, table };
+module.exports = { rows, buttons, appTable, table };
 
 if (require.main === module) {
     const args = process.argv.slice(2), at = args.indexOf('--out');

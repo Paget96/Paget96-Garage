@@ -17,7 +17,7 @@ const nextMode = (action, cur) => (cur === 'OPEN' ? (action === 'openclose' ? 'C
 class CancelKey extends WK.Hold {
     /** o: { action() -> 'toggle' | 'openclose' | null, key() -> the key (none: Cancel), car(), read(), onHold(action), log, now } */
     constructor(o) {
-        super({ on: () => !!actionOf(o.action()), key: o.key || (() => WK.CANCEL), car: o.car, read: o.read, log: o.log, now: o.now,
+        super({ signals: o.signals, on: () => !!actionOf(o.action()), key: o.key || (() => WK.CANCEL), car: o.car, read: o.read, log: o.log, now: o.now,
             onHold: () => o.onHold(actionOf(o.action())) });
     }
 }

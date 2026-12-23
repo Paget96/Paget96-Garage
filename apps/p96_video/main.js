@@ -420,7 +420,7 @@ mgu.run({
             if (taken !== keyTaken) { keyTaken = taken; if (taken) log.info('wheel key: ' + taken + ' answers to it'); }
         };
         setInterval(safe('wheel key table', tellKey), 1000);
-        const playHold = new WK.Hold({ log: log, key: () => playKey, now: now, on: () => keyOn() && !keyTaken && canToggle(),
+        const playHold = new WK.Hold({ log: log, signals: ctx.signals, key: () => playKey, now: now, on: () => keyOn() && !keyTaken && canToggle(),
             car: () => ({ speed: speedNow(), cond: carState ? carState.state : null, awake: true }),
             read: () => (keyLink ? keyLink.read(0x40, 0xE4B4, 1600) : Promise.resolve(null)),
             // Play again only with the speakers ours or asked for again, as the button on the screen does it

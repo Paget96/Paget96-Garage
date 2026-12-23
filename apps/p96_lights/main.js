@@ -545,7 +545,7 @@ mgu.run({
             const use = wants && !keyTaken ? NK.use(nightKey()) : [], said = JSON.stringify(use);
             if (said !== keySaid && NK.WK.publish(NK.APP, NK.TITLE, use)) keySaid = said;
         };
-        const nightHold = new NK.WK.Hold({ log: log, key: () => nightKey() || NK.WK.CANCEL,
+        const nightHold = new NK.WK.Hold({ log: log, signals: ctx.signals, key: () => nightKey() || NK.WK.CANCEL,
             on: () => armed() && holdWants() && !keyTaken && !!diag && !V.run && V.playAt == null && !(CV.read && CV.read.state.running) && (V.night || nightMay()),
             car: () => ({ speed: still.stopped() ? 0 : null, cond: vstate, awake: !left }),
             read: () => (diag ? diag.physical(0x40, 0x22, [0xE4, 0xB4], 1600, (u) => (u[0] === 0x62 && u[1] === 0xE4 && u[2] === 0xB4) || (u[0] === 0x7F && u[1] === 0x22)) : Promise.resolve(null)),

@@ -41,7 +41,7 @@ class HudKey {
         try { const j = JSON.parse(o.fs.readFileSync(o.file, 'utf8')); if (j && j.key && WK.same(WK.keyOf(j.key), j.key)) this.key = WK.keyOf(j.key); } catch (e) { /* none picked yet */ }
         const action = () => (o.demo() ? null : actionOf(o.action()));
         this.active = () => !!action() && !!this.key && !this.clash;
-        this.hold = new WK.Hold({ log: o.log, now: o.now, on: this.active, key: () => this.key || WK.CANCEL, car: o.car, read: o.read,
+        this.hold = new WK.Hold({ log: o.log, signals: o.signals, now: o.now, on: this.active, key: () => this.key || WK.CANCEL, car: o.car, read: o.read,
             onHold: () => { if (this.look()) return; o.log.info('wheel key held: ' + action()); o.run(action()); } });
         this.page = new KeyPage({ hold: this.hold, app: APP, key: () => this.key || WK.CANCEL, live: o.live, now: o.now, table: o.table,
             save: (k) => this.pick(k), other: 'Put HUD on one of the car\'s favourite buttons instead. With Settings, When the app opens, one press does the same.' });
