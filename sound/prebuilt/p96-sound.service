@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage, p96-sound. See NOTICE.
+# The engine sound's service, installed from the MGU Store (sound/prebuilt/component.json). An app may not open the car's
+# sound device, so Active Sound sends the engine's speed and load here over /run/p96-sound/engine.sock, and this service
+# makes the sound and writes it to the input the head unit plays over the music. It opens the device only while the app
+# wants sound, sets no volume and joins nothing: the app asks the car's audio manager. Nothing is kept on the disk.
+[Unit]
+Description=Paget96 Garage engine sound (p96-sound)
+RequiresMountsFor=/var/opt
+# The Store's deploy lays a drop-in over every tool unit that replaces these two lines, so ExecStart counts its own starts
+# too (as p96-renderd.service): the sixth within 600 s ends at once with success and is not started again.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+# root only to make the socket for the apps' group; then nobody for good (src/service.c)
+User=root
+RuntimeDirectory=p96-sound
+RuntimeDirectoryMode=0755
+ExecStart=/bin/sh -c 'f=/run/p96-sound.starts; now=$$(date +%%s); n=0; keep=; for t in $$(cat $$f 2>/dev/null); do case $$t in ""|*[!0-9]*) continue;; esac; a=$$((now - t)); if [ $$a -ge 0 ] && [ $$a -lt 600 ]; then n=$$((n + 1)); keep="$$keep $$t"; fi; done; if [ $$n -ge 5 ]; then echo "p96-sound: started 5 times in 10 min, it stops trying: no engine sound"; exit 0; fi; echo $$keep $$now > $$f; exec /var/opt/p96-sound/current/p96-sound'
+StandardOutput=append:/run/p96-sound/sound.log
+StandardError=inherit
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+# The input holds only 21 ms, so the one thread that writes it asks for the lowest round robin priorities. A fault that
+# kept it busy without a rest would end the service after 0.2 s, not the head unit's own work.
+LimitRTPRIO=2
+LimitRTTIME=200000
+Nice=-5
+# no core dump for the crash handler (F220); it makes one sound: a fifth of a core and 16 tasks are plenty
+LimitCORE=1
+CPUQuota=20%
+TasksMax=16
+
+[Install]
+WantedBy=oapcontroller.service

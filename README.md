@@ -47,7 +47,7 @@ says so.
 
 Jump to: [Your buttons](#apart-buttons) · [Day and night](#apart-night) · [The look](#apart-look) · [HUD and cluster](#apart-hud) ·
 [Lights](#apart-lights) · [Exhaust](#apart-exhaust) · [Datalog](#apart-datalog) · [Health](#apart-health) ·
-[Standby, Electric, Road Conditions, Video](#apart-more) · [All apps](#apart-all)
+[Standby, Electric, Road Conditions, Video, Active Sound](#apart-more) · [All apps](#apart-all)
 
 <a id="apart-buttons"></a>
 ### Your buttons, your functions
@@ -68,10 +68,11 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 | **Datalog**, 4 s | xDrive off and on again, on the stability units where it is confirmed; for a closed road or a track |
 | **Health**, 1 to 3 s | the last 10 minutes of the car are kept, for the fault that is gone before you can look |
 | **Video**, 1 to 3 s | play or pause |
+| **Active Sound**, 2 s (New) | the engine sound on or off, also while you drive |
 | **The high beam stalk**, 2 to 5 quick pulls | your light show starts; holding the stalk stops it |
 
 - **Off until you turn it on**, works with the app closed (Standby and Video: while they are on the screen), and only while the
-  car stands with the ignition on; the exhaust flap and the HUD also on the road (New). A short press stays the button's own job.
+  car stands with the ignition on; the exhaust flap, the HUD and Active Sound also on the road (New). A short press stays the button's own job.
 - **Safe by design.** The buttons are only read. Resume and anything named after the brakes, gears, stability, the engine,
   hazard lights or cruise control is refused, and so is a key another Garage app already uses. Tap the key's name to try it.
 - **No keys listed by your car?** The app says so, and the same functions work from a favourite button (Settings, When the app opens).
@@ -217,7 +218,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 [All of Health](#p96_health)
 
 <a id="apart-more"></a>
-### Standby, Electric, Road Conditions and Video
+### Standby, Electric, Road Conditions, Video and Active Sound
 
 - **Standby**: a calm clock whose digits never move, the car at a glance, where you parked, a trip book that writes itself, a valet
   log behind a PIN, what is playing. **New:** six days of weather where you are, the charging page, and the steering wheel
@@ -229,6 +230,9 @@ and no special wheel needed: any wheel key your car lists, and any other button 
   phone by a QR code; it goes on where you stopped. **New:** the picture fills the whole screen under BMW's top strip, or
   shows whole. **New: video while driving**, for the front passenger and the people in the back only: off by default, behind a
   warning you must accept. The driver must not watch, and in many countries a screen the driver can see is against the law.
+- **Active Sound (New, iDrive 7, still being built)**: the sound of another engine through your speakers, over your music,
+  made live from your engine's own speed and torque. Eight engines, from a deep four to a V12, with your volume, tone and
+  crackle. Off after every start; quiet at once for a call, in reverse and for the head unit's voice and warnings.
 
 <a id="apart-all"></a>
 ### In every app
@@ -257,7 +261,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 > **Which iDrive.** Every app is offered on every head unit the MGU Store runs on: iDrive 7 and iDrive 8 (the
 > Store knows only these two and tells them apart by the HMI that runs, so a version in between, such as 8.5, shows up
 > as one of them wherever the Store installs). iDrive 6 (NBT EVO) and iDrive 9 are not head units the Store installs on,
-> so nothing from here can be installed there. Video is the one exception: iDrive 7 only for now, and not a download
+> so nothing from here can be installed there. Video and Active Sound are the exceptions: iDrive 7 only for now, and not a download
 > yet. On a head unit no one has tried
 > yet, send a report from the app's Settings: that is how support for it gets fixed.
 
@@ -270,7 +274,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 >   colours of Lights in the doors, dash and footwells; the HUD's picture on the glass; Video.
 > - **iDrive 8**, other drivers' cars: the ambient colours of Lights in a BMW XM, the HUD's picture in a G20. Most apps install there,
 >   but on some iDrive 8 units the Store could not install Datalog and HUD: that is being worked on.
-> - **No car yet:** Road Conditions, Electric, the light shows and everything marked **New**.
+> - **No car yet:** Road Conditions, Electric, Active Sound, the light shows and everything marked **New**.
 >
 > **In Releases since 23 December 2026, most of it still waiting for its first try in a car:** the button you choose, in every app that has
 > one; HUD's three sport layouts, HUD around BMW's speed, during calls, with the dashboard's speed, the speed limit sign, lanes and hybrid values; the cabin while you drive and the roof that learns its
@@ -381,6 +385,7 @@ code of any bundle of the same length, so the old app would keep running (the St
 | <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; seven layouts, three of them sport, one per drive mode if you like, fitted around BMW's own speed, and our own dials on the iDrive 7 cluster (new, its picture was seen on the glass of an iDrive 7 and an iDrive 8 car) |
 | <img src="apps/p96_electric/icon.png" width="48"> | [Electric](#p96_electric) | The high-voltage battery of a plug-in hybrid or an electric car (a mild hybrid's 48 V battery): the real electric range learned from your driving, electric and engine km per drive, where the power goes, regen, cells, health, charging and every charge with its cost (new, not yet tried on a car) |
 | <img src="apps/p96_video/icon.png" width="48"> | [Video](#p96_video) | Your video links kept in the car: video files, live streams, whole lists and YouTube, added from your phone by a QR code or typed in; the picture while parked, or for passengers while driving if you turn that on (still being built, not in the Store yet) |
+| <img src="apps/p96_activesound/icon.png" width="48"> | [Active Sound](#p96_activesound) | The sound of another engine through your speakers, over your music, made live from your engine's speed and torque: eight engines, off until you switch it on (still being built, not yet tried on a car) |
 
 ## Gallery
 
@@ -412,6 +417,10 @@ code of any bundle of the same length, so the old app would keep running (the St
 <tr>
 <td><img src="docs/media/p96_video/links.png" alt="Video My links"><br><b>Video</b>: your links as tiles, each continues where you stopped</td>
 <td><img src="docs/media/p96_video/add.png" alt="Video Add a link"><br><b>Video</b>: add a link from your phone by a QR code</td>
+</tr>
+<tr>
+<td><img src="docs/media/p96_activesound/sound.png" alt="Active Sound"><br><b>Active Sound</b>: another engine over your music, at work in front of you</td>
+<td><img src="docs/media/p96_activesound/engine.png" alt="Active Sound Engine"><br><b>Active Sound</b>: eight engines to choose from</td>
 </tr>
 </table>
 
@@ -1159,6 +1168,35 @@ shows it as not available.
 light's colour. It writes nothing to the car and asks no control unit anything, unless you turn on play and pause by a held wheel key (then only the wheel's keys, while you stand). The links stay in the car.
 
 Every page, the USB stick and what is not there yet: [apps/p96_video/README.md](apps/p96_video/README.md).
+
+<a id="p96_activesound"></a>
+### Active Sound
+
+The sound of another engine through your car's own speakers, over your music. It is made live from your engine's real
+speed and torque, so it climbs when you accelerate and drops when you lift off. It is not a recording and copies no
+car. Choose one of eight engines, set the volume, the tone and the crackle, and switch it with one tap or a wheel key
+you choose. It is off after every start of the car, and quiet at once for a phone call, in reverse and for the head
+unit's voice and warnings. Nothing is written to the car's control units. Active Sound is **new**, still being built and
+not in the Store as a download yet, made for iDrive 7 only for now, and nobody has tried it on a car yet.
+
+![Active Sound working](docs/media/p96_activesound/activesound.gif)
+
+**[How to use it, with an animation for every topic](apps/p96_activesound/README.md#how-to-use)** (the same page is in the app, under How to use).
+
+| Page | Screenshot |
+|---|---|
+| Sound | ![](docs/media/p96_activesound/sound.png) |
+| Quiet by itself | ![](docs/media/p96_activesound/quiet.png) |
+| Engine | ![](docs/media/p96_activesound/engine.png) |
+| Setup | ![](docs/media/p96_activesound/setup.png) |
+| Card info | ![](docs/media/p96_activesound/popup.png) |
+| How to use | ![](docs/media/p96_activesound/help.png) |
+| Settings | ![](docs/media/p96_activesound/settings.png) |
+
+**Good to know:** beeps the car makes by itself while you drive forward are not announced to apps, so the sound plays
+beside them: keep it moderate, and try it standing first. While it plays, the volume knob moves this sound.
+
+Every page, what it reads and its limits: [apps/p96_activesound/README.md](apps/p96_activesound/README.md).
 
 ## How every app works
 

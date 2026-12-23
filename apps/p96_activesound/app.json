@@ -1,0 +1,96 @@
+{
+  "id": "p96_activesound",
+  "title": "Active Sound",
+  "description": "The sound of another engine through your car's speakers, made live from your engine's own speed and torque: eight engines to choose from, over your music. Off until you switch it on, quiet for calls, reverse and the car's voice. Nothing is written to the car",
+  "version": "0.0.1",
+  "draft": true,
+  "vendor": "custom",
+  "loggingId": "PGA1",
+  "iconGlyph": "speaker",
+  "autostart": true,
+  "mguHmi": ["ID7"],
+  "requires": {"p96-renderd": "0.3.15", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1", "p96-sound": "0.1.0"},
+  "buttons": true,
+  "signals": {
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_optional": "the engine sound (route.js): our audio source over the music while it plays, and what else plays, to be quiet for it",
+      "_instances": "1",
+      "_methods": ["getListMainConnections", "getListMainSources", "connect", "disconnect"]
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "the engine speed, which the sound follows",
+      "statusEngineSpeed2": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "the engine's torque, for the load; the drive mode: it can change the ambient light's colour",
+      "statusActualValueTorque2": "rs",
+      "statusFESVehicleDynamicSwitchHMI": "rs"
+    },
+    "de.bmw.infotainment.misc.ComfortFunctionIuK": {
+      "_optional": "the ambient light's colour, for the accent colour",
+      "statusAmbientLightInteriorColour": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_optional": "speed: the end of parking, and the test run only while the car stands",
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "_optional": "the gear: quiet in reverse",
+      "statusGearboxDrive": "s"
+    },
+    "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
+      "_optional": "no engine sound during a phone call",
+      "aggregatedCallState": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "the car's day or night, for the Sunrise / sunset theme; 12 or 24 hours, for the times",
+      "statusDayNightChangeOver": "rs",
+      "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "the ignition on, for on and off by a held wheel key; the car parked and left: nothing is asked of it, so it can sleep",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "the wheel's keys, read only, for on and off by a held key; nothing is read while that setting is off",
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "the time the cluster shows (Time zone, Auto)",
+      "statusShowTimeDate": "rs"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "embed": "full",
+      "settings": true,
+      "title": "Active Sound",
+      "buttons": [
+        ["BTN_PAGE", "Next page"],
+        ["BTN_PREV", "Previous page"],
+        ["BTN_SETTINGS", "Settings"]
+      ]
+    }
+  ],
+  "settings": [
+    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
+    {"key": "fps", "label": "Frame rate", "type": "choice", "default": "auto",
+     "options": [["auto", "Auto"], [15, "15"], [30, "30"], [60, "60 fps"]]},
+    {"key": "followAmbient", "label": "Follow ambient lighting", "type": "bool", "default": true},
+    {"key": "demo", "label": "Demo data", "type": "choice", "default": "off",
+     "options": [["off", "Off"], ["on", "On"]], "aliases": {"auto": "off"}},
+    {"key": "timeZone", "label": "Time zone", "type": "choice", "default": "auto", "options": [["auto", "Auto"], ["cet", "Central Europe"], ["wet", "UK, Ireland, Portugal"], ["eet", "Eastern Europe"], ["msk", "Moscow, Turkey"], ["gulf", "Gulf, UTC+4"], ["india", "India, UTC+5:30"], ["china", "China, UTC+8"], ["japan", "Japan, Korea"], ["useast", "US Eastern"], ["uscentral", "US Central"], ["usmountain", "US Mountain"], ["arizona", "Arizona"], ["uspacific", "US Pacific"], ["system", "Head unit"], ["utc-12", "UTC-12"], ["utc-11", "UTC-11"], ["utc-10", "UTC-10"], ["utc-9", "UTC-9"], ["utc-8", "UTC-8"], ["utc-7", "UTC-7"], ["utc-6", "UTC-6"], ["utc-5", "UTC-5"], ["utc-4", "UTC-4"], ["utc-3", "UTC-3"], ["utc-2", "UTC-2"], ["utc-1", "UTC-1"], ["utc", "UTC"], ["utc+1", "UTC+1"], ["utc+2", "UTC+2"], ["utc+3", "UTC+3"], ["utc+4", "UTC+4"], ["utc+5", "UTC+5"], ["utc+6", "UTC+6"], ["utc+7", "UTC+7"], ["utc+8", "UTC+8"], ["utc+9", "UTC+9"], ["utc+10", "UTC+10"], ["utc+11", "UTC+11"], ["utc+12", "UTC+12"], ["utc+13", "UTC+13"], ["utc+14", "UTC+14"]]},
+    {"key": "engine", "label": "Engine", "type": "choice", "default": "six", "options": [["four", "Four"], ["six", "Straight six"], ["v8", "V8"], ["v8sport", "V8 sport"], ["v10", "V10"], ["v12", "V12"], ["five", "Five"], ["flat", "Flat four"]]},
+    {"key": "volume", "label": "Volume", "type": "number", "unit": "%", "default": 40, "min": 0, "max": 100, "step": 5},
+    {"key": "tone", "label": "Tone", "type": "number", "unit": "%", "default": 50, "min": 0, "max": 100, "step": 10},
+    {"key": "crackle", "label": "Crackle", "type": "number", "unit": "%", "default": 30, "min": 0, "max": 100, "step": 10},
+    {"key": "fullNm", "label": "Your engine's full torque", "type": "choice", "default": 400, "options": [[150, "150 Nm"], [200, "200 Nm"], [250, "250 Nm"], [300, "300 Nm"], [350, "350 Nm"], [400, "400 Nm"], [450, "450 Nm"], [500, "500 Nm"], [550, "550 Nm"], [600, "600 Nm"], [650, "650 Nm"], [700, "700 Nm"], [750, "750 Nm"], [800, "800 Nm"]]},
+    {"key": "soundKey", "label": "On and off by a held key", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
+  ]
+}

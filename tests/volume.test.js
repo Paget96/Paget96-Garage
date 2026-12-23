@@ -118,6 +118,7 @@ test('only the apps that use the audio manager anyway ask for the level', () => 
         let d = null;
         try { d = (JSON.parse(require('fs').readFileSync(path.join(apps, a, 'app.json'), 'utf8')).signals || {})['org.genivi.am.commandinterface.CommandControl']; } catch (e) { return false; }
         if (!d) return false;
+        if (a === 'p96_activesound') { assert.ok(!d._broadcasts, a); return false; }     // only its own sound's way to the speakers, no level
         want._broadcasts.forEach((b) => assert.ok(d._broadcasts.indexOf(b) >= 0, a + ': ' + b));
         assert.ok(d._optional && d._methods.indexOf('getListMainSinks') >= 0, a);
         return true;

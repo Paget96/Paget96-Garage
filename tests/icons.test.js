@@ -22,7 +22,7 @@ const E = require('../apps/p96_electric/pages');
 const pages = {
     datalog: require('../apps/p96_datalog/pages').TABS, health: require('../apps/p96_health/view').TABS, hud: require('../apps/p96_hud/pages').TABS,
     lights: require('../apps/p96_lights/pages').TABS, roadconditions: require('../apps/p96_roadconditions/pages').TABS, standby: require('../apps/p96_standby/pages').TABS,
-    video: require('../apps/p96_video/pages').TABS,
+    video: require('../apps/p96_video/pages').TABS, activesound: require('../apps/p96_activesound/pages').TABS,
     electric: ['phev', 'bev', 'mhev', 'none', 'unknown'].reduce((o, k) => o.concat(E.tabsFor({ kind: k, settings: { readings: true } })), []),
 };
 Object.keys(pages).forEach((app) => {

@@ -32,7 +32,7 @@ const BUSY = 60, OVER = 85;                       // % of all cores
 const HOT = 15;                                   // % of all cores for one app
 const SETTLED_S = 60, KEEP = 10, ENOUGH = 3;      // an app's usual size: the middle of its last 10 starts, from 3 on
 const GREW = 2, GREW_MB = 40;                     // more than twice its usual size, and at least this much more
-const NAMES = { p96_datalog: 'Datalog', p96_electric: 'Electric', p96_exhaust: 'Exhaust', p96_health: 'Health', p96_hud: 'HUD', p96_lights: 'Lights',
+const NAMES = { p96_activesound: 'Active Sound', p96_datalog: 'Datalog', p96_electric: 'Electric', p96_exhaust: 'Exhaust', p96_health: 'Health', p96_hud: 'HUD', p96_lights: 'Lights',
     p96_roadconditions: 'Road Conditions', p96_standby: 'Standby', p96_video: 'Video' };
 const RENDERER = 'p96-renderd';
 const HISTORY_MS = 180000;                        // the page's history: the last 3 minutes

@@ -46,6 +46,15 @@
       "optional": true,
       "uninstallable": true,
       "mguHmi": ["ID7"]
+    },
+    {
+      "id": "p96-sound",
+      "path": "sound/prebuilt",
+      "title": "Paget96 Garage engine sound",
+      "description": "Makes the engine sound of the Garage app Active Sound, live from the engine's own speed. Installed with Active Sound.",
+      "optional": true,
+      "uninstallable": true,
+      "mguHmi": ["ID7"]
     }
   ]
 }
