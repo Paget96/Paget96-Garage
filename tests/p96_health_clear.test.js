@@ -80,6 +80,20 @@ test('while a clear runs Health reads nothing itself, and the other apps are tol
         const t = touched; await new Promise((res) => setTimeout(res, 700)); assert.strictEqual(touched, t, 'the claim ends with the clear');
     } finally { Claim.touch = was; }
 });
+test('a scan, one unit, the permanent faults and the kept values wait for a clear too, and a clear lets a read end first', async () => {
+    const l = await linkOf((a, sid) => new Promise((res) => setTimeout(() => res(sid === 0x14 ? [0x54] : [0x7F, sid, 0x11]), 150)));
+    const fake = l.link._send; delete l.link._send;            // the real _send, only what goes out is made up
+    l.link.opts.car = (a, sid, data) => fake('', a, sid, data);
+    const first = l.link.readFaultsOf(0x60, 0x0D);
+    const c = l.clear([0x12, 0x60]);
+    await new Promise((res) => setTimeout(res, 20));
+    const later = [l.link.readFaultsOf(0x12, 0x0D), l.link.readPermanent(), l.link.readContext(0x12, '1F0104')];
+    await first; await c; await Promise.all(later);
+    const sids = l.sent.map((q) => q[1]);
+    assert.deepStrictEqual(sids.slice(0, 3), [0x19, 0x14, 0x14], 'the read that was there, then only the clear: ' + sids);
+    assert.ok(sids.length >= 6 && sids.slice(3).every((q) => q !== 0x14));
+    assert.strictEqual(l.link.going.size, 0);
+});
 test('Readiness: the particulate filter by its name, what the engine unit counted since its last clear, and an earlier drive said', () => {
     // his photo, 21:08: misfire, fuel, components, catalyst, filter, oxygen sensors, heaters, VVT; catalyst and sensors not ready
     const r01 = M.parseReadiness([0x41, 0x01, 0, 0x07, 0xF1, 0x21], 1), r41 = M.parseReadiness([0x41, 0x41, 0, 0x07, 0xB1, 0xB1], 0x41, 'spark');

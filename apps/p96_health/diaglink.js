@@ -40,6 +40,7 @@ const SNAP_MS = 3000;               // the wait for each of them
 const NOT_NOW_WAIT_MS = 5000, NOT_NOW_TRIES = 2;   // an engine unit that says 'conditions not right' (NRC 22) is asked again: after the engine stops it works on for a while
 const BUSY_WAIT_MS = 350;          // a clear the unit answered busy (NRC 21) is sent once more after this (F333)
 const TAKE_WAIT_MS = 3000, TAKE_ROUNDS = 2;       // units whose request the car did not take are asked again at the end, after a rest
+const READS_END_MS = 10000;          // how long a clear waits for Health's own reads already on the link
 const CLAIM_MS = 500;              // while a clear runs the other apps' reads give way (kit link_claim.js: a claim lasts 1.5 s)
 const byte = (b) => Number.isInteger(b) && b >= 0 && b <= 0xFF;
 
@@ -94,13 +95,14 @@ function notTaken(e) {
 const PRIVATE = new WeakMap();      // HealthLink -> { diag, ro }
 
 class HealthLink {
-    /** opts: { engineStopped() -> true only when the engine speed is known to be 0 } */
+    /** opts: { engineStopped() -> true only when the engine speed is known to be 0; car(target, sid, data): the tests' answers, nothing is sent then } */
     constructor(signals, log, opts) {
         this.log = log;
         this.opts = opts || {};
         this.shown = false;
         this.grants = new Set();
         this.clearing = null;               // while a clear runs: a promise that ends with it
+        this.going = new Set();             // Health's own reads on the link now
         const { Diag } = kit('diag');
         const { ReadOnlyDiag } = kit('readonly-diag');
         const diag = new Diag(signals, log);
@@ -130,7 +132,9 @@ class HealthLink {
         if (kind !== 'read') this._use(grant, kind);
         const diag = PRIVATE.get(this).diag;
         const accept = (u) => (u[0] === sid + 0x40 && (sid !== 0x19 || u[1] === data[0])) || (u[0] === 0x7F && u[1] === sid);
-        return functional ? diag.functional(sid, data, opts) : diag.physical(target, sid, data, (opts && opts.timeoutMs) || 4000, accept, kind === 'read' ? undefined : { urgent: true });
+        const go = () => (this.opts.car ? this.opts.car(target, sid, data)
+            : functional ? diag.functional(sid, data, opts) : diag.physical(target, sid, data, (opts && opts.timeoutMs) || 4000, accept, kind === 'read' ? undefined : { urgent: true }));
+        return kind === 'read' ? this._calm(go) : go();
     }
 
     /* ---------- reads ---------- */
@@ -171,8 +175,13 @@ class HealthLink {
      * itself (link_claim.js), so they could turn the clear away.
      */
     _calm(fn, hidden) {
-        if (!this.clearing) return fn();
-        return this.clearing.then(() => { if (!hidden) this._gate(); return fn(); });
+        const go = () => {
+            const p = fn();
+            if (p && typeof p.then === 'function') { const end = () => this.going.delete(p); this.going.add(p); p.then(end, end); }
+            return p;
+        };
+        if (!this.clearing) return go();
+        return this.clearing.then(() => { if (!hidden) this._gate(); return go(); });
     }
     /** The cluster's own odometer, read only: 22 D122, 4 bytes of km (I313, T380). The reply bytes or null. */
     clusterOdometer() { return this.read(KOMBI, 0xD122); }
@@ -318,6 +327,8 @@ class HealthLink {
         LinkClaim.touch();
         const claim = setInterval(() => LinkClaim.touch(), CLAIM_MS);
         try {
+            // a read already on the link ends first: at most READS_END_MS, a silent one does not hold the clear up
+            for (const t0 = Date.now(); this.going.size && Date.now() - t0 < READS_END_MS;) await rest(100);
             for (let i = 0; i < units.length; i++) {
                 const a = units[i];
                 if (a === ALL) throw new Error('health: clear one unit at a time');
