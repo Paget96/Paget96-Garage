@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+"""The moving pictures of the READMEs, as animated WebP: full colour, the whole iDrive 7 screen at its real size (1920 x 720, tools/carframe.js).
+
+    python tools/films.py                    every film, drawn again by the apps' own pages
+    python tools/films.py lights datalog     only these
+    python tools/films.py --encode <frames-dir> <out.webp> [fps] [width]
+
+A GIF has 256 colours: red, orange and amber came out the same brown (owner, 2026-12-23: "gifovi su prelosi"). Never a GIF of a page again.
+Needs node and Pillow. A film over LIMIT fails: make it shorter or calmer, never smaller or poorer in colour.
+"""
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+LIMIT = 4 * 1024 * 1024
+# name: (its shots tool with its arguments, {out} a scratch folder; the frames in it; the film; frames a second)
+FILMS = {
+    'lights': (['lights_shots.js', '{out}'], 'frames', 'p96_lights/lights.webp', 25),
+}
+
+
+def encode(frames_dir, out, fps=25, width=None):
+    files = sorted(glob.glob(os.path.join(frames_dir, '*.png')))
+    if not files:
+        sys.exit('no frames in ' + frames_dir)
+
+    def frame(f):
+        im = Image.open(f).convert('RGB')
+        return im if not width or im.width <= width else im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+
+    for quality in (86, 80, 74):
+        # a whole picture at least once a second: what moved away leaves no trace
+        frame(files[0]).save(out, save_all=True, append_images=(frame(f) for f in files[1:]), duration=round(1000 / fps), loop=0,
+                             quality=quality, method=4, kmin=max(2, round(fps / 2)), kmax=round(fps))
+        size = os.path.getsize(out)
+        print('%s: %d frames, quality %d, %.2f MB' % (os.path.relpath(out, ROOT), len(files), quality, size / 1048576))
+        if size <= LIMIT:
+            return
+    sys.exit('over %d MB: a shorter or calmer film' % (LIMIT >> 20))
+
+
+def film(name):
+    tool, frames, out, fps = FILMS[name]
+    tmp = tempfile.mkdtemp(prefix='film')
+    try:
+        subprocess.run(['node', '-r', os.path.join(ROOT, 'tools', 'carframe.js'), os.path.join(ROOT, 'tools', tool[0])] + [a.replace('{out}', tmp) for a in tool[1:]], check=True, stdout=subprocess.DEVNULL)
+        encode(os.path.join(tmp, frames), os.path.join(ROOT, 'docs', 'media', out), fps)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main(argv):
+    if argv[:1] == ['--encode']:
+        return encode(argv[1], argv[2], float(argv[3]) if len(argv) > 3 else 25, int(argv[4]) if len(argv) > 4 else None)
+    for name in argv or list(FILMS):
+        film(name)
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

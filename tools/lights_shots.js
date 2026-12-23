@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * Lights' pages on demo values, as PNGs in docs/media/p96_lights (or the folder named, its GIF frames then in its frames/): node tools/lights_shots.js [out]
+ * Lights' pages on demo values, as PNGs in docs/media/p96_lights (or the folder named, its film frames then in its frames/): node tools/lights_shots.js [out]
  * With tools/carframe.js preloaded (node -r ./tools/carframe.js) they come in the car's full screen frame.
  */
 const fs = require('fs');
@@ -117,29 +117,32 @@ shot('help', { page: 'help', topic: 1 }, 1); shot('help-night', { page: 'help', 
 // the effects while driving, a section of their own: as it opens, then with Shift flash on (Redline under it)
 UI.settingsShow('While driving'); shot('settings-driving', { page: 'settings' });
 st.settings.shiftFlash = st.settings.turnGlow = 'on'; UI.settingsShow('While driving'); shot('settings-driving-on', { page: 'settings' }); st.settings.shiftFlash = st.settings.turnGlow = 'off'; UI.settingsShow('Lights');
-// the GIF: Party playing Welcome, then Ambient breathing
-// with an out folder named, the GIF frames go beside its pictures (out/frames), else in the repo's .stage/lights-frames
+// with an out folder named, the film frames go beside its pictures (out/frames), else in the repo's .stage/lights-frames
 const fr = process.argv[2] ? path.join(out, 'frames') : path.join(__dirname, '..', '.stage', 'lights-frames');
 if (!fs.existsSync(fr)) fs.mkdirSync(fr, { recursive: true });
 fs.readdirSync(fr).forEach((f) => fs.unlinkSync(path.join(fr, f)));
-// the GIF (tools/frames_to_gif.py makes it): the cabin turning on Ambient, then Flow on the turning car, then Disco fading
-const flowAt = PF.inGroup('Party', { mine: [] }).findIndex((q) => q.id === 'flow'), discoAt = PF.inGroup('Party', { mine: [] }).findIndex((q) => q.id === 'disco');
-const N = 120;
+// the film (tools/films.py makes the moving picture, full colour): colours picked on Ambient, Rainbow, then Flow on the outside
+// lamps. The car stands still: a turning car is drawn from its small pictures, a resting one from the sharp ones.
+const flowAt = PF.inGroup('Party', { mine: [] }).findIndex((q) => q.id === 'flow');
+const FPS = 25, PICK = [5, 0, 7, 6, 1], EACH = 1.1, RAIN = PICK.length * EACH, FLOW = RAIN + 2.4, END = FLOW + 4.8, N = Math.round(END * FPS);
+const scene0 = v.ambient.scene;
+let was = -1;
 for (let i = 0; i < N; i++) {
-    const t = i * 0.08, part = i < 35 ? 0 : i < 90 ? 1 : 2;
-    v.view = { yaw: (200 + i * 3) % 360, pitch: 22 + 14 * Math.sin(i / 18), roll: 0 };
-    v.ambient.scene.kind = part === 0 ? 'rainbow' : 'solid';
-    v.preset = part === 1 ? flowAt : discoAt;
-    v.smoothOf = (q) => q.kind === 'flow' || q.id === 'disco';
-    const ms = part === 1 ? 150 : 250;
-    v.beatF = ((t - (part === 1 ? 35 : 90) * 0.08) * 1000 / ms) % PF.BEATS; if (v.beatF < 0) v.beatF += PF.BEATS;
+    const t = i / FPS, part = t < FLOW ? 0 : 1;
+    v.view = part ? { yaw: 150, pitch: 35, roll: 0 } : null;
+    const c = { rgb: P.COLOURS[PICK[Math.min(PICK.length - 1, Math.floor(t / EACH))]][1], bright: 80 };
+    v.ambient.scene = part === 0 && t >= RAIN ? Object.assign({}, scene0, { kind: 'rainbow' }) : { kind: 'solid', upper: c, lower: c };
+    v.preset = flowAt;
+    v.smoothOf = (q) => q.kind === 'flow';
+    v.beatF = ((t - FLOW) * 1000 / 150) % PF.BEATS; if (v.beatF < 0) v.beatF += PF.BEATS;
     v.beat = Math.floor(v.beatF); v.playing = part > 0;
     Object.assign(st, { page: 'main', tab: part ? 1 : 0 });
     if (global.CF) global.CF.tabs = () => [P.TABS, st.tab, st.page];
+    if (part !== was) { was = part; const until = Date.now() + 700; while (Date.now() < until) P.draw(UI.shotRec(Recorder), v, st, t, act); }
     const rec = UI.shotRec(Recorder);
     P.draw(rec, v, st, t, act);
     const cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
     play(rec.words(), cv);
     fs.writeFileSync(path.join(fr, ('000' + i).slice(-4) + '.png'), cv.png(1));
 }
-console.log('6 pictures in ' + out + ', GIF frames in ' + fr);
+console.log('6 pictures in ' + out + ', film frames in ' + fr);

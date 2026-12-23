@@ -17,7 +17,7 @@ The ambient light, the sequences and the flashes come from idrive7-apps' Ambient
 sequences from Paget96's Exterior Lights, PR #254). The ambient colours were seen in a G20 (iDrive 7) and a BMW XM (iDrive 8); the
 shows are not tried on a car as Lights yet.
 
-![Lights working](../../docs/media/p96_lights/lights.gif)
+![Lights working](../../docs/media/p96_lights/lights.webp)
 
 ## What is special
 

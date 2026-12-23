@@ -6,7 +6,7 @@
 For every apps/<id>/ with an app.json:
   - README.md has a section for it: a heading '### <Name>' or an anchor '<a id="<id>">'
   - apps/<id>/README.md exists
-  - docs/media/<id>/ holds at least one .gif (each under 3 MB) and at least one .png screenshot
+  - docs/media/<id>/ holds at least one film (.webp from tools/films.py, or an old .gif; each under 4 MB) and at least one .png screenshot
   - apps/<id>/icon.png exists, 140 x 140, at most 128 KiB (made by tools/make_icon.py)
 Also: no em dash or en dash in any tracked text file.
 
@@ -45,14 +45,14 @@ def main():
             errors.append('%s: no apps/%s/README.md' % (i, i))
         media = os.path.join(ROOT, 'docs', 'media', i)
         files = os.listdir(media) if os.path.isdir(media) else []
-        gifs = [f for f in files if f.endswith('.gif')]
+        gifs = [f for f in files if f.endswith(('.webp', '.gif'))]
         if not gifs:
-            errors.append('%s: no GIF in docs/media/%s/' % (i, i))
+            errors.append('%s: no film in docs/media/%s/' % (i, i))
         if not [f for f in files if f.endswith('.png')]:
             errors.append('%s: no screenshot (.png) in docs/media/%s/' % (i, i))
         for g in gifs:
-            if os.path.getsize(os.path.join(media, g)) > 3 * 1024 * 1024:
-                errors.append('%s: docs/media/%s/%s is over 3 MB' % (i, i, g))
+            if os.path.getsize(os.path.join(media, g)) > 4 * 1024 * 1024:
+                errors.append('%s: docs/media/%s/%s is over 4 MB' % (i, i, g))
         icon = os.path.join(apps, i, 'icon.png')
         if not os.path.isfile(icon):
             errors.append('%s: no icon.png' % i)

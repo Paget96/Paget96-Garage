@@ -35,9 +35,9 @@
 <p align="center"><sub>Live in the iDrive 7 and 8 screen (1920 x 720): Datalog (with its Cockpit editor), Lights, Exhaust, Health and Standby, demo values marked DEMO.</sub></p>
 
 <p align="center">
-  <img src="docs/media/p96_lights/lights.gif" alt="Lights: the turning cabin, the Flow show and a smooth show on a 3D G20" width="100%">
+  <img src="docs/media/p96_lights/lights.webp" alt="Lights: colours picked on the ambient light, Rainbow, then the Flow show on the outside lamps" width="100%">
 </p>
-<p align="center"><sub>Lights: the ambient light on a cabin you turn with a finger, and light shows on a turning 3D car.</sub></p>
+<p align="center"><sub>Lights: any colour on the ambient light, and light shows over the outside lamps.</sub></p>
 
 ## What sets Paget96 Garage apart
 
@@ -447,7 +447,7 @@ What it is for, in two or three sentences.
 **Limits:** what it cannot do.
 **Settings:** each setting and what it changes.
 
-tools/check_docs.py fails the build when an app has no section, no GIF or no screenshot.
+tools/check_docs.py fails the build when an app has no section, no film or no screenshot.
 -->
 
 <a id="p96_datalog"></a>
@@ -1005,7 +1005,7 @@ own, copied from any of them and edited beat by beat, each at the speed you set,
 the car's own light settings and the lamp outputs read live. **While driving**, each effect off until you turn it on: a door line blinks amber
 with your turn signal, your colours dim at night, and the dash flashes red at the shift point.
 
-![Lights working](docs/media/p96_lights/lights.gif)
+![Lights working](docs/media/p96_lights/lights.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_lights/README.md#how-to-use)** (the same page is in the app, under How to use).
 
