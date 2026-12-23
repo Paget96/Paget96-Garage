@@ -126,3 +126,27 @@ modes.forEach((s) => { assert.strictEqual(s.default, 'same'); SPORT.forEach((l) 
 SPORT.forEach((l) => assert.strictEqual(M.layoutFor('sport', { modeSport: l }), l));
 assert.ok(D.frameAt(3600, P.DEFAULTS).sport.length >= 4, 'the demo shows them');
 console.log('ok   the same seven layouts everywhere, off unless picked');
+
+// Turn with no route: never an arrow (his car, 2026-12-23), the driver's values stand in its place; the gear and the
+// revs do not move as a route starts or ends, and no other layout or the cluster's card draws a turn that is not there
+const none = { dir: null, dist: null, road: null }, noValues = { readouts: [], limit: null };
+const lit = (d, from, to) => { let n = 0; for (let i = from * H.IW * 4; i < to * H.IW * 4; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 30) n++; return n; };
+[{}, { small: true }, { night: true, pulse: 1 }, { around: {}, slots: [] }].forEach((o) => {
+    const what = JSON.stringify(o), at = (y) => Math.round(y * H.IH / H.DH), top = at(150);
+    [none, null, {}].forEach((t) => assert.strictEqual(lit(paint('turn', Object.assign({ turn: t }, noValues, o)), 0, top), 0, 'no route: nothing where the arrow stood ' + what));
+    assert.ok(lit(paint('turn', Object.assign({ turn: turnNow }, noValues, o)), 0, top) > 100, 'a route: its arrow ' + what);
+    const a = paint('turn', Object.assign({}, more, { turn: none, limit: null }, o)), b = paint('turn', Object.assign({}, more, { limit: null }, o));
+    assert.ok(lit(a, 0, top) > 50, 'the values are there without a route ' + what);
+    const low = at(188) * H.IW * 4;
+    assert.ok(Buffer.from(a.slice(low)).equals(Buffer.from(b.slice(low))), 'the gear and the revs stay in place ' + what);
+    H.LAYOUTS.filter((l) => l !== 'turn').forEach((l) => assert.ok(Buffer.from(paint(l, Object.assign({}, more, o))).equals(Buffer.from(paint(l, Object.assign({}, more, { turn: none }, o)))), l + ' draws no turn'));
+});
+{
+    const cv = new Canvas(100, 100);
+    cv.clear([0, 0, 0, 255]);
+    [null, undefined, ''].forEach((d) => H.bigArrow(cv, 10, 10, 60, d, [255, 255, 255, 255], 8));
+    assert.strictEqual(light(cv.d), 0, 'no direction, no arrow');
+    H.bigArrow(cv, 10, 10, 60, 'STRAIGHT_ON', [255, 255, 255, 255], 8);
+    assert.ok(light(cv.d) > 0);
+}
+console.log('ok   Turn without a route: no arrow, the values in its place');

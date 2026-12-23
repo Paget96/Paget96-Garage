@@ -436,9 +436,13 @@ function flag(cv, x, y, h, c) {
     for (let r = 0; r < 3; r++) for (let k = 0; k < 4; k++) if ((r + k) % 2 === 0) cv.fillRect(x + 3 + k * q, y + r * q, q, q, c);
 }
 const ANGLE = { STRAIGHT_ON: 0, SLIGHT_RIGHT: 45, RIGHT: 90, HARD_RIGHT: 135, SLIGHT_LEFT: -45, LEFT: -90, HARD_LEFT: -135 };
-/** The turn's arrow in a box h wide and high at (x, y): the stem from below, then the way to go, with a broad head. */
+/**
+ * The turn's arrow in a box h wide and high at (x, y): the stem from below, then the way to go, with a broad head. No
+ * direction, no arrow: an arrow is only ever drawn for a turn that is there (his car, 2026-12-23).
+ */
 function bigArrow(cv, x, y, h, dir, c, lw) {
-    const d = String(dir || ''), cx = x + h / 2;
+    if (!dir) return;
+    const d = String(dir), cx = x + h / 2;
     const head = function (px, py, a) {
         const sx = Math.sin(a), sy = -Math.cos(a), q = h * 0.25;
         cv.triangle([[px + sx * h * 0.3, py + sy * h * 0.3], [px - sy * q, py + sx * q], [px + sy * q, py - sx * q]], c);
@@ -458,6 +462,19 @@ function bigArrow(cv, x, y, h, dir, c, lw) {
 /** The same arrow in a box of 48, for the cluster's small card (turnmark.js). */
 function arrow(cv, x, y, dir, c) { bigArrow(cv, x, y, 46, dir, c, 7); }
 const turnUp = function (f) { return f.around ? (f.guide ? 26 : 2) : 0; };
+/** Nothing to say about a turn: no route, or a route whose turns the car does not get. */
+const noTurn = function (t) { return t.dir == null && t.dist == null; };
+/**
+ * The Turn layout with no turn to show: the driver's values where the arrow and the road come, as in Drive (the sign
+ * takes the fourth place, a low tyre the one before it). The gear and the blade under them stay where they are, so
+ * only this line changes as a route starts or ends.
+ */
+const REST = [160, 320, 480, 640];
+function rest(cv, f, s, u) {
+    const P = s.P, sm = s.small, ty = f.tyre ? 1 : 0, sg = hasSign(f) ? 1 : 0;
+    if (ty) tyrePic(cv, REST[3 - sg], sm ? 34 : 44 - u, f.tyre, P, 1);
+    (f.readouts || []).slice(0, 4 - sg - ty).forEach(function (r, i) { if (has(r)) readout(cv, REST[i], sm ? 112 : 114 - u, r, P, sm ? 58 : 44, sm ? 28 : CAP, sm); });
+}
 /**
  * The next turn with no card under it: the arrow large in the accent, the distance beside it, the road under them, the
  * time of arrival at the right; the lanes on a line of their own; the gear and the blade small below.
@@ -465,6 +482,22 @@ const turnUp = function (f) { return f.around ? (f.guide ? 26 : 2) : 0; };
 function turn(cv, f, s) {
     const P = s.P, cx = 400, t = f.turn || {}, u = turnUp(f), ac = P.night ? P.text : P.acc;
     if (s.small) { turnSmall(cv, f, s, t, ac); return; }
+    if (noTurn(t)) rest(cv, f, s, u); else turnLine(cv, t, ac, P, u);
+    if (hasSign(f)) sign(cv, cx + 300, 108 - u, 40, f.limit, P);
+    const g = f.guide ? 24 : 0;
+    if (g && Lanes.has(t)) {
+        const off = P.night ? al(P.grey, 0.8) : [150, 200, 235, 110];
+        Lanes.draw(cv, cx - 230, 192 - u, 460, 32, t, { on: ac, off: off, line: off, text: P.cap, size: 22, min: P.night ? 2 : 3, lit: function (o) { return Object.assign({ literal: true }, o || {}); } });
+    }
+    gear(cv, cx - 270 + g, 268 + g - u, 80, f, s, false);
+    revs(cv, cx - 214 + g, 266 + g - u, 452 - g * 2.5, f, s, { h0: 6, h1: 14, nums: true });
+    const rl = rpmText(cv, cx + 334 - g * 1.5, 266 + g - u, f, s, 28);
+    hybridLine(cv, Math.min(cx + 238 - g * 1.5, rl - 16), 292 + g - u, f, s, cx - 214 + g + words(cv, cx - 214 + g, 292 + g - u, f, s));
+}
+
+/** The turn itself: its arrow, the distance and the road, the time of arrival at the right. */
+function turnLine(cv, t, ac, P, u) {
+    const cx = 400;
     if (t.dir === 'DESTINATION') flag(cv, cx - 214, 66 - u, 66, ac); else bigArrow(cv, cx - 232, 60 - u, 74, t.dir, ac, P.night ? 6 : 10);
     const dist = (t.dist == null ? '' : t.dist) + (t.unit ? ' ' + I18n.lit(t.unit) : '');
     T(cv, dist, cx - 140, 122 - u, 52, P.text, 'bold');
@@ -480,21 +513,24 @@ function turn(cv, f, s) {
     const name = t.plates && t.plates.length ? t.name : t.road, nf = 'bold';
     if (name && drawable(name, 24) && cx + 218 - rx > 40) { const n = fitName(cv, name, 24, 20, cx + 218 - rx, nf); T(cv, n.s, rx, 160 - u, n.size, P.cap, nf); }
     if (t.eta) T(cv, t.eta, cx + 222, 122 - u, 24, P.cap, nf, 'right');
-    if (hasSign(f)) sign(cv, cx + 300, 108 - u, 40, f.limit, P);
-    const g = f.guide ? 24 : 0;
-    if (g && Lanes.has(t)) {
-        const off = P.night ? al(P.grey, 0.8) : [150, 200, 235, 110];
-        Lanes.draw(cv, cx - 230, 192 - u, 460, 32, t, { on: ac, off: off, line: off, text: P.cap, size: 22, min: P.night ? 2 : 3, lit: function (o) { return Object.assign({ literal: true }, o || {}); } });
-    }
-    gear(cv, cx - 270 + g, 268 + g - u, 80, f, s, false);
-    revs(cv, cx - 214 + g, 266 + g - u, 452 - g * 2.5, f, s, { h0: 6, h1: 14, nums: true });
-    const rl = rpmText(cv, cx + 334 - g * 1.5, 266 + g - u, f, s, 28);
-    hybridLine(cv, Math.min(cx + 238 - g * 1.5, rl - 16), 292 + g - u, f, s, cx - 214 + g + words(cv, cx - 214 + g, 292 + g - u, f, s));
 }
-
 /** The next turn on a small HUD: the arrow, the distance and the road larger, the revs without their scale. */
 function turnSmall(cv, f, s, t, ac) {
-    const P = s.P, nf = 'bold', x0 = 214, sg = hasSign(f), end = sg ? 610 : 690;
+    const P = s.P, x0 = 214, sg = hasSign(f), end = sg ? 610 : 690;
+    if (noTurn(t)) rest(cv, f, s, 0); else turnLineSmall(cv, t, ac, P, x0, end);
+    if (sg) sign(cv, 676, 100, 48, f.limit, P);
+    if (f.guide && Lanes.has(t)) {
+        const off = P.night ? al(P.grey, 0.8) : [150, 200, 235, 110];
+        Lanes.draw(cv, 130, 166, 540, 38, t, { on: ac, off: off, line: off, text: P.cap, size: 28, min: 3, lit: function (o) { return Object.assign({ literal: true }, o || {}); } });
+    }
+    gear(cv, 130, 276, 90, f, s, false);
+    revs(cv, 186, 268, 410, f, s, { h0: 10, h1: 24, nums: false });
+    const rl = rpmText(cv, 734, 268, f, s, 40);
+    hybridLine(cv, Math.min(600, rl - 16), 304, f, s, 186 + words(cv, 186, 304, f, s));
+}
+/** The turn itself on a small HUD, between x0 and end. */
+function turnLineSmall(cv, t, ac, P, x0, end) {
+    const nf = 'bold';
     if (t.dir === 'DESTINATION') flag(cv, 112, 44, 84, ac); else bigArrow(cv, 98, 36, 96, t.dir, ac, P.night ? 8 : 13);
     const dist = (t.dist == null ? '' : t.dist) + (t.unit ? ' ' + I18n.lit(t.unit) : '');
     T(cv, dist, x0, 100, 64, P.text, 'bold');
@@ -511,15 +547,6 @@ function turnSmall(cv, f, s, t, ac) {
     });
     const name = t.plates && t.plates.length ? t.name : t.road;
     if (name && drawable(name, 32) && end - rx > 50) { const n = fitName(cv, name, 32, 26, end - rx, nf); T(cv, n.s, rx, 143, n.size, P.cap, nf); }
-    if (sg) sign(cv, 676, 100, 48, f.limit, P);
-    if (f.guide && Lanes.has(t)) {
-        const off = P.night ? al(P.grey, 0.8) : [150, 200, 235, 110];
-        Lanes.draw(cv, 130, 166, 540, 38, t, { on: ac, off: off, line: off, text: P.cap, size: 28, min: 3, lit: function (o) { return Object.assign({ literal: true }, o || {}); } });
-    }
-    gear(cv, 130, 276, 90, f, s, false);
-    revs(cv, 186, 268, 410, f, s, { h0: 10, h1: 24, nums: false });
-    const rl = rpmText(cv, 734, 268, f, s, 40);
-    hybridLine(cv, Math.min(600, rl - 16), 304, f, s, 186 + words(cv, 186, 304, f, s));
 }
 
 /* ------------------------------------------------------------------ Minimal ------------------------------------- */

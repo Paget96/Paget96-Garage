@@ -122,7 +122,7 @@ const INFO = {
     layout: { label: 'Layout', title: 'Seven ways to use the glass', draw: ART.layoutArt,
         text: 'Target, Wings and Tape are the sport layouts: the gear, the revs up to your shift point and four values. At night every layout is darker and calmer.\n\nDrive: the gear, up to four values and the revs with your shift point.\n\n' +
             'Track: twelve shift lights, the gear, the lap time and the delta to your best.\n\n' +
-            'Turn: the next turn with its distance and street, while a route runs.\n\nMinimal: the gear and the speed.' },
+            'Turn: the next turn with its distance and street, while a route runs. With no route your values stand in its place.\n\nMinimal: the gear and the speed.' },
     position: { label: 'Position', title: 'Where it sits on the glass', draw: ART.positionArt,
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently. Move the picture and change its size until all of it is in view and it does not cover BMW\'s own speed and limit sign.' },
     setup: { label: 'Setup', title: 'The Garage apps\' switches in one place',
