@@ -16,6 +16,17 @@ const C = UI.C;
 // (lib/ui.js tint), the theme's ones (C) follow a theme change
 const K = { get GREY() { return UI.tint('#9fb0c8'); }, DIMLINE: '#6e7480', get TRACK() { return UI.tint('#2a3f63'); } };
 const lbl = (cv, s, x, y, c, size, bold) => cv.text(s, x, y, size || 14, c || C.dim, { align: 'center', literal: true, font: bold ? 'bold' : 'label' });
+/** Names in a row, [text, centre, colour] from left to right: one with no room beside the one before it (a longer
+ *  language, a narrow picture) goes one line lower. */
+function names(cv, items, y, size, bold) {
+    let end = -1e9, low = false;
+    items.forEach((p) => {
+        const half = cv.textWidth(p[0], size, { literal: true, font: bold ? 'bold' : 'label' }) / 2;
+        low = !low && p[1] - half < end + 8;
+        lbl(cv, p[0], p[1], y + (low ? 22 : 0), p[2], size, bold);
+        if (!low) end = p[1] + half;
+    });
+}
 const ease = (f) => f * f * (3 - 2 * f);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -91,15 +102,7 @@ function airPath(focus) {
         });
         // the mirror: a little housing at the top left, the outside air around it
         cv.strokeRoundRect(x0 - 60, y + 30, 40, 30, 10, 2.5, K.GREY);
-        // the names of the parts; a name with no room beside the one before it (a longer language, a narrow picture)
-        // goes one line lower
-        let end = -1e9, low = false;
-        [[0.1, 'filter'], [0.33, twinTurbo() ? 'two turbos' : 'turbo'], [0.56, 'intercooler'], [0.75, 'throttle'], [0.93, 'engine']].forEach((p) => {
-            const half = cv.textWidth(p[1], 13, { literal: true, font: 'label' }) / 2, c = at(p[0]);
-            low = !low && c - half < end + 8;
-            lbl(cv, p[1], c, cy + 72 + (low ? 22 : 0), C.dim, 13);
-            if (!low) end = c + half;
-        });
+        names(cv, [[0.1, 'filter'], [0.33, twinTurbo() ? 'two turbos' : 'turbo'], [0.56, 'intercooler'], [0.75, 'throttle'], [0.93, 'engine']].map((p) => [p[1], at(p[0]), C.dim]), cy + 72, 13);
         lbl(cv, 'air in', x0 - 30, cy + 5, C.blue, 13);
     };
 }
@@ -230,18 +233,18 @@ function wastegateArt(cv, x, y, w, h, t) {
     cv.arc(tx, py, tr - 2, tr + 1, 0, 360, K.GREY);
     const spin = turn;
     for (let k = 0; k < 6; k++) { const a = spin + k * 1.0472; cv.line(tx, py, tx + 30 * Math.cos(a), py + 30 * Math.sin(a), 3, K.GREY); }
-    lbl(cv, 'turbine', tx, py + tr + 20, C.dim, 13);
+    lbl(cv, 'turbine', tx, py - tr - 8, C.dim, 13);   // over it: the wastegate's words stand under it
     // the flap: hinged at the left of the bypass foot, flat when shut, standing up when open
     const fy = py - 15, fx = bx0 - 12, a = (wg / 100) * 75 * Math.PI / 180;
     cv.line(fx, fy, fx + 26 * Math.cos(a), fy - 26 * Math.sin(a), 7, C.green);
     cv.circle(fx, fy, 5, C.text);
-    lbl(cv, 'wastegate flap', bx0, py + 30, C.green, 13, true);
+    lbl(cv, 'wastegate flap', bx0 - 8, py + 30, C.green, 13, true);
     lbl(cv, 'past the turbine', (bx0 + bx1) / 2, by - 20, C.dim, 13);
     lbl(cv, 'to the exhaust', out - 50, py + 30, C.dim, 13);
 
     // below: the boost needle with the target, the position bar, what happens now
     const gy = y + h - 132, gx = x + w * 0.27;
-    miniGauge(cv, gx, gy, 48, boost, -1, 2, C.orange, 'boost', [-1, 0.5, 2]);
+    miniGauge(cv, gx, gy, 48, boost, -1, 2, C.orange, 'boost', [-1, 2]);   // no middle number: the flap's name stands there
     const ta = (-135 + 270 * (1.45 + 1) / 3) * Math.PI / 180;
     cv.line(gx + Math.sin(ta) * 36, gy - Math.cos(ta) * 36, gx + Math.sin(ta) * 60, gy - Math.cos(ta) * 60, 3, C.amber);
     const bx = x + w * 0.52, bw = w * 0.42, bry = gy - 6;
@@ -420,8 +423,8 @@ function thermoArt(zones, unit, words) {
         seg.push([z.cold != null ? z.cold : min, z.hot, C.green, words[1]], [z.hot, z.limit, C.amber, words[2]], [z.limit, max, C.red, words[3]]);
         seg.forEach((s) => {
             cv.roundRect(X(s[0]) + 2, by, Math.max(8, X(s[1]) - X(s[0]) - 4), bh, bh / 2, s[2]);
-            lbl(cv, s[3], (X(s[0]) + X(s[1])) / 2, by + bh + 30, s[2], 14, true);
         });
+        names(cv, seg.map((s) => [s[3], (X(s[0]) + X(s[1])) / 2, s[2]]), by + bh + 30, 14, true);
         [z.cold, z.hot, z.limit].forEach((v) => { if (v != null) lbl(cv, v + ' ' + unit, X(v), by - 16, C.dim, 13); });
         const v = min + (max - min) * (0.5 - 0.5 * Math.cos(t * 0.7));
         cv.line(X(v), by - 4, X(v), by + bh + 4, 6, C.text);
@@ -552,12 +555,13 @@ function heatSoakArt(cv, x, y, w, h, t) {
     cv.text('intercooler', ix, iy + ih + 24, 15, C.dim, { align: 'center', literal: true });
     cv.text(soak < 0.4 ? 'cool: takes the turbo heat out' : soak < 0.8 ? 'warming: takes less out' : 'soaked: hot air goes in', ix, iy + ih + 46, 15, soak < 0.4 ? C.green : C.amber, { font: 'bold', align: 'center', literal: true });
     // air in (from the turbo, hot) and out (to the engine)
-    cv.line(ix - iw / 2 - 70, iy + ih / 2, ix - iw / 2, iy + ih / 2, 14, K.TRACK);
-    cv.line(ix + iw / 2, iy + ih / 2, ix + iw / 2 + 70, iy + ih / 2, 14, K.TRACK);
-    cv.text('from turbo', ix - iw / 2 - 70, iy + ih / 2 - 16, 13, C.dim, { literal: true });
-    cv.text('to engine', ix + iw / 2 + 4, iy + ih / 2 - 16, 13, C.dim, { literal: true });
+    const pipe = Math.min(70, ix - iw / 2 - x - 10);
+    cv.line(ix - iw / 2 - pipe, iy + ih / 2, ix - iw / 2, iy + ih / 2, 14, K.TRACK);
+    cv.line(ix + iw / 2, iy + ih / 2, ix + iw / 2 + pipe, iy + ih / 2, 14, K.TRACK);
+    cv.text('from turbo', Math.max(x + 10, ix - iw / 2 - 6 - cv.textWidth('from turbo', 13, { literal: true })), iy - 10, 13, C.dim, { literal: true });
+    cv.text('to engine', ix + iw / 2 + 6, iy - 10, 13, C.dim, { literal: true });
     // three runs in a row: intake flat, charge air climbing
-    const bx = x + w * 0.58, bw = w * 0.36, by = y + 190, bh = 150, runs = [[20, 27], [20, 36], [21, 44]];
+    const bx = x + w * 0.58, bw = w * 0.36, by = y + 222, bh = 150, runs = [[20, 27], [20, 36], [21, 44]];
     cv.line(bx, by, bx + bw, by, 1, K.DIMLINE);
     runs.forEach((r, i) => {
         const cx = bx + (i + 0.5) * bw / 3, on = k * 3 >= i;
@@ -567,8 +571,11 @@ function heatSoakArt(cv, x, y, w, h, t) {
         if (on) cv.text(r[1] + ' °C', cx + 15, by - hi(r[1]) - 8, 14, C.text, { align: 'center', literal: true });
         cv.text('run ' + (i + 1), cx, by + 22, 14, C.dim, { align: 'center', literal: true });
     });
-    cv.circle(bx + 6, y + 40, 6, C.green); cv.text('intake air', bx + 18, y + 45, 14, C.dim, { literal: true });
-    cv.circle(bx + 120, y + 40, 6, C.amber); cv.text('charge air', bx + 132, y + 45, 14, C.dim, { literal: true });
+    // the second name starts where the first one ends (a longer language)
+    const lx = Math.min(bx, x + w - 60 - cv.textWidth('intake air', 14, { literal: true }) - cv.textWidth('charge air', 14, { literal: true }));
+    const l2 = lx + 34 + cv.textWidth('intake air', 14, { literal: true });
+    cv.circle(lx + 6, y + 28, 6, C.green); cv.text('intake air', lx + 18, y + 33, 14, C.dim, { literal: true });
+    cv.circle(l2 + 6, y + 28, 6, C.amber); cv.text('charge air', l2 + 18, y + 33, 14, C.dim, { literal: true });
 }
 
 /* ---------- Shifts (T200): an upshift, a kickdown, the pull per gear ---------- */

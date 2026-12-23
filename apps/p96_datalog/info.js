@@ -13,7 +13,7 @@ const LP = require('./lapspage');
 const W = M.W;
 const FM = require('./fuelmix');
 
-const THERMO = (kind, unit) => A.thermoArt(M.ZONES[kind], unit || '°C', M.ZONES[kind].cold != null ? ['warming', 'ready', 'warm', 'too hot'] : ['', 'cool', 'warm', 'too hot']);
+const THERMO = (kind, unit) => A.thermoArt(M.ZONES[kind], unit || '°C', M.ZONES[kind].cold != null ? ['warming', 'ready', 'hot', 'too hot'] : ['', 'cool', 'warm', 'too hot']);
 
 const INFO = {
     engineUnit: {
