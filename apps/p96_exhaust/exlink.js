@@ -198,7 +198,17 @@ class ExLink {
             check(unit.addr, 0x2F, data);
             this.log.info('flap -> ' + hex2(unit.addr) + ': 2F ' + data.map(hex2).join(' '));
             const echo = data.slice(0, 3);
-            const u = await diag.physical(unit.addr, 0x2F, data, 3000, (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F), { urgent: true, retryBaseMs: BUSY_STEP_MS, maxRetries: BUSY_TRIES });
+            const mine = (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F);
+            // a CLOSE is asked again here, not in the kit: the engine may have gone over the limit meanwhile (o.still)
+            const own = kind === 'closed' && !!o.still;
+            let u = null;
+            for (let n = 0; ; n++) {
+                if (own && !o.still()) return { ok: false, detail: 'engine speed too high', stopped: true };
+                try { u = await diag.physical(unit.addr, 0x2F, data, 3000, mine, { urgent: true, retryBaseMs: BUSY_STEP_MS, maxRetries: own ? 0 : BUSY_TRIES }); break; } catch (e) {
+                    if (!own || n >= BUSY_TRIES || !/TEMPORARILY_NOT_ACCEPTED|BUSY/i.test(String(e && e.message))) throw e;
+                    await new Promise((res) => setTimeout(res, BUSY_STEP_MS * (n + 1)));
+                }
+            }
             if (!u) return { ok: false, detail: 'no answer' };
             if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')', notNow: u[2] === 0x22 };
             return { ok: true, detail: 'accepted' };
@@ -213,6 +223,7 @@ class ExLink {
         if (kind !== 'oem' && o.mhd && unit.mhd !== false) {
             const m = await go(REQ.mhd[kind]);
             if (m.ok) { unit.mhd = true; unit.viaMhd = true; return { ok: true, detail: m.detail, via: 'mhd' }; }
+            if (m.stopped) return m;
             // "not now" says nothing about MHD: asked again next time, and BMW's override is not tried in its place
             if (m.notNow) return { ok: false, detail: m.detail, via: 'mhd', notNow: true };
             if (m.detail !== 'no answer') { unit.mhd = false; this.log.info('flap: no MHD on ' + hex2(unit.addr) + ' (' + m.detail + '), BMW\'s control'); }
@@ -223,7 +234,7 @@ class ExLink {
             unit.viaGer = false;
         } else {
             if (unit.el) r = await go(REQ.el[kind]);
-            if (!(r && r.ok) && unit.ger) {
+            if (!(r && (r.ok || r.stopped)) && unit.ger) {
                 const first = r;
                 r = await go(REQ.ger[kind]); via = 'ger'; unit.viaGer = !!r.ok;
                 if (!r.ok && first) r = { ok: false, detail: '60FD ' + first.detail + ', 611E ' + r.detail, notNow: !!(first.notNow || r.notNow) };

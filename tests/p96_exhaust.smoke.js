@@ -93,7 +93,8 @@ function reply(target, sid, data) {
 const pollOf = {};            // interface -> the re-read the app asked for (kit signals.js opts.pollMs)
 const hiddenOf = {};          // interface -> opts.hiddenPoll as the app asked (kit signals.js, 3ba5fbd2)
 const signals = {
-    watch(iface, inst, handlers, log, opts) { if (opts && opts.pollMs) { pollOf[iface] = opts.pollMs; hiddenOf[iface] = opts.hiddenPoll; } watchers[iface] = Object.assign(watchers[iface] || {}, handlers); return Promise.resolve({ iface: iface, available: true }); },
+    // several watchers of one field all hear it, as in the car
+    watch(iface, inst, handlers, log, opts) { if (opts && opts.pollMs) { pollOf[iface] = opts.pollMs; hiddenOf[iface] = opts.hiddenPoll; } const w = watchers[iface] || (watchers[iface] = {}); Object.keys(handlers).forEach((f) => { const was = w[f], fn = handlers[f]; w[f] = was ? (v) => { was(v); fn(v); } : fn; }); return Promise.resolve({ iface: iface, available: true }); },
     proxy() { return Promise.resolve({ fake: true }); },
     on(p, name, fn) { tasuHandlers.push(fn); return Promise.resolve(); },
     onAvailable(p, fn) { setTimeout(() => fn(true), 10); return Promise.resolve(); },
@@ -148,10 +149,74 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
 // a 22 request to the engine unit that asks for did, alone or among others (lib/reads.js sends up to 8 in one)
 const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + did + ')(?: |$)').test(s);
 
+/** The road part (tests/exhaust_road.smoke.js): nothing here ever opens the app. */
+async function road() {
+    const FS = require('../lib/flapshare'), OPEN = '12 2F 60 FD 03 03 E8', CLOSE = '12 2F 60 FD 03 23 28';
+    const cond = (n) => broadcast('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: n });
+    // rpm null: the engine speed stops coming; the speed too with kmh null (right after a start it is not known yet)
+    const go = async (ms, rpm, kmh) => {
+        for (let i = 0; i < ms; i += 100) {
+            if (rpm !== null) broadcast('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: rpm * 4 });
+            if (kmh !== null) broadcast('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: (kmh === undefined ? 60 : kmh) / 0.015625 });
+            await sleep(100);
+        }
+    };
+    const keyReads = () => sent.filter((s) => s === '40 22 E4 B4').length, last = () => flapSent()[flapSent().length - 1];
+    const note = () => FS.take({ tmp: TMP, ms: 60000 });
+    const hold = async (rpm, kmh) => { await go(1500, rpm, kmh); cancelDown = true; await go(3500, rpm, kmh); cancelDown = false; await go(1500, rpm, kmh); };
+    settings.set('cancelFlap', 'openclose');
+    settings.set('closeLimit', '0');        // once "Never": it counts as 4 000 now
+    cond(10);
+    await go(1500, 1800, null);
+    assert.ok(keyReads() > 0, 'after a start, the speed not known yet: the key is not listened to');
+    await hold(1800);
+    assert.deepStrictEqual(flapSent(), [OPEN], 'driving, the app never opened: one hold did not open the flap once');
+    assert.strictEqual(note().state, 'open', 'no sign for the other apps');
+    await hold(2500);
+    assert.deepStrictEqual(flapSent(), [OPEN, CLOSE], 'the next hold on the road did not close it once');
+    // held closed, the engine goes over the limit: opened, and closed again only 500 rpm below
+    await go(1000, 4300); assert.strictEqual(last(), OPEN, 'over the limit the closed flap was not opened');
+    let n = flapSent().length;
+    await go(1000, 3800); assert.strictEqual(flapSent().length, n, 'the flap flips around the limit');
+    // a hold there: OPEN is what stays, whatever the engine does after
+    await hold(4500); assert.strictEqual(last(), OPEN);
+    n = flapSent().length;
+    await hold(4500);
+    assert.strictEqual(flapSent().length, n, 'a CLOSE by the key over the limit: ' + flapSent().slice(n).join(' | '));
+    assert.strictEqual(note().why, 'high', 'no word why it was not closed: ' + JSON.stringify(note()));
+    await go(2500, 1500);
+    assert.strictEqual(flapSent().length, n, 'the refused CLOSE went out later by itself');
+    // the button that opens the app, and Home's CLOSE: the same rule
+    settings.set('openAction', 'close');
+    drive(4600); visible('MAIN', true); await go(300, 4600); await frame(); await go(4000, 4600);      // (the sign stands over the page 3.5 s)
+    settings.set('openAction', 'none');
+    await frameWith('mode|CLOSED'); await go(100, 4600); await tap('mode|CLOSED'); drawn.length = 0; await go(300, 4600);
+    assert.strictEqual(flapSent().indexOf(CLOSE, n), -1, 'a CLOSE by a button over the limit');
+    for (let i = 0; i < 10 && !drawn.some((s) => /Flap not closed/.test(s)); i++) { drive(4600); await sleep(50); await frame(); }
+    assert.ok(drawn.some((s) => /Flap not closed/.test(s)), 'Home does not say why');
+    visible('MAIN', false);
+    // the engine speed gone while the car drives: no CLOSE
+    await go(5600, null); n = flapSent().length;
+    await hold(null);
+    assert.strictEqual(flapSent().indexOf(CLOSE, n), -1, 'a CLOSE with no engine speed');
+    assert.strictEqual(note().why, 'nospeed');
+    await hold(2000); assert.strictEqual(last(), CLOSE, 'the engine speed back: the hold does not close');
+    // parked and left, then in again: not read while off, and it listens again by itself
+    await go(300, 0, 0); cond(1); await go(700, 0, 0);
+    const off = keyReads(); await go(2000, 0, 0);
+    assert.strictEqual(keyReads(), off, 'the keys read with the ignition off');
+    cond(10); await hold(1700);
+    assert.strictEqual(last(), OPEN, 'after switching off and on the hold does nothing');
+    flapSent().forEach((s) => assert.ok(/^12 2F 60 FD (03 03 E8|03 23 28|00)$/.test(s), 'unexpected request ' + s));
+    console.log('ok   road: ' + flapSent().join(' | '));
+    process.exit(0);
+}
+
 (async function () {
     require(path.join(dir, 'main.js'));
     app = global.__p96app;
     await app.start(ctx);
+    if (process.env.P96_ROAD) return road();
     // the car sends its speed only when it changes: without a re-read a steady speed adds no km (F315)
     await sleep(50);
     assert.ok(pollOf['de.bmw.infotainment.vehicle.Vehicle2'] <= 1000, 'speed not re-read every second: ' + pollOf['de.bmw.infotainment.vehicle.Vehicle2']);
@@ -313,7 +378,7 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
         assert.ok(!(await frame()).targets.some((q) => /^p96pin/.test(q.key)), 'off: OPEN asked for the PIN');
         visible('MAIN', false); await sleep(300);
     }
-    // the flap by a held key (I505), the app closed: nothing read while it is Off or the car moves; standing, about 2 s
+    // the flap by a held key (I505), the app closed: nothing read while it is Off; about 2 s, here standing (on the road: exhaust_road.smoke.js)
     {
         const keyReads = () => sent.filter((s) => s === '40 22 E4 B4').length;
         const stand = (kmh) => broadcast('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh / 0.015625 });
@@ -321,12 +386,8 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
         await go(1000, 0);
         assert.strictEqual(keyReads(), 0, 'the wheel\'s keys read with the setting Off');
         settings.set('cancelFlap', 'openclose');
-        await go(200, 40);
-        const moving = keyReads();
-        await go(1500, 40);
-        assert.strictEqual(keyReads(), moving, 'the wheel\'s keys read while driving');
-        await go(1000, 0);
-        assert.ok(keyReads() > moving, 'the wheel\'s keys not read while standing');
+        await go(1200, 0);
+        assert.ok(keyReads() > 0, 'the wheel\'s keys not read while standing');
         // a busy computer can lose a read, and a hold may lose too many: held again, up to 4 times
         const hold = async () => {
             const n = flapSent().length;

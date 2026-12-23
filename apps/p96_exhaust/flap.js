@@ -21,8 +21,11 @@
  *             while driving) keeps the hold: it goes again at the next period instead of being given up (F254).
  *   position  a controlled flap (exlink.js, ger) also tells where it is (22 65 1E). Shown as it is read and logged
  *             beside every command; which end is open is not settled, so it never confirms OPEN or CLOSED.
- *   rpm guard Close is handed back (CAR) above the "Keep CLOSED up to" engine speed and resumes 500 rpm below it;
- *             armed with a limit and no live engine speed, Close is not held.
+ *   rpm guard above the "Keep CLOSED up to" engine speed the flap may open and never close, whoever asks: a button, a
+ *             held key, a rule, the hold (owner, 2026-12-23). A flap held closed is opened there and closes again 500 rpm
+ *             below; where the engine unit refuses that OPEN, it is handed back to the car. No live engine speed: not held
+ *             closed either, the car has it. There is always a limit (LIMIT). FlapControl asks once more (mayClose) as a
+ *             CLOSE leaves, and before each time a busy head unit is asked again.
  *
  * Two flaps (a V8 with two engine units, each drives its bank's flap): the sides 'left' and 'right', each with its own
  * state; on a car with one engine unit the one side is 'both'.
@@ -32,15 +35,18 @@ const HOLD_MS = 15000;
 const AGAIN_MS = 2000, AGAIN_TIMES = 3;   // a command the busy head unit turned away: sent again this soon, this often, then at the hold's pace
 const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const GUARD_HYST = 500;
+const LIMIT = 4000;             // rpm, where the setting has none (once it could be Never)
+const limitOf = (x) => (Number(x) >= 1000 ? Number(x) : LIMIT);
 const SETTLE_MS = 800;          // the flap moves before its position is read
 const WORD = { OPEN: 'OPEN', CLOSED: 'CLOSED', OEM: 'CAR', UNKNOWN: '--' };
 
 /**
  * The rpm guard for one flap. paused: the guard's state from last time. Resolves { paused, why } where why is
- * 'rpm' (over the limit) or 'nosignal' (armed, a limit and no engine speed).
+ * 'rpm' (over the limit) or 'nosignal' (armed and no engine speed).
  */
 function guard(wantClosed, paused, rpm, limit, armed) {
-    if (!wantClosed || !limit) return { paused: false, why: null };
+    if (!wantClosed) return { paused: false, why: null };
+    limit = limitOf(limit);
     if (rpm === null || rpm === undefined) return armed ? { paused: true, why: 'nosignal' } : { paused: false, why: null };
     if (!paused && rpm > limit) return { paused: true, why: 'rpm' };
     if (paused && rpm >= limit - GUARD_HYST) return { paused: true, why: 'rpm' };
@@ -61,8 +67,8 @@ function decide(o) {
     } else { action = 'OEM'; reason = 'you picked CAR'; }
     const g = guard(action === 'CLOSED', !!o.paused, o.rpm, o.limit, o.armed);
     if (g.paused) {
-        action = 'OEM';
-        reason = g.why === 'rpm' ? 'above ' + String(o.limit).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' rpm: the car has it' : 'no engine speed: the car has it';
+        action = g.why === 'rpm' ? 'OPEN' : 'OEM';
+        reason = g.why === 'rpm' ? 'above ' + String(limitOf(o.limit)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' rpm: kept open' : 'no engine speed: the car has it';
     }
     return { action: action, reason: reason, rule: rule, paused: g.paused, why: g.why };
 }
@@ -70,7 +76,7 @@ function decide(o) {
 /**
  * The flaps' state machine. o = { link (exlink.js ExLink, or a test double with send(unit, kind, armed) and
  * readFlap(unit), readPosition(unit)), armed() (the setting), hold() (Hold on), awake() (engine running or ignition on),
- * log, onChange(), holdMs, settleMs }.
+ * mayClose() (null, or why no CLOSE may leave now: 'rpm', 'nosignal'), log, onChange(), holdMs, settleMs }.
  */
 class FlapControl {
     constructor(o) {
@@ -78,6 +84,7 @@ class FlapControl {
         this.armed = o.armed || (() => false);
         this.hold = o.hold || (() => true);
         this.mhd = o.mhd || (() => false);           // the setting Through an MHD map (exlink.js REQ.mhd)
+        this.mayClose = o.mayClose || (() => null);
         this.awake = o.awake || (() => true);
         this.settleMs = o.settleMs === undefined ? SETTLE_MS : o.settleMs;
         this.log = o.log || { info() {}, warn() {} };
@@ -131,6 +138,8 @@ class FlapControl {
     }
 
     async _send(f, action) {
+        const no = action === 'CLOSED' && this.armed() === true ? this.mayClose() : null, was = f.sent;
+        if (no) { action = no === 'rpm' ? 'OPEN' : 'OEM'; this.log.info('flap ' + f.name + ': no CLOSE now (' + no + ')'); }
         f.requested = action; f.accepted = null; f.error = null; f.busy = true; f.rest = false; f.pos = null; f.notNow = false;
         this._stopHold(f);
         const armed = this.armed() === true;
@@ -144,7 +153,9 @@ class FlapControl {
             } else {
                 f.confirmed = 'UNKNOWN';
                 const kind = action === 'OPEN' ? 'open' : action === 'CLOSED' ? 'closed' : 'oem';
-                const r = await this.link.send(f.unit, kind, true, { mhd: this.mhd() === true });
+                const r = await this.link.send(f.unit, kind, true, { mhd: this.mhd() === true, still: () => action !== 'CLOSED' || !this.mayClose() });
+                // held closed and it will not open now: at least no longer held closed
+                if (!r.ok && action === 'OPEN' && was === 'CLOSED') await this.link.send(f.unit, 'oem', true, { mhd: this.mhd() === true });
                 f.accepted = !!r.ok; f.detail = r.detail || ''; f.notNow = !r.ok && r.notNow === true;
                 if (!r.ok) f.error = r.detail || 'refused';
                 // confirmed only by reading it back: what the engine unit drives the flap to
@@ -227,4 +238,4 @@ function stateWords(v) {
     return v.requested === 'OEM' ? 'handed back to the car' : 'accepted, not read back yet';
 }
 
-module.exports = { FlapControl, decide, guard, confirmFrom, stateWords, HOLD_MS, GUARD_HYST, WORD };
+module.exports = { FlapControl, decide, guard, limitOf, LIMIT, confirmFrom, stateWords, HOLD_MS, GUARD_HYST, WORD };

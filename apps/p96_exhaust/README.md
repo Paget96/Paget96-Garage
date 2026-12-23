@@ -85,8 +85,9 @@ step; CAR hands the flap back to the car. Opening the app sends nothing by itsel
 leaves only on a button press, a change of what your rules decide, or the car coming up with OPEN, CLOSE or AUTO
 kept. What was asked, whether the engine unit took it and what was read back are shown apart, and a request is
 never shown as done without the read-back: a command the car did not take shows Car decides with the reason, one it
-took that could not be read back says sent, not read back. CLOSE is handed back to the car above an engine speed you set
-(4 000 rpm by default) and when there is no engine speed. Disarming hands every flap back first. The flap is held
+took that could not be read back says sent, not read back. Above an engine speed you set
+(4 000 rpm by default) the flap may open and nothing closes it: not a button, a held key, a rule or the hold; one that is
+held closed opens there and closes again 500 rpm below. With no engine speed the car has it. Disarming hands every flap back first. The flap is held
 only with the engine running or the ignition on: switched off, the car gets no more commands and can sleep, and what
 you picked goes again when it is on. On a car with a controlled flap its position is read after each command
 (22 65 1E), shown in per cent as the car reads it and written to the app's log.
@@ -185,7 +186,7 @@ Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), D
 Hold OPEN and CLOSE (sent again every 15 s), Through an MHD map (Off by default: on a car with an MHD map the flap
 is set through MHD's own control, which holds while driving; a car without MHD refuses it once and goes the car's own
 way, as before. Its last command hands the flap back to the tune (2F 02 00); one MHD user's flap stopped opening in Sport
-after that, not proven: if yours does, switch the setting off), Keep CLOSED up to (3 000, 4 000, 5 000 rpm or never), Flap by
+after that, not proven: if yours does, switch the setting off), Keep CLOSED up to (3 000, 3 500, 4 000 or 5 000 rpm), Flap by
 a held key (off by default) with The key (Cancel, or one you choose) and Sign after the hold (Shown, Shown + tone or Off), on a car with two flaps, Left flap is
 (bank 1 or 2), PIN lock (off by default), and on a diesel, Regeneration ends near (3, 6, 9 or 12 g of soot, 6 by default: a regeneration's
 progress and time left are counted down to it).
@@ -206,13 +207,15 @@ page. The menu holds five groups (Home, Flap, the filter, Sound, More); the grou
 Settings, When the app opens: Open, Open / auto or Close; save Exhaust on a favourite button of the car and one press
 opens the app and sets the flap. After a minute away the app comes back on Home.
 
-Settings, Flap by a held key (off by default): Open / auto or Open / close. With the car standing and the ignition on, hold
-the cruise control's Cancel button for about 2 seconds: the flap switches while you still hold it, with the app closed too. A press
-under a second stays the key's own. Only where Datalog's xDrive switch uses the same key (4 seconds), let go before 3
+Settings, Flap by a held key (off by default): Open / auto or Open / close. With the ignition on, standing or driving, hold
+the cruise control's Cancel button for about 2 seconds: the flap switches while you still hold it, with the app closed too. Cancel
+also ends cruise control. Above the engine speed in Keep CLOSED up to the hold opens the flap and never closes it: the sign
+says Flap not closed, and nothing closes it later by itself. A press
+under a second stays the key's own. Only where Datalog's xDrive switch uses the same key (4 seconds), with the car standing, let go before 3
 seconds: the flap then switches on the release. Under The key, Settings says what the app saw last and why it did nothing
-(let go too soon, no speed known, the ignition off, no answer); Send a report carries it too.
+(let go too soon, the ignition off, no answer); Send a report carries it too.
 
-**Another key.** The key, Choose: hold the wheel key you want, the app shows which one it saw, OK keeps it and Cancel leaves
+**Another key.** With the car standing: The key, Choose: hold the wheel key you want, the app shows which one it saw, OK keeps it and Cancel leaves
 the old one. Only Cancel has a name: which place in the car's list belongs to which other key is not known, so those are
 called Wheel key and a number, with a lamp that lights while you press. Resume is refused, and so is a key that another
 Garage app already uses. Tap the key's name to try it. A car whose body unit does not list the keys says so there; put
@@ -232,8 +235,8 @@ the HUD is off or the car has none (iDrive 7; on iDrive 8 apps have no place on 
 too, through our Datalog: one high for open, two the same for auto, two falling for closed, three low for not switched. On
 Exhaust's own page the sign shows at once.
 
-While it is on, the body unit's list of the wheel's keys (22 E4 B4, a read) is asked twice a second while standing,
-never while driving. A body unit that does not have the list is not asked again. Not tried on a car yet.
+While it is on, the body unit's list of the wheel's keys (22 E4 B4, a read) is asked about twice a second with the
+ignition on, on the road too. A body unit that does not have the list is not asked again. Not tried on a car yet.
 
 <!-- howto -->
 ## How to use
@@ -251,7 +254,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-from-the-steering-wheel.gif" width="400" alt="The flap from the steering wheel"></td>
-<td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by a held key: Open / auto or Open / close. Standing still with the ignition on, hold the cruise control's Cancel button for about 2 seconds: the flap switches, with the app closed too. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).<br><br>Another button: The key, Choose, hold the one you want, OK. While you drive it does nothing. Under The key, Settings says what the app saw last.<br><br><b>Off by default. A short press keeps the button's own job. A car that does not list its keys: use a favourite button, When the app opens.</b></td>
+<td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by a held key: Open / auto or Open / close. With the ignition on, standing or driving, hold the cruise control's Cancel button for about 2 seconds: the flap switches, with the app closed too. Cancel also ends cruise control. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).<br><br>Above the engine speed in Keep CLOSED up to, the hold opens the flap and never closes it.<br><br>Another button: with the car standing, The key, Choose, hold the one you want, OK. Settings says there what the app saw last.<br><br><b>Off by default. A short press keeps the button's own job. A car that does not list its keys: use a favourite button, When the app opens.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-and-its-rules.gif" width="400" alt="The flap and its rules"></td>

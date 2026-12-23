@@ -6478,5 +6478,16 @@
  "MB": "МБ",
  "h": "ч",
  "m": "м",
- "Earlier stops": "Прошлые торможения"
+ "Earlier stops": "Прошлые торможения",
+ "Settings, Flap by a held key: Open / auto or Open / close. With the ignition on, standing or driving, hold the cruise control's Cancel button for about 2 seconds: the flap switches, with the app closed too. Cancel also ends cruise control. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).\n\nAbove the engine speed in Keep CLOSED up to, the hold opens the flap and never closes it.\n\nAnother button: with the car standing, The key, Choose, hold the one you want, OK. Settings says there what the app saw last.": "«Настройки», «Заслонка кнопкой»: «Открыто / авто» или «Открыто / закрыто». При включённом зажигании, стоя или на ходу, удержите кнопку Cancel круиз-контроля около 2 секунд: заслонка переключится, даже когда приложение закрыто. Cancel ещё и выключает круиз-контроль. 3 секунды знак показывает, что она сделала: на проекции, а если проекция выключена, на приборах (с нашим приложением HUD).\n\nВыше оборотов из «Держать ЗАКРЫТОЙ до» удержание открывает заслонку и никогда не закрывает.\n\nДругая кнопка: на стоящей машине «Кнопка», «Выбрать», удержите нужную, OK. Там же в настройках видно, что приложение увидело последним.",
+ "Settings, Flap by a held key: Open / auto or Open / close. With the ignition on, standing or driving, hold the cruise control's Cancel button for about 2 seconds: the flap switches, with the app closed too. Cancel also ends cruise control. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).": "«Настройки», «Заслонка кнопкой»: «Открыто / авто» или «Открыто / закрыто». При включённом зажигании, стоя или на ходу, удержите кнопку Cancel круиз-контроля около 2 секунд: заслонка переключится, даже когда приложение закрыто. Cancel ещё и выключает круиз-контроль. 3 секунды знак показывает, что она сделала: на проекции, а если проекция выключена, на приборах (с нашим приложением HUD).",
+ "Above the engine speed in Keep CLOSED up to, the hold opens the flap and never closes it.": "Выше оборотов из «Держать ЗАКРЫТОЙ до» удержание открывает заслонку и никогда не закрывает.",
+ "Another button: with the car standing, The key, Choose, hold the one you want, OK. Settings says there what the app saw last.": "Другая кнопка: на стоящей машине «Кнопка», «Выбрать», удержите нужную, OK. Там же в настройках видно, что приложение увидело последним.",
+ "Above this engine speed the flap opens, and no button, key or rule can close it (less back pressure)": "Выше этих оборотов заслонка открыта, и ни кнопка, ни правило её не закроют",
+ "Hold the key for about 2 s, also while driving. Cancel also ends cruise control. A short press does nothing here": "Удержите около 2 с, можно на ходу. Cancel ещё и выключает круиз. Короткое нажатие: ничего",
+ "Flap not closed": "Заслонка не закрыта",
+ "engine speed too high": "слишком высокие обороты",
+ "no engine speed from the car": "нет оборотов от машины",
+ "above {0} rpm: kept open": "выше {0} об/мин: держится открытой",
+ "no engine speed: the car has it": "нет оборотов: решает машина"
 }

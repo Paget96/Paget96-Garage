@@ -470,7 +470,15 @@ mgu.run({
         // engine running or ignition on; a car that does not say its state goes by its engine speed, where it sends one
         const carState = Sleep.of(ctx.signals, log);
         const awake = () => fresh('rpm') > 0 || (carState.ignition() === null ? !at.rpm : carState.ignition());
-        const control = new F.FlapControl({ link: link, armed: armed, awake: awake, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off',
+        const closeLimit = () => F.limitOf(settings.get('closeLimit'));
+        /** The engine speed a CLOSE goes by: a fresh one, 0 for an engine that surely stands (ignition only or off; the car stands and its last speed was 0), else null. */
+        const engineRpm = () => {
+            const r = fresh('rpm');
+            if (r !== null) return r;
+            return carState.state === 7 || carState.ignition() === false || (v.rpm === 0 && v.speed === 0 && carState.ignition()) ? 0 : null;
+        };
+        const mayClose = () => F.guard(true, false, engineRpm(), closeLimit(), armed()).why;
+        const control = new F.FlapControl({ link: link, armed: armed, awake: awake, mayClose: mayClose, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off',
             mhd: () => settings.get('mhdFlap') === 'on', log: log, onChange: changed, guard: appGuard });
         const demoControl = new F.FlapControl({ link: null, armed: () => false, log: { info() {}, warn() {} }, onChange: changed, guard: appGuard });
         let demoFlaps = 1;
@@ -526,6 +534,9 @@ mgu.run({
         }
         link.onAvailable(safe('link', (on) => { if (on) { control.linkUp(); if (armed() || shown) probe(); } changed(); }));
         const guard = {}, decided = {};
+        /** The sign on our own page: what the flap did after a held key, or why it was not closed. */
+        let sign = null, signAt = 0, noClose = null;
+        const showSign = (r) => { sign = FS.words(r); signAt = Steady.now(); setTimeout(safe('flap sign', changed), FS.SHOW_MS + 100); };
         const modeOf = (side) => P.modes[side] || P.modes.both || 'OEM';
         /** The rule values now: stale ones are none (an rpm older than 5 s holds no rule). */
         const ruleVals = () => {
@@ -562,10 +573,10 @@ mgu.run({
             const d = useDemo(), ctl = d ? demoControl : control, rs = d ? demoRules : rules;
             const vals = d ? Object.assign({ minutes: 18 * 60 + 42 }, DEMO.values(Date.now())) : ruleVals();
             rs.tick(vals);
-            const limit = Number(settings.get('closeLimit') == null ? 4000 : settings.get('closeLimit')) || 0;
+            const limit = closeLimit();
             ctl.sides().forEach((side) => {
                 const r = rs.pick(side);
-                const dd = F.decide({ mode: d ? (demoModes[side] || demoModes.both || 'AUTO') : modeOf(side), rule: r, rpm: vals.rpm, limit: limit, armed: !d && armed(), paused: guard[side] });
+                const dd = F.decide({ mode: d ? (demoModes[side] || demoModes.both || 'AUTO') : modeOf(side), rule: r, rpm: d ? vals.rpm : engineRpm(), limit: limit, armed: !d && armed(), paused: guard[side] });
                 guard[side] = dd.paused;
                 decided[side] = dd;
                 const f = ctl.flaps[side];
@@ -628,7 +639,7 @@ mgu.run({
         }), 1000);
         const values = () => {
             const o = {};
-            VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { const x = settings.get(r.key); if (x !== undefined) o[r.key] = r.key === 'closeLimit' || r.key === 'leftIs' || r.key === 'regenEnd' ? String(x) : x; });
+            VIEW.APP_ROWS.concat(UI.DISPLAY_SETTINGS, [E.DEMO_ROW]).forEach((r) => { const x = settings.get(r.key); if (x !== undefined) o[r.key] = r.key === 'closeLimit' ? String(closeLimit()) : r.key === 'leftIs' || r.key === 'regenEnd' ? String(x) : x; });
             return o;
         };
         let demoS = null, demoAt = 0, demoSetup = null;
@@ -730,7 +741,15 @@ mgu.run({
                 changed();
             },
             flapSide: (s) => { V.side = s; changed(); },
-            flapMode: (m, all) => {      // all: both flaps, whichever side the page has picked
+            // all: both flaps, whichever side the page has picked. false: a CLOSE over the engine speed limit, dropped (owner, 2026-12-23)
+            flapMode: (m, all) => {
+                const no = m === 'CLOSED' && !useDemo() ? mayClose() : null;
+                if (no) {
+                    log.info('CLOSE not taken: ' + (no === 'rpm' ? 'engine over ' + closeLimit() + ' rpm' : 'no engine speed'));
+                    noClose = { state: 'failed', mode: 'closed', why: no === 'rpm' ? 'high' : 'nospeed' };
+                    showSign(noClose); changed();
+                    return false;
+                }
                 const ctl = useDemo() ? demoControl : control;
                 const sides = !all && V.side && V.side !== 'both' && ctl.flaps[V.side] ? [V.side] : ctl.sides();
                 const mo = modes();
@@ -743,6 +762,7 @@ mgu.run({
                     sides.forEach((s) => { const dd = decided[s]; if (dd && (!armed() || link.available)) control.set(s, dd.action, true); });
                 } else sides.forEach((s) => { flapTick(); const dd = decided[s]; if (dd) demoControl.set(s, dd.action, true); });
                 changed();
+                return true;
             },
             ruleToggle: (id) => { const r = curRules().list.filter((x) => x.id === id)[0]; if (r) { r.on = !r.on; saveRules(); } },
             ruleScroll: (dir) => { V.ruleFirst = Math.max(0, (V.ruleFirst || 0) + dir); changed(); },
@@ -876,10 +896,10 @@ mgu.run({
             log.info('opened: the flap set to ' + m + ' (' + act + ')');
             flapMode(m);
         }
-        /** The flap on a held wheel key: read only while the setting is on, the car stands and its flap is known. */
+        /** The flap on a held wheel key: read only while the setting is on, the ignition is on and its flap is known; on the road too. */
         const flapKey = () => WK.keyOf(P.wheelKey);
         const share = new FS.FlapShare();
-        let sign = null, signAt = 0, keySaid = null;
+        let keySaid = null;
         /** The other apps learn which key is taken, and that a sign may come, so the HUD app is ready for it. */
         const tellKey = () => {
             const on = !useDemo() && !!CK.actionOf(settings.get('cancelFlap')) && caps().flap === true, how = settings.get('flapSign') || 'on';
@@ -897,8 +917,7 @@ mgu.run({
             if (r.why === 'refused' && sides.some((s) => control.flaps[s].notNow)) r.why = 'busy';
             log.info('wheel key: flap ' + r.state + (r.why ? ' (' + r.why + ')' : ''));
             if ((settings.get('flapSign') || 'on') === 'off') return;
-            sign = FS.words(r); signAt = Steady.now(); share.put(r); changed();
-            setTimeout(safe('flap sign', changed), FS.SHOW_MS + 100);
+            showSign(r); share.put(r); changed();
         };
         const cancelKey = new CK.CancelKey({ log: log, signals: ctx.signals, key: flapKey,
             action: () => (!useDemo() && caps().flap && link.available ? settings.get('cancelFlap') : null),
@@ -908,7 +927,7 @@ mgu.run({
             onHold: (action) => {
                 const mo = modes(), m = CK.nextMode(action, mo.both || mo[control.sides()[0]] || 'AUTO');
                 log.info('wheel key held: the flap set to ' + m);
-                flapMode(m, true);
+                if (flapMode(m, true) === false) { if ((settings.get('flapSign') || 'on') !== 'off') share.put(noClose); return; }
                 tellFlap(m).catch((e) => log.warn('flap sign: ' + (e && e.message || e)));
             } });
         /** What the held key saw last, for its row in Settings; null while the setting is off. */

@@ -253,7 +253,7 @@ function home(cv, S, V, A, t) {
     cv.text(two ? 'Flaps' : 'Flap', X0, wy + 4, 18, C.dim, { font: 'label', literal: true });
     cv.text(word, X0 - 2, wy + 6 + ws, ws, C.strong, { font: 'light', literal: true });
     const d = f.decided && f.decided[f.sides[0]], vw = f.views[f.sides[0]];
-    const why = f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : f.mode === 'OEM' ? 'Auto starts your rules' : 'set by hand';
+    const why = d && d.why ? d.reason : f.mode === 'AUTO' ? (d && d.rule ? 'by rule: ' + d.rule.name : (d && d.reason) || 'automatic') : f.mode === 'OEM' ? 'Auto starts your rules' : 'set by hand';
     // what the car itself says about it: a controlled flap's position, or that the car is off and the wish waits
     const says = flapSays(vw, fs);
     UI.fitText(cv, why + says + (vw && vw.simulated ? ', demo' : ''), X0, wy + ws + 34, 16, C.dim, { literal: true }, 480);
@@ -645,7 +645,7 @@ function noticeStrip(cv, S, A) {
 
 /** What the flap did after the wheel key, over whatever page is open, as long as the sign on the cluster (S.sign). */
 function signDialog(n) {
-    return !n ? null : { w: 620, h: 210, label: 'Flap by a wheel key', body: (c, x, y, w) => {
+    return !n ? null : { w: 620, h: 210, label: 'Flap', body: (c, x, y, w) => {
         c.roundRect(x, y - 2, 8, 86, 4, n.bad ? C.amber : C.green);
         UI.fitText(c, n.title, x + 30, y + 34, 38, n.bad ? C.amber : C.green, { font: 'bold', literal: true }, w - 30);
         UI.fitText(c, n.sub, x + 30, y + 74, 22, C.text, { literal: true }, w - 30);
@@ -867,14 +867,14 @@ const APP_ROWS = [
     // MHD's own flap control (exlink.js REQ.mhd): held while driving on a car with an MHD map; off until turned on (D69)
     { key: 'mhdFlap', group: 'Flap control', label: 'Through an MHD map', hint: 'With an MHD map the flap stays as set while driving. Without MHD the car\'s own control, as before. The last command hands the flap back to the tune: if your flap no longer opens in Sport, switch this off', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
-    { key: 'closeLimit', group: 'Flap control', label: 'Keep CLOSED up to', hint: 'Above this engine speed the car gets the flap back and opens it under load (less back pressure). Never: stays closed', type: 'choice', default: '4000',
-        options: [['3000', '3 000'], ['4000', '4 000'], ['5000', '5 000'], ['0', 'Never']] },
+    { key: 'closeLimit', group: 'Flap control', label: 'Keep CLOSED up to', hint: 'Above this engine speed the flap opens, and no button, key or rule can close it (less back pressure)', type: 'choice', default: '4000',
+        options: [['3000', '3 000'], ['3500', '3 500'], ['4000', '4 000'], ['5000', '5 000']] },
     // a favourite button (or anything that opens the app) as the flap's own button (owner 2026-11-27 22:20)
     { key: 'openAction', group: 'When the app opens', label: 'When the app opens', hint: 'Put Exhaust on a favourite button: one press does this', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
-    // a held wheel key as the flap's button while standing (I505, cancelkey.js): off until turned on; Cancel, or the one
+    // a held wheel key as the flap's button, on the road too (I505, cancelkey.js): off until turned on; Cancel, or the one
     // the driver picked (lib/keypage.js), and the sign after it (lib/flapshare.js)
-    { key: 'cancelFlap', group: 'Flap by a wheel key', label: 'Flap by a held key', hint: 'Standing still: hold the key for about 2 s. A short press does nothing here', type: 'choice', default: 'off',
+    { key: 'cancelFlap', group: 'Flap by a wheel key', label: 'Flap by a held key', hint: 'Hold the key for about 2 s, also while driving. Cancel also ends cruise control. A short press does nothing here', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['toggle', 'Open / auto'], ['openclose', 'Open / close']] },
     { key: 'flapKey', group: 'Flap by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
     { key: 'flapSign', group: 'Flap by a wheel key', label: 'Sign after the hold', hint: '3 s on the head-up display, or on the cluster with the HUD off. Needs our HUD app; the tone our Datalog', type: 'choice', default: 'on',

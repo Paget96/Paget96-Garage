@@ -4,6 +4,7 @@
 /**
  * The exhaust flap on a held wheel key (I505): Cancel unless the driver picked another. Settings, Flap by a held key,
  * Off by default: while it is Off the keys are not read (but on the page that picks one) and nothing is sent.
+ * On the road too (owner, 2026-12-23): what may close there is flap.js's engine speed limit, not this file's.
  * The reading, the hold and the learning are lib/wheelkey.js; the reading itself is exlink.js readKey.
  */
 const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/wheelkey'); } })();
@@ -17,7 +18,7 @@ const nextMode = (action, cur) => (cur === 'OPEN' ? (action === 'openclose' ? 'C
 class CancelKey extends WK.Hold {
     /** o: { action() -> 'toggle' | 'openclose' | null, key() -> the key (none: Cancel), car(), read(), onHold(action), log, now } */
     constructor(o) {
-        super({ signals: o.signals, on: () => !!actionOf(o.action()), key: o.key || (() => WK.CANCEL), car: o.car, read: o.read, log: o.log, now: o.now,
+        super({ signals: o.signals, on: () => !!actionOf(o.action()), key: o.key || (() => WK.CANCEL), car: o.car, read: o.read, log: o.log, now: o.now, moving: true,
             onHold: () => o.onHold(actionOf(o.action())) });
     }
 }

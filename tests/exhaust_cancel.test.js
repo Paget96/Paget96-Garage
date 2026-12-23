@@ -2,9 +2,9 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 
-// Exhaust's flap by Cancel hold (I505): Off reads nothing; standing with the ignition on, a hold sets the flap once, while
-// the key is still down (a driver holds until something happens: 330i, 2026-12-23); where Datalog's 4 s switch is on the
-// same key only a hold of 1 to 3 s, on the release; a short press, a long gap or the car moving set nothing, and the app
+// Exhaust's flap by Cancel hold (I505): Off reads nothing; with the ignition on, a hold sets the flap once, while
+// the key is still down (a driver holds until something happens: 330i, 2026-12-23), on the road too; where Datalog's 4 s switch is on the
+// same key only a hold of 1 to 3 s, on the release; a short press, a long gap or the ignition off set nothing, and the app
 // says what it saw. One late or lost read loses nothing.
 //   node tests/exhaust_cancel.test.js
 
@@ -124,8 +124,59 @@ test('another app writing, a read a second: 2 s still counts, Datalog\'s 4 s nev
         else if (step === 1000) assert.deepStrictEqual(r.held, ['toggle'], step + ' ' + off + ' ' + ms);
     }
 });
-test('moving, no speed or the ignition off: not read, and a hold is dropped', async () => {
-    for (const bad of [{ speed: 1 }, { speed: null }, { cond: 5 }, { cond: 3 }, { cond: null, awake: false }]) {
+test('on the road, and with no speed known yet after a start: one hold, one change', async () => {
+    for (const speed of [1, 60, 180, null]) for (const ms of [2500, 8000]) {
+        const r = rig(); r.speed = speed;
+        await r.run(1500, false); await r.run(ms, true); await r.run(1000, false);
+        assert.deepStrictEqual(r.held, ['toggle'], speed + ' km/h, ' + ms + ' ms');
+        await r.run(750, true); await r.run(1000, false);
+        assert.strictEqual(r.held.length, 1, 'a short press on the road');
+        assert.ok(!/moves|speed is not known/.test(r.k.seen()), r.k.seen());
+    }
+    const a = rig(), b = rig(); b.speed = 60;
+    await a.run(6000, false); await b.run(6000, false);
+    assert.ok(b.reads <= a.reads * 0.7 && b.reads >= 7, 'asked less often on the road: ' + a.reads + ' ' + b.reads);
+});
+test('driving off or stopping inside a hold does not drop it', async () => {
+    for (const s of [[0, 20], [20, 0]]) {
+        const r = rig(); r.speed = s[0];
+        await r.run(1500, false); await r.run(1000, true); r.speed = s[1]; await r.run(1500, true); await r.run(1000, false);
+        assert.deepStrictEqual(r.held, ['toggle']);
+    }
+});
+test('on the road Datalog\'s xDrive switch does not act, so the flap does not wait for the release', async () => {
+    xdrive(true);
+    const r = rig(); r.speed = 80;
+    await r.run(1500, false); await r.run(2500, true);
+    assert.deepStrictEqual(r.held, ['toggle']);
+    await r.run(4000, true); await r.run(1000, false);
+    assert.strictEqual(r.held.length, 1);
+});
+test('a night asleep, no answers, then on again: the next hold counts, without anything opened', async () => {
+    const r = rig(); r.speed = 50;
+    await r.run(1500, false); await r.run(2500, true); await r.run(500, false);
+    r.cond = 1; r.awake = false; r.answer = null; await r.run(5000); r.t += 9 * 3600000;
+    const n = r.reads; await r.run(1000); assert.strictEqual(r.reads, n, 'read while parked');
+    r.cond = 10; r.awake = true; r.speed = null; await r.run(1500); r.answer = undefined; r.speed = 30;
+    await r.run(1500, false); await r.run(2500, true);
+    assert.deepStrictEqual(r.held, ['toggle', 'toggle']);
+});
+test('picking and trying a key is for a standing car, also here', async () => {
+    const r = rig(); r.speed = 50; let fed = 0;
+    r.k.watch({ feed() { fed++; } });
+    await r.run(2000, true);
+    assert.strictEqual(fed, 0); assert.strictEqual(r.k.ready(), false);
+    r.speed = 0; await r.run(1000); assert.ok(fed > 0);
+    r.k.watch(null); r.speed = 50; assert.ok(r.k.ready());
+});
+test('every other hold stays for a standing car', () => {
+    const own = (f) => fs.readFileSync(path.join(__dirname, '..', 'apps', f), 'utf8');
+    ['p96_hud/hudkey.js', 'p96_standby/wheelbutton.js', 'p96_lights/main.js', 'p96_health/main.js', 'p96_video/main.js'].forEach((f) => {
+        assert.ok(/WK\.Hold\(/.test(own(f)), f); assert.ok(!/moving: true/.test(own(f)), f + ' holds on the road');
+    });
+});
+test('the ignition off: not read, and a hold is dropped', async () => {
+    for (const bad of [{ cond: 5 }, { cond: 3 }, { cond: null, awake: false }]) {
         const r = rig();
         await r.run(1000, false); await r.run(1500, true);
         const good = { speed: r.speed, cond: r.cond, awake: r.awake };
@@ -156,7 +207,6 @@ test('a body unit without the list is not asked again; not now is', async () => 
 test('what it sees now, and the lines of a report', async () => {
     const r = rig();
     r.cond = 5; assert.ok(/ignition is off/.test(r.k.seen())); r.cond = 10;
-    r.speed = null; assert.ok(/speed is not known/.test(r.k.seen())); r.speed = 3; assert.ok(/car moves/.test(r.k.seen())); r.speed = 0;
     await r.run(1000, false); assert.ok(/no press of this key/.test(r.k.seen()));
     await r.run(500, true); assert.ok(/keep holding/.test(r.k.seen()));
     await r.run(1500, true);

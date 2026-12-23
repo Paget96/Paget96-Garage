@@ -203,7 +203,7 @@ if (CAR) {
         const rows = (n, list, name) => shot('settings_key' + n, () => { UI.settingsShow('Flap by a wheel key'); V.mode = 'settings'; KEYS = { keyList: list, keyName: name }; });
         rows('', true, 'Cancel key'); rows('_picked', true, 'Wheel key 12-4'); rows('_nolist', false, 'Cancel key'); KEYS = null;
         const FS = require('../lib/flapshare');
-        [['open', 'read'], ['closed', 'taken'], ['auto', 'taken'], ['auto', 'rule'], ['closed', 'other'], ['failed', 'answer'], ['practice', null]].forEach((x) => {
+        [['open', 'read'], ['closed', 'taken'], ['auto', 'taken'], ['auto', 'rule'], ['closed', 'other'], ['failed', 'answer'], ['failed', 'high'], ['failed', 'nospeed'], ['practice', null]].forEach((x) => {
             SIGN = FS.words({ state: x[0], why: x[1], mode: 'closed' });
             shot('sign_' + x[0] + '_' + (x[1] || 'none'), () => { V.page = 0; });
         });

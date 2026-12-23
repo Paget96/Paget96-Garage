@@ -269,6 +269,32 @@ test('turned away by the busy head unit: said as such and sent again soon, not d
     c.stop();
     assert.strictEqual(link.sent[0], '12 open'); assert.strictEqual(c.view('both').confirmed, 'OPEN');
 });
+test('no CLOSE leaves over the limit, whoever asks: a press, the hold, one queued, one the busy head unit is asked again', async () => {
+    let no = null;
+    const link = fakeLink({ delay: 5 }), c = new F.FlapControl({ link: link, armed: () => true, holdMs: 20, mayClose: () => no });
+    c.setUnits([{ addr: 0x12, el: true }]);
+    await c.set('both', 'CLOSED', true); assert.deepStrictEqual(link.sent, ['12 closed']);
+    no = 'rpm'; await new Promise((r) => setTimeout(r, 40));
+    assert.strictEqual(link.sent[1], '12 open', 'the hold sent CLOSE again over the limit');
+    await c.set('both', 'CLOSED', true); assert.strictEqual(link.sent.filter((s) => /closed/.test(s)).length, 1);
+    c.set('both', 'OPEN', true); no = null; const q = c.set('both', 'CLOSED', true); no = 'nosignal'; await q; await new Promise((r) => setTimeout(r, 15));
+    c.stop();
+    assert.strictEqual(link.sent.filter((s) => /closed/.test(s)).length, 1); assert.strictEqual(link.sent[link.sent.length - 1], '12 oem');
+    // an OPEN refused while the flap is held closed: handed back
+    let refuse = false;
+    const l2 = fakeLink({ refuse: () => refuse }), c2 = new F.FlapControl({ link: l2, armed: () => true, hold: () => false, mayClose: () => null });
+    c2.setUnits([{ addr: 0x12, el: true }]);
+    await c2.set('both', 'CLOSED', true); refuse = true; await c2.set('both', 'OPEN', true);
+    assert.deepStrictEqual(l2.sent, ['12 closed', '12 open', '12 oem']);
+    // the link itself, between two tries
+    const { ExLink } = require(path.join(APP, 'exlink')), l = Object.create(ExLink.prototype);
+    let tries = 0; l.log = { info() {}, warn() {} };
+    l.testDiag = { physical: async () => { tries++; throw new Error('transport refused: APP_REQUEST_TEMPORARILY_NOT_ACCEPTED'); } };
+    const u = { addr: 0x12, el: true, ger: true }, r = await l.send(u, 'closed', true, { mhd: true, still: () => tries < 2 });
+    assert.ok(!r.ok && r.stopped); assert.strictEqual(tries, 2); assert.notStrictEqual(u.mhd, false);
+    tries = 0; l.testDiag.physical = async (a, s, d) => { if (++tries < 4) throw new Error('BUSY'); return [0x6F].concat(d.slice(0, 3)); };
+    assert.ok((await l.send(u, 'closed', true, { still: () => true })).ok, 'under the limit a busy head unit is asked again as before');
+});
 test('hold: nothing is sent again once engine and ignition are off; it goes again when the car is on', async () => {
     let on = true;
     const link = fakeLink(), c = new F.FlapControl({ link: link, armed: () => true, hold: () => true, awake: () => on, holdMs: 10 });
@@ -325,14 +351,18 @@ test('decide: modes, rules and the rpm guard for Close', () => {
     let d = F.decide({ mode: 'AUTO', rule: rule, rpm: 2000, limit: 4000, armed: true });
     assert.strictEqual(d.action, 'CLOSED');
     d = F.decide({ mode: 'AUTO', rule: rule, rpm: 4200, limit: 4000, armed: true, paused: d.paused });
-    assert.strictEqual(d.action, 'OEM');
+    assert.strictEqual(d.action, 'OPEN');                            // over it the flap is open (owner, 2026-12-23)
+    assert.strictEqual(d.reason, 'above 4 000 rpm: kept open');
     d = F.decide({ mode: 'AUTO', rule: rule, rpm: 3700, limit: 4000, armed: true, paused: d.paused });
-    assert.strictEqual(d.action, 'OEM');                             // stays handed back until 500 rpm below
+    assert.strictEqual(d.action, 'OPEN');                            // stays open until 500 rpm below
     d = F.decide({ mode: 'AUTO', rule: rule, rpm: 3400, limit: 4000, armed: true, paused: d.paused });
     assert.strictEqual(d.action, 'CLOSED');
     assert.strictEqual(F.decide({ mode: 'CLOSED', rpm: null, limit: 4000, armed: true }).action, 'OEM');
     assert.strictEqual(F.decide({ mode: 'CLOSED', rpm: null, limit: 4000, armed: false }).action, 'CLOSED');
-    assert.strictEqual(F.decide({ mode: 'CLOSED', rpm: 6000, limit: 0, armed: true }).action, 'CLOSED');
+    assert.strictEqual(F.decide({ mode: 'CLOSED', rpm: 6000, limit: 0, armed: true }).action, 'OPEN');         // there is always a limit
+    assert.strictEqual(F.decide({ mode: 'OPEN', rpm: null, limit: 4000, armed: true }).action, 'OPEN');
+    assert.deepStrictEqual([0, '0', undefined, 'x', '3500', '5000'].map(F.limitOf), [4000, 4000, 4000, 4000, 3500, 5000]);
+    assert.ok(!require(path.join(APP, 'view')).APP_ROWS.filter((r) => r.key === 'closeLimit')[0].options.some((x) => x[0] === '0'), 'Never can be picked');
 });
 
 /* ---------- the link ---------- */

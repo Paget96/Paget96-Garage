@@ -61,7 +61,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 
 | Hold it for | And |
 |---|---|
-| **Exhaust**, about 2 s | the flap opens, closes or goes back to auto while you still hold it, and a sign says what it did, on the HUD or the iDrive 7 cluster, with a tone if you want one |
+| **Exhaust**, about 2 s | the flap opens, closes or goes back to auto while you still hold it, also while you drive, and a sign says what it did, on the HUD or the iDrive 7 cluster, with a tone if you want one |
 | **HUD**, 1 to 3 s | the head-up picture goes on or off, or to its next layout |
 | **Lights**, 2 s | Night: the whole ambient light off, and back with the next hold |
 | **Standby**, on its screen | the next page, or the steering wheel heating |
@@ -71,7 +71,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 | **The high beam stalk**, 2 to 5 quick pulls | your light show starts; holding the stalk stops it |
 
 - **Off until you turn it on**, works with the app closed (Standby and Video: while they are on the screen), and only while the
-  car stands with the ignition on. A short press stays the button's own job.
+  car stands with the ignition on; the exhaust flap also on the road (New). A short press stays the button's own job.
 - **Safe by design.** The buttons are only read. Resume and anything named after the brakes, gears, stability, the engine,
   hazard lights or cruise control is refused, and so is a key another Garage app already uses. Tap the key's name to try it.
 - **No keys listed by your car?** The app says so, and the same functions work from a favourite button (Settings, When the app opens).
@@ -168,6 +168,8 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 
 - **AUTO, OPEN, CLOSE**, and AUTO follows your own rules: by revs, speed, load, gear, drive mode, coolant, time of day or exhaust
   temperature, with an "and" and a margin so the flap never clicks at the edge.
+- **New: never closed at high revs.** Above the engine speed you set, 4 000 rpm at first, the flap may open and nothing closes it: no
+  button, held key or rule. A flap held closed opens there by itself.
 - **It says only what the car confirmed.** What you asked, what the engine unit took and what was read back are shown apart.
 - **Two flaps** on a V8, each on its own. **New:** an option for a car with an MHD map.
 - **The particulate filter** with its load, soot and ash, each regeneration, and drives too short to clean it. Diesels: AdBlue and the
@@ -264,7 +266,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 > **Status, December 2026.** Seen in a car so far:
 >
 > - **iDrive 7**, the developer's own BMW G20 330i (B48): Health, Datalog, Exhaust and Standby with touch, the side menu and live
->   values; the exhaust flap opened and closed from Exhaust's Home; the ambient colours of Lights in the doors, dash and footwells; the HUD's
+>   values; the exhaust flap opened and closed from Exhaust's Home, and by a held Cancel with the car standing; the ambient colours of Lights in the doors, dash and footwells; the HUD's
 >   picture on the glass; Video.
 > - **iDrive 8**, other drivers' cars: the ambient colours of Lights in a BMW XM, the HUD's picture in a G20. Most apps install there,
 >   but on some iDrive 8 units the Store could not install Datalog and HUD: that is being worked on.
@@ -913,8 +915,8 @@ hands it back. With two flaps (a V8 with two engine units) each can be set on it
 driving modes count: the Sport ones open with the Sport mode rule, Hybrid and Hybrid comfort leave the flap to the car,
 and an "Electric modes" rule (Hybrid Eco, Electric, Electric individual: close) is added once, switched off.
 
-**From a button.** Settings, Flap by a held key (off by default): Open / auto or Open / close. With the car standing and the ignition on,
-hold the button for about 2 seconds and the flap switches, with the app closed too. It is the cruise control's Cancel until you
+**From a button.** Settings, Flap by a held key (off by default): Open / auto or Open / close. With the ignition on, standing or driving,
+hold the button for about 2 seconds and the flap switches, with the app closed too; above the engine speed in Keep CLOSED up to it only opens. It is the cruise control's Cancel until you
 tap Choose and hold another one. The whole description: [apps/p96_exhaust/README.md](apps/p96_exhaust/README.md#bigger-and-a-button-for-the-flap).
 
 **What it writes, and only this.** The exhaust flap, through BMW's own flap control on the engine unit (2F 60 FD: open at 10 %, close at 90 %, hand back), sent again every
@@ -922,8 +924,8 @@ tap Choose and hold another one. The whole description: [apps/p96_exhaust/README
 step; CAR hands the flap back to the car. Opening the app sends nothing by itself; a command
 leaves only on a button press, a change of what your rules decide, or the car coming up with OPEN, CLOSE or AUTO
 kept. What was asked, whether the engine unit took it and what was read back are shown apart, and a request is
-never shown as done without the read-back. CLOSE is handed back to the car above an engine speed you set
-(4 000 rpm by default) and when there is no engine speed. Disarming hands every flap back first. The flap is held
+never shown as done without the read-back. Above an engine speed you set (4 000 rpm
+by default) the flap may open and nothing closes it; with no engine speed the car has it. Disarming hands every flap back first. The flap is held
 only with the engine running or the ignition on: switched off, the car gets no more commands and can sleep, and what
 you picked goes again when it is on. On a car with a controlled flap its position is read after each command
 (22 65 1E), shown in per cent as the car reads it and written to the app's log.
