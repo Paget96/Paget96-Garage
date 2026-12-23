@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * Screenshots and the demo GIF of Exhaust, drawn by the app's own view (apps/p96_exhaust/view.js) with its demo data,
+ * Screenshots and the film of Exhaust, drawn by the app's own view (apps/p96_exhaust/view.js) with its demo data,
  * through the head unit's software path (a record.js Recorder played into canvas.js), on a virtual clock so every
  * glide and animation moves as it does at 60 fps:
  *
  *   node tools/exhaust_shots.js [out-dir]          every page, dialog and info popup as PNG (docs/media/p96_exhaust/)
- *   node tools/exhaust_shots.js --gif <frames-dir>  the frames of the demo GIF (tools/frames_to_gif.py makes the GIF)
+ *   node tools/exhaust_shots.js --film <frames-dir>  the frames of its film (tools/films.py)
  *
  * It also checks what it draws: a dialog or popup leaves only its own buttons pressable, every page card has an (i),
  * and it times a frame of each page.
@@ -38,8 +38,8 @@ let args = process.argv.slice(2);
 const E = require('../lib/engine');
 let CAR = null;
 if (args[0] === '--car') { CAR = E.demoCar(args[1]); args = args.slice(2); }
-const gifDir = args[0] === '--gif' ? args[1] : null;
-const out = gifDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p96_exhaust');
+const filmDir = args[0] === '--film' ? args[1] : null;
+const out = filmDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p96_exhaust');
 if (!fs.existsSync(out)) fs.mkdirSync(out);
 
 // the app's demo wiring (main.js build() in demo): a simulated flap, the default rules, AUTO
@@ -139,7 +139,7 @@ if (CAR) {
     shot('help-cars', () => { V.mode = 'help'; V.helpSel = VIEW.helpTopics().length - 1; });
     if (CAR.diesel) ['adblue', 'nox'].forEach((k) => { reset(); settle(300); UI.openInfo(VIEW.info(k)); settle(2600); png(frame(), path.join(out, 'popup-' + k + '.png')); shots.push('popup-' + k); });
     console.log('%s: %d pictures in %s (%s)', CAR.id, shots.length, out, shots.join(', '));
-} else if (!gifDir) {
+} else if (!filmDir) {
     const names = ['now', 'flap', 'flap-log', 'opf', 'filter-care', 'cold-start', 'sound', 'better-sound', 'history', 'setup', 'home', 'engine'];
     names.forEach((n, i) => shot(n, () => { V.page = i; }, infos));
     shot('opf-regen', () => { V.page = 3; regenNow = true; });
@@ -233,32 +233,20 @@ if (CAR) {
     });
     console.log('%d pictures in %s\nms per frame (record only, with the state built): %s', shots.length, out, ms.join(', '));
 } else {
-    // the demo GIF: 960 px wide frames at 12.5 a second, the app used as a person would
+    // the film: 25 frames a second, the app used as a person would
     let n = 0;
     const take = (secs) => {
-        for (let i = 0; i < secs * 12.5; i++) {
-            for (let k = 0; k < 4; k++) { clock += 16; frame(); }
-            clock += 16;
+        for (let i = 0; i < secs * 25; i++) {
+            clock += 20; frame(); clock += 20;
             const rec = frame(), cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA);
             play(rec.words(), cv);
             fs.writeFileSync(path.join(out, 'f' + ('0000' + (n++)).slice(-4) + '.png'), cv.png(1));
         }
     };
     reset();
-    take(2.4);                                   // Now: the gas moving
-    V.page = 1; take(1.6);                       // Flap and its rules
-    ruleDlg(null); take(1.6); V.dialog = null; V.edit = null;
-    modes.both = 'CLOSED'; take(1.2); modes.both = 'AUTO'; take(0.8);
-    V.page = 2; take(1.2);
-    V.page = 3; take(1.2); regenNow = true; take(1.2); regenNow = false;
-    V.page = 4; take(1.2);
-    V.page = 5; take(1.2);
-    V.page = 6; take(2.4);                       // Sound: the waves
-    V.page = 7; take(1.4);
-    UI.openInfo(VIEW.info('regen')); take(3); UI.closeInfo(); take(0.4);
-    V.page = 8; take(1.2);
-    V.page = 9; take(1.2);
-    V.mode = 'help'; take(2);
-    V.mode = 'settings'; take(1.2);
-    console.log('%d GIF frames in %s', n, out);
+    take(3);                                     // Home: the gas moving
+    modes.both = 'CLOSED'; take(2.4); modes.both = 'AUTO'; take(1.6);
+    V.page = 3; take(1.2); regenNow = true; take(2.2); regenNow = false;
+    V.page = 6; take(3.2);                       // Sound: the waves
+    console.log('%d film frames in %s', n, out);
 }

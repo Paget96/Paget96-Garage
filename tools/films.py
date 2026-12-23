@@ -21,9 +21,20 @@ from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 LIMIT = 4 * 1024 * 1024
-# name: (its shots tool with its arguments, {out} a scratch folder; the frames in it; the film; frames a second)
+# name: (its shots tool with its arguments, {out} a scratch folder; the frames in it; the film; frames a second; its width when not the screen's: smoke fills more than LIMIT)
 FILMS = {
     'lights': (['lights_shots.js', '{out}'], 'frames', 'p96_lights/lights.webp', 25),
+    'datalog': (['datalog_preview.js', '--gifs', '{out}'], 'live', 'p96_datalog/datalog.webp', 25),
+    'drift': (['datalog_preview.js', '--gifs', '{out}'], 'drift', 'p96_datalog/drift.webp', 25, 1440),
+    'laps': (['datalog_preview.js', '--gifs', '{out}'], 'laps', 'p96_datalog/laps.webp', 25),
+    'health': (['health_shots.js', '--film', '{out}'], '', 'p96_health/health.webp', 25),
+    'exhaust': (['exhaust_shots.js', '--film', '{out}'], '', 'p96_exhaust/exhaust.webp', 25),
+    'hud': (['hud_app_shots.js', 'frames', '{out}'], '', 'p96_hud/hud.webp', 25),
+    'standby': (['standby_shots.js', '--film', '{out}'], '', 'p96_standby/standby.webp', 25),
+    'electric': (['electric_shots.js', '--film', '{out}'], '', 'p96_electric/electric.webp', 25),
+    'roadconditions': (['roadconditions_shots.js', '--film', '{out}'], '', 'p96_roadconditions/roadconditions.webp', 25),
+    'video': (['video_shots.js', '--film', '{out}'], '', 'p96_video/video.webp', 25),
+    'activesound': (['activesound_shots.js', '--film', '{out}'], '', 'p96_activesound/activesound.webp', 25),
 }
 
 
@@ -48,11 +59,11 @@ def encode(frames_dir, out, fps=25, width=None):
 
 
 def film(name):
-    tool, frames, out, fps = FILMS[name]
+    tool, frames, out, fps, width = (FILMS[name] + (None,))[:5]
     tmp = tempfile.mkdtemp(prefix='film')
     try:
         subprocess.run(['node', '-r', os.path.join(ROOT, 'tools', 'carframe.js'), os.path.join(ROOT, 'tools', tool[0])] + [a.replace('{out}', tmp) for a in tool[1:]], check=True, stdout=subprocess.DEVNULL)
-        encode(os.path.join(tmp, frames), os.path.join(ROOT, 'docs', 'media', out), fps)
+        encode(os.path.join(tmp, frames), os.path.join(ROOT, 'docs', 'media', out), fps, width)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

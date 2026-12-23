@@ -12,7 +12,7 @@ Health shows only what your car reports: a page, card, chart line, setting or bu
 answers it (found the first time, remembered for that car). A car without tyre pressure sensors has no Tyres page,
 and only the service items the car itself can reset get a Reset. The screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
 
-![Health working](../../docs/media/p96_health/demo.gif)
+![Health working](../../docs/media/p96_health/health.webp)
 
 ## What is special
 
@@ -328,59 +328,59 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 
 <table>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/drive-check.gif" width="400" alt="Drive check"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/drive-check.webp" width="400" alt="Drive check"></td>
 <td><b>1. Drive check</b><br><br>While you drive with Health open it compares what must agree: the cylinders with each other, the mixture, camshafts, fuel pressure and boost with their targets, the charging, the cooling, the gearbox and the tyres.<br><br>A finding only after it comes back three times, in plain words, with where and how often.<br><br><b>Reads only. It learns your own car's normal.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/events.gif" width="400" alt="Events"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/events.webp" width="400" alt="Events"></td>
 <td><b>2. Events</b><br><br>Events keeps what happened to the engine while you drove, newest first: misfires, knock, a lean or rich mixture, a low fuel rail, a hot engine.<br><br>Tap one: every value of that moment, what it means, and the 20 s that led to it. Under the list, what the misfires of the last 90 days have in common.<br><br><b>Reads only, while Health is open.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/recorder.gif" width="400" alt="Recorder"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/recorder.webp" width="400" alt="Recorder"></td>
 <td><b>3. Recorder</b><br><br>Something odd that is over before you can look, a clock at --:-- or a map gone from the cluster: open Recorder when you are parked and tap what happened. Health shows what changed in the 10 minutes before and the 2 minutes after.<br><br>Settings, Recorder by a wheel key (off by default): standing still, hold the key you chose for about 2 seconds and let go, and the same is kept. Only then are the wheel's keys read.<br><br><b>It listens only. Send a report carries the last three.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/read-the-score.gif" width="400" alt="Read the score"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/read-the-score.webp" width="400" alt="Read the score"></td>
 <td><b>4. Read the score</b><br><br>The score sums up six checks, 100 is a car with nothing to look at. Green is fine, amber means look at it soon, red now.<br><br>Tap any card for what it checks and why. A stored fault lowers the score a little, an active one a lot.<br><br>Health reads the car only while this app is open.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/faults-stored-or-active.gif" width="400" alt="Faults: stored or active"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/faults-stored-or-active.webp" width="400" alt="Faults: stored or active"></td>
 <td><b>5. Faults: stored or active</b><br><br>Health reads every unit's fault memory when you open it. Stored faults happened; active ones are failing now.<br><br>Save report first, then Clear faults empties the fault memory of the units you tick, with the engine off. What comes back at once is still there.<br><br><b>Clear only with the engine off and the ignition on.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/readiness-after-a-clear.gif" width="400" alt="Readiness after a clear"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/readiness-after-a-clear.webp" width="400" alt="Readiness after a clear"></td>
 <td><b>6. Readiness after a clear</b><br><br>The engine unit is never ticked for you in Clear faults: clearing it also sets the emission readiness monitors back to not ready and erases its freeze frames, and an emissions test can fail until a drive cycle has finished them.<br><br>Faults, Readiness shows each monitor; History notes when they are ready again.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/the-12-v-battery.gif" width="400" alt="The 12 V battery"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/the-12-v-battery.webp" width="400" alt="The 12 V battery"></td>
 <td><b>7. The 12 V battery</b><br><br>Open Health before you start the engine after the car has slept: that reading is the resting voltage, the honest measure of the battery.<br><br>One a night makes the 14 night chart.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/own-service-items.gif" width="400" alt="Own service items"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/own-service-items.webp" width="400" alt="Own service items"></td>
 <td><b>8. Own service items</b><br><br>Service shows the car's list, our stricter intervals and your own parts for the next service.<br><br>Tap a car item to reset it after the work was done, with the engine off.<br><br><b>Reset only after the work was done.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/share-with-your-mechanic.gif" width="400" alt="Share with your mechanic"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/share-with-your-mechanic.webp" width="400" alt="Share with your mechanic"></td>
 <td><b>9. Share with your mechanic</b><br><br>Share shows a QR code with the whole report as plain text. Any phone camera reads it.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/the-engine-per-cylinder.gif" width="400" alt="The engine, per cylinder"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/the-engine-per-cylinder.webp" width="400" alt="The engine, per cylinder"></td>
 <td><b>10. The engine, per cylinder</b><br><br>Engine shows one value at a time, chosen at the top: misfires, rough running and, on a petrol, the ignition angle. A bar for each of the car's cylinders, as many as its engine unit lists (a V8 bank by bank), the normal band shaded; the odd one is amber or red, and the line above names it. Beside it the knock control, the camshafts, lambda and the fuel rail.<br><br>A diesel shows rough running and the rail with its own scale; glow plugs, DPF and AdBlue are in Service and in Exhaust. An electric car has no Engine page.<br><br><b>Read only while the Engine page is shown.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/what-the-car-must-report.webp" width="400" alt="What the car must report"></td>
 <td><b>11. What the car must report</b><br><br>Health reads the fault memories, the battery and the oil level over the head unit's diagnostic link, only while its screen is shown. Tyres, charge, temperatures, Check Control and the service list come from the car's own broadcasts.<br><br>A car that does not send something shows it as --.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
+<td width="400"><img src="../../docs/media/howto/demo-data.webp" width="400" alt="Demo data"></td>
 <td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td width="400"><img src="../../docs/media/howto/send-a-report.webp" width="400" alt="Send a report"></td>
 <td><b>13. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_health/howto/your-data.gif" width="400" alt="Your data"></td>
+<td width="400"><img src="../../docs/media/p96_health/howto/your-data.webp" width="400" alt="Your data"></td>
 <td><b>14. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>

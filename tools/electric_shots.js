@@ -4,23 +4,22 @@
 /**
  * Electric's screenshots: the demo values of a plug-in hybrid (the 330e), an electric car and a 48 V mild hybrid,
  * every page drawn through the head unit's software path (record.js Recorder played into canvas.js), written to
- * docs/media/p96_electric/; with --gif also a GIF of the app working (tools/frames_to_gif.py, Pillow).
+ * docs/media/p96_electric/.
  *
- *   node tools/electric_shots.js [out-dir] [--gif]
+ *   node tools/electric_shots.js [out-dir]
+ *   node tools/electric_shots.js --film <dir>     the frames of its film (tools/films.py)
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const RT = path.join(__dirname, '..', 'kit', 'runtime');
 const { Recorder, play } = require(path.join(RT, 'record'));
 const { Canvas } = require(path.join(RT, 'canvas'));
 const UI = require('../lib/ui');
+const film = require('./film');
 if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
 const P = require('../apps/p96_electric/pages');
 
-const argv = process.argv.slice(2), GIF = argv.indexOf('--gif') >= 0;
-const out = argv.filter((a) => a !== '--gif')[0] || path.join(__dirname, '..', 'docs', 'media', 'p96_electric');
+const out = process.argv[2] || path.join(__dirname, '..', 'docs', 'media', 'p96_electric');
 if (!fs.existsSync(out)) fs.mkdirSync(out, { recursive: true });
 
 const T0 = new Date(2026, 11, 2, 18, 30, 0).getTime();
@@ -43,6 +42,15 @@ const report = new (require('../lib/report').Flow)(() => ({ spec: require('../ap
 const S = (kind, demo, set) => { const s = P.sample(T0, kind, demo === undefined ? true : demo, Object.assign({ demo: 'on' }, set || {})); s.report = report; return s; };
 const main = (tab) => ({ page: 'main', tab: tab, topic: 0 });
 
+if (film.on) {
+    let ms = 0, kind = null;
+    const draw = (tab, popup) => (t) => { const s = P.sample(T0 + ms, 'phev', true, { demo: 'on' }); s.report = report; if (kind) kind(s); return frame(s, main(tab), t, popup); };
+    const go = (secs, tab, popup) => film.scene(secs, draw(tab, popup), (d) => { ms += d; }, !popup);
+    [0, 1, 2, 3, 4].forEach((tab) => go(2, tab));
+    kind = (s) => { s.charging = true; s.v.kw = -7.2; s.v.speed = 0; s.charge = { from: 22, to: s.v.soc, fromT: T0 - 3600000, toT: T0, kwh: 4, open: true }; };
+    go(2.6, 0);
+    film.end();
+}
 const phev = S('phev');
 ['range', 'drives', 'efficiency', 'energy', 'battery', 'charges'].forEach((n, i) => shot('phev-' + n, phev, main(i)));
 const charging = S('phev');
@@ -63,17 +71,3 @@ shot('help', phev, { page: 'help', topic: 0 }, 2.2);
 shot('settings', phev, { page: 'settings' });
 shot('popup', phev, main(0), 2.4, P.INFO.range);
 console.log(out + ': pictures written');
-
-if (GIF) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'elshots-'));
-    let k = 0;
-    const put = (s, v, t, popup) => fs.writeFileSync(path.join(tmp, ('000' + k++).slice(-4) + '.png'), frame(s, v, t, popup));
-    for (let tab = 0; tab < 6; tab++) for (let i = 0; i < 10; i++) { const s = P.sample(T0 + i * 1000, 'phev', true, { demo: 'on' }); put(s, main(tab), i / 8); }
-    for (let i = 0; i < 12; i++) put(phev, main(0), i / 8, P.INFO.range);
-    for (let i = 0; i < 10; i++) put(charging, main(0), i / 8);
-    const gif = path.join(out, 'electric.gif');
-    execFileSync(process.env.PYTHON || 'python3', [path.join(__dirname, 'frames_to_gif.py'), tmp, gif, '8'], { stdio: 'inherit', timeout: 300000 });
-    fs.readdirSync(tmp).forEach((n) => fs.unlinkSync(path.join(tmp, n)));
-    fs.rmdirSync(tmp);
-    console.log('electric.gif ' + (fs.statSync(gif).size >> 10) + ' KiB');
-}

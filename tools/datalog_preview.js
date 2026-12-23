@@ -9,7 +9,7 @@
  *   <frames>/<gif>/NNNN.png               the frames of the GIFs (tools/frames_to_gif.py turns them into GIFs)
  *
  *   node tools/datalog_preview.js [media dir] [frames dir]
- *   node tools/datalog_preview.js --gifs [frames dir]      only the frames of drift.gif and laps.gif (a minute, not five)
+ *   node tools/datalog_preview.js --gifs [frames dir]      only the frames of the films live, drift and laps (tools/films.py)
  *   node tools/datalog_preview.js --popups                 only the check that every info text fits its popup, no pictures
  *
  * Every frame is drawn the way the app draws it (pages.js draw()); the clock only moves the demo and the glides. It also
@@ -36,7 +36,7 @@ const { Model } = require(path.join(APP, 'model'));
 const P = require(path.join(APP, 'pages'));
 const { INFO } = require(path.join(APP, 'info'));
 
-// --car <id>: the pages of one demo car of lib/engine.js (the compatibility gallery), no GIF frames
+// --car <id>: the pages of one demo car of lib/engine.js (the compatibility gallery), no film frames
 let argv = process.argv.slice(2), CAR = null;
 if (argv[0] === '--car') { CAR = argv[1]; argv = argv.slice(2); }
 // --popups: only the check that every info text fits its popup, in seconds (the full run takes more than ten minutes)
@@ -98,7 +98,7 @@ function press(key) {
     if (POPUPS) { console.log('%d info texts fit their popups', Object.keys(INFO).length); process.exit(0); }
 }
 
-/* ---------- GIF frames: how they are made, and the two pages with a GIF of their own ---------- */
+/* ---------- film frames: how they are made, and the pages with a film of their own ---------- */
 
 function frames(name, fps, ms, script, fast) {
     const dir = path.join(framesDir, name);
@@ -115,19 +115,27 @@ function frames(name, fps, ms, script, fast) {
     }
     return n;
 }
-/** Drift: a whole slide, nose left, over to the right, left again and straight, then what it was worth, as fast as it happens. */
+/** Drift: a slide with a change of side, as fast as it happens. */
 function gifDrift() {
     m.ui.page = 'Drift';
     while (m.demo.phase === 'skid') run(50);
     while (m.demo.phase !== 'skid') run(50);
-    frame();
-    console.log('drift %d', frames('drift', 10, 14200));
+    for (let i = 0; i < 48; i++) { VT += 16; m.tick(VT); frame(); }
+    console.log('drift %d', frames('drift', 25, 8000));
 }
 /** Laps: from the last lap's end through most of the next one, ten times as fast, then the lap times. */
 function gifLaps() {
     m.ui.page = 'Laps';
     for (let i = 0, v = null; i < 24000 && !(v && v.running && m.laps().laps.length >= 3 && v.s < 0.02 * m.laps().track.len); i++) { run(50); v = m.laps().view(m.lapNow()); }
-    console.log('laps %d', frames('laps', 12.5, 11500, (ms) => { if (ms >= 8800) m.ui.page = 'Lap times'; }, 10));
+    console.log('laps %d', frames('laps', 25, 11500, (ms) => { if (ms >= 8800) m.ui.page = 'Lap times'; }, 10));
+}
+
+/** The film of the app (tools/films.py): Now, the Cockpit, its tile editor, Boost. */
+function filmLive() {
+    const at = (n) => () => { m.ui.page = P.tabsFor(m).filter((t) => t.toLowerCase() === n)[0]; };
+    const plan = [[0, at('now')], [3000, at('cockpit')], [6500, () => { m.ui.cedit = 0; }], [9000, () => { m.ui.cedit = null; }], [9400, at('boost')]];
+    let i = 0;
+    return frames('live', 25, 12400, (ms) => { while (i < plan.length && plan[i][0] <= ms) plan[i++][1](); });
 }
 
 /* ---------- screenshots ---------- */
@@ -141,7 +149,7 @@ if (!CAR) {
     m.demoClipRec.event(VT, 'hard brake');
     while (m.demoClipRec.pending) run(250);
 }
-if (GIFS) { gifDrift(); gifLaps(); process.exit(0); }
+if (GIFS) { filmLive(); m.ui.cedit = null; gifDrift(); gifLaps(); process.exit(0); }
 // wait for the moment a run has just ended and the car stands again
 while (m.log().state !== 'ready') run(250);
 if (CAR) {
@@ -272,7 +280,7 @@ m.ui.view = 'main'; m.ui.page = 'Now';
     m.ui.view = 'main'; m.ui.page = 'Now';
 }
 
-/* ---------- GIF frames ---------- */
+/* ---------- film frames ---------- */
 
 gifDrift(); gifLaps();
 // the walk through: a run from READY on the Runs page, then the other pages
@@ -283,18 +291,13 @@ const plan = [[0, go('now')], [3500, go('runs')], [17500, go('dyno')], [20000, g
     [25000, () => { UI.openInfo(INFO.boost); }], [30000, () => { UI.closeInfo(); }], [30600, go('tyres')], [33000, go('temps')],
     [35500, go('log')], [38000, () => { m.ui.logCompare = true; }]];
 let next = 0;
-const nDemo = frames('demo', 10, 41000, (ms) => { while (next < plan.length && plan[next][0] <= ms) { plan[next][1](); next++; } });
+const nDemo = frames('demo', 25, 41000, (ms) => { while (next < plan.length && plan[next][0] <= ms) { plan[next][1](); next++; } });
 m.ui.page = page('boost');
 UI.openInfo(INFO.boost);
-const nPop = frames('popup-boost', 12, 8000);
+const nPop = frames('popup-boost', 25, 8000);
 UI.closeInfo(); run(400);
 m.ui.view = 'help'; m.ui.topic = 0;
 const nHelp = frames('help', 12, 10000, (ms) => { m.ui.topic = Math.min(7, Math.floor(ms / 1250)); });
 m.ui.view = 'main';
-// for the README's live GIF: Now, the Cockpit with its sets, the tile editor, Boost
-const livePlan = [[0, go('now')], [2500, go('cockpit')], [5000, () => { m.ui.cedit = 0; }], [8000, () => { m.ui.cedit = null; }], [8500, go('boost')]];
-next = 0;
-const plan2 = livePlan;
-const nLive = frames('live', 12, 11000, (ms) => { while (next < plan2.length && plan2[next][0] <= ms) { plan2[next][1](); next++; } });
-console.log('live %d', nLive);
+console.log('live %d', filmLive());
 console.log('%s: %d screenshots; frames in %s (demo %d, popup-boost %d, help %d)', media, pages.length + 10, framesDir, nDemo, nPop, nHelp);

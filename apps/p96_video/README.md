@@ -7,7 +7,7 @@ iDrive 7 so far, so on an iDrive 8 it shows as not available.
 Your video links, kept in the car. Add a link from your phone, give it a name, and it stays in the app with its
 folder, a star for your favourites and the place where you stopped.
 
-![Video working](../../docs/media/p96_video/video.gif)
+![Video working](../../docs/media/p96_video/video.webp)
 
 ## What is special
 

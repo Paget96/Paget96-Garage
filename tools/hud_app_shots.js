@@ -5,8 +5,7 @@
  * The HUD app's own screen on the demo drive, every page through the head unit's software path:
  *   node tools/hud_app_shots.js [out-dir]            the pages, and by day and by night sport.png (the sport layouts), values.png (Arc, Horizon, Frame) and layouts.png
  *                                                    (Drive, Track, Turn, Minimal)
- *   node tools/hud_app_shots.js frames <dir>         12 s of the HUD page, 8 frames a second, for hud.gif:
- *                                                    python tools/frames_to_gif.py <dir> docs/media/p96_hud/hud.gif 8 --steady
+ *   node tools/hud_app_shots.js frames <dir>         12 s of the HUD page, 25 frames a second (tools/films.py)
  */
 const fs = require('fs');
 const path = require('path');
@@ -48,11 +47,12 @@ function dayNight(name, list, more) {
 }
 /** The HUD page on the demo drive, four layouts for 3 s each; the clock steps, nothing waits. */
 function frames() {
+    if (global.CF) global.CF.tabs = () => [P.TABS, 0, 'main'];
     let vt = Date.now();
     Date.now = () => vt;
-    for (let i = -8; i < 96; i++) {
-        vt += 125;
-        const ms = 3000 + Math.max(0, i) * 125, sett = Object.assign({}, st.settings, { hudLayout: ['arc', 'horizon', 'target', 'frame'][Math.floor(Math.max(0, i) / 24)] });
+    for (let i = -20; i < 300; i++) {
+        vt += 40;
+        const ms = 3000 + Math.max(0, i) * 40, sett = Object.assign({}, st.settings, { hudLayout: ['arc', 'horizon', 'target', 'frame'][Math.floor(Math.max(0, i) / 75)] });
         const rec = UI.shotRec(Recorder);
         P.draw(rec, D.frameAt(ms, sett), Object.assign({}, st, { settings: sett }), 2, act);
         if (i < 0) continue;

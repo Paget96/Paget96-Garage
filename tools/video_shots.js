@@ -3,18 +3,18 @@
 'use strict';
 /**
  * Video's screenshots: the demo links, every page drawn through the head unit's software path (record.js Recorder
- * played into canvas.js), written to docs/media/p96_video/, and a GIF of the app (tools/frames_to_gif.py, Pillow).
+ * played into canvas.js), written to docs/media/p96_video/.
  *
  *   node tools/video_shots.js [out-dir]
+ *   node tools/video_shots.js --film <dir>     the frames of its film (tools/films.py)
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const RT = path.join(__dirname, '..', 'kit', 'runtime');
 const { Recorder, play } = require(path.join(RT, 'record'));
 const { Canvas } = require(path.join(RT, 'canvas'));
 const UI = require('../lib/ui');
+const film = require('./film');
 // GARAGE_LAYOUT=standard: the pages as the Standard layout draws them (the car's own title and clock above them)
 if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
 const M = require('../apps/p96_video/model');
@@ -61,6 +61,15 @@ function shot(name, v, t, popup, player, state) {
     n++;
     Object.keys(S).forEach((k) => { if (!(k in was)) delete S[k]; });
     Object.assign(S, was);
+}
+if (film.on) {
+    const idle = { ready: true, id: null, active: false, state: 'paused', at: 0, dur: 0, live: false, says: null };
+    S.player = idle;
+    const at = (v, secs) => { V = Object.assign({}, V0, v); film.scene(secs, frame, null, true); };
+    at({}, 2.4); at({ tab: 2 }, 2.8);
+    S.player = Object.assign({}, idle, { id: first.id, active: true, at: 673, dur: 1122 }); at({ page: 'video', sel: first.id }, 2.6);
+    S.player = idle; at({ tab: 1 }, 3);
+    film.end();
 }
 shot('links', {});
 shot('add', { tab: 1 }, 1.2);
@@ -111,22 +120,4 @@ keyRows('', { keyList: true, keyName: 'Wheel key 12-4' }); keyRows('-nolist', { 
 const nolist = new (require('../lib/keypage').KeyPage)({ hold: { supported: false, ready: () => true, watch() {} }, app: 'p96_video', key: () => null, save() {}, now: () => 0, other: 'Play and pause stay on the screen: tap the picture, then the button.' });
 nolist.open('try'); keyRows('-page', { keyList: false, keyPage: nolist });
 shot('help-key', { page: 'help', topic: P.TOPICS.findIndex((x) => x.title === 'Pause by a wheel key') }, 2.2);
-
-// the GIF: 5 frames a second, the three tabs, a link opened, the (i) of the phone
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vidshots-'));
-let k = 0;
-const put = (t, popup, pt) => fs.writeFileSync(path.join(tmp, ('000' + k++).slice(-4) + '.png'), frame(t, popup, pt));
-S.player = { ready: true, id: null, active: false, state: 'paused', at: 0, dur: 0, live: false, says: null };
-[0, 1, 2].forEach((tab) => { V = Object.assign({}, V0, { tab: tab }); for (let i = 0; i < 8; i++) put(k / 5); });
-V = Object.assign({}, V0, { page: 'video', sel: first.id });
-S.player = { ready: true, id: first.id, active: true, state: 'paused', at: 673, dur: 1122, live: false, says: null };
-for (let i = 0; i < 10; i++) put(k / 5);
-V = Object.assign({}, V0, { tab: 1 });
-for (let i = 0; i < 10; i++) put(k / 5, P.INFO.phone, i / 5);
-const gif = path.join(out, 'video.gif');
-execFileSync(process.env.PYTHON || 'python3', [path.join(__dirname, 'frames_to_gif.py'), tmp, gif, '5'], { stdio: 'inherit', timeout: 300000 });
-fs.readdirSync(tmp).forEach((f) => fs.unlinkSync(path.join(tmp, f)));
-fs.rmdirSync(tmp);
-const size = fs.statSync(gif).size;
-if (size > 3 * 1024 * 1024) throw new Error('video.gif is ' + (size >> 10) + ' KiB, over 3 MB');
-console.log('%s: %d pages and video.gif (%d frames, %d KiB)', out, n, k, size >> 10);
+console.log('%s: %d pages', out, n);

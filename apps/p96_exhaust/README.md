@@ -12,7 +12,7 @@ Exhaust shows only what your car reports: the Flap pages appear when the engine 
 flap, the filter pages when it reports soot or load, and a rule can only use a value your car sends. The
 screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
 
-![Exhaust working](../../docs/media/p96_exhaust/demo.gif)
+![Exhaust working](../../docs/media/p96_exhaust/exhaust.webp)
 
 ## What is special
 
@@ -246,63 +246,63 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 
 <table>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/home-and-the-menu.gif" width="400" alt="Home and the menu"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/home-and-the-menu.webp" width="400" alt="Home and the menu"></td>
 <td><b>1. Home and the menu</b><br><br>The app opens on Home: the flap with AUTO, OPEN and CLOSE, the car with its pipes, the exhaust temperature, the filter and the engine, then your rules and the flap's last change. All rules opens every rule, the flap log every change.<br><br>The menu on the left has every other page: the filter, Care, Cold start, Sound, Better sound, the exhaust path, History and Setup. Tap any value for what it shows. With the app closed only the filter is watched, and what your flap rules need.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/a-favourite-button-for-the-flap.gif" width="400" alt="A favourite button for the flap"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/a-favourite-button-for-the-flap.webp" width="400" alt="A favourite button for the flap"></td>
 <td><b>2. A favourite button for the flap</b><br><br>Settings, When the app opens: Open, Open / auto (each press switches) or Close. Then save Exhaust on one of the car's favourite buttons: one press opens the app and sets the flap.<br><br>With Nothing (the default) opening the app sends nothing.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-from-the-steering-wheel.gif" width="400" alt="The flap from the steering wheel"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-from-the-steering-wheel.webp" width="400" alt="The flap from the steering wheel"></td>
 <td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by a held key: Open / auto or Open / close. With the ignition on, standing or driving, hold the cruise control's Cancel button for about 2 seconds: the flap switches, with the app closed too. Cancel also ends cruise control. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).<br><br>Above the engine speed in Keep CLOSED up to, the hold opens the flap and never closes it.<br><br>Another button: with the car standing, The key, Choose, hold the one you want, OK. Settings says there what the app saw last.<br><br><b>Off by default. A short press keeps the button's own job. A car that does not list its keys: use a favourite button, When the app opens.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-and-its-rules.gif" width="400" alt="The flap and its rules"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-and-its-rules.webp" width="400" alt="The flap and its rules"></td>
 <td><b>4. The flap and its rules</b><br><br>On Home: AUTO lets your rules decide, the top one that holds wins; OPEN and CLOSE hold the flap. The rules are under the buttons, All rules shows every one.<br><br>Add a rule: pick when (engine speed, speed, load, gear, drive mode, coolant, time of day, exhaust temperature), above or below a value, and what the flap does. Tap a rule to change it, move it up or delete it.<br><br><b>Every rule switch and the order count: the top one that holds wins.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/how-the-app-commands-the-flap.gif" width="400" alt="How the app commands the flap"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/how-the-app-commands-the-flap.webp" width="400" alt="How the app commands the flap"></td>
 <td><b>5. How the app commands the flap</b><br><br>The flap's buttons and rules work at once: the app commands the flap the way a workshop tester does (BMW's own exhaust flap control on the engine unit). CAR, or a rule set to Car decides, hands it back to the car. Opening the app sends nothing by itself, unless you chose a When the app opens action.<br><br><b>Hand it back to the car (CAR) before a workshop visit or an emissions test.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/the-particulate-filter.gif" width="400" alt="The particulate filter"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/the-particulate-filter.webp" width="400" alt="The particulate filter"></td>
 <td><b>6. The particulate filter</b><br><br>OPF shows how full the filter is, whether it is regenerating now, how long until the next one, and the last five.<br><br>During a regeneration: keep driving steadily if you can.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/short-drives.gif" width="400" alt="Short drives"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/short-drives.webp" width="400" alt="Short drives"></td>
 <td><b>7. Short drives</b><br><br>OPF care counts your drives. Mostly under 10 minutes, the OPF (the soot filter in the exhaust) fills but cannot clean itself. One longer steady drive helps.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/a-better-sound.gif" width="400" alt="A better sound"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/a-better-sound.webp" width="400" alt="A better sound"></td>
 <td><b>8. A better sound</b><br><br>Sound draws how each part damps the pulses. Better sound lists what helps without changing anything, each checked live, and a score.<br><br><b>The app never advises removing a catalyst or a filter.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/your-setup.gif" width="400" alt="Your setup"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/your-setup.webp" width="400" alt="Your setup"></td>
 <td><b>9. Your setup</b><br><br>Setup records what your exhaust has. The car finds some of it by itself; pick the rest. The drawing and the tips follow it.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/pin-lock.gif" width="400" alt="PIN lock"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/pin-lock.webp" width="400" alt="PIN lock"></td>
 <td><b>10. PIN lock</b><br><br>Settings, PIN lock (off by default): choose a 4 digit PIN and type it twice. From then on OPEN, CLOSE, the rules and the flap's settings ask for it, once, until you leave the app.<br><br>Looking around never asks, and neither does AUTO. What you set before goes on by itself: the rules, a favourite button, the Cancel key.<br><br>Forgot the PIN on the pad turns the lock off after 30 minutes with the app running.<br><br><b>After 5 wrong tries the pad waits a minute. The PIN stays on this head unit and is not in a report.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/what-the-car-must-report.webp" width="400" alt="What the car must report"></td>
 <td><b>11. What the car must report</b><br><br>Engine speed, speed, gear, coolant, the drive mode and the outside temperature come from the car's own broadcasts. Soot, ash, filter load and temperature, the exhaust temperature, the exhaust camshaft and the load come from the engine unit while the app is open. With it closed and the engine running, only the filter, the exhaust temperature and what your flap rules need are read.<br><br>A page or rule appears only when your car reports what it needs. The Flap page needs an electric flap the engine unit answers for; the app asks it when it first opens.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
+<td width="400"><img src="../../docs/media/howto/demo-data.webp" width="400" alt="Demo data"></td>
 <td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/which-cars.gif" width="400" alt="Which cars"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/which-cars.webp" width="400" alt="Which cars"></td>
 <td><b>13. Which cars</b><br><br>Every BMW with an engine where the MGU Store runs. Four, six and eight cylinders, one or two turbos: the drawing shows the car's own cylinders, turbos and pipes. A V8 with two engine units has two flaps, one per bank, each driven by its own unit.<br><br>Petrol cars have an OPF (petrol particulate filter, from about 2018 in Europe). Diesels have a DPF and, with SCR, an AdBlue tank: the filter page is then the DPF page, and the AdBlue level shows when the car reports it. A plug-in hybrid shows the engine values while the engine runs.<br><br>An electric car has no exhaust: the app says so and reads nothing.</td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td width="400"><img src="../../docs/media/howto/send-a-report.webp" width="400" alt="Send a report"></td>
 <td><b>14. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
-<td width="400"><img src="../../docs/media/p96_exhaust/howto/your-data.gif" width="400" alt="Your data"></td>
+<td width="400"><img src="../../docs/media/p96_exhaust/howto/your-data.webp" width="400" alt="Your data"></td>
 <td><b>15. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>

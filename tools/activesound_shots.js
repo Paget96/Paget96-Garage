@@ -3,20 +3,19 @@
 'use strict';
 /**
  * Active Sound's screenshots: the demo values (pulling through three gears), every page drawn through the head
- * unit's software path (record.js Recorder played into canvas.js), written to docs/media/p96_activesound/, and a GIF
- * of the app working (tools/frames_to_gif.py, Pillow).
+ * unit's software path (record.js Recorder played into canvas.js), written to docs/media/p96_activesound/.
  *
- *   node tools/activesound_shots.js [out-dir]        the README's pictures and the GIF
- *   SHOTS=all node tools/activesound_shots.js <dir>  every state, engine, popup and topic instead, no GIF (for tools/fits.js)
+ *   node tools/activesound_shots.js [out-dir]        the README's pictures
+ *   node tools/activesound_shots.js --film <dir>     the frames of its film (tools/films.py)
+ *   SHOTS=all node tools/activesound_shots.js <dir>  every state, engine, popup and topic instead (for tools/fits.js)
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const RT = path.join(__dirname, '..', 'kit', 'runtime');
 const { Recorder, play } = require(path.join(RT, 'record'));
 const { Canvas } = require(path.join(RT, 'canvas'));
 const UI = require('../lib/ui');
+const film = require('./film');
 // GARAGE_LAYOUT=standard: the pages as the Standard layout draws them (the car's own title and clock above them)
 if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
 const M = require('../apps/p96_activesound/model');
@@ -55,6 +54,16 @@ function shot(name, set, t, popup) {
 }
 const set = (o) => ({ settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }, o) });
 const ON = { on: true, plays: true, why: 'plays', level: 0.55, phase: 0.03, now: T0 + 2600, demo: false, problem: null };
+if (film.on) {
+    // pulling through the gears: Sound, then another engine picked, then its volume and tone
+    Object.assign(st, { on: true, plays: true, why: 'plays', demo: false }, set({ engine: 'v8' }));
+    const drive = (ms) => { st.now += ms; const v = M.Demo.values(st.now - T0); st.phase = (st.phase + v.rpm / 120 / 32 * ms / 1000) % 1; st.level = 0.3 + 0.5 * Math.max(0, v.load); };
+    st.phase = 0;
+    [[0, 'v8', 4], [1, 'v8', 1.2], [1, 'v12', 1.8], [0, 'v12', 3], [2, 'v12', 2]].forEach((q, i, all) => {
+        st.tab = q[0]; st.settings.engine = q[1]; film.scene(q[2], frame, drive, !i || all[i - 1][0] !== q[0]);
+    });
+    film.end();
+}
 shot('sound', ON);
 shot('quiet', Object.assign({}, ON, { plays: false, why: 'parking', level: 0 }));
 shot('engine', Object.assign({}, ON, { tab: 1 }, set({ engine: 'v8' })));
@@ -76,20 +85,4 @@ if (ALL) {
     console.log(out + ': ' + n + ' pages');
     process.exit(process.exitCode || 0);
 }
-
-// the GIF: 5 frames a second
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'asshots-'));
-let k = 0;
-const put = (t, popup, pt) => fs.writeFileSync(path.join(tmp, ('000' + k++).slice(-4) + '.png'), frame(t, popup, pt));
-Object.assign(st, { page: 'main', tab: 0, topic: 0, now: T0, on: true, plays: true, why: 'plays', demo: false }, set({ engine: 'v8' }));
-[['v8', 0, 22], ['v8', 1, 5], ['v12', 1, 6], ['v12', 0, 16], ['v12', 2, 5]].forEach((q) => {
-    st.settings.engine = q[0]; st.tab = q[1];
-    for (let i = 0; i < q[2]; i++) { st.now += 200; const v = M.Demo.values(st.now - T0); st.phase = (st.phase + v.rpm / 120 / 32 / 5) % 1; st.level = 0.3 + 0.5 * Math.max(0, v.load); put(k / 5); }
-});
-const gif = path.join(out, 'activesound.gif');
-execFileSync(process.env.PYTHON || 'python3', [path.join(__dirname, 'frames_to_gif.py'), tmp, gif, '5'], { stdio: 'inherit', timeout: 300000 });
-fs.readdirSync(tmp).forEach((f) => fs.unlinkSync(path.join(tmp, f)));
-fs.rmdirSync(tmp);
-const size = fs.statSync(gif).size;
-if (size > 3 * 1024 * 1024) throw new Error('activesound.gif is ' + (size >> 10) + ' KiB, over 3 MB');
-console.log('%s: %d pages and activesound.gif (%d frames, %d KiB)', out, n, k, size >> 10);
+console.log('%s: %d pages', out, n);

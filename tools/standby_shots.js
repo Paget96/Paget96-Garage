@@ -3,20 +3,19 @@
 'use strict';
 /**
  * Standby's screenshots: the demo values on a cold evening, every page drawn through the head unit's software path
- * (record.js Recorder played into canvas.js), written to docs/media/p96_standby/, and a GIF of the app working: the
- * menu fading out, a minute passing, the night colour coming, then Glance, Last drive and How to use
- * (tools/frames_to_gif.py, Pillow).
+ * (record.js Recorder played into canvas.js), written to docs/media/p96_standby/.
  *
  *   node tools/standby_shots.js [out-dir]
+ *   node tools/standby_shots.js --film <dir>     the frames of its film (tools/films.py)
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const RT = path.join(__dirname, '..', 'kit', 'runtime');
 const { Recorder, play } = require(path.join(RT, 'record'));
 const { Canvas } = require(path.join(RT, 'canvas'));
 const UI = require('../lib/ui');
+const film = require('./film');
 // GARAGE_LAYOUT=standard: the pages as the Standard layout draws them (the car's own title and clock above them)
 if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
 const M = require('../apps/p96_standby/model');
@@ -77,7 +76,7 @@ function frame(t, popup) {
     return { rec: rec, png: cv.png(9) };
 }
 const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* the springs jump to their target after 500 ms */ } };
-// SHOTS_ONLY=weather,help: only those pages, no GIF
+// SHOTS_ONLY=weather,help: only those pages
 const ONLY = (process.env.SHOTS_ONLY || '').split(',').filter(Boolean);
 function shot(name, set, t, popup) {
     if (ONLY.length && ONLY.indexOf(name) < 0) return null;
@@ -89,6 +88,23 @@ function shot(name, set, t, popup) {
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
     if (!popup && st.page === 'main' && st.menuA > 0.5 && !r.rec.targets.some((q) => q.key === 'p96tab0' || q.key === 'p96rail|0' || q.key === 'sbwake')) console.warn(name + ': no tab targets (the side menu is drawn by the car frame here)');
     return r;
+}
+
+if (film.on) {
+    // the clock, its menu fades out, a minute passes, the night comes; then the pages
+    const draw = (t) => frame(t).png, now = (ms) => { st.now += ms; };
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0, settings: SET, car: null });
+    film.scene(1.6, draw, now, true);
+    film.scene(0.6, draw, (ms, t) => { now(ms); st.menuA = Math.max(0, 1 - t / 0.5); });
+    st.menuA = 0;
+    film.scene(2, draw, (ms) => now(ms * 6));
+    film.scene(1.2, draw, (ms, t) => { now(ms); st.nightP = Math.min(1, t / 1.1); });
+    st.nightP = 1;
+    film.scene(1.8, draw, now);
+    Object.assign(st, { nightP: 0, menuA: 1 });
+    [1, 2, 3].forEach((tab) => { st.tab = tab; film.scene(2.2, draw, now, true); });
+    Object.assign(st, { tab: 6, wx: { auto: true } }); film.scene(2.4, draw, now, true);
+    film.end();
 }
 
 if (CAR) { shot('glance', { tab: 1 }); console.log(CAR.id + ': glance in ' + out); process.exit(0); }
@@ -117,29 +133,4 @@ const files = [
 ];
 
 if (ONLY.length) { console.log(out + ': ' + ONLY.join(', ')); process.exit(0); }
-
-// the GIF: 8 frames a second
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sbshots-'));
-let k = 0;
-const put = (t, popup) => fs.writeFileSync(path.join(tmp, ('000' + k++).slice(-4) + '.png'), frame(t, popup).png);
-Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0, settings: SET, car: null });
-for (let i = 0; i < 8; i++) put(i / 8);                                         // the clock with its menu
-for (let i = 0; i <= 4; i++) { st.menuA = 1 - i / 4; put(1 + i / 8); }          // the menu fades out
-for (let i = 0; i < 6; i++) { st.now = T0 + i * 2500; put(2 + i / 8); }         // 21:46 becomes 21:47, nothing moves
-for (let i = 0; i <= 5; i++) { st.nightP = i / 5; put(3 + i / 8); }             // night comes
-for (let i = 0; i < 3; i++) put(4.2 + i / 8);
-st.menuA = 1; st.nightP = 0;
-// the pages held most of a second each, the popup and How to use as long: 58 frames keep the GIF under 3 MB
-// (the pages grew since December 12 and the Valet tab came; 92 and then 69 frames went over)
-[1, 2, 3, 4].forEach((tab) => { st.tab = tab; for (let i = 0; i < 5; i++) put(i / 8); });
-st.tab = 1;
-for (let i = 0; i < 5; i++) put(i / 8, P.INFO.outside);
-st.page = 'help';
-for (let i = 0; i < 5; i++) put(i / 8);
-const gif = path.join(out, 'standby.gif');
-execFileSync(process.env.PYTHON || 'python3', [path.join(__dirname, 'frames_to_gif.py'), tmp, gif, '8'], { stdio: 'inherit', timeout: 300000 });
-fs.readdirSync(tmp).forEach((n) => fs.unlinkSync(path.join(tmp, n)));
-fs.rmdirSync(tmp);
-const size = fs.statSync(gif).size;
-if (size > 3 * 1024 * 1024) throw new Error('standby.gif is ' + (size >> 10) + ' KiB, over 3 MB');
-console.log('%s: %d pages and standby.gif (%d frames, %d KiB)', out, files.length, k, size >> 10);
+console.log('%s: %d pages', out, files.length);

@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/garage-live.gif" alt="Datalog, Lights, Exhaust, Health and Standby running live in the iDrive screen" width="100%">
+  <img src="docs/media/p96_datalog/datalog.webp" alt="Datalog running live in the iDrive screen: Now, the Cockpit and its tile editor, Boost" width="100%">
 </p>
 <p align="center"><sub>Live in the iDrive 7 and 8 screen (1920 x 720): Datalog (with its Cockpit editor), Lights, Exhaust, Health and Standby, demo values marked DEMO.</sub></p>
 
@@ -439,7 +439,7 @@ Then one section per app, in this form (and the same text in apps/<id>/README.md
 
 What it is for, in two or three sentences.
 
-![<Name> working](docs/media/<id>/demo.gif)
+![<Name> working](docs/media/<id>/<name>.webp)
 
 | Page | Screenshot |
 |---|---|
@@ -465,15 +465,13 @@ side by side.
 Datalog shows only what your car reports: a page, card, chart line or setting appears once your car has sent that
 value (remembered for this car). Demo data shows everything a car of the chosen Demo car has.
 
-![Datalog working](docs/media/p96_datalog/demo.gif)
+![Datalog working](docs/media/p96_datalog/datalog.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_datalog/README.md#how-to-use)** (the same page is in the app, under How to use).
 
-![Datalog explained: the boost popup and How to use](docs/media/p96_datalog/explain.gif)
-
 **Drift: your car sliding, the points as they come in.**
 
-![Drift: a slide to one side, over to the other and back, the points and the multiplier climbing, then the result](docs/media/p96_datalog/drift.gif)
+![Drift: a slide to one side and over to the other, the points and the multiplier climbing](docs/media/p96_datalog/drift.webp)
 
 - The car is a 3D G20 in the paint you chose in Settings, else the app's colour. Its front wheels turn as you turn the
   steering wheel, so you see your counter-steer. All four wheels roll with the speed, each axle at its own when the car reports it, so wheelspin shows. It leaves tyre marks and smoke, and its brake lamps light up.
@@ -484,18 +482,18 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 - After the slide you see what it was worth, one to five stars. Slides has all of them.
 - Play shows a slide again: at full, half or quarter speed, from behind, the side, the front or going round it. Tap the time line
   to jump. The last 8 and your best 4 can be played.
-- The GIF shows demo data. Nothing leaves the car.
+- The film shows demo data. Nothing leaves the car.
 
 **Laps: a lap timer that needs no list of tracks.**
 
-![Laps: a lap against the best one, then every lap with its sectors, ten times as fast as it is driven](docs/media/p96_datalog/laps.gif)
+![Laps: a lap against the best one, then every lap with its sectors, ten times as fast as it is driven](docs/media/p96_datalog/laps.webp)
 
 - Start a session and drive one lap. The line is drawn from the car's own position, and once you are back where you were, the
   track is known. No internet, and the position never leaves the car.
 - On the track: green where you are faster than in your best lap, amber where you are slower. The blue dot is you, the grey one is
   where you were in your best lap at this moment, the white line is the start.
 - Lap times shows every lap with its three sectors, and where your best lap was fast or slow.
-- The GIF runs ten times as fast as the lap is driven. Both GIFs show demo data.
+- The film runs ten times as fast as the lap is driven. Both films show demo data.
 
 | Page | Screenshot |
 |---|---|
@@ -634,7 +632,7 @@ Health shows only what your car reports: a page, card, chart line, setting or bu
 answers it (found the first time, remembered for that car). A car without tyre pressure sensors has no Tyres page,
 and only the service items the car itself can reset get a Reset. The screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
 
-![Health working](docs/media/p96_health/demo.gif)
+![Health working](docs/media/p96_health/health.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_health/README.md#how-to-use)** (the same page is in the app, under How to use).
 
@@ -748,7 +746,7 @@ date, the outside temperature with an ice warning, the 12 V battery and the rang
 seconds the menu fades out and only the clock stays; a tap brings it back. At night only the
 time stays, large and dim on black, in the colour of your ambient light. Standby only reads, except the steering wheel heating, which is off until you set it: put Standby on a favourite button and one press switches the steering wheel heating (Settings, When Standby opens; only on a car that has the heating). A wheel key you pick can do the same, or turn the page, while Standby is on the screen and the car stands (Settings, By a held wheel key; off until you turn it on).
 
-![Standby working](docs/media/p96_standby/standby.gif)
+![Standby working](docs/media/p96_standby/standby.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_standby/README.md#how-to-use)** (the same page is in the app, under How to use).
 
@@ -826,7 +824,7 @@ Two things the car can tell about the road ahead: the ice risk from the outside 
 matters most. It never says the road is safe: the car measures the air and your steering, not the road. Road
 Conditions only reads. It is new and has not been tried on a car yet.
 
-![Road Conditions working](docs/media/p96_roadconditions/roadconditions.gif)
+![Road Conditions working](docs/media/p96_roadconditions/roadconditions.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_roadconditions/README.md#how-to-use)** (the same page is in the app, under How to use).
 
@@ -890,7 +888,7 @@ Exhaust shows only what your car reports: the Flap pages appear when the engine 
 flap, the filter pages when it reports soot or load, and a rule can only use a value your car sends. The
 screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
 
-![Exhaust working](docs/media/p96_exhaust/demo.gif)
+![Exhaust working](docs/media/p96_exhaust/exhaust.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_exhaust/README.md#how-to-use)** (the same page is in the app, under How to use).
 
@@ -1062,7 +1060,7 @@ all colours brings Lights' own colours back.
 
 A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. While the oil is cold, the red zone, the shift cue and the limiter flash start at the safe rev limit for now (the same number as Datalog's Warm-up page) and climb to the redline as the oil warms; the redline keeps a dim mark. Calls, notifications and the lists you open on the steering wheel come first: the HUD gives way to them and comes back after. With The next turn on, it also stays on the glass while a phone or BMW's navigation shows a turn card. On iDrive 8 the car gives apps one part of the HUD, over the right end of its own speed bar; the picture fills that part. The app shows the same picture on the central screen, as the driver sees it. With Show on the HUD on, it starts with the head unit and puts its picture back by itself after a restart or a long sleep; off, nothing is drawn. The picture fits the car's own HUD, the smaller ones (480 x 240) too. HUD is new: so far its picture was seen on the glass of an iDrive 7 and an iDrive 8 car. Start with Show on the HUD Off or Test.
 
-![HUD working](docs/media/p96_hud/hud.gif)
+![HUD working](docs/media/p96_hud/hud.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_hud/README.md#how-to-use)** (the same page is in the app, under How to use).
 
@@ -1137,7 +1135,7 @@ the power goes and regen, every cell's voltage and temperature, the battery's he
 target, and every charge with its cost. Electric finds the car's system by itself. It only reads, except two driving
 mode helpers for plug-in hybrids that are off until you turn them on. Electric is new: not tried on a car yet.
 
-![Electric working](docs/media/p96_electric/electric.gif)
+![Electric working](docs/media/p96_electric/electric.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_electric/README.md#how-to-use)** (the same page is in the app, under How to use).
 
@@ -1167,7 +1165,7 @@ YouTube) runs on the developer's iDrive 7 car. A faster start for YouTube, the p
 that and wait for their try there. It is made for iDrive 7 only for now, so on an iDrive 8 the Store
 shows it as not available.
 
-![Video working](docs/media/p96_video/video.gif)
+![Video working](docs/media/p96_video/video.webp)
 
 | Page | Screenshot |
 |---|---|
@@ -1197,7 +1195,7 @@ you choose. It is off after every start of the car, and quiet at once for a phon
 unit's voice and warnings. Nothing is written to the car's control units. Active Sound is **new**, still being built and
 not in the Store as a download yet, made for iDrive 7 only for now, and nobody has tried it on a car yet.
 
-![Active Sound working](docs/media/p96_activesound/activesound.gif)
+![Active Sound working](docs/media/p96_activesound/activesound.webp)
 
 **[How to use it, with an animation for every topic](apps/p96_activesound/README.md#how-to-use)** (the same page is in the app, under How to use).
 

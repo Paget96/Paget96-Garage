@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * Screenshots and the demo GIF of Health, drawn by the app's own view (apps/p96_health/view.js) with its demo data,
+ * Screenshots and the film of Health, drawn by the app's own view (apps/p96_health/view.js) with its demo data,
  * through the head unit's software path (a record.js Recorder played into canvas.js), on a virtual clock so every
  * glide and animation moves as it does at 60 fps:
  *
  *   node tools/health_shots.js [out-dir]          every page, dialog and info popup as PNG (docs/media/p96_health/)
- *   node tools/health_shots.js --gif <frames-dir>  the frames of the demo GIF (tools/frames_to_gif.py makes the GIF)
+ *   node tools/health_shots.js --film <frames-dir>  the frames of its film (tools/films.py)
  *
  * It also checks what it draws: a dialog or popup leaves only its own buttons pressable, every card has an (i)
  * target, and it times a frame of each page.
@@ -38,8 +38,8 @@ let args = process.argv.slice(2);
 const E = require('../lib/engine');
 let CAR = null;
 if (args[0] === '--car') { CAR = E.demoCar(args[1]); args = args.slice(2); }
-const gifDir = args[0] === '--gif' ? args[1] : null;
-const out = gifDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p96_health');
+const filmDir = args[0] === '--film' ? args[1] : null;
+const out = filmDir || args[0] || path.join(__dirname, '..', 'docs', 'media', 'p96_health');
 fs.mkdirSync(out, { recursive: true });
 
 const ONLY = process.env.SHOTS_ONLY ? new RegExp(process.env.SHOTS_ONLY) : null;      // some pictures alone, by name
@@ -126,7 +126,7 @@ if (CAR) {
     shot('help-engine', () => { V.mode = 'help'; V.helpSel = T.TOPICS.findIndex((tp) => /per cylinder/.test(tp.title)); });
     if (pages.indexOf(8) >= 0) { Object.assign(V, { page: 8, mode: 'main', dialog: null }); UI.closeInfo(); settle(300); UI.openInfo(VIEW.info('misfire')); settle(2600); png(frame(), path.join(out, 'popup-misfire.png')); shots.push('popup-misfire'); UI.closeInfo(); }
     console.log('%s: %d pictures in %s (%s)', CAR.id, shots.length, out, shots.join(', '));
-} else if (!gifDir) {
+} else if (!filmDir) {
     // pages
     const infos = (rec) => { if (!rec.targets.some((q) => /^p96info/.test(q.key))) throw new Error('no (i) on the page'); };
     VIEW.TABS.forEach((tab, i) => shot(tab.toLowerCase().replace(/ /g, '-'), () => { V.page = i; }, infos));
@@ -239,32 +239,19 @@ if (CAR) {
     });
     console.log('%d pictures in %s\nms per frame (record only, with the state built): %s', shots.length, out, ms.join(', '));
 } else {
-    // the demo GIF: 960 px wide frames at 12.5 per second, the app used as a person would
+    // the film: 25 frames a second, the app used as a person would
+    const FPS = 25;
     let n = 0;
-    const take = (secs) => { for (let i = 0; i < secs * 12.5; i++) { for (let k = 0; k < 5; k++) { clock += 16; if (k < 4) frame(); } png(frame(), path.join(out, 'f' + ('0000' + (n++)).slice(-4) + '.png'), true); } };
+    const take = (secs) => { for (let i = 0; i < secs * FPS; i++) { for (let k = 0; k < 2; k++) { clock += 20; if (!k) frame(); } png(frame(), path.join(out, 'f' + ('0000' + (n++)).slice(-4) + '.png'), true); } };
     Object.assign(V, { page: 0 });
     // the score fills from 0: start the ring from nothing
     const S1 = state();
-    take(0.1);
-    take(2.2);
-    V.page = 1; take(1.6);
-    V.detail = M.listOf(S1.units, 'fault')[0]; take(1.6);
-    V.detail = null; V.mem = 'history'; take(1.6);
-    V.mem = 'ready'; take(1.8);
-    V.mem = 'fault';
-    dlg(clearDlg());
-    const fadeIn = (secs) => { const steps = secs * 12.5; for (let i = 0; i < steps; i++) { V.dialog.a = Math.min(1, (i + 1) / 3); take(0.08); } };
-    fadeIn(1.6);
-    V.dialog.d = clearDlg(clearUnits.map((u) => u.addr)); take(2.0);
-    V.dialog = null;
-    V.page = 2; take(1.4);
-    UI.openInfo(VIEW.info('rest')); take(3.4); UI.closeInfo(); take(0.4);
-    V.page = 3; take(1.6);
-    V.page = 4; take(1.4);
-    V.page = 5; take(1.2);
-    V.page = 6; take(1.2);
-    V.page = 7; take(1.6);
-    V.mode = 'help'; take(2.4);
-    V.mode = 'settings'; take(1.4);
-    console.log('%d GIF frames in %s', n, out);
+    take(2.8);
+    V.page = 1; take(2.2);
+    V.detail = M.listOf(S1.units, 'fault')[0]; take(2);
+    V.detail = null; V.page = 2; take(1.6);
+    UI.openInfo(VIEW.info('rest')); take(2.8); UI.closeInfo(); take(0.4);
+    V.page = 4; take(1.8);
+    V.page = 8; take(2.6);
+    console.log('%d film frames in %s', n, out);
 }
