@@ -89,7 +89,7 @@ if (fs.existsSync('/proc/self/mountinfo')) check('at a start our template goes i
         // the generator's stand-in, by the real one's names: HmiMain3D is only in the car
         fs.writeFileSync(path.join(T, 'node'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --out ] && o=$2; shift; done\n' +
             'echo ours > "$o/' + require(path.join(PRE, 'hmi_template.js')).FULL_TEMPLATE.replace('eGfxIdWidgetType_', '') + '.pbw"\n' +
-            'echo "full 0x50390501 0 0 1920 720" > "$o/boxes"\n', { mode: 0o755 });
+            'echo "own 0x50390501 0 0 1920 720" > "$o/boxes"\n', { mode: 0o755 });
         // /proc is a mount on every Linux: the stand-in for the Store's mount over the HMI's widgets
         const env = Object.assign({}, process.env, { P96_HMI: path.join(T, 'HmiMain3D'), P96_WIDGETS: '/proc', P96_STORE_RUN: run,
             P96_MARKER: path.join(T, 'marker'), P96_NODE: path.join(T, 'node'), P96_LIMIT: '5' });
@@ -97,7 +97,7 @@ if (fs.existsSync('/proc/self/mountinfo')) check('at a start our template goes i
         sh('--build');
         sh();
         assert.ok(/ added \(surface 0x50390501\)$/m.test(fs.readFileSync(path.join(out, 'boot'), 'utf8')), fs.readFileSync(path.join(out, 'boot'), 'utf8'));
-        assert.strictEqual(fs.readFileSync(path.join(T, 'marker'), 'utf8').trim(), 'full 0x50390501 0 0 1920 720');
+        assert.strictEqual(fs.readFileSync(path.join(T, 'marker'), 'utf8').trim(), 'own 0x50390501 0 0 1920 720');
         assert.strictEqual(fs.readFileSync(path.join(run, 'LT_State_A4A_StockExchange.pbw'), 'utf8'), 'store', 'the Store\'s stays as it is');
     } finally { fs.rmSync(T, { recursive: true, force: true }); }
 });
@@ -117,7 +117,7 @@ check('every Garage app requires it at the tool\'s version, so the Store install
 });
 check('new contents have a new version: a car that has this version is never offered other files under the same number', () => {
     // after new files: raise the version in component.json and in every app's requires, then put both here
-    const RELEASED = { version: '0.3.14', sha256: '6d5384d1aabbf917837570fe4284d039000d7ca8dbdbad6add5546ee44d1f2eb' };
+    const RELEASED = { version: '0.3.15', sha256: 'af4548763fe3e79f5e92211b06fff00fc878bd844245232fb77c37863ae77944' };
     const h = require('crypto').createHash('sha256');
     ['p96-renderd', 'garage_car.bin', 'garage_cabin.bin', 'garage_drift.bin'].forEach((f) => h.update(fs.readFileSync(path.join(PRE, f))));
     assert.deepStrictEqual({ version: comp.version, sha256: h.digest('hex') }, RELEASED);

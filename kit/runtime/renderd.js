@@ -276,9 +276,10 @@ class RenderClient extends EventEmitter {
                 this.embedBox = p.length >= 28 ? { x: p.readInt32LE(12), y: p.readInt32LE(16), w: p.readInt32LE(20), h: p.readInt32LE(24) } : null;
                 // the app area (where the HMI leaves room for apps, in screen px): after the embed box
                 this.area = p.length >= 44 ? { x: p.readInt32LE(28), y: p.readInt32LE(32), w: p.readInt32LE(36), h: p.readInt32LE(40) } : null;
-                // the whole-screen embed page (mgu-render PR 382: caps 512, its box after the largest pixmap side and
-                // the refresh rate), offered only where the HMI loaded that template
-                this.fullBox = (caps & 512) && p.length >= 68 ? { x: p.readInt32LE(52), y: p.readInt32LE(56), w: p.readInt32LE(60), h: p.readInt32LE(64) } : null;
+                // the whole-screen embed page (p96-renderd: caps 65536, its box after the largest pixmap side and the
+                // refresh rate), offered only where the HMI loaded the template this app's page names. 512 is an older
+                // renderer's, for the page of another name: there this app would be empty, so it takes its layer
+                this.fullBox = (caps & 65536) && p.length >= 68 ? { x: p.readInt32LE(52), y: p.readInt32LE(56), w: p.readInt32LE(60), h: p.readInt32LE(64) } : null;
             } else if (type === E.READY) {
                 this.ready = true; this.errLogged = false; this.readyT = Steady.now();
                 this.screen = { w: p.readUInt32LE(4), h: p.readUInt32LE(8) };

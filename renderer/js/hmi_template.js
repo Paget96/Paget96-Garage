@@ -50,6 +50,8 @@ const AREA = { x: 104, w: 1796, h: 632 };
 // and A4A_WeatherOverviewPlayer itself, for its own wide pages. Two files cannot define one name, so with
 // A4A_StockExchange ours was left out at every start and our apps stayed in their layer, over the car's volume bar.
 // The page of an app names this widget too (kit/tools/build.py), p96-renderd-hmi.sh and lib/report.js its file.
+// Another name here needs another word than 'own' in the boxes line and another CAP_ number (src/pages.h, src/proto.h):
+// an app and a template of two versions must never meet on the whole screen, the app would be empty.
 const FULL_TEMPLATE = 'eGfxIdWidgetType_LT_State_A4A_DailyWeather';
 const FULL = { x: 0, w: 1920, h: 720 };
 
@@ -236,7 +238,7 @@ function write(ids, dir, surfaceId, fullSurfaceId, onlyFull) {
     }
     if (full) {
         fs.writeFileSync(name(FULL_TEMPLATE), full);
-        lines.push(line('full', fullSurfaceId, FULL));
+        lines.push(line('own', fullSurfaceId, FULL));
     }
     fs.writeFileSync(path.join(dir, 'boxes'), lines.join('\n') + '\n');
     return lines;

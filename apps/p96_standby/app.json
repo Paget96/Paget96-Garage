@@ -2,7 +2,7 @@
   "id": "p96_standby",
   "title": "Standby",
   "description": "A calm clock for waiting and night drives: digits that never move, outside with an ice warning, 12 V battery, range, doors, seat and wheel heating, climate, this drive and today, and a trip book: every drive, the months and since the last refuelling, and a valet log behind a PIN",
-  "version": "1.1.224",
+  "version": "1.1.225",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGS1",
@@ -10,7 +10,7 @@
   "internet": true,
   "_internet": "only with Weather page on in Settings (off by default) and while that page is shown: the forecast from Open-Meteo (api.open-meteo.com, geocoding-api.open-meteo.com) through the MGU Store uplink; sent: where the car is to about a kilometre, or, with a place picked, the name searched and that place's coordinates instead",
   "mguHmi": ["ID7", "ID8"],
-  "requires": { "p96-renderd": "0.3.14", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1" },
+  "requires": { "p96-renderd": "0.3.15", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1" },
   "buttons": true,
   "signals": {
     "de.bmw.infotainment.drivingexcitement.FES": {

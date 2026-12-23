@@ -19,7 +19,7 @@ void pages_parse(const char *text, uint32_t id, const int box[4], struct page pa
             if (sscanf(line, "%15s %x %d %d %d %d %c", name, &sid, &b[0], &b[1], &b[2], &b[3], &extra) == 6 &&
                 b[0] >= 0 && b[1] >= 0 && b[2] > 0 && b[3] > 0) {
                 if (!strcmp(name, "content")) k = PAGE_BOX;
-                else if (!strcmp(name, "full")) k = PAGE_FULL;
+                else if (!strcmp(name, "own")) k = PAGE_FULL;      /* "full": A4A_StockExchange's, before 0.3.15 */
             }
             if (k >= 0) { pages[k].on = 1; pages[k].id = sid; memcpy(pages[k].box, b, sizeof b); }
         }

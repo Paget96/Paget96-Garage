@@ -1533,7 +1533,7 @@ static void send_ready(client *c) {
         int emb = embed_available(), area[4], ctl = ccu_free() ? ctl_gate_loaded() : 0;
         app_area(area);
         int full = emb && pages[LAYOUT_FULL].on;
-        uint32_t caps = (full ? CAP_EMBED_FULL : 0) | CAP_PIXMAP | CAP_VIDEO | (touch_on ? CAP_TOUCH_ROUTE : 0) | (cfg.foreground_gate[0] ? CAP_FRONT_GATE : 0) |
+        uint32_t caps = (full ? CAP_EMBED_OWN : 0) | CAP_PIXMAP | CAP_VIDEO | (touch_on ? CAP_TOUCH_ROUTE : 0) | (cfg.foreground_gate[0] ? CAP_FRONT_GATE : 0) |
                         (ctl ? CAP_CONTROLLER : 0) | (ctl == 2 ? CAP_CONTROLLER_HOLD : 0) | (touch_on ? CAP_FINGERS : 0) | (emb && embed_zero_copy() ? CAP_EMBED_ZERO_COPY : 0);
         int page = emb && pages[LAYOUT_PAGE].on;
         uint32_t x[17] = { MGU_NATIVE_VERSION, (1u << (MODE_LAYER - 1)) | (page || full ? 1u << (MODE_EMBED - 1) : 0), caps };

@@ -27,8 +27,12 @@ const FULL = 'ade725b4a84300e595383c0e475660138a6189ebf8414ddd6608bd605c9729d0';
 
 ok('the page box\'s template is the one written before, byte for byte', () =>
     assert.strictEqual(sha(t.template(ids(), 0x500, false)), PAGE));
-ok('the whole-screen template is the one tried on a car', () =>
-    assert.strictEqual(sha(t.template(ids(), 0x501, true)), FULL));
+// (it was tried as A4A_StockExchange; ours has another name since 0.3.14, and nothing else in it may differ)
+const tried = { has: () => true, get: (n) => number(n === t.FULL_TEMPLATE ? 'eGfxIdWidgetType_LT_State_A4A_StockExchange' : n) };
+ok('the whole-screen template is the one tried on a car, but for its name', () => {
+    assert.strictEqual(sha(t.template(tried, 0x501, true)), FULL);
+    assert.notStrictEqual(sha(t.template(ids(), 0x501, true)), FULL);
+});
 ok('the two are different templates', () => assert.notStrictEqual(t.TEMPLATE, t.FULL_TEMPLATE));
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hmi-template-'));
@@ -38,7 +42,7 @@ try {
     ok('write: both templates and their boxes', () => {
         assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['boxes', base(t.TEMPLATE), base(t.FULL_TEMPLATE)].sort());
         assert.strictEqual(sha(fs.readFileSync(path.join(dir, base(t.TEMPLATE)))), PAGE);
-        assert.deepStrictEqual(lines, ['content 0x500 104 88 1796 632', 'full 0x501 0 0 1920 720']);
+        assert.deepStrictEqual(lines, ['content 0x500 104 88 1796 632', 'own 0x501 0 0 1920 720']);
         assert.strictEqual(fs.readFileSync(path.join(dir, 'boxes'), 'utf8'), lines.join('\n') + '\n');
     });
     fs.readdirSync(dir).forEach((f) => fs.unlinkSync(path.join(dir, f)));
@@ -57,7 +61,7 @@ try {
     const only = t.write(ids(), dir, 0x500, 0x50390501, true);
     ok('write only full: the whole-screen template and its box, no page box template', () => {
         assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['boxes', base(t.FULL_TEMPLATE)].sort());
-        assert.deepStrictEqual(only, ['full 0x50390501 0 0 1920 720']);
+        assert.deepStrictEqual(only, ['own 0x50390501 0 0 1920 720']);
     });
     ok('write only full: a HmiMain3D without its names is an error', () =>
         assert.throws(() => t.write(ids(t.FULL_TEMPLATE), dir, 0x500, 0x501, true), (e) => e.hmi === true));

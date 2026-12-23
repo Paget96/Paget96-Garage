@@ -77,7 +77,7 @@ struct mgu_video_head {
 /* client -> daemon, native only ("MR" + n: clear of every number the other dialects use) */
 enum {
     X_MODE = 0x4d520001,    /* u32 mode (MODE_*)[, u32 layout (LAYOUT_*)]: where the surface goes; before PLACE, or again
-                               to move it. Embed: LAYOUT_FULL only when X_READY offers it (CAP_EMBED_FULL) */
+                               to move it. Embed: LAYOUT_FULL only when X_READY offers it (CAP_EMBED_OWN) */
     X_GRAB = 0x4d520002,    /* u32 on[, u32 hold (HOLD_*)]: as MU_GRAB, events come as X_CCU; hold: the parts the HMI
                                does not get meanwhile, 0 or none = all three (the gate's file names them, ctlgate.h) */
     X_PIXMAP = 0x4d520003,  /* u32 id, u32 w, u32 h (1..GFX_PIXMAP_SIDE), u32 format (PIX_*), u32 filter (0 nearest,
@@ -125,7 +125,7 @@ enum {
 enum {
     X_READY = 0x4d520101,   /* before E_READY: u32 native version, u32 modes (bit per MODE_*), u32 caps (CAP_*),
                                i32 embed box x y w h (0 0 0 0: no embed), i32 app area x y w h, u32 pixmap side,
-                               u32 refresh mHz[, i32 whole-screen embed box x y w h (with CAP_EMBED_FULL)] */
+                               u32 refresh mHz[, i32 whole-screen embed box x y w h (with CAP_EMBED_OWN)] */
     X_STATE = 0x4d520102,   /* u32 mode, u32 on screen, u32 in front (the HMI shows the app's screen): on change */
     X_CCU = 0x4d520103,     /* as EU_CCU */
     X_FINGER = 0x4d520104,  /* u32 phase (1 down, 2 move, 3 up, 4 cancel: its UP was lost, not a tap), u32 finger id
@@ -142,8 +142,10 @@ enum {
     CAP_EMBED_ZERO_COPY = 32, /* embed frames are drawn straight into the HMI compositor's GPU buffers (no readback) */
     CAP_FINGERS = 64,       /* X_FINGERS: every finger, with its id (X_FINGER) */
     CAP_CONTROLLER_HOLD = 128, /* the loaded gate holds only the parts X_GRAB's hold names (mgu-render's number) */
-    CAP_EMBED_FULL = 512,   /* embed may take the whole screen (X_MODE 2 with LAYOUT_FULL); X_READY has its box
-                               (mgu-render's number, so the kit reads it from either renderer) */
+    CAP_EMBED_OWN = 65536,  /* embed may take the whole screen (X_MODE 2 with LAYOUT_FULL), for an app whose page names
+                               A4A_DailyWeather; X_READY has its box. 512, the number before 0.3.15, is never sent: an
+                               app that knows only that one has a page naming A4A_StockExchange, which does not show our
+                               surface any more, so it would be empty; without 512 it draws in its layer */
 };
 
 /* X_GRAB's hold: the parts of the controller the HMI does not get while the app grabs it (inputgate's numbers) */

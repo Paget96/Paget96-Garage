@@ -1,8 +1,10 @@
 /*
  * The page templates the HMI loaded, as mgu-render-hmi.sh's marker names them when it mounts them (a line each,
- * "<content|full> <surface id> <x> <y> <w> <h>", the generator's boxes file): the page box's template, which every
+ * "<content|own> <surface id> <x> <y> <w> <h>", the generator's boxes file): the page box's template, which every
  * in-page app's page uses, and the whole screen's, which only an app's own page names. Each box is the one of the
- * template the HMI loaded, never a setting that could differ from it.
+ * template the HMI loaded, never a setting that could differ from it. "own" is A4A_DailyWeather; a marker with "full"
+ * was written at a start with the template of before 0.3.14 (A4A_StockExchange), which the apps' pages name no more:
+ * until the next start there is no whole-screen page, and the apps draw in their layer.
  */
 #ifndef MGU_PAGES_H
 #define MGU_PAGES_H
