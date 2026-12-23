@@ -259,6 +259,7 @@ test('a video found: Save to my links, then In my links; back goes to YouTube', 
     const finding = drawn({ links: sh, player: { ready: true, id: f.id, active: true, state: 'finding', at: 0, dur: 0, live: false, says: 'Finding the video...' }, park: 'driving' },
         { page: 'video', sel: f.id });
     assert.ok(/Finding the video/.test(finding.s));
+    assert.ok(!f.dur || finding.s.indexOf(M.fmtTime(f.dur)) >= 0, 'its length is there while its address is looked for');
 });
 test('typing the words: Search in place of Save, a space key in place of the address pieces', () => {
     const t = drawn({}, { page: 'type', typed: { text: 'g20', mode: 'search' } });

@@ -6510,5 +6510,7 @@
  "{0} warm-up": "прогревов: {0}",
  "not ready, running this drive": "не готово, идёт",
  "If the km since the last clear did not go back to 0, it was not cleared.": "Если км с последнего стирания не 0, память не стёрта.",
- "Clearing the engine unit, or disconnecting the 12 V battery, sets them back to not ready.": "Сброс блока двигателя или отключение 12 В возвращает их в «не готово»."
+ "Clearing the engine unit, or disconnecting the 12 V battery, sets them back to not ready.": "Сброс блока двигателя или отключение 12 В возвращает их в «не готово».",
+ "YouTube wanted a sign in. Trying another way, this takes longer...": "YouTube запросил вход в аккаунт. Пробую другим способом, это дольше...",
+ "The video did not start. Trying another way, this takes longer...": "Видео не запустилось. Пробую другим способом, это дольше..."
 }

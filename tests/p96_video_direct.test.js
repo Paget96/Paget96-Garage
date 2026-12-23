@@ -125,6 +125,21 @@ test('a refusal, a playlist or a site goes to yt-dlp; without it the page says s
     }).then(() => { assert.strictEqual(r.asked, 1); assert.strictEqual(r.runs, 2); return none.yt.resolve(URL); })
         .then((x) => assert.ok(!x.ok && /not installed/.test(x.why) && none.runs === 0));
 });
+test('the other way: the page says why, and the report keeps what the short way said (the owner\'s car, 2026-12-23)', () => {
+    const r = rig(() => Promise.resolve({ r: { ok: false, why: 'LOGIN_REQUIRED' }, t: GOOD.t })), dead = rig(() => Promise.resolve(GOOD));
+    return r.yt.resolve(URL).then(() => {
+        assert.ok(/^YouTube 0\.4 s.*LOGIN_REQUIRED; then yt-dlp /.test(r.yt.said.address), r.yt.said.address);
+        assert.ok(/wanted a sign in/.test(r.yt.slowSays(URL)));
+        return dead.yt.resolve(URL);
+    }).then(() => {
+        dead.yt.forget(URL, 'The server does not give this video to the car.');
+        return dead.yt.resolve(URL);
+    }).then(() => {
+        assert.ok(/^YouTube 0\.4 s.*did not play: The server does not give this video to the car\.; then yt-dlp /.test(dead.yt.said.address), dead.yt.said.address);
+        assert.ok(/did not start/.test(dead.yt.slowSays(URL)));
+        assert.ok(/^Finding the video another way/.test(dead.yt.slowSays('https://youtu.be/xxxxxxxxxxx')));
+    });
+});
 test('the internet: a broken connection is tried once more, none at all is said at once', () => {
     const again = rig((n) => (n === 1 ? Promise.reject(broke('ECONNRESET')) : Promise.resolve(GOOD)));
     const dead = rig(() => Promise.reject(broke('ETIMEDOUT'))), off = rig(() => Promise.reject(broke('ENETUNREACH')), () => Promise.reject(Object.assign(new Error('x'), { step: 'name' })));

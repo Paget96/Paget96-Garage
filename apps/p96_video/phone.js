@@ -60,7 +60,7 @@ function page(k, folders, note) {
         '<h1>Add a link to the car</h1>' + (note ? '<p class="n">' + esc(note) + '</p>' : '') +
         '<form method="post" action="/add"><input type="hidden" name="k" value="' + esc(k) + '">' +
         '<label for="u">Link</label><input id="u" name="url" type="url" inputmode="url" autocomplete="off" required placeholder="https://...">' +
-        '<label for="n">Name (you can leave it out)</label><input id="n" name="name" maxlength="80" autocomplete="off">' +
+        '<label for="n">Name (you can leave it out)</label><input id="n" name="name" maxlength="100" autocomplete="off">' +
         '<label for="f">Folder</label><select id="f" name="folder">' + opts + '</select>' +
         '<button type="submit">Save in the car</button></form>' +
         '<p>Video files (MP4, MKV, WebM), live streams (m3u8), whole lists (m3u) and YouTube. Netflix, HBO and other protected services do not play.</p>' +

@@ -333,8 +333,9 @@ const SKIP = 10;
 /** Is the player busy with this link (playing, paused, waiting), so its place and time are the player's. */
 const playing = (S, l) => !!(S.player && S.player.id === l.id && S.player.active);
 function controls(cv, x, y, w, l, S, col) {
-    const on = playing(S, l), live = on ? S.player.live : l.live, dur = live ? 0 : (on ? S.player.dur : l.dur) || 0;
-    const pos = Math.min(on ? S.player.at : (l.pos || 0), dur || Infinity), f = dur ? pos / dur : 0;
+    const on = playing(S, l), live = on ? S.player.live : l.live, dur = live ? 0 : (on && S.player.dur) || l.dur || 0;
+    // while its address is looked for the player knows neither its place nor its length: the link's own
+    const pos = Math.min(on && S.player.state !== 'finding' ? S.player.at : (l.pos || 0), dur || Infinity), f = dur ? pos / dur : 0;
     cv.roundRect(x, y, w, 6, 3, UI.withAlpha(col || C.text, 0.25));
     if (dur) { cv.roundRect(x, y, Math.max(6, w * f), 6, 3, C.accent); cv.circle(x + w * f, y + 3, 10, C.accent); }
     cv.text(live ? 'LIVE' : M.fmtTime(pos), x, y + 38, 18, live ? C.red : (col || C.text), lit);
@@ -483,7 +484,7 @@ function pageVideo(cv, S, V, act, t) {
     picture(cv, L + 24, T + 48, pw, ph, l, S);
     if (!parked) cv.fillRect(L + 24, T + 48, pw, ph, UI.withAlpha('#000000', 0.35));
     const tx = L + 24 + pw + 30, tw = R - 24 - tx;
-    UI.fitText(cv, l.name, tx, T + 80, 30, C.text, lit, tw);
+    UI.fitText(cv, l.name, tx, T + 80, 30, C.text, Object.assign({ up: 32 }, lit), tw);   // a long name's second line stands above the label
     cv.text(l.label, tx, T + 106, 18, C.dim, lit);
     const say = says(S, l);
     // a line that needs two lines (a longer language) moves the buttons and the bar down, so nothing lies on it

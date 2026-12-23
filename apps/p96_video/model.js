@@ -20,7 +20,7 @@ const isNum = (x) => typeof x === 'number' && isFinite(x);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
 const MAX_LINKS = 500;
-const MAX_NAME = 80;
+const MAX_NAME = 100;   // YouTube's longest title: at 80 one lost its last letters (the owner's car, 2026-12-23)
 const MAX_URL = 2000;
 const FOLDERS = ['Films', 'Music', 'News', 'Kids', 'Sport'];
 

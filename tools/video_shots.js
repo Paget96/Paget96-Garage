@@ -85,7 +85,7 @@ if (process.argv[2]) {
     shot('links-long', {}, 0, null, null, Object.assign({}, live, { pic: pic, links: new M.Shelf(links, null, long) }));
     shot('youtube-busy', { tab: 2 }, 0, null, null, Object.assign({}, live, { yt: Object.assign({}, S.yt, { busy: true, waited: 7 }) }));
     const p = { id: first.id, active: true, at: 0, dur: 0 };
-    shot('finding', video, 0, null, Object.assign({ state: 'finding', wait: true, waited: 12, says: 'Finding the video another way, this takes longer...' }, p), live);
+    shot('finding', video, 0, null, Object.assign({ state: 'finding', wait: true, waited: 12, says: 'YouTube wanted a sign in. Trying another way, this takes longer...' }, p), live);
     shot('opening', video, 0, null, Object.assign({ state: 'opening', wait: true, waited: 1, says: 'Opening the video...' }, p), Object.assign({ pic: pic }, live));
     shot('retry', video, 0, null, Object.assign({ state: 'retry', wait: true, waited: 41, says: 'The connection went. Trying again in 10 s.' }, p), live);
     shot('failed', video, 0, null, Object.assign({ state: 'failed', says: 'No connection: The server does not give this video to the car. Play tries again.' }, p), live);

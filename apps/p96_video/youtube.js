@@ -83,7 +83,7 @@ const clean = (s, n) => String(typeof s === 'string' ? s : '').replace(/[\u0000-
 /** One entry the page shows: its own id keeps it apart from the links ('yt:' and YouTube's id). */
 function entry(o) {
     const live = o.live === true || o.live_status === 'is_live';
-    return { id: 'yt:' + o.id, url: 'https://www.youtube.com/watch?v=' + o.id, name: clean(o.title, 80) || 'YouTube video', kind: 'youtube',
+    return { id: 'yt:' + o.id, url: 'https://www.youtube.com/watch?v=' + o.id, name: clean(o.title, 100) || 'YouTube video', kind: 'youtube',
         label: clean(o.channel || o.uploader, 60) || 'YouTube', yt: true, folder: '', fav: false, added: 0, pos: 0,
         dur: !live && isNum(o.duration) && o.duration > 0 ? o.duration : 0, live: live, played: 0 };
 }
@@ -147,7 +147,8 @@ function typeWords(text, key) {
  * did not start, 'time' when it was stopped after ms, 'big' when its output was too much, 'stop' when stop() ended it).
  * direct: direct.js, asked first; none: only run(). ready(): is yt-dlp installed.
  *
- * said: the last times, for the report: { search, address } as "YouTube 0.4 s (...)" or "yt-dlp 12.0 s".
+ * said: the last times, for the report: { search, address } as "YouTube 0.4 s (...)" or "yt-dlp 12.0 s"; an address that
+ * took both ways has both, so the report says why the short one was not enough.
  */
 class YouTube {
     constructor(o) {
@@ -160,14 +161,15 @@ class YouTube {
         this.flying = {};    // address -> the promise already asking
         this.first = {};     // address -> the short way's promise, asked ahead or by a resolve
         this.long = {};      // address -> true: the short way's address did not play, so yt-dlp is asked
+        this.went = {};      // address -> { at, line, why }: how the short way ended without a video: 'signin', 'dead' (its address did not play) or 'none'
         this.stops = {};     // address -> stops the yt-dlp asking for it
         this.direct = o.direct || null;
         this.ready = o.ready || (() => true);
         this.said = { search: null, address: null };
     }
     /** The short way's times and what came of it, to the log and the report: never the address, the id or the words. */
-    note(what, how, t0, t, end) {
-        const line = how + ' ' + (t ? D.timed(t) : ((this.now() - t0) / 1000).toFixed(1) + ' s') + (end ? ', ' + end : '');
+    note(what, how, t0, t, end, before) {
+        const line = (what === 'address' && before ? before + '; then ' : '') + how + ' ' + (t ? D.timed(t) : ((this.now() - t0) / 1000).toFixed(1) + ' s') + (end ? ', ' + end : '');
         this.said[what] = line;
         this.log.info('youtube: ' + what + ': ' + line);
     }
@@ -182,9 +184,13 @@ class YouTube {
         const p = this.twice('address', () => this.direct.address(id)).then((x) => {
             delete this.first[url];
             if (x.net) return { ok: false, net: true, why: NO_NET + ' Play tries again.' };
-            if (!x.v || !x.v.r.ok) return null;
+            if (!x.v || !x.v.r.ok) {
+                this.went[url] = { at: this.now(), line: this.said.address, why: x.v && x.v.r.why === 'LOGIN_REQUIRED' ? 'signin' : 'none' };
+                YouTube.trim(this.went);
+                return null;
+            }
             const got = Object.assign({ way: 'direct' }, x.v.r);
-            this.kept[url] = { at: this.now(), r: got };
+            this.kept[url] = { at: this.now(), r: got, line: this.said.address };
             YouTube.trim(this.kept);
             return got;
         });
@@ -219,6 +225,12 @@ class YouTube {
     }
     /** Is yt-dlp being asked for this address (it takes longer: the page says so). */
     slow(url) { return !!this.stops[url]; }
+    /** What the page says meanwhile: why the short way was not enough, when that is known. */
+    slowSays(url) {
+        const w = this.went[url];
+        return (w && w.why === 'signin' ? 'YouTube wanted a sign in. Trying another way, this takes longer...' : w && w.why === 'dead' ? 'The video did not start. Trying another way, this takes longer...'
+            : 'Finding the video another way, this takes longer...');
+    }
     /** Nobody waits for this address any more: the yt-dlp asking for it ends, the head unit has other work. */
     cancel(url) { const f = this.stops[url]; if (f) { delete this.stops[url]; f(); } }
     ask(args, ms, onStop) {
@@ -254,7 +266,7 @@ class YouTube {
         const t0 = this.now(), asked = this.ask(resolveArgs(url), RESOLVE_MS, (stop) => { this.stops[url] = stop; });
         return asked.then((r) => {
             delete this.stops[url];
-            this.note('address', 'yt-dlp', t0, null, r.why ? 'ended: ' + r.why : r.code ? 'exit ' + r.code : null);
+            this.note('address', 'yt-dlp', t0, null, r.why ? 'ended: ' + r.why : r.code ? 'exit ' + r.code : null, this.went[url] && this.went[url].line);
             if (r.why === 'stop') return { ok: false, why: 'Stopped.', stopped: true };
             if (r.why === 'start') return { ok: false, why: 'The YouTube part did not start.' };
             if (r.why === 'time') return { ok: false, why: (site ? 'The site' : 'YouTube') + ' did not answer in ' + RESOLVE_MS / 1000 + ' s. Play tries again.', net: true };
@@ -270,12 +282,14 @@ class YouTube {
             return { ok: false, why: x.why, net: !!x.net, unsupported: !!x.unsupported };
         });
     }
-    /** An address that did not play is asked for again the next time, by yt-dlp when it came the short way: true then. */
-    forget(url) {
+    /** An address that did not play is asked for again the next time, by yt-dlp when it came the short way: true then. why: the player's words. */
+    forget(url, why) {
         const had = this.kept[url];
         delete this.kept[url];
         if (!had || had.r.way !== 'direct') return false;
         this.long[url] = true;
+        this.went[url] = { at: this.now(), line: (had.line || 'YouTube') + ', did not play' + (why ? ': ' + String(why).slice(0, 80) : ''), why: 'dead' };
+        YouTube.trim(this.went);
         return true;
     }
     /** Videos for the words: { ok, list } or { ok: false, why }. */

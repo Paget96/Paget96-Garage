@@ -198,7 +198,7 @@ mgu.run({
             if (!playerReady()) return { ready: false, why: 'The Garage player is not installed: install Video again from the MGU Store.' };
             if (finding) {
                 return { ready: true, id: finding.id, active: true, state: finding.busy ? 'finding' : 'failed', at: 0, dur: 0, live: false, wait: finding.busy, waited: waited(),
-                    says: !finding.busy ? finding.why : yt.slow(finding.url) ? 'Finding the video another way, this takes longer...' : 'Finding the video...' };
+                    says: !finding.busy ? finding.why : yt.slow(finding.url) ? yt.slowSays(finding.url) : 'Finding the video...' };
             }
             return { wait: pl.waits(), waited: waited(), ready: true, id: pl.id, active: pl.busy() || pl.state === 'failed', state: pl.state, at: pl.at, dur: pl.dur, live: pl.live, file: pl.file, vw: pl.vw, vh: pl.vh, says: pl.says(now()) || noSound() };
         };
@@ -301,7 +301,7 @@ mgu.run({
                 failedFor = pl.url;
                 log.info('play: did not play: ' + pl.why);
                 const l = shownLinks().get(pl.id);
-                if (l && yt.forget(l.url) && ytReady()) start(l, pl.at);
+                if (l && yt.forget(l.url, pl.why) && ytReady()) start(l, pl.at);
             }
             if (pl.busy()) keep(false);
         }, true), 250);
