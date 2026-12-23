@@ -153,7 +153,7 @@ test('the tab is there only with the setting on, before Charging', () => {
     assert.deepStrictEqual(P.tabsOf(true, true).slice(-2), [P.WEATHER_TAB, P.CHARGING_TAB]);
     assert.strictEqual(P.APP_ROWS.filter((r) => r.key === 'weather')[0].default, false);
 });
-test('the page draws every state in both units, and typing waits while the car moves', () => {
+test('the page draws every state in both units, and typing waits while the car moves', async () => {
     const none = () => {}, act = new Proxy({}, { get: () => none });
     const draw = (wx, st) => { const rec = new Recorder(1600, 520), said = [], text = rec.text.bind(rec);
         rec.text = (s, a, b, c, d, e) => { said.push(String(s)); return text(s, a, b, c, d, e); };
@@ -170,6 +170,9 @@ test('the page draws every state in both units, and typing waits while the car m
     assert.ok(draw(Object.assign({}, demo, { step: 'offline', text: 'No internet' })).keys.indexOf('p96button|sbwxnow') >= 0, 'Get online');
     // -0 is never drawn
     assert.ok(draw(Object.assign({}, demo, { now: Object.assign({}, demo.now, { t: -0.3 }) })).said.indexOf('0\u00b0') >= 0);
+    // the dialog fades in: a first draw in the same millisecond as its opening shows nothing yet
+    draw(demo, { wxEdit: { text: 'Zell' }, wxFind: {}, moving: false });
+    await new Promise((r) => setTimeout(r, 20));
     const still = draw(demo, { wxEdit: { text: 'Zell' }, wxFind: {}, moving: false }), going = draw(demo, { wxEdit: { text: 'Zell' }, wxFind: {}, moving: true });
     assert.ok(still.keys.length > going.keys.length, 'the keys are targets only while the car stands');
 });
