@@ -879,7 +879,7 @@ test('a clear the unit answers busy (7F 14 21) is sent once more after a short w
 test('one slow or failing unit never ends a clear: the others are asked, and the result names each (his car 2026-12-23)', async () => {
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => 'NO_ERROR' };
     let off = true;
-    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => off });
+    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => off, takeWait: 5 });
     await link.init();
     link.setShown(true);
     const real = Date.now; let skip = 0;
@@ -896,7 +896,7 @@ test('one slow or failing unit never ends a clear: the others are asked, and the
             return [0x54];
         };
         const units = [0x40, 0x18, 0x60], told = [];
-        let res = await link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units, 'fault', (a, i, k) => told.push([a, i, k]));
+        let res = await link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units, 'fault', (a, i, k, again) => { if (!again) told.push([a, i, k]); });
         assert.deepStrictEqual(res.cleared, [0x40, 0x60]);
         assert.deepStrictEqual(res.failed, [{ addr: 0x18, why: 'the car took no request' }]);
         assert.deepStrictEqual(told, [[0x40, 0, 3], [0x18, 1, 3], [0x60, 2, 3]]);

@@ -515,7 +515,14 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     cv.line(sx + 6, ly - 26, sx + 22, ly - 26, 3, lc);
     cv.text('Engine light ' + (r.mil ? 'ON' : 'off'), sx + 70, ly + 4, 19, r.mil ? C.amber : C.text, { font: 'bold', literal: true });
     cv.text(r.dtcCount ? r.dtcCount + (r.dtcCount === 1 ? ' emission fault' : ' emission faults') + ' stored' : 'no emission fault stored', sx + 70, ly + 30, 15, C.dim, { literal: true });
-    UI.wrap(cv, r.text, 15, sw - 20).forEach((ln, i) => cv.text(ln, sx, TOP + 312 + i * 21, 15, C.dim, { literal: true }));
+    const said = UI.wrap(cv, r.text, 15, sw - 20);
+    said.forEach((ln, i) => cv.text(ln, sx, TOP + 312 + i * 21, 15, C.dim, { literal: true }));
+    // what the engine unit counted since its last clear: a few km say it was cleared now, hundreds that it was not
+    if (r.since) {
+        const sy = TOP + 312 + said.length * 21 + 14;
+        cv.text('Since the last clear', sx, sy, 15, C.text, { font: 'bold', literal: true });
+        UI.wrap(cv, r.since.split(', ').map(UI.litText).join(', '), 15, sw - 20).forEach((ln, i) => cv.text(ln, sx, sy + 21 + i * 21, 15, C.soft, { literal: true }));
+    }
     // right: the monitors in two columns
     const mx = rx + sw + 20, mw = rx + rw - 56 - mx, colW = Math.floor((mw - 20) / 2);
     const rows = r.rows, per = Math.ceil(rows.length / 2), rh = Math.min(66, Math.floor((UI.hh() - 160) / Math.max(1, per)));
@@ -535,10 +542,15 @@ function readinessView(cv, S, V, A, t, rx, rw) {
         const ny = yy + (rh - 8) / 2 - 3 - Math.round((nl - 1) * NL.pitch / 2);
         UI.fitText(cv, nm, cx + 38, ny, ns, C.text, nf, colW - 46);
         // ready or not and this drive in one line under the name: no mark beside it that takes the name's room
-        const say = !r.drive ? '' : m.continuous ? ', checked all the time' : { done: ', done this drive', running: ', running this drive', off: ', not run this drive' }[m.drive];
+        // (ready but not finished this drive: an earlier drive did it. "Ready, running this drive" right after a start read as
+        // done in seconds, owner 2026-12-23)
+        const say = !r.drive ? '' : m.continuous ? ', checked all the time' : m.drive === 'done' ? ', done this drive'
+            : m.complete ? ', from an earlier drive' : m.drive === 'running' ? ', running this drive' : ', not run this drive';
         UI.fitText(cv, (m.complete ? 'ready' : 'not ready') + say, cx + 38, ny + (nl - 1) * NL.pitch + (nl > 1 ? 19 : 22), 14, m.complete ? C.green : C.amber, { literal: true }, colW - 46);
     });
-    cv.text('Read only, from the engine unit (OBD, SAE J1979). A clear of the engine unit sets these back to not ready.', rx + 20, TOP + UI.hh() - 18, 14, C.dim, { literal: true });
+    // (under the monitors, not over the whole page: the left column goes down to it)
+    const foot = UI.wrap(cv, 'Read only. A clear of the engine unit sets these back to not ready. The first three are checked all the time, the others need a drive.', 14, mw);
+    foot.forEach((ln, i) => cv.text(ln, mx, TOP + UI.hh() - 18 - (foot.length - 1 - i) * 19, 14, C.dim, { literal: true }));
 }
 
 /**

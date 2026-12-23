@@ -1253,9 +1253,11 @@ function score(inp) {
  * their "not complete" flags; bit 3 is the engine type (0 spark, 1 compression). Bytes C and D: the other monitors,
  * C "supported" (PID 41: "enabled this drive"), D "not complete", with their meaning by engine type.
  */
+// (spark, bit 4: the A/C refrigerant monitor of the first J1979, the gasoline particulate filter now; no car this app runs
+// on is older than 2018. His 330i has the filter and showed it as A/C, 2026-12-23)
 const READY_CONT = [['misfire', 'Misfire'], ['fuel', 'Fuel system'], ['components', 'Components']];
 const READY_SPARK = [['catalyst', 'Catalyst'], ['heatedCat', 'Heated catalyst'], ['evap', 'Evaporative system'], ['secAir', 'Secondary air'],
-    ['ac', 'A/C refrigerant'], ['o2', 'Oxygen sensors'], ['o2Heater', 'Oxygen sensor heaters'], ['egr', 'EGR / VVT']];
+    ['gpf', 'Gasoline particulate filter'], ['o2', 'Oxygen sensors'], ['o2Heater', 'Oxygen sensor heaters'], ['egr', 'EGR / VVT']];
 const READY_DIESEL = [['nmhc', 'NMHC catalyst'], ['nox', 'NOx aftertreatment'], null, ['boost', 'Boost pressure'],
     null, ['exhaustSensor', 'Exhaust gas sensor'], ['pm', 'Particulate filter'], ['egr', 'EGR / VVT']];
 
@@ -1287,6 +1289,22 @@ function parseReadiness(uds, pid, engine) {
     return out;
 }
 
+/** One count since the engine unit's last clear: a reply to 01 30 (warm-ups), 01 31 (km) or 01 4E (minutes), or null. */
+function parseSinceClear(uds, pid) {
+    if (!uds || uds[0] !== 0x41 || uds[1] !== pid) return null;
+    if (pid === 0x30) return uds.length >= 3 ? uds[2] : null;
+    return uds.length >= 4 ? (uds[2] << 8) | uds[3] : null;
+}
+/** The same in words, e.g. '412 km, 9 h 20 min', warm-ups only where the car gives no km ('' = none of them). s: { km, min, warm }, each a number or null. */
+function sinceClearText(s, units) {
+    if (!s) return '';
+    const L = [];
+    if (s.km != null) L.push(distText(s.km, units));
+    if (s.min != null) L.push(s.min < 60 ? s.min + ' min' : Math.floor(s.min / 60) + ' h ' + (s.min % 60) + ' min');
+    if (s.km == null && s.warm != null) L.push(s.warm + (s.warm === 1 ? ' warm-up' : ' warm-ups'));
+    return L.join(', ');
+}
+
 /**
  * What the Readiness card shows: PID 01 (since the last clear) with PID 41 (this drive) beside it when the car answers it.
  * Returns null without a PID 01 reply, else { mil, dtcCount, rows: [{ key, name, continuous, complete, drive }],
@@ -1296,6 +1314,7 @@ function parseReadiness(uds, pid, engine) {
 function readiness(r01, r41) {
     if (!r01 || !r01.ok) return null;
     const dm = {};
+    // (a monitor that is ready but not done this drive finished on an earlier one)
     if (r41 && r41.ok) r41.monitors.forEach((m) => { dm[m.key] = !m.on ? 'off' : m.complete ? 'done' : 'running'; });
     const rows = r01.monitors.map((m) => ({ key: m.key, name: m.name, continuous: m.continuous, complete: m.complete,
         drive: r41 && r41.ok ? dm[m.key] || 'off' : null }));
@@ -1457,7 +1476,7 @@ function report(s) {
     else if (ty && ty.color === 'ok') L.push('Tyres: all four OK.');
     const rd = s.ready;
     if (rd) L.push('Readiness: ' + rd.ready + ' of ' + rd.total + ' ready' + (rd.ready < rd.total ? ' (not: ' + rd.rows.filter((r) => !r.complete)
-        .map((r) => r.name.toLowerCase()).join(', ') + ')' : '') + ', engine light ' + (rd.mil ? 'on' : 'off') + '.');
+        .map((r) => r.name.toLowerCase()).join(', ') + ')' : '') + ', engine light ' + (rd.mil ? 'on' : 'off') + '.' + (rd.since ? ' Since the last clear of the engine unit: ' + rd.since + '.' : ''));
     if (s.parts && s.parts.length) L.push('Next service parts: ' + s.parts.join(', ') + '.');
     if (s.mods && s.mods.length) L.push('Modifications fitted: ' + s.mods.join(', ') + '.');   // your own log (T269)
     // which head unit and cluster this car has, as the unit names them (I146): helps read the faults of those two
@@ -1495,6 +1514,7 @@ function derive(S, values, textOf) {
     S.score.checks = S.score.checks.filter((c) => c.color !== 'dim');
     // readiness (I22): shown on its own, never part of the score: "not ready" after a clear is normal, not a fault
     S.ready = has(caps, 'readiness') && S.obd ? readiness(S.obd.r01, has(caps, 'readinessDrive') ? S.obd.r41 : null) : null;
+    if (S.ready) S.ready.since = sinceClearText(S.obd.since, vals.units);
     const rep = fl && fl.map((f) => Object.assign({}, f, { text: textOf ? textOf(f.code, f.addr) : '', count: S.seen && S.seen[f.code] ? S.seen[f.code].count : null }));
     S.report = report({ at: now, km: S.km, units: vals.units, score: S.score, faults: rep, battery: bat, oil: oil, service: S.service, tyres: S.tyres,
         pressures: S.pressures, parts: S.parts, mods: S.mods, ready: S.ready, variant: S.variant, storage: S.storage });
@@ -1565,5 +1585,5 @@ module.exports = {
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, weakSensor, SENSOR_LOW, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
-    parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearAll, clearWarning, CLEAR_ENGINE_WARNING,
+    parseReadiness, parseSinceClear, sinceClearText, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearAll, clearWarning, CLEAR_ENGINE_WARNING,
 };

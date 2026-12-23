@@ -656,13 +656,21 @@ mgu.run({
                     r41 = M.parseReadiness(raw41, 0x41, r01.engine);
                     if (r41.ok) found('readinessDrive', true); else if (refusal(raw41)) found('readinessDrive', false);
                 }
-                P.obd = { r01: r01, r41: r41 && r41.ok ? r41 : null, at: Date.now() };
+                // km and minutes (warm-ups where there is no km) since the last clear: they say whether a clear went through (owner 2026-12-23)
+                const since = {};
+                for (const c of SINCE_CLEAR) {
+                    if (noSince[c[1]] || (c[0] === 'warm' && since.km != null)) continue;
+                    const raw = await link.readSinceClear(c[1]), v = M.parseSinceClear(raw, c[1]);
+                    if (v != null) since[c[0]] = v; else if (refusal(raw)) noSince[c[1]] = true;
+                }
+                P.obd = { r01: r01, r41: r41 && r41.ok ? r41 : null, since: Object.keys(since).length ? since : null, at: Date.now() };
                 const now = M.readiness(r01, r41);
                 M.readinessChanges(P.readyLast, now).forEach((c) => change(c.kind, c.text));
                 P.readyLast = { mil: now.mil, rows: now.rows.map((r) => ({ key: r.key, complete: r.complete })), ready: now.ready, total: now.total };
                 save();
             } catch (e) { log.warn('readiness: ' + e); } finally { readingReady = false; changed(); }
         }
+        const SINCE_CLEAR = [['km', 0x31], ['min', 0x4E], ['warm', 0x30]], noSince = {};     // noSince: a count this engine unit refuses, until Health starts again
         let readingReady = false, readyTimer = null;
         /*
          * The car's odometer (I201, T269): OBD 01 A6 from the engine unit, read only, now and once a minute while the
@@ -1631,8 +1639,8 @@ mgu.run({
         };
 
         /** The dialog while units are cleared: which one is asked now, as a silent one takes a while. */
-        const clearing = (label) => (a, i, n) => {
-            const d = { label: label, labelColor: 'bad', title: 'Clearing ' + (i + 1) + ' of ' + n + '...', text: M.unitName(a) + '. Keep the engine off. A unit that does not answer takes up to half a minute.', h: 300, buttons: [] };
+        const clearing = (label) => (a, i, n, again) => {
+            const d = { label: label, labelColor: 'bad', title: 'Clearing ' + (i + 1) + ' of ' + n + (again ? ' once more...' : '...'), text: M.unitName(a) + '. Keep the engine off. A unit that does not answer takes up to half a minute.', h: 300, buttons: [] };
             if (V.dialog && V.dialog.open) { V.dialog.d = d; changed(); } else if (shown) openDialog(d);
         };
         /** The scan after a clear: waits for one already running. The units it read, or null (nothing is known then). */
@@ -1671,7 +1679,7 @@ mgu.run({
                 await getLink();
                 const grant = link.grant('clear', { confirmed: true, reportSaved: true });
                 openDialog({ label: 'Clear fault memory', labelColor: 'bad', title: 'Clearing...', text: 'Asking every unit to clear its fault memory. Keep the engine off.', h: 300, buttons: [] });
-                res = await link.clearFaults(grant, units.map((u) => u.addr), 'fault', (a, i, n) => { M.markCleared(P.log, Date.now(), a); save(); clearing('Clear fault memory')(a, i, n); });
+                res = await link.clearFaults(grant, units.map((u) => u.addr), 'fault', (a, i, n, again) => { M.markCleared(P.log, Date.now(), a); save(); clearing('Clear fault memory')(a, i, n, again); });
             } catch (e) { log.warn('clear: ' + e); return okDialog('Not cleared', 'Nothing was cleared', notBegun(e), 'bad'); }
             P.lastClear = { t: Date.now(), mem: 'fault', car: state0, off: off0, cleared: res.cleared, failed: res.failed, tries: res.tries };
             { const done = Date.now(); res.cleared.forEach((a) => M.markCleared(P.log, done, a, true)); save(); }

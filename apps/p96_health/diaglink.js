@@ -7,6 +7,7 @@
  * Reads (any time the app's screen is shown, never in the background):
  *   22 <DID>...     one to eight values from one unit kit readonly-diag.js (ReadOnlyDiag), untouched; lib/reads.js
  *   01 01 / 01 41   OBD readiness (since the clear / this drive), the engine unit only, also through ReadOnlyDiag
+ *   01 30 / 31 / 4E warm-ups, km and minutes since the engine unit was last cleared, the same way
  *   19 02 / 19 17   fault memory / info memory        to all units (0xDF), as BMW's teleservice reads them
  *   19 03 / 04 / 06 a fault's snapshot list, one snapshot (freeze frame), its extended data: one unit
  *   0A              OBD permanent emission faults     the engine unit only
@@ -38,6 +39,8 @@ const SNAP_MAX = 8;                 // snapshot records asked per fault (I414)
 const SNAP_MS = 3000;               // the wait for each of them
 const NOT_NOW_WAIT_MS = 5000, NOT_NOW_TRIES = 2;   // an engine unit that says 'conditions not right' (NRC 22) is asked again: after the engine stops it works on for a while
 const BUSY_WAIT_MS = 350;          // a clear the unit answered busy (NRC 21) is sent once more after this (F333)
+const TAKE_WAIT_MS = 3000, TAKE_ROUNDS = 2;       // units whose request the car did not take are asked again at the end, after a rest
+const CLAIM_MS = 500;              // while a clear runs the other apps' reads give way (kit link_claim.js: a claim lasts 1.5 s)
 const byte = (b) => Number.isInteger(b) && b >= 0 && b <= 0xFF;
 
 /**
@@ -78,6 +81,16 @@ function check(target, sid, data, functional, write) {
     throw new Error('health: service ' + sid.toString(16) + ' is not allowed');
 }
 
+/** Why a request never reached the unit, for the driver (why) and in one word for the report (mark). e: what the send threw. */
+function notTaken(e) {
+    const m = String((e && e.message) || e);
+    if (/TEMPORARILY_NOT_ACCEPTED|BUSY/i.test(m)) return { why: 'the car was busy with other requests', mark: 'busy' };
+    if (/CAR_PARKED/.test(m)) return { why: 'the car went to sleep', mark: 'asleep' };
+    if (/not known/.test(m)) return { why: 'the engine was not known to be off', mark: 'engine' };
+    const v = /transport refused: (\w+)/.exec(m);
+    return { why: 'the car took no request', mark: v ? v[1].slice(0, 40) : /time/i.test(m) ? 'timeout' : 'failed' };
+}
+
 const PRIVATE = new WeakMap();      // HealthLink -> { diag, ro }
 
 class HealthLink {
@@ -87,6 +100,7 @@ class HealthLink {
         this.opts = opts || {};
         this.shown = false;
         this.grants = new Set();
+        this.clearing = null;               // while a clear runs: a promise that ends with it
         const { Diag } = kit('diag');
         const { ReadOnlyDiag } = kit('readonly-diag');
         const diag = new Diag(signals, log);
@@ -123,11 +137,11 @@ class HealthLink {
 
     /** The body unit's list of the wheel's keys (22 E4 B4, a read), for keeping a moment by a held key and the page that picks
      * one: only while one of them is on, also behind another screen (main.js). */
-    readKey() { return PRIVATE.get(this).ro.read(0x40, 0xE4B4, 1600); }
+    readKey() { return this._calm(() => PRIVATE.get(this).ro.read(0x40, 0xE4B4, 1600), true); }
     /** One identifier from one unit (ReadOnlyDiag): the reply bytes or null. */
-    read(target, did) { this._gate(); return PRIVATE.get(this).ro.read(target, did); }
+    read(target, did) { this._gate(); return this._calm(() => PRIVATE.get(this).ro.read(target, did)); }
     /** Up to 8 identifiers from one unit in one request (ReadOnlyDiag readMany, lib/reads.js): the reply bytes or null. */
-    readMany(target, dids) { this._gate(); return PRIVATE.get(this).ro.readMany(target, dids); }
+    readMany(target, dids) { this._gate(); return this._calm(() => PRIVATE.get(this).ro.readMany(target, dids)); }
     /** A unit the kit skips after missed reads is tried again (lib/reads.js wakes it before its next try). */
     wake(target) { PRIVATE.get(this).ro.wake(target); }
     /** Fault memory (mem 'fault', 19 02) or info memory ('info', 19 17) of every unit: Map(address -> reply). */
@@ -141,14 +155,31 @@ class HealthLink {
     readReadiness(pid) {
         this._gate();
         if (pid !== 0x01 && pid !== 0x41) throw new Error('health: readiness is PID 01 or 41');
-        return PRIVATE.get(this).ro.physical(ENGINE, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
+        return this._engine01(pid);
+    }
+    /** What the engine unit counted since its last clear, read only: PID 0x30 warm-ups, 0x31 km, 0x4E minutes. The reply or null. */
+    readSinceClear(pid) {
+        this._gate();
+        if ([0x30, 0x31, 0x4E].indexOf(pid) < 0) throw new Error('health: since the clear is PID 30, 31 or 4E');
+        return this._engine01(pid);
+    }
+    _engine01(pid) {
+        return this._calm(() => PRIVATE.get(this).ro.physical(ENGINE, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01)));
+    }
+    /**
+     * Health's own reads wait until a clear is done: the car takes one request at a time, and a process never gives way to
+     * itself (link_claim.js), so they could turn the clear away.
+     */
+    _calm(fn, hidden) {
+        if (!this.clearing) return fn();
+        return this.clearing.then(() => { if (!hidden) this._gate(); return fn(); });
     }
     /** The cluster's own odometer, read only: 22 D122, 4 bytes of km (I313, T380). The reply bytes or null. */
     clusterOdometer() { return this.read(KOMBI, 0xD122); }
     /** The car's odometer from the engine unit, read only: OBD 01 A6 (T269). The reply or null. */
     readOdometer() {
         this._gate();
-        return PRIVATE.get(this).ro.physical(ENGINE, 0x01, [0xA6], 1500, (u) => (u[0] === 0x41 && u[1] === 0xA6) || (u[0] === 0x7F && u[1] === 0x01));
+        return this._engine01(0xA6);
     }
     /**
      * The read-only link for the engine's facts and the Engine page (lib/engine.js Detector: 22 F1 50, 22 F6 A0, OBD
@@ -157,7 +188,7 @@ class HealthLink {
     engineLink() {
         this._gate();
         const ro = PRIVATE.get(this).ro;
-        return { physical: (addr, sid, data, ms, ok) => ro.physical(addr, sid, data, ms, ok) };
+        return { physical: (addr, sid, data, ms, ok) => this._calm(() => ro.physical(addr, sid, data, ms, ok)) };
     }
     /** OBD permanent faults (0A) from the engine unit: the reply or null. */
     readPermanent() { return this._send('read', ENGINE, 0x0A, []); }
@@ -216,73 +247,96 @@ class HealthLink {
      * Resolves { cleared: [addr], failed: [{ addr, why }], asked: [addr] }. The grant is used up. Once it has begun it
      * never throws: a unit that fails, however it fails, is in `failed` and the next one is asked. (His car 2026-12-23: one
      * slow unit outlived the 15 s grant, the throw left the loop, and "Nothing was cleared" was said over units that were.)
-     * onUnit(addr, i, n): this unit is about to be asked.
+     * A unit whose request the car did not take (the one link was busy, or the call gave no result) is asked again, up to
+     * TAKE_ROUNDS times, after the others: nothing reached it, so nothing is known about it. (His car 2026-12-23, evening:
+     * the engine unit, the body and the camera were each given up after one such request.)
+     * onUnit(addr, i, n, again): this unit is about to be asked.
      */
     async clearFaults(grant, units, mem, onUnit) {
         const info = mem === 'info', ok = info ? 0x71 : 0x54;
         this._use(grant, 'clear');
-        const cleared = [], failed = [], asked = [], tries = {};       // tries: unit -> what it answered each time ('22', 'x22' in the extended session)
+        const why = {}, untaken = {}, asked = [], tries = {};       // tries: unit -> what it answered each time ('22', 'x22' in the extended session)
         const off = () => !!(this.opts.engineStopped && this.opts.engineStopped() === true);
         // each request gets its own 15 s, only while the engine is off and the grant still stands (leaving the screen drops it)
         const put = (a, sid, data, ms) => {
             if (off() && this.shown && this.grants.has(grant)) grant.until = Date.now() + GRANT_MS;
             return this._send('clear', a, sid, data, { timeoutMs: ms }, grant);
         };
+        // the engine started or the screen left: the rest is not cleared
+        const gone = () => (!off() ? 'the engine was started' : !this.shown || !this.grants.has(grant) ? 'Health was left' : null);
+        const rest = (ms) => new Promise((res) => setTimeout(res, ms));
+        // one unit: why[a] = null (cleared) or the reason; untaken[a]: no request got through to it
+        const one = async (a) => {
+            const send = () => (info ? put(a, 0x31, [0x01, 0x0F, 0x06], 8000) : put(a, 0x14, [0xFF, 0xFF, 0xFF], 8000));
+            let r = null, ext3 = false, threw = null;
+            const said = (x) => { tries[a].push((ext3 ? 'x' : '') + (!x ? '--' : ('0' + (x[0] === 0x7F && x.length > 2 ? x[2] : x[0]).toString(16).toUpperCase()).slice(-2))); return x; };
+            // a unit that says busy (7F xx 21) is asked once more after a short wait, not reported as refused (F333)
+            const ask = async () => {
+                const r1 = said(await send());
+                if (!(r1 && r1[0] === 0x7F && r1[2] === 0x21)) return r1;
+                await rest(BUSY_WAIT_MS);
+                return said(await send()) || r1;
+            };
+            // refused in the default session: once more in the extended one
+            const both = async () => {
+                r = (await ask()) || r;
+                if (!(r && r[0] === 0x7F && [0x22, 0x31, 0x33, 0x7E, 0x7F].indexOf(r[2]) >= 0)) return;
+                const ext = await put(a, 0x10, [0x03], 3000);
+                if (!(ext && ext[0] === 0x50)) return;
+                ext3 = true;
+                try { r = (await ask()) || r; } finally {
+                    ext3 = false;
+                    // back to the default session; what this answers says nothing about the clear
+                    try { await put(a, 0x10, [0x01], 3000); } catch (e) { this.log.warn('clear: back to the default session: ' + e); }
+                }
+            };
+            const t0 = Date.now();
+            try {
+                await both();
+                if (!r) await both();
+                for (let k = 0; k < NOT_NOW_TRIES && !info && (a === 0x12 || a === 0x13) && r && r[0] === 0x7F && r[2] === 0x22 && !gone(); k++) {
+                    await rest(this.opts.notNowWait != null ? this.opts.notNowWait : NOT_NOW_WAIT_MS);
+                    if (!gone()) await both();
+                }
+            } catch (e) {
+                this.log.warn('clear ' + a.toString(16) + ': ' + e);
+                threw = notTaken(e);
+                tries[a].push('!' + threw.mark);
+            }
+            this.log.info('clear ' + a.toString(16) + ': ' + (r ? r.slice(0, 3).map((b) => ('0' + b.toString(16)).slice(-2)).join(' ') : 'no answer') + ' (' + tries[a].join(' ') + ') in ' + (Date.now() - t0) + ' ms');
+            untaken[a] = !!threw && !r;             // what the unit itself said stays its reason, whatever failed after it
+            why[a] = r && r[0] === ok ? null : threw && (gone() || !r) ? gone() || threw.why
+                : !r ? 'no answer' : r[0] === 0x7F && r[2] === 0x22 ? 'code 22: conditions not right'
+                : r[0] === 0x7F && r[2] === 0x21 ? 'busy, try again'
+                : info && r[0] === 0x7F && (r[2] === 0x31 || r[2] === 0x11 || r[2] === 0x12) ? 'it has no info memory clear'
+                // the unit's own reason as a code, so a photo of the dialog says why (2026-12-18)
+                : 'refused' + (r[0] === 0x7F && r.length > 2 ? ', code ' + ('0' + r[2].toString(16).toUpperCase()).slice(-2) : r.length ? ', answer ' + ('0' + r[0].toString(16).toUpperCase()).slice(-2) : '');
+        };
+        const LinkClaim = kit('link_claim');
+        let done;
+        this.clearing = new Promise((res) => { done = res; });
+        LinkClaim.touch();
+        const claim = setInterval(() => LinkClaim.touch(), CLAIM_MS);
         try {
             for (let i = 0; i < units.length; i++) {
                 const a = units[i];
                 if (a === ALL) throw new Error('health: clear one unit at a time');
-                // the engine started or the screen left: the rest is not cleared
-                const gone = () => (!off() ? 'the engine was started' : !this.shown || !this.grants.has(grant) ? 'Health was left' : null);
-                if (gone()) { failed.push({ addr: a, why: gone() }); continue; }
-                if (onUnit) onUnit(a, i, units.length);
+                if (gone()) { why[a] = gone(); continue; }
+                if (onUnit) onUnit(a, i, units.length, false);
                 asked.push(a);
-                const send = () => (info ? put(a, 0x31, [0x01, 0x0F, 0x06], 8000) : put(a, 0x14, [0xFF, 0xFF, 0xFF], 8000));
-                // a unit that says busy (7F xx 21) is asked once more after a short wait, not reported as refused (F333)
-                const ask = async () => {
-                    const r1 = said(await send());
-                    if (!(r1 && r1[0] === 0x7F && r1[2] === 0x21)) return r1;
-                    await new Promise((res) => setTimeout(res, BUSY_WAIT_MS));
-                    return said(await send()) || r1;
-                };
-                let r = null, ext3 = false;
                 tries[a] = [];
-                const said = (x) => { tries[a].push((ext3 ? 'x' : '') + (!x ? '--' : ('0' + (x[0] === 0x7F && x.length > 2 ? x[2] : x[0]).toString(16).toUpperCase()).slice(-2))); return x; };
-                // refused in the default session: once more in the extended one
-                const both = async () => {
-                    r = (await ask()) || r;
-                    if (!(r && r[0] === 0x7F && [0x22, 0x31, 0x33, 0x7E, 0x7F].indexOf(r[2]) >= 0)) return;
-                    const ext = await put(a, 0x10, [0x03], 3000);
-                    if (!(ext && ext[0] === 0x50)) return;
-                    ext3 = true;
-                    try { r = (await ask()) || r; } finally {
-                        ext3 = false;
-                        // back to the default session; what this answers says nothing about the clear
-                        try { await put(a, 0x10, [0x01], 3000); } catch (e) { this.log.warn('clear: back to the default session: ' + e); }
-                    }
-                };
-                const t0 = Date.now();
-                try {
-                    await both();
-                    if (!r) await both();
-                    for (let k = 0; k < NOT_NOW_TRIES && !info && (a === 0x12 || a === 0x13) && r && r[0] === 0x7F && r[2] === 0x22 && !gone(); k++) {
-                        await new Promise((res) => setTimeout(res, this.opts.notNowWait != null ? this.opts.notNowWait : NOT_NOW_WAIT_MS));
-                        if (!gone()) await both();
-                    }
-                } catch (e) {
-                    this.log.warn('clear ' + a.toString(16) + ': ' + e);
-                    if (!(r && r[0] === ok)) { failed.push({ addr: a, why: gone() || 'the car took no request' }); continue; }
-                }
-                this.log.info('clear ' + a.toString(16) + ': ' + (r ? r.slice(0, 3).map((b) => ('0' + b.toString(16)).slice(-2)).join(' ') : 'no answer') + ' (' + tries[a].join(' ') + ') in ' + (Date.now() - t0) + ' ms');
-                if (r && r[0] === ok) cleared.push(a);
-                else failed.push({ addr: a, why: !r ? 'no answer' : r[0] === 0x7F && r[2] === 0x22 ? 'code 22: conditions not right'
-                    : r[0] === 0x7F && r[2] === 0x21 ? 'busy, try again'
-                    : info && r[0] === 0x7F && (r[2] === 0x31 || r[2] === 0x11 || r[2] === 0x12) ? 'it has no info memory clear'
-                    // the unit's own reason as a code, so a photo of the dialog says why (2026-12-18)
-                    : 'refused' + (r[0] === 0x7F && r.length > 2 ? ', code ' + ('0' + r[2].toString(16).toUpperCase()).slice(-2) : r.length ? ', answer ' + ('0' + r[0].toString(16).toUpperCase()).slice(-2) : '') });
+                await one(a);
             }
-        } finally { this.grants.delete(grant); }
-        return { cleared: cleared, failed: failed, asked: asked, tries: tries };
+            for (let k = 0; k < TAKE_ROUNDS && units.some((a) => untaken[a]) && !gone(); k++) {
+                await rest(this.opts.takeWait != null ? this.opts.takeWait : TAKE_WAIT_MS);
+                for (let i = 0; i < units.length; i++) {
+                    if (!untaken[units[i]] || gone()) continue;
+                    if (onUnit) onUnit(units[i], i, units.length, true);
+                    await one(units[i]);
+                }
+            }
+        } finally { this.grants.delete(grant); clearInterval(claim); this.clearing = null; done(); }
+        return { cleared: units.filter((a) => why[a] === null), failed: units.filter((a) => why[a] !== null).map((a) => ({ addr: a, why: why[a] })), asked: asked, tries: tries };
     }
 
     /** Which of Health's service items the cluster allows to reset now (22 10 02): the reply bytes, or null. */

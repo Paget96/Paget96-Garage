@@ -181,7 +181,7 @@ const INFO = {
             { head: 'History', text: 'Every scan Health kept: when each fault came and went.' }],
         note: 'Clearing only empties the fault memory.' },
     readiness: { label: 'Readiness', title: 'Has the engine finished its emission self-tests?', art: 'ready',
-        text: 'The engine unit tests its emission parts by itself: catalyst, oxygen sensors, fuel vapour system and more. Each test, a monitor, runs when its conditions come, then shows ready.\n\nClearing the engine unit, or disconnecting the 12 V battery, sets them back to not ready. Read only, while this page is shown.',
+        text: 'The engine unit tests its emission parts by itself: catalyst, oxygen sensors, fuel vapour system and more. Each test, a monitor, runs when its conditions come, then shows ready.\n\nClearing the engine unit, or disconnecting the 12 V battery, sets them back to not ready.\n\nIf the km since the last clear did not go back to 0, it was not cleared.',
         note: 'An emissions test can fail until they are ready.' },
     timeline: { label: 'Timeline', title: 'When a fault came and went',
         text: 'Every scan is kept, so a fault that comes and goes still shows when and how often.\n\nRed: first seen. Amber: seen again. Green: gone by itself. Blue: cleared.',

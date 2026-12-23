@@ -20,12 +20,12 @@ const main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
 
 async function linkOf(answer) {
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => 'NO_ERROR' };
-    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => true, notNowWait: 5 });
+    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => true, notNowWait: 5, takeWait: 5 });
     await link.init();
     link.setShown(true);
     const sent = [];
     link._send = async (kind, a, sid, data) => { sent.push([a, sid, data[0]]); return answer(a, sid, data, sent); };
-    return { sent, clear: (units) => link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units) };
+    return { sent, link, clear: (units) => link.clearFaults(link.grant('clear', { confirmed: true, reportSaved: true }), units) };
 }
 test('the engine unit answers code 22: asked again after a wait, always back in the default session, and every answer kept', async () => {
     let l = await linkOf((a, sid, d) => (sid === 0x10 ? [0x50, d[0]] : a === 0x12 ? [0x7F, 0x14, 0x22] : [0x54]));
@@ -45,6 +45,55 @@ test('the engine unit answers code 22: asked again after a wait, always back in 
     l = await linkOf((a, sid, d) => (sid === 0x10 ? [0x50, d[0]] : [0x7F, 0x14, 0x22]));
     r = await l.clear([0x60]);
     assert.deepStrictEqual(r.tries[0x60], ['22', 'x22']);
+});
+test('a unit whose request the car did not take is asked again after the others, and the reason is kept in words', async () => {
+    // his car, 2026-12-23 evening: the engine unit given up after one request the busy link turned away
+    let n = 0;
+    const busy = () => { throw new Error('transport refused: APP_REQUEST_TEMPORARILY_NOT_ACCEPTED'); };
+    let l = await linkOf((a) => (a === 0x12 && ++n < 3 ? busy() : [0x54]));
+    let r = await l.clear([0x12, 0x60]);
+    assert.deepStrictEqual([r.cleared, r.failed, r.tries[0x12]], [[0x12, 0x60], [], ['!busy', '!busy', '54']]);
+    assert.deepStrictEqual(l.sent.map((q) => q[0]), [0x12, 0x60, 0x12, 0x12], 'the others first, and a cleared one never again');
+    // never taken: three times in all, then it says why
+    l = await linkOf(busy);
+    r = await l.clear([0x12]);
+    assert.strictEqual(l.sent.length, 3);
+    assert.deepStrictEqual(r.failed, [{ addr: 0x12, why: 'the car was busy with other requests' }]);
+    // the unit said 22, then the link was busy: what the unit said stays the reason, and it is still asked again
+    l = await linkOf((a, sid) => (sid === 0x10 ? busy() : [0x7F, 0x14, 0x22]));
+    r = await l.clear([0x12]);
+    assert.deepStrictEqual(r.failed, [{ addr: 0x12, why: 'code 22: conditions not right' }]);
+    assert.strictEqual(l.link.clearing, null);
+});
+test('while a clear runs Health reads nothing itself, and the other apps are told to wait the whole time', async () => {
+    const Claim = require('../kit/runtime/link_claim'), was = Claim.touch;
+    let touched = 0, done, read = 0;
+    Claim.touch = () => { touched++; };
+    try {
+        const l = await linkOf(() => new Promise((res) => { done = () => res([0x54]); }));
+        const c = l.clear([0x60]);
+        const p = l.link._calm(() => { read++; return 'x'; });
+        await new Promise((res) => setTimeout(res, 1200));
+        assert.strictEqual(read, 0); assert.ok(touched >= 3, String(touched));
+        done(); await c;
+        assert.strictEqual(await p, 'x'); assert.strictEqual(l.link._calm(() => 'now'), 'now');
+        const t = touched; await new Promise((res) => setTimeout(res, 700)); assert.strictEqual(touched, t, 'the claim ends with the clear');
+    } finally { Claim.touch = was; }
+});
+test('Readiness: the particulate filter by its name, what the engine unit counted since its last clear, and an earlier drive said', () => {
+    // his photo, 21:08: misfire, fuel, components, catalyst, filter, oxygen sensors, heaters, VVT; catalyst and sensors not ready
+    const r01 = M.parseReadiness([0x41, 0x01, 0, 0x07, 0xF1, 0x21], 1), r41 = M.parseReadiness([0x41, 0x41, 0, 0x07, 0xB1, 0xB1], 0x41, 'spark');
+    const r = M.readiness(r01, r41);
+    assert.deepStrictEqual(r.rows.filter((q) => !q.complete).map((q) => q.key), ['catalyst', 'o2']);
+    assert.ok(r.rows.some((q) => q.key === 'gpf' && q.name === 'Gasoline particulate filter' && q.complete));
+    assert.strictEqual(M.parseSinceClear([0x41, 0x31, 0x01, 0x9C], 0x31), 412);
+    assert.strictEqual(M.parseSinceClear([0x41, 0x30, 0x1F], 0x30), 31);
+    assert.strictEqual(M.parseSinceClear([0x7F, 0x01, 0x12], 0x31), null);
+    assert.strictEqual(M.parseSinceClear(null, 0x4E), null);
+    assert.strictEqual(M.sinceClearText({ km: 412, min: 560, warm: 1 }, {}), '412 km, 9 h 20 min');
+    assert.strictEqual(M.sinceClearText({ min: 5, warm: 1 }, {}), '5 min, 1 warm-up');
+    assert.strictEqual(M.sinceClearText({ km: 0, min: 0 }, {}), '0 km, 0 min');
+    assert.strictEqual(M.sinceClearText(null), '');
 });
 test('the result says what to do about code 22, by whether the ignition was on, and nothing about it without one', () => {
     const f = [{ addr: 0x12, why: 'code 22: conditions not right' }];

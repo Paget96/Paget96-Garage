@@ -78,7 +78,8 @@ Health's screen is shown: the fault memory and info memory of every unit, the en
 while the Charging page is shown the battery sensor's current (5852) and temperature (5854) and the alternator's current (4604) every 2 s, a fault's freeze frame when you open it, the 12 V voltage (from the engine unit, or the gearbox or high-voltage battery unit on cars that have it only there), and
 from the engine unit the oil level and the km on the
 oil and spark plugs. While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
-car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not. While the
+car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not, and what the unit counted since its last
+clear (PIDs 31 and 4E: km and time, or 30, warm-ups, on a car without the km), which shows whether a clear went through. While the
 Service page is shown, the car's odometer once a minute: from the cluster (22 D122, from a public read of a G-series
 cluster, not yet confirmed on one of our cars), else from the engine unit (service 01, PID A6), the one that answered
 asked first next time; after three refusals a source is not asked again until Health starts again. Nothing is read in the background over the diagnostic link.
@@ -202,7 +203,8 @@ never by themselves:
   History notes the clear and each monitor that is ready again.
 - **Read again** (on Faults) reads every unit again. A list read while the engine ran is old once it is switched off,
   so Clear faults then asks for a new read first, and it asks for the ignition when that is off: switch it on without
-  starting the engine (Start three times, foot off the brake), read again, then clear. A unit that refuses says why.
+  starting the engine (Start three times, foot off the brake), read again, then clear. A unit that refuses says why. A unit whose request the car did not take (its one diagnostic
+  link was busy) is asked again after the others, up to twice; Health's own reads wait meanwhile and the other apps' give way.
 - **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way: UDS 31 01
   0F 06 (RoutineControl, the routine BMW calls ClearSecondaryDTCMemory) to each ticked unit, in the default session,
   never to all units at once; the engine unit needs its own tick. The engine must stay off, the report is saved

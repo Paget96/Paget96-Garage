@@ -77,12 +77,12 @@ const SNAPSHOT = {
  */
 function obd() {
     return { r01: M.parseReadiness([0x41, 0x01, 0x00, 0x07, 0xE5, 0x04], 0x01),
-        r41: M.parseReadiness([0x41, 0x41, 0x00, 0x07, 0xE1, 0x80], 0x41, 'spark') };
+        r41: M.parseReadiness([0x41, 0x41, 0x00, 0x07, 0xE1, 0x80], 0x41, 'spark'), since: { km: 412, min: 560, warm: 31 } };
 }
 /** The same right after the engine unit was cleared: every monitor not ready, the ones enabled this drive running. */
 function obdAfterClear() {
     return { r01: M.parseReadiness([0x41, 0x01, 0x00, 0x07, 0xE5, 0xE5], 0x01),
-        r41: M.parseReadiness([0x41, 0x41, 0x00, 0x07, 0xE1, 0xE1], 0x41, 'spark') };
+        r41: M.parseReadiness([0x41, 0x41, 0x00, 0x07, 0xE1, 0xE1], 0x41, 'spark'), since: { km: 0, min: 0, warm: 0 } };
 }
 
 /** A daily series ending now: fn(i of n) per day. */
