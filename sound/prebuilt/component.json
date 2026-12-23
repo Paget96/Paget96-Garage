@@ -1,0 +1,33 @@
+{
+  "id": "p96-sound",
+  "kind": "tool",
+  "version": "0.1.0",
+  "title": "Paget96 Garage engine sound",
+  "description": "Makes the engine sound of the Garage app Active Sound. Installed with it. Quiet and doing nothing while the app is off.",
+  "mguHmi": [
+    "ID7"
+  ],
+  "optional": true,
+  "uninstallable": true,
+  "requires": {
+    "mgu-deploy": "0.6.1"
+  },
+  "files": [
+    { "path": "p96-sound", "mode": "0755" },
+    { "path": "SOURCE_SHA256", "mode": "0644" },
+    { "path": "LICENSE", "mode": "0644" },
+    { "path": "NOTICE", "mode": "0644" }
+  ],
+  "units": [
+    { "name": "p96-sound.service" }
+  ],
+  "enable": [
+    { "unit": "p96-sound.service", "target": "oapcontroller.service" }
+  ],
+  "recmgr": [
+    "p96-sound"
+  ],
+  "restart": [
+    "p96-sound.service"
+  ]
+}

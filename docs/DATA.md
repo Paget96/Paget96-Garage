@@ -73,7 +73,7 @@ servers see the internet address of the phone connection that asks, and, beyond 
 No other Paget96 Garage app uses the internet at all; only Health and Standby declare it in their `app.json`. Video, still
 in development and not in the Store, plays the video links you add to it. For YouTube it asks YouTube itself: the words
 you search for or the video you open go to youtubei.googleapis.com, the small pictures come from i.ytimg.com and the
-video from YouTube's own servers. Nobody is signed in, and the words are not kept in the car or written to the log.
+video from YouTube's own servers. Nobody is signed in, and the words are not kept in the car or written to the log. Active Sound, also in development, uses no internet.
 
 ## What the apps change on the car
 

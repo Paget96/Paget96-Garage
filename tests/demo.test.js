@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, '..');
 const RT = path.join(ROOT, 'kit', 'runtime');
 const { Recorder } = require(path.join(RT, 'record'));
 const UI = require(path.join(ROOT, 'lib', 'ui'));
-const APPS = ['p96_datalog', 'p96_exhaust', 'p96_health', 'p96_standby', 'p96_roadconditions'];
+const APPS = ['p96_datalog', 'p96_exhaust', 'p96_health', 'p96_standby', 'p96_roadconditions', 'p96_activesound'];
 
 const tests = [];
 function test(name, fn) { tests.push([name, fn]); }

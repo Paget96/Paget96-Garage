@@ -203,8 +203,22 @@ def _video(d, c, s, w, col, acc):
     d.polygon([(c - s * 0.24, ty - s * 0.32), (c + s * 0.36, ty), (c - s * 0.24, ty + s * 0.32)], fill=acc)
 
 
+def _activesound(d, c, s, w, col, acc):
+    # Active Sound: a piston on its rod, sound waves going out on both sides
+    x, y0, y1 = s * 0.4, c - s * 0.78, c - s * 0.1
+    d.rounded_rectangle([c - x, y0, c + x, y1], radius=s * 0.1, outline=col, width=w)
+    poly(d, [(c - x, y0 + s * 0.24), (c + x, y0 + s * 0.24)], int(w * 0.75), col)
+    poly(d, [(c, y1), (c, c + s * 0.42)], w, col)
+    r = s * 0.24
+    d.ellipse([c - r, c + s * 0.62 - r, c + r, c + s * 0.62 + r], outline=col, width=w)
+    for q in (0.72, 1.05):
+        b = [c - s * q, y0 + s * 0.34 - s * q, c + s * q, y0 + s * 0.34 + s * q]
+        d.arc(b, -38, 38, fill=acc, width=int(w * 0.85))
+        d.arc(b, 142, 218, fill=acc, width=int(w * 0.85))
+
+
 # name -> draw(d, centre, radius, stroke, ink, detail); add new apps' glyphs here
-GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric, 'roadconditions': _roadconditions, 'video': _video}
+GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric, 'roadconditions': _roadconditions, 'video': _video, 'activesound': _activesound}
 
 
 def _draw(fn, s):

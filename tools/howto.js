@@ -23,6 +23,7 @@ const withReport = (list) => list.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC].filter
 
 /** The topics each app's own page shows. */
 const APPS = {
+    p96_activesound: () => withReport(app('p96_activesound', 'pages').TOPICS),
     p96_datalog: () => withReport(app('p96_datalog', 'info').TOPICS),
     p96_electric: () => withReport(app('p96_electric', 'pages').TOPICS),
     p96_exhaust: () => app('p96_exhaust', 'view').helpTopics(),

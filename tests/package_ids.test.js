@@ -24,6 +24,7 @@ function test(name, fn) { tests.push([name, fn]); }
 const NS = '6b1d3a52-8f0e-4c4b-9a77-0d0c4d4e5f10';
 // [app uuid, entry point uuid], as the head units have them installed
 const PINNED = {
+    p96_activesound: ['f753e1f3-6780-56ab-b0a1-8262636fea7c', '42dfdb9f-53db-5bae-86c3-e2e3cd161f6c'],
     p96_datalog: ['519a50c6-4f3a-50a2-801c-0c7d86d9037b', '704b0d9b-8baf-5709-86b5-1df05a5cc780'],
     p96_electric: ['336a81aa-0fa1-554f-9c34-32f222e1e96e', 'f2b59984-ae34-543a-a936-a043be3b8a1b'],
     p96_exhaust: ['13355540-dce3-52c7-bc17-46b2a1569a0f', '7ea3651a-409f-56bf-a880-25f024aec8ed'],
