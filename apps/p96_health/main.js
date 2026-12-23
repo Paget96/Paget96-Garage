@@ -1255,6 +1255,7 @@ mgu.run({
         P.rules = WR.normalize(P.rules);
         if (!Array.isArray(P.ruleEvents)) P.ruleEvents = [];
         const ruleEngine = new WR.Engine();
+        let signOver = () => {};       // set below, with the signs
         const fresh = (v, at, now, ms) => (typeof v === 'number' && at && now - at < ms ? v : null);
         const ruleValues = (now) => {
             const gb = gearboxNow(now);
@@ -1268,6 +1269,7 @@ mgu.run({
             if (!fired.length) return;
             fired.forEach((f) => { P.ruleEvents = WR.addEvent(P.ruleEvents, P.rules, f); log.info('rule ' + (f.i + 1) + ' fired: ' + WR.text(P.rules[f.i])); });
             P.rulesUnseen = shown && V.page === M.RULES_PAGE ? 0 : (P.rulesUnseen || 0) + fired.length;
+            signOver('rule');
             save(); changed();
         }), 1000);
         const rulesView = (now) => {
@@ -1398,11 +1400,22 @@ mgu.run({
         const keepKey = () => WK.keyOf(P.wheelKey), keepOn = () => !useDemo() && settings.get('keepKey') === 'on';
         const keepSign = new FS.FlapShare({ app: 'p96_health' });
         let keySaid = null, keyTaken = null;
+        // signs over other apps (T343): a rule that fired, the head unit busy or low on memory; off until turned on,
+        // with the ignition on, and never while Health itself is on the screen (its pages say it)
+        const signsOn = () => !useDemo() && settings.get('signs') === 'on';
+        const huAlert = new HU.Alert({ fs: fs });
+        signOver = (state) => { if (signsOn() && !shown) keepSign.put({ state: state, mode: null, why: null }); };
+        setInterval(safe('head unit signs', () => {
+            if (!signsOn() || !(carState >= 7)) { huAlert.rest(); return; }
+            const k = huAlert.step(Steady.now());
+            if (k) { log.info('sign: the head unit, ' + k); signOver(k); }
+        }), HU.ALERT_MS);
         const tellKey = () => {
             const on = keepOn(), how = settings.get('keepSign') || 'on', use = on ? [{ key: keepKey(), from: WK.HOLD_MS, to: WK.LONG_MS }] : [], said = JSON.stringify(use);
             if (on) getLink().catch(() => { /* asked again */ });
             if (said !== keySaid && WK.publish('p96_health', 'Health', use)) keySaid = said;
-            keepSign.ready(on && how !== 'off' ? { show: true, sound: how === 'sound' } : null);
+            const signs = signsOn();
+            keepSign.ready((on && how !== 'off') || signs ? { show: true, sound: on && how === 'sound' } : null);
             const taken = on ? WK.yields(keepKey(), WK.uses(), 'p96_health') : null;
             if (taken !== keyTaken) { keyTaken = taken; if (taken) log.info('wheel key: ' + taken + ' answers to it'); changed(); }
         };

@@ -102,8 +102,10 @@ checked on one of our cars.
 The Rules page holds eight rules that watch the car while Health runs, also with another screen in front: engine oil,
 coolant, gearbox oil, outside, speed, engine speed, 12 V battery voltage, 12 V charge or braking, above or below a
 level, at once or held for 2, 5 or 10 s. A rule fires once, then again only after the value came back and a minute
-passed; apps cannot show a message over another screen, so each firing is kept on the page (the newest 200) with a
-count of the new ones. Only values Health already has from the car's broadcasts; nothing is asked of a unit for them.
+passed; each firing is kept on the page (the newest 200) with a count of the new ones. With Settings, Signs over other
+apps (off by default) a rule that fired is also said for 3 seconds on the head-up display, or on the cluster with the
+HUD off, while another app is in front; so are a head unit at 90 % or more for 30 s and one with under 500 MB of free
+memory, at most once in 10 minutes. It needs our HUD app, and no car has tried it yet. Only values Health already has from the car's broadcasts; nothing is asked of a unit for them.
 The Recorder page is for something odd that is over before anyone can look: the cluster's clock at --:--, the map gone
 from the cluster, a screen gone dim, a warning that came and went. While the ignition is on Health keeps the changes of
 the last 10 minutes in memory: the cluster's clock, Check Control messages, the 12 V supply and charge, the engine, and
@@ -235,7 +237,7 @@ never by themselves:
   wrong tries, then a minute's wait. Forgot the PIN switches the lock off after 30 minutes with Health running. The PIN
   is kept only as a salted hash on the head unit (`lib/pin.js`).
 - Health cannot put up a notification on the screen: reminders show on its home-screen widget and once when you
-  open the app.
+  open the app; a rule or a busy head unit can also show as a short sign on the head-up display or the cluster.
 - If the engine unit stops answering, the Engine page says so in amber and keeps its last values; Health asks it
   again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
   value counts as missing only when the unit answers without it (`lib/live.js`).

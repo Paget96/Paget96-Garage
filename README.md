@@ -208,6 +208,8 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 - **Events**: misfire, knock, lean or rich, each with the 20 seconds before it.
 - **Clear with care**: it reads again first, saves the report, warns what clearing the engine unit costs, and tells unit by unit
   what was cleared or why not.
+- **Signs over other apps (New)**: your own rule that fired, a busy head unit or little free memory, said for 3 seconds on the
+  head-up display or the cluster. Off until you turn it on.
 - **Service reset**, your parts and their intervals, summer and winter tyre sets, your own rules, and what loads the head unit.
 
 [All of Health](#p96_health)
@@ -700,7 +702,7 @@ never by itself:
   Faults page is shown, so History notes a monitor ready again when Health next sees it, not the moment it finished.
 - Air filter, gearbox oil and coolant are counted from when you mark them done on the Service page.
 - Health cannot put up a notification on the screen: reminders show on its home-screen widget and once when you
-  open the app.
+  open the app; a rule or a busy head unit can also show as a short sign on the head-up display or the cluster.
 - Runs with live values in a G20 330i (iDrive 7); not every function was tried there, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's

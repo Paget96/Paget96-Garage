@@ -16,7 +16,8 @@ const PN = require('../apps/p96_hud/panel');
 const { Canvas } = require('../kit/runtime/canvas');
 
 const SIGNS = [['open', 'read'], ['open', 'taken'], ['closed', 'read'], ['closed', 'other'], ['auto', 'taken'], ['auto', 'rule'], ['failed', 'answer'], ['failed', 'refused'], ['failed', 'busy'], ['practice', null]]
-    .map((x) => FS.words({ state: x[0], why: x[1], mode: 'closed' }));
+    .map((x) => FS.words({ state: x[0], why: x[1], mode: 'closed' }))
+    .concat(...Object.keys(FS.SIGNS).map((app) => Object.keys(FS.SIGNS[app]).map((k) => FS.words({ app: app, state: k }))));
 
 {
     assert.strictEqual(FL.place('shown', 'on'), 'glass');

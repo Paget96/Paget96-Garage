@@ -228,6 +228,32 @@ class HeadUnit {
     }
 }
 
+/**
+ * When the head unit deserves a sign over another app (T343, Settings, Signs over other apps): the processor at 90 % or
+ * more for 30 s, or under 500 MB free two readings in a row. Quiet for the first 3 minutes (every app starts then), at
+ * most one sign in 10 minutes, and the same one again only after it was well in between.
+ *   step(now) -> 'busy' | 'low' | null; asked every ALERT_MS, two small files of the kernel each time.
+ */
+const ALERT_MS = 10000, ALERT_CPU = 90, ALERT_MB = 500, ALERT_FOR = { busy: 3, low: 2 }, ALERT_GAP = 600000, ALERT_QUIET = 180000;
+class Alert {
+    constructor(o) { this.fs = o.fs; this.rest(); this.at = null; }
+    /** Not watched for a while (off, the ignition off): the next reading starts again. */
+    rest() { this.from = null; this.last = null; this.n = { busy: 0, low: 0 }; this.said = { busy: false, low: false }; }
+    step(now) {
+        let mem = null, cpu = null;
+        try { mem = memOf(this.fs.readFileSync('/proc/meminfo', 'utf8')); cpu = cpuOf(this.fs.readFileSync('/proc/stat', 'utf8')); } catch (e) { return null; }
+        if (this.from === null) this.from = now;
+        const was = this.last, all = cpu && was ? cpu.all - was.all : 0, share = all > 0 ? 100 * (cpu.busy - was.busy) / all : null;
+        this.last = cpu;
+        const bad = { busy: share !== null && share >= ALERT_CPU, low: !!mem && mem.free < ALERT_MB };
+        ['busy', 'low'].forEach((k) => { this.n[k] = bad[k] ? this.n[k] + 1 : 0; if (!bad[k]) this.said[k] = false; });
+        if (now - this.from < ALERT_QUIET || (this.at !== null && now - this.at < ALERT_GAP)) return null;
+        const k = ['low', 'busy'].filter((x) => this.n[x] >= ALERT_FOR[x] && !this.said[x])[0] || null;
+        if (k) { this.said[k] = true; this.at = now; }
+        return k;
+    }
+}
+
 /** The available memory in MB, or null: the one value the Overview needs. */
 function free(fs) {
     try { const m = memOf((fs || require('fs')).readFileSync('/proc/meminfo', 'utf8')); return m ? m.free : null; } catch (e) { return null; }
@@ -262,5 +288,5 @@ function says(d) {
 }
 
 HeadUnit.free = free;
-module.exports = { HeadUnit, says, memOf, cpuOf, coresOf, swapOf, statusOf, usersOf, tempOf, procOf, oursOf, memState, cpuState, cpuWord, size,
+module.exports = { HeadUnit, Alert, ALERT_MS, says, memOf, cpuOf, coresOf, swapOf, statusOf, usersOf, tempOf, procOf, oursOf, memState, cpuState, cpuWord, size,
     NAMES, LOW, VERY_LOW, BUSY, OVER, HOT, HOT_C, GROWN_MB };

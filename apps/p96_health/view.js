@@ -1664,6 +1664,7 @@ const APP_ROWS = [
     { key: 'keepWhich', group: 'Recorder by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
     { key: 'keepSign', group: 'Recorder by a wheel key', label: 'Sign after the hold', hint: '3 s on the head-up display, or on the cluster with the HUD off. Needs our HUD app; the tone our Datalog', type: 'choice', default: 'on',
         options: [['off', 'Off'], ['on', 'Shown'], ['sound', 'Shown + tone']] },
+    { key: 'signs', label: 'Signs over other apps', hint: 'A rule that fired, a busy head unit or little free memory: 3 s on the head-up display or the cluster. Needs our HUD app', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     Object.assign({}, PIN.ROW, { help: 'On: Clear faults, Clear info and a service reset ask for your 4 digit PIN, once until you leave the app. Reading never asks' }),
 ];
 

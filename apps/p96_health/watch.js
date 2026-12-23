@@ -6,7 +6,7 @@
  * navigation, music or any other screen is in front. A rule: a value Health already has from the car's own
  * broadcasts, above or below a threshold, held for 0, 2, 5 or 10 s. It fires once, then again only after the value
  * came back and the cooldown since its last firing passed. A firing is kept in Health (the Rules page, a NEW count);
- * apps have no popup over another screen. Nothing is asked of a control unit for it.
+ * with Settings, Signs over other apps on, our HUD app says so for 3 s (lib/flapshare.js). Nothing is asked of a control unit for it.
  *
  *   VALUES                    the values a rule can watch: { key, name, unit, steps, decimals, temp }
  *   DEFAULTS                  the 8 rules a new install starts with

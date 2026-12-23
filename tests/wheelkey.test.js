@@ -130,6 +130,7 @@ function learner() {
     h.put({ state: 'kept', mode: null, why: null });
     assert.strictEqual(FS.words(FS.take(o)).title, 'Last minutes kept');
     assert.strictEqual(FS.take(Object.assign({ sound: true }, o)), null, 'no tone for an app that did not ask for one');
+    ['rule', 'busy', 'low'].forEach((k) => { t += 100; h.put({ state: k, mode: null, why: null }); const w = FS.words(FS.take(o)); assert.ok(w.title && w.sub && w.bad, k); });
     t += 500; d.put({ state: 'failed', mode: null, why: null });
     const n = FS.take(Object.assign({ sound: true }, o));
     assert.strictEqual(FS.words(n).title, 'xDrive not switched', 'the newest one'); assert.strictEqual(FS.tone(n), 'failed');

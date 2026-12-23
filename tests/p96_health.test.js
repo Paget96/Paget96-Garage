@@ -1107,6 +1107,21 @@ test('Head unit: the kernel\'s files read into shares, sizes and words; only our
     const again = new HU.HeadUnit(JSON.parse(JSON.stringify(h.toJSON())), { fs: fake, os: { cpus: () => [1], loadavg: () => [1, 1, 1] }, pid: 7 });
     again.read(22000);
     assert.strictEqual(again.toJSON().sizes.p96_datalog.length, 4);
+    // the sign over other apps (T343): 90 % for 30 s or under 500 MB twice, quiet at the start, one in 10 minutes
+    {
+        const al = new HU.Alert({ fs: fake }); let busy = 0, idle = 0, t = 0;
+        const run = (pct, mb) => { busy += pct * 10; idle += 1000 - pct * 10; set(busy + ' 0 0 ' + idle + ' 0 0 0 0', mb * 1024); t += HU.ALERT_MS; return al.step(t); };
+        const many = (n, pct, mb) => { const out = []; for (let i = 0; i < n; i++) { const k = run(pct, mb); if (k) out.push(k); } return out; };
+        assert.deepStrictEqual(many(17, 99, 200), [], 'every app starts now: quiet');
+        assert.deepStrictEqual(many(5, 20, 2000), []);
+        assert.deepStrictEqual(many(2, 95, 2000), [], '20 s of it is not enough');
+        assert.deepStrictEqual(many(20, 95, 2000), ['busy'], 'once, not again while it lasts');
+        assert.deepStrictEqual(many(5, 20, 2000).concat(many(10, 95, 2000)), [], 'one sign in 10 minutes');
+        assert.deepStrictEqual(many(60, 20, 2000).concat(many(5, 20, 450)), ['low']);
+        assert.strictEqual(run(20, 450), null);
+        al.rest(); files = {}; assert.strictEqual(al.step(t + 1e6), null);
+        console.log('ok   head unit signs: only when it lasts, once, at most one in 10 minutes');
+    }
     // the files missing: nothing is shown, nothing throws
     files = {}; procs = {};
     assert.strictEqual(h.read(31000), null);
