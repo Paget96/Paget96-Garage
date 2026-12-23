@@ -40,6 +40,8 @@ HD.LAYOUTS.forEach((l) => {
         for (let i = 0; i < p.length; i += 4) if (p[i] !== base[i] || p[i + 1] !== base[i + 1] || p[i + 2] !== base[i + 2]) { const px = (i / 4) % HD.IW, py = Math.floor(i / 4 / HD.IW); x0 = Math.min(x0, px); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
         if (l === 'track') { assert.strictEqual(x1, -1, 'Track shows none'); return; }
         const k = HD.IW / HD.DW;
+        // Arc, Horizon and Frame have their own places for it, over BMW's row
+        if (HD.OWN.indexOf(l) >= 0) { assert.ok(x1 > x0 && x0 > 180 * k && x1 < 680 * k && y1 < 289 * k, l + ' ' + x[0] + ': ' + [x0, x1, y1]); return; }
         assert.ok(x1 > x0 && x0 > 150 * k && x1 < 650 * k && y1 < 58 * k, l + ' ' + x[0] + ': ' + [x0, x1, y1]);
     });
 });

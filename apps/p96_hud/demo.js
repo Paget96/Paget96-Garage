@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
-const SP = require('./sport');
+const SP = require('./sport'), VS = require('./valuesets');
+const METRIC = (function () { try { return require('./garage_units'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/units'); } })().of('metric');
+/** The highest values of the demo drive. */
+const TOP = { oil: 109, coolant: 96, gearbox: 91, torque: 392, rpm: 6410, boost: 1.3, power: 236, side: 0.71, accel: 0.42, brake: 0.88 };
+const PEAKS = { of: (id) => (Object.prototype.hasOwnProperty.call(TOP, id) ? TOP[id] : null) };
 /** A demo drive for the HUD: pulls through the gears, a lap with its delta, a turn coming closer. Never from a car. */
 function frameAt(tMs, rev) {
     const r = rev && rev.redline ? rev : { redline: 6500, max: 8000, shift: 6200 }, redline = r.redline, shift = r.shift, max = r.max;
@@ -9,6 +13,7 @@ function frameAt(tMs, rev) {
     const rpm = Math.round(2600 + (shift + 250 - 2600) * pull * pull * (3 - 2 * pull));
     const near = pull > 0.86;
     const left = 600 - Math.floor((tMs / 1000 * 14) % 560);
+    const vals = { oil: 104, coolant: 92, gearbox: 88, torque: 90 + 300 * pull, rpm: rpm, boost: 0.4 + 0.8 * pull, gLat: 0.42 * Math.sin(tMs / 1900), gLong: near ? 0.12 : 0.34 - 0.2 * pull, outside: 18 };
     return {
         gear: gear, rpm: rpm, speed: Math.round(rpm / 1000 * [0, 0, 14, 22, 30, 37, 44, 52][gear]), shift: shift, redline: redline, max: max, peak: Math.round(Math.max(rpm, shift - 200)),
         blink: Math.floor(tMs / 100) % 2 === 0,
@@ -16,6 +21,8 @@ function frameAt(tMs, rev) {
         readouts: [{ label: 'Oil', value: '104', unit: '°C' }, { label: 'Boost', value: (0.4 + 0.8 * pull).toFixed(1), unit: 'bar' },
             { label: 'Water', value: '92', unit: '°C' }, { label: 'Intake', value: '28', unit: '°C' }],
         sport: SP.sportValues({ torque: 90 + 300 * pull, pedal: near ? 100 : 40 + 60 * pull, gLat: 0.42 * Math.sin(tMs / 1900), oil: 104, coolant: 92 }),
+        // the driver's own values (valuesets.js): the engine's set unless the app gives the driver's; pages.js shown() makes the tiles
+        vals: vals, set: VS.FIRST[1], peaks: PEAKS, tiles: VS.tilesOf(VS.FIRST[1], vals, PEAKS, METRIC),
         lap: { name: 'Lap 4', time: '1:' + (40 + (tMs / 1000) % 20).toFixed(1).padStart(4, '0'), delta: Math.round((Math.sin(tMs / 3000) * 0.6) * 100) / 100 },
         turn: { dir: 'RIGHT', dist: String(left - left % 10), unit: 'm', road: 'Kralja Petra I', eta: '17:42', exit: null, lanes: LANES, then: { dir: 'LEFT', gap: 90, text: '90 m' } },
     };

@@ -135,11 +135,11 @@ Buttons, for one the driver picks: only listened to, only in an app built on the
 | InternalTasu | which engine the car has (read once) |  | sendTasuRequest |
 | ConnectivityAggregator | a call ringing: the HUD picture gives way to BMW's call card until 2 s after it stops | aggregatedCallState |  |
 | VehicleCondition | the car parked and left: nothing is sent to it, so it can sleep; the HUD picture comes down at switch-off and waits while the car starts | VehicleCondition, vehicleConditionNoCrc |  |
-| FES | the drive mode (the ambient light's colour, the cluster picture only in Sport), the engine's torque, for the cluster's six values, and a paddle pulled, for the hand shifting | statusFESVehicleDynamicSwitchHMI, statusActualValueTorque2, operationPaddleSwitch |  |
+| FES | the drive mode (the ambient light's colour, the cluster picture only in Sport), the engine's torque and boost, for the driver's own values, and a paddle pulled, for the hand shifting | statusFESVehicleDynamicSwitchHMI, statusActualValueTorque2, operationPaddleSwitch |  |
 | MDrive | the gearbox programme (M) and, with the paddles, whether the driver shifts by hand: only then the shift cue learns the driver's reaction and the gears to shift down to show while braking; listened to only | dataDisplayGearbox, controlDisplayMSystems |  |
-| CDS2 | the car's g along and across, for the cluster's six values | statusLongitudinalAccelerationMassCenter, statusLateralAccelerationMassCenter |  |
+| CDS2 | the car's g along and across, for the driver's own values | statusLongitudinalAccelerationMassCenter, statusLateralAccelerationMassCenter |  |
 | EnvironmentalInformation | the outside temperature (mirror sensor), for the cluster picture | ExteriorTemperature |  |
-| TPMS | tyre pressures, temperatures and the car's own target, for the cluster's values; listened to only | statusTyrePressure, statusTyreTemperature, statusTargetTyrePressure |  |
+| TPMS | tyre pressures, temperatures and the car's own target, for the driver's own values; listened to only | statusTyrePressure, statusTyreTemperature, statusTargetTyrePressure |  |
 | BasicDataSet | gearbox oil temperature, for the cluster's gearbox value; listened to only | basicDataSet |  |
 | ComfortFunctionIuK | the ambient light's colour, for the app's colour | statusAmbientLightInteriorColour |  |
 | CDS | the engine speed and the temperatures the car sends | statusEngineSpeed2, statusEngineTemperature |  |

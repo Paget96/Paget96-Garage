@@ -37,7 +37,7 @@ const { BattShare } = (function () { try { return require('./garage_battshare');
 const MC = require('./mapscard');
 const RM = require('./regenmark');
 const FL = require('./flapmark');       // what the exhaust flap did after its wheel key
-const VS = require('./valuesets');      // the values the driver picked for the cluster, their sets and highest
+const VS = require('./valuesets');      // the values the driver picked for the HUD and the cluster, their sets and highest
 const HK = require('./hudkey');         // the HUD from a wheel key the driver picked, or a favourite button
 const Sleep = require('./kit/sleep');
 const CE = require('./centre');
@@ -267,6 +267,8 @@ mgu.run({
         const arrowSettings = () => { const o = {}; ARROW_KEYS.forEach((k) => { o[k] = val(k); }); return o; };
         // what the exhaust flap did after its wheel key, for its 3 seconds (flapmark.js, the timer below)
         let flapSign = null;
+        // the values of Arc, Horizon and Frame, given below once the sets are read; which layout is on the glass now
+        let hudValues = () => {}, onGlass = null;
         /** The frame the HUD shows now, with the yellow shift band where the setting and a warm engine give one (I451). */
         function frame(t) {
             const f = frameOf(t);
@@ -290,7 +292,11 @@ mgu.run({
             f.blind = val('blindMark') === false ? null : mk.blind || (placing ? { left: 'warn', right: 'warn' } : null);
             f.hazard = live && val('hazardMark') !== false && !f.hold ? hazards.view(steady(), kmh) : null;
             f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap };
-            f.flap = live ? flapSign : null;
+            // a new set on the HUD says its name in the picture itself, no card over it
+            f.flap = live && !(flapSign && flapSign.quiet) ? flapSign : null;
+            // the driver's own values (Arc, Horizon, Frame): the set for the HUD, its name for a moment after a change
+            f.t = t - t0;
+            hudValues(f, live);
             // around BMW's own content: our speed is not said twice, the call and the cruise speed beside BMW's row
             f.around = aroundOn();
             if (live) f.sport = sportOf(t, f);
@@ -397,6 +403,7 @@ mgu.run({
         // told every turn of the timer below; a gap asks the renderer what stands on the HUD meanwhile
         const gapStep = (wanted, why) => { if (gaps.step(steady(), wanted, glass.up(), why || String(glass.says() || ''), call.word())) glass.askStatus(); };
         setInterval(guard.wrap('glass', () => {
+            onGlass = null;
             const t = now(), live = car.carPresent() && !usingDemo();
             const ex = registered && val('hudOn') !== 'test' && example.step(t, car.carPresent() ? (car.data() || {}).speed : null);
             // stopped after repeated errors (F286): off until the driver turns Show on the HUD off and on
@@ -429,6 +436,7 @@ mgu.run({
             const layout = nv ? 'turn' : H.layoutOf(ml || val('hudLayout'));
             const f = Object.assign(P.shown(frame(t), P.unitsOf(val)), { layout: layout });
             const pl = place();
+            onGlass = mode === 'on' ? layout : null;
             glass.show(mode, { size: pl.hudSize, x: pl.hudX, y: pl.hudY, keep: val('navTurn') !== false, safe: val('hudFailSafe') === true, over: live && call.keeps() }, f);
             gapStep(live && mode === 'on');
             if (live && f.around && around.due(steady())) glass.askStatus();
@@ -484,6 +492,15 @@ mgu.run({
         const valuesNow = () => { const d = car.data() || {}; return { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, torque: d.torque, rpm: d.rpm, boost: bus.get('boost'), gLat: d.gLat, gLong: d.gLong, outside: outer.outside }; };
         const valueSets = new VS.Sets({ file: path.join(ctx.dataDir, 'valuesets.json'), fs: fs, log: log }), peaks = new VS.Peaks();
         car.onSample(() => { if (!usingDemo()) peaks.feed(valuesNow()); });
+        const SET_SAID_MS = 2500;
+        let setSaid = -SET_SAID_MS;
+        hudValues = (f, live) => {
+            f.set = valueSets.of('hud');
+            if (live) { f.vals = valuesNow(); f.peaks = peaks; }
+            f.setName = steady() - setSaid < SET_SAID_MS ? f.set.name : null;
+        };
+        /** Which picture shows the driver's values now. */
+        const ownNow = () => ({ hud: H.OWN.indexOf(onGlass) >= 0, cluster: val('clusterLook') === 'tiles' });
         /** A set of values in the driver's units as the cluster draws them: one the car does not send is null there. */
         const clusterTiles = (set, U) => VS.tilesOf(set, valuesNow(), peaks, U).map((q) => ({ label: q.label, value: q.n, decimals: q.decimals, unit: q.unit, k: q.k, pk: q.pk, max: q.max, warn: q.warn, warm: q.tone === 'warm', kind: ['oil', 'coolant', 'gearbox'].indexOf(q.id) >= 0 ? 'arc' : q.k === null ? 'num' : 'bar' }));
         /** Cluster Centre's own four, whatever the set. */
@@ -598,11 +615,16 @@ mgu.run({
         let keyLink = null, keySign = null, keySignAt = 0;
         const runHud = (action) => {
             const n = HK.next(action, { hudOn: val('hudOn'), hudLayout: H.layoutOf(val('hudLayout')), modeHas: !usingDemo() && car.carPresent() && !!modeLayout(), route: val('navTurn') !== false && car.carPresent() && !!nav.view(),
-                values: val('clusterLook') === 'tiles', set: valueSets.after('cluster').name });
+                values: ownNow().hud || ownNow().cluster, set: valueSets.after(ownNow().hud ? 'hud' : 'cluster').name });
             if (!n) return;
-            if (n.values) { valueSets.next('cluster'); st.draft = null; }
+            // one press, one set: with both showing values the cluster goes where the HUD goes
+            const both = n.values ? ownNow() : null;
+            if (both) {
+                if (both.hud) { valueSets.next('hud'); setSaid = steady(); if (both.cluster) valueSets.pick('cluster', valueSets.at.hud); } else valueSets.next('cluster');
+                st.draft = null;
+            }
             if (n.key) settings.set(n.key, n.value, 'user');
-            keySign = n.words; keySignAt = Steady.now();
+            keySign = both && both.hud ? Object.assign({ quiet: true }, n.words) : n.words; keySignAt = Steady.now();
             log.info('hud: ' + n.words.title + ' (' + action + ')');
         };
         const hudKey = new HK.HudKey({ log: log, signals: ctx.signals, file: path.join(ctx.dataDir, 'wheelkey.json'), fs: fs, now: () => Steady.now(),
@@ -644,15 +666,19 @@ mgu.run({
         if (ui.isVisible('MAIN')) setShown(true);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };
         const LIM = { hudSize: [60, 140], hudX: [-200, 200], hudY: [-160, 160] };
+        // whose set the Readings page shows: the driver's pick, else the one that shows values
+        let setWhere = null;
+        const whereNow = () => setWhere || (P.hudOwn(val) || val('clusterLook') !== 'tiles' ? 'hud' : 'cluster');
         const act = {
             tab: (i) => go(i),
-            // Values (valuesets.js): the set the cluster shows, and its values; five are only on the page until a sixth or a fourth
-            pickSet: (i) => { valueSets.pick('cluster', i); st.draft = null; },
+            // Readings (valuesets.js): the set the HUD or the cluster shows, and its values; five are only on the page until a sixth or a fourth
+            pickWhere: (w) => { setWhere = w; st.draft = null; },
+            pickSet: (i) => { valueSets.pick(whereNow(), i); if (whereNow() === 'hud') setSaid = steady(); st.draft = null; },
             flipValue: (id) => {
-                const i = valueSets.at.cluster, was = st.draft || valueSets.list[i].ids, ids = was.indexOf(id) >= 0 ? was.filter((x) => x !== id) : was.length < 6 ? was.concat([id]) : was;
+                const i = valueSets.at[whereNow()], was = st.draft || valueSets.list[i].ids, ids = was.indexOf(id) >= 0 ? was.filter((x) => x !== id) : was.length < 6 ? was.concat([id]) : was;
                 st.draft = valueSets.change(i, { ids: ids }) ? null : ids;
             },
-            firstSet: () => { valueSets.first(valueSets.at.cluster); st.draft = null; }, help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
+            firstSet: () => { valueSets.first(valueSets.at[whereNow()]); st.draft = null; }, help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
             topic: (i) => { st.topic = i; },
             // a change to the turn arrows lights both for PREVIEW_MS so their place is seen (only standing, frame())
             set: (k, v) => {
@@ -725,13 +751,14 @@ mgu.run({
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
             st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.narrow = !glass.wide(); st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
-            st.sets = valueSets.list; st.setAt = valueSets.at.cluster;
+            st.sets = valueSets.list; st.setWhere = whereNow(); st.setAt = valueSets.at[st.setWhere];
             st.keyName = hudKey.name; st.keyClash = HK.actionOf(val('hudKey')) ? hudKey.clash : null; st.keyList = hudKey.hold.supported; st.keySig = hudKey.page.sig();
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
+            st.tileFrame.set = valueSets.of('hud');
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.keyName, st.keyClash, st.keyList, st.keySig, st.switches, st.asked, st.sets, st.setAt, st.draft, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.keyName, st.keyClash, st.keyList, st.keySig, st.switches, st.asked, st.sets, st.setAt, st.setWhere, st.draft, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

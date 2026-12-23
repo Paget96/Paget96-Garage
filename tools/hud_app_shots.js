@@ -3,7 +3,7 @@
 'use strict';
 /**
  * The HUD app's own screen on the demo drive, every page through the head unit's software path:
- *   node tools/hud_app_shots.js [out-dir]            the pages, and by day and by night sport.png (the sport layouts) and layouts.png
+ *   node tools/hud_app_shots.js [out-dir]            the pages, and by day and by night sport.png (the sport layouts), values.png (Arc, Horizon, Frame) and layouts.png
  *                                                    (Drive, Track, Turn, Minimal)
  *   node tools/hud_app_shots.js frames <dir>         12 s of the HUD page, 8 frames a second, for hud.gif:
  *                                                    python tools/frames_to_gif.py <dir> docs/media/p96_hud/hud.gif 8 --steady
@@ -46,13 +46,13 @@ function dayNight(name, list, more) {
     for (let i = 3; i < big.d.length; i += 4) big.d[i] = 255;
     fs.writeFileSync(path.join(out, name + '.png'), big.png(9));
 }
-/** The HUD page on the demo drive, each sport layout and Drive for 3 s; the clock steps, nothing waits. */
+/** The HUD page on the demo drive, four layouts for 3 s each; the clock steps, nothing waits. */
 function frames() {
     let vt = Date.now();
     Date.now = () => vt;
     for (let i = -8; i < 96; i++) {
         vt += 125;
-        const ms = 3000 + Math.max(0, i) * 125, sett = Object.assign({}, st.settings, { hudLayout: ['target', 'wings', 'tape', 'drive'][Math.floor(Math.max(0, i) / 24)] });
+        const ms = 3000 + Math.max(0, i) * 125, sett = Object.assign({}, st.settings, { hudLayout: ['arc', 'horizon', 'target', 'frame'][Math.floor(Math.max(0, i) / 24)] });
         const rec = UI.shotRec(Recorder);
         P.draw(rec, D.frameAt(ms, sett), Object.assign({}, st, { settings: sett }), 2, act);
         if (i < 0) continue;
@@ -66,9 +66,10 @@ else {
     shot('hud', {});
     shot('hud-track', { settings: Object.assign({}, st.settings, { hudLayout: 'track' }) }, 3900);
     shot('position', { tab: 1, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }) });
-    shot('readings', { tab: P.TABS.indexOf('Readings'), settings: Object.assign({}, st.settings, { clusterLook: 'tiles' }) });
+    shot('readings', { tab: P.TABS.indexOf('Readings'), settings: Object.assign({}, st.settings, { clusterLook: 'tiles', hudLayout: 'arc' }), setWhere: 'hud', setAt: 1 });
     shot('help', { page: 'help' });
     dayNight('sport', H.SPORT, {});
+    dayNight('values', H.OWN, {});
     dayNight('layouts', ['drive', 'track', 'turn', 'minimal'], { track: { lap: { name: 'Lap 4', time: '1:42.3', delta: -0.42 } },
         turn: { turn: { dir: 'RIGHT', dist: '350', unit: 'm', road: 'Kralja Petra I', eta: '17:42' } } });
     console.log('HUD app pictures in ' + out);

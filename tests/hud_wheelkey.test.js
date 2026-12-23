@@ -51,8 +51,8 @@ const KEY = { at: 7, down: [1], rest: 0 }, quiet = { info() {}, warn() {} };
     assert.ok(k.lines().length > 2 && /HUD by a held key: on/.test(k.lines()[0]), 'in the report');
     const on = { hudOn: 'on', hudLayout: 'drive' }, n = HK.next;
     assert.deepStrictEqual([n('onoff', { hudOn: 'off' }).value, n('onoff', on).value, n('onoff', { hudOn: 'test' }).value], ['on', 'off', 'off']);
-    let l = 'drive'; const seen = []; for (let i = 0; i < 7; i++) { l = n('layout', { hudOn: 'on', hudLayout: l }).value; seen.push(l); }
-    assert.deepStrictEqual(seen, ['track', 'turn', 'minimal', 'target', 'wings', 'tape', 'drive']);
+    let l = 'drive'; const seen = []; for (let i = 0; i < 10; i++) { l = n('layout', { hudOn: 'on', hudLayout: l }).value; seen.push(l); }
+    assert.deepStrictEqual(seen, ['track', 'turn', 'minimal', 'target', 'wings', 'tape', 'arc', 'horizon', 'frame', 'drive']);
     assert.strictEqual(n('layout', { hudOn: 'off', hudLayout: 'drive' }).key, undefined, 'HUD off: the layout stays');
     assert.strictEqual(n('off', on), null);
     const vals = n('values', { values: true, set: 'Track' }), none = n('values', { values: false, set: 'Track' });

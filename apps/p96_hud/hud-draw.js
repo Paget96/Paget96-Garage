@@ -21,6 +21,7 @@
  *   turn     the next turn (arrow, distance, road) with the gear and the revs under it
  *   minimal  only the gear, the speed and a thin tick scale of the revs (owner's picture h-09)
  *   target, wings, tape  the sport layouts (sport.js)
+ *   arc, horizon, frame  the driver's own 4 or 6 values with the highest of the drive (valuelooks.js)
  *
  * The rev blade keeps the rule of Redline's drawBar (MIT, cauliflowermossgrape, apps/redline/hud-draw.js): the red zone
  * always tinted, a mark at the shift point and one at the redline, the lit part amber near the shift point and red in the
@@ -56,7 +57,7 @@
 const { Canvas, ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const I18n = (function () { try { return require('./kit/i18n'); } catch (e) { return require('../../kit/runtime/i18n'); } })();
 const Fonts = (function () { try { return require('./kit/fonts'); } catch (e) { try { return require('../../kit/runtime/fonts'); } catch (x) { return null; } } })();
-const Lanes = require('./lanes'), Sport = require('./sport');
+const Lanes = require('./lanes'), Sport = require('./sport'), Looks = require('./valuelooks');
 
 const IW = 560, IH = 240;              // the picture on the glass
 const DW = 800, DH = 343;              // the design space it is drawn in (0.7)
@@ -606,33 +607,34 @@ function minimalSmall(cv, f, s) {
 /* ------------------------------------------------------------------ over all ------------------------------------ */
 /** The turn signal arrows at both sides, in the driver's own colour and brightness; by night at half of it. */
 const ARROW_TIP = 70, arrowY = (f) => (f.small && !SPORT[f.layout] && f.layout !== 'turn' ? 194 : 176);      // on a small HUD under the larger captions
-function turnArrows(cv, a, P, y) {
-    const h = 36 * (Number(a.size) || 100) / 100, cy = y - (Number(a.dy) || 0), g = Number(a.gap) || 0;
+function turnArrows(cv, a, P, y, headOnly) {
+    const h = (headOnly ? 30 : 36) * (Number(a.size) || 100) / 100, cy = y - (Number(a.dy) || 0), g = Number(a.gap) || 0;
     const k = clamp(Number(a.bright) || 1, 0.3, 1) * (P.night ? 0.5 : 1);
     [['left', ARROW_TIP - g, 1], ['right', DW - ARROW_TIP + g, -1]].forEach(function (q) {
         const st = a[q[0]], c = st === 'lit' ? a.color : st === 'dim' ? a.dim : null;
         if (!c) return;
         const tip = q[1], m = q[2], cc = [Math.round(c[0] * k), Math.round(c[1] * k), Math.round(c[2] * k), 255];
         cv.triangle([[tip, cy], [tip + m * h, cy - h / 2], [tip + m * h, cy + h / 2]], cc);
-        cv.fillRect(m > 0 ? tip + h - 1 : tip - h - h * 0.8 + 1, cy - h * 0.2, h * 0.8, h * 0.4, cc);
+        if (!headOnly) cv.fillRect(m > 0 ? tip + h - 1 : tip - h - h * 0.8 + 1, cy - h * 0.2, h * 0.8, h * 0.4, cc);
     });
 }
 /** The blind spot: a slim bar behind each arrow's tail, amber for a car beside, red and wider with the indicator on. */
-function blindBars(cv, b, a, P, y) {
+function blindBars(cv, b, a, P, y, headOnly, tall) {
     const h = 36 * (Number(a && a.size) || 100) / 100, cy = y - (Number(a && a.dy) || 0), g = Number(a && a.gap) || 0;
-    [['left', ARROW_TIP - g + h * 1.8 + 8, 1], ['right', DW - ARROW_TIP + g - h * 1.8 - 8, -1]].forEach(function (q) {
+    const hk = tall || 1.3, in0 = headOnly ? 0 : h * 1.8 + 8;       // with the arrow under it instead of beside it
+    [['left', ARROW_TIP - g + in0, 1], ['right', DW - ARROW_TIP + g - in0, -1]].forEach(function (q) {
         const st = b[q[0]];
         if (!st) return;
         const w = (st === 'acute' ? 11 : 7) * (P.night ? 0.7 : 1);
-        cv.roundRect(q[2] > 0 ? q[1] : q[1] - w, cy - h * 0.65, w, h * 1.3, 3, st === 'acute' ? P.red : P.amber);
+        cv.roundRect(q[2] > 0 ? q[1] : q[1] - w, cy - h * hk / 2, w, h * hk, 3, st === 'acute' ? P.red : P.amber);
     });
 }
-function holdWord(cv, P, y) { T(cv, 'AUTO H', 400, y, 24, P.good, 'bold', 'center', 1); }
+function holdWord(cv, P, y, at) { T(cv, 'AUTO H', at ? at.x : 400, y, 24, P.good, 'bold', at ? at.align : 'center', 1); }
 /** What is ahead on the road, where AUTO H comes while standing: the words amber, the distance white. */
-function hazardLine(cv, h, P, y) {
+function hazardLine(cv, h, P, y, at) {
     const d = h.dist ? h.dist + (h.unit ? ' ' + I18n.lit(h.unit) : '') : '', dw = d ? TW(cv, d, 24, 'bold') + 14 : 0;
-    const n = fitName(cv, drawable(String(h.text || ''), 24) && h.text ? I18n.lit(h.text) : I18n.lit('ROAD WARNING'), 24, 20, 440 - dw, 'bold');
-    const w = TW(cv, n.s, n.size, 'bold'), x = 400 - (w + dw) / 2;
+    const n = fitName(cv, drawable(String(h.text || ''), 24) && h.text ? I18n.lit(h.text) : I18n.lit('ROAD WARNING'), 24, at ? 17 : 20, (at ? at.w : 440) - dw, 'bold');
+    const w = TW(cv, n.s, n.size, 'bold'), x = at && at.align === 'right' ? at.x - w - dw : 400 - (w + dw) / 2;
     T(cv, n.s, x, y, n.size, P.amber, 'bold');
     if (d) T(cv, d, x + w + 14, y, 24, P.text, 'bold');
 }
@@ -723,7 +725,10 @@ function scaled(canvas) {
     return canvas._p96s;
 }
 const SPORT = { target: Sport.target, wings: Sport.wings, tape: Sport.tape };
-const LAYOUTS = Object.assign({}, SPORT, { drive: drive, track: track, turn: turn, minimal: minimal });
+/** The layouts of the driver's own values; with none of them from the car, Drive. */
+const own = (look) => function (cv, f, s) { if (Looks.any(f)) look(cv, f); else drive(cv, f, s); };
+const OWN = { arc: own(Looks.arc), horizon: own(Looks.horizon), frame: own(Looks.frame) };
+const LAYOUTS = Object.assign({}, SPORT, OWN, { drive: drive, track: track, turn: turn, minimal: minimal });
 /** The layout to draw for a saved choice: one this app no longer has (Map, until 0.1.147) shows as Minimal. */
 const layoutOf = (chosen) => (LAYOUTS[chosen] ? chosen : 'minimal');
 function draw(canvas, f) {
@@ -734,18 +739,20 @@ function draw(canvas, f) {
     else if (f.launch && isNum(f.launch.time)) launchCard(cv, f, P);
     else if (f.around && f.bare) bare(cv, f, s);
     else {
-        const topY = f.layout === 'tape' ? 36 : 46;       // Tape's gear stands higher: the line over it too
-        (LAYOUTS[f.layout] || drive)(cv, f, s);
+        // the driver's own values fill the picture: the marks have their places in it (valuelooks.js ROOM)
+        const at = OWN[f.layout] && Looks.any(f) ? Looks.ROOM[f.layout] : null;
+        const topY = at ? at.y : f.layout === 'tape' ? 36 : 46;       // Tape's gear stands higher: the line over it too
+        (LAYOUTS[f.layout] || drive)(cv, at && (f.hold || f.hazard) ? Object.assign({}, f, { setName: null, noted: true }) : f, s);
         if (f.around) slots(cv, f.slots, P);
         // the turn arrows over every layout but Track (the lap time and the delta stand where they would)
         if (f.layout !== 'track') {
-            if (f.arrows) turnArrows(cv, f.arrows, P, arrowY(f));
-            if (f.blind) blindBars(cv, f.blind, f.marksAt, P, arrowY(f));
-            if (f.hold) holdWord(cv, P, topY); else if (f.hazard) hazardLine(cv, f.hazard, P, topY);
+            if (f.arrows) turnArrows(cv, f.arrows, P, at ? at.arrow : arrowY(f), at && !at.tail);
+            if (f.blind) blindBars(cv, f.blind, f.marksAt, P, at ? at.bar : arrowY(f), at && !at.tail, at && at.barH);
+            if (f.hold) holdWord(cv, P, topY, at); else if (f.hazard) hazardLine(cv, f.hazard, P, topY, at);
         }
     }
     fade(canvas);
     return canvas;
 }
 
-module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), SPORT: Object.keys(SPORT), layoutOf, segCol, bandOf, drawable, fitName, arrow, bigArrow, flag, DAY, STAGE_RPM, GREEN_RPM };
+module.exports = { draw, IW, IH, DW, DH, LAYOUTS: Object.keys(LAYOUTS), SPORT: Object.keys(SPORT), OWN: Object.keys(OWN), layoutOf, segCol, bandOf, drawable, fitName, arrow, bigArrow, flag, DAY, STAGE_RPM, GREEN_RPM };

@@ -3,13 +3,13 @@
 'use strict';
 /**
  * The HUD from the steering wheel: Settings, By a held key (off by default): HUD on / off, the next layout, or the next set of
- * values on the cluster (valuesets.js), by a wheel key held 1 to 3 seconds, parked or driving: nothing is written to the car. The driver picks the key (lib/keypage.js): none is assumed, and one that
+ * values on the HUD or the cluster (valuesets.js), by a wheel key held 1 to 3 seconds, parked or driving: nothing is written to the car. The driver picks the key (lib/keypage.js): none is assumed, and one that
  * another Garage app answers to does nothing here. While the setting is off and no key is being picked nothing is read.
  * Without such keys: When the app opens does the same from one of the car's favourite buttons.
  *
  *   next(action, s) -> { key, value, words } | { words }     s: { hudOn, hudLayout, modeHas (this mode has its own
  *                                                            layout), route (the turn card has the HUD),
- *                                                            values (the cluster shows Six values), set (the set after this
+ *                                                            values (the HUD or the cluster shows the driver's values), set (the set after this
  *                                                            one) }; values: true, the caller goes on to that set; null: nothing to do
  *   const k = new HudKey({ log, file, fs, action() -> the setting, demo(), car(), read(), live(), run(action), now, table });
  *   k.tick()      every WK.TICK_MS     k.tell()  every second: which key is taken, for the other apps
@@ -23,7 +23,7 @@ const WK = lib('wheelkey'), { KeyPage } = lib('keypage');
 const durable = (function () { try { return require('./kit/durable'); } catch (e) { return require('../../kit/runtime/durable'); } })();
 
 const APP = 'p96_hud', ACTIONS = ['onoff', 'layout', 'values'], SIGN_MS = 4000;
-const ORDER = ['target', 'wings', 'tape', 'drive', 'track', 'turn', 'minimal'], NAMES = { target: 'Target', wings: 'Wings', tape: 'Tape', drive: 'Drive', track: 'Track', turn: 'Turn', minimal: 'Minimal' };
+const ORDER = ['target', 'wings', 'tape', 'arc', 'horizon', 'frame', 'drive', 'track', 'turn', 'minimal'], NAMES = { target: 'Target', wings: 'Wings', tape: 'Tape', arc: 'Arc', horizon: 'Horizon', frame: 'Frame', drive: 'Drive', track: 'Track', turn: 'Turn', minimal: 'Minimal' };
 const actionOf = (x) => (ACTIONS.indexOf(x) >= 0 ? x : null);
 
 function next(action, s) {
@@ -32,7 +32,7 @@ function next(action, s) {
             : { key: 'hudOn', value: 'off', words: { title: 'HUD: off', sub: 'BMW\'s picture stays', bad: false } };
     }
     if (action === 'values') return s.values ? { values: true, words: { title: s.set, sub: 'hold again for the next', bad: false } }
-        : { words: { title: 'Values: off', sub: 'not on the cluster now', bad: true } };
+        : { words: { title: 'Values: off', sub: 'not shown right now', bad: true } };
     if (action !== 'layout') return null;
     if (s.hudOn === 'off') return { words: { title: 'HUD: off', sub: 'switch it on first', bad: true } };
     const v = ORDER[(ORDER.indexOf(s.hudLayout) + 1) % ORDER.length];

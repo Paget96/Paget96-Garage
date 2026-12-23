@@ -32,12 +32,13 @@ function glassArt(cv, x, y, w, h, t) {
     say(cv, call ? 'a call comes first: our picture steps aside' : p >= 7.2 ? 'and it is back' : 'only light on the glass', x + w / 2, y + h - 14, call ? C.amber : C.soft);
 }
 /** The layouts one after the other. */
-const WAYS = [['target', 'Target', 'the revs run to the next gear'], ['wings', 'Wings', 'two blades close in on the gear'], ['tape', 'Tape', 'the scale slides under a fixed mark'], ['drive', 'Drive', 'the gear, your values, the revs'], ['track', 'Track', 'shift lights, the lap and its delta'], ['turn', 'Turn', 'the next turn while a route runs'], ['minimal', 'Minimal', 'the gear and the speed']];
+const WAYS = [['target', 'Target', 'the revs run to the next gear'], ['wings', 'Wings', 'two blades close in on the gear'], ['tape', 'Tape', 'the scale slides under a fixed mark'], ['arc', 'Arc', 'a dial, the others around it'], ['horizon', 'Horizon', 'a wide sweep over your first value'], ['frame', 'Frame', 'one line is every value\'s scale'], ['drive', 'Drive', 'the gear, your values, the revs'], ['track', 'Track', 'shift lights, the lap and its delta'], ['turn', 'Turn', 'the next turn while a route runs'], ['minimal', 'Minimal', 'the gear and the speed']];
 function layoutArt(cv, x, y, w, h, t) {
-    const k = Math.floor(t / 4) % WAYS.length, g = glass(x, y + 44, w, h - 44), cw = (w - 12 * (WAYS.length - 1)) / WAYS.length;
+    const k = Math.floor(t / 4) % WAYS.length, n = Math.ceil(WAYS.length / 2), g = glass(x, y + 80, w, h - 80), cw = (w - 10 * (n - 1)) / n;
     WAYS.forEach((q, i) => {
-        cv.roundRect(x + i * (cw + 12), y + 4, cw, 36, 9, UI.withAlpha(i === k ? C.accent : C.text, i === k ? 0.2 : 0.07));
-        cv.text(q[1], x + i * (cw + 12) + cw / 2, y + 28, 16, i === k ? C.accent : C.soft, { font: 'bold', align: 'center', literal: true });
+        const cx = x + (i % n) * (cw + 10), cy = y + 4 + Math.floor(i / n) * 38;
+        cv.roundRect(cx, cy, cw, 32, 8, UI.withAlpha(i === k ? C.accent : C.text, i === k ? 0.2 : 0.07));
+        UI.fitText(cv, q[1], cx + cw / 2, cy + 22, 15, i === k ? C.accent : C.soft, { font: 'bold', align: 'center', literal: true }, cw - 10);
     });
     PV.draw(cv, g.x, g.y, g.w, g.h, frame(t, WAYS[k][0]), PLACE);
     say(cv, WAYS[k][2], x + w / 2, y + h - 14);
@@ -59,9 +60,16 @@ function sportArt(cv, x, y, w, h, t) {
     say(cv, WAYS[k][1], x + w / 2 - 60, y + h - 14, C.accent);
     say(cv, night ? 'by night' : 'by day', x + w / 2 + 60, y + h - 14);
 }
+/** The three layouts of the driver's own values, each by day and then by night. */
+function valuesArt(cv, x, y, w, h, t) {
+    const k = 3 + Math.floor(t / 6) % 3, night = t % 6 >= 3, g = glass(x, y, w, h);
+    PV.draw(cv, g.x, g.y, g.w, g.h, Object.assign(frame(t, WAYS[k][0]), { night: night, pulse: SP.pulseOf(t * 1000) }), PLACE);
+    say(cv, WAYS[k][1], x + w / 2 - 60, y + h - 14, C.accent);
+    say(cv, night ? 'by night' : 'by day', x + w / 2 + 60, y + h - 14);
+}
 /** One layout on its own. */
-const layoutOf = (k) => function (cv, x, y, w, h, t) {
-    const g = glass(x, y, w, h);
+const layoutOf = (id) => function (cv, x, y, w, h, t) {
+    const g = glass(x, y, w, h), k = WAYS.findIndex((q) => q[0] === id);
     PV.draw(cv, g.x, g.y, g.w, g.h, frame(t, WAYS[k][0]), PLACE);
     say(cv, WAYS[k][2], x + w / 2, y + h - 14);
 };
@@ -203,4 +211,4 @@ function keyArt(cv, x, y, w, h, t) {
     say(cv, held ? 'hold for 2 seconds' : p < 1 ? 'the car stands' : on ? 'the HUD is on' : 'the HUD is off', x + w / 2, y + h - 14);
 }
 
-module.exports = { keyArt, clusterArt, clusterKeepArt, clusterMapArt, clusterMusicArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, driveArt: layoutOf(3), trackArt: layoutOf(4), turnArt: layoutOf(5), minimalArt: layoutOf(6), hybridArt, lanesArt };
+module.exports = { keyArt, clusterArt, clusterKeepArt, clusterMapArt, clusterMusicArt, glassArt, layoutArt, positionArt, showArt, startArt, sportArt, valuesArt, driveArt: layoutOf('drive'), trackArt: layoutOf('track'), turnArt: layoutOf('turn'), minimalArt: layoutOf('minimal'), hybridArt, lanesArt };

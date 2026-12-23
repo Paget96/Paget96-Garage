@@ -122,10 +122,10 @@ assert.deepStrictEqual(H.LAYOUTS.slice().sort(), all); assert.deepStrictEqual(HK
 assert.deepStrictEqual(opt('hudLayout').options.map((o) => o[0]).sort(), all);
 assert.strictEqual(opt('hudLayout').default, 'drive'); assert.strictEqual(opt('hudNight').default, 'auto');
 const modes = ['modeComfort', 'modeEco', 'modeSport', 'modeSportPlus'].map(opt);
-modes.forEach((s) => { assert.strictEqual(s.default, 'same'); SPORT.forEach((l) => assert.ok(s.options.some((o) => o[0] === l), s.key + ' ' + l)); });
-SPORT.forEach((l) => assert.strictEqual(M.layoutFor('sport', { modeSport: l }), l));
+modes.forEach((s) => { assert.strictEqual(s.default, 'same'); SPORT.concat(H.OWN).forEach((l) => assert.ok(s.options.some((o) => o[0] === l), s.key + ' ' + l)); });
+SPORT.concat(H.OWN).forEach((l) => assert.strictEqual(M.layoutFor('sport', { modeSport: l }), l));
 assert.ok(D.frameAt(3600, P.DEFAULTS).sport.length >= 4, 'the demo shows them');
-console.log('ok   the same seven layouts everywhere, off unless picked');
+console.log('ok   the same ten layouts everywhere, off unless picked');
 
 // Turn with no route: never an arrow (his car, 2026-12-23), the driver's values stand in its place; the gear and the
 // revs do not move as a route starts or ends, and no other layout or the cluster's card draws a turn that is not there

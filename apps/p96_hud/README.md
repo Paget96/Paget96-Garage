@@ -9,8 +9,9 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 **New**: built and tested on a PC, not tried in a car yet. The picture itself was seen on the glass of an iDrive 7 and an iDrive 8 car.
 
 - **A sport HUD in three layouts (New):** Target, Wings and Tape.
+- **Your own values on the glass (New):** Arc, Horizon and Frame show four or six you pick, each with the highest of the drive, in four sets.
 - **By day and by night (New):** every layout, the warnings and the pictures on the cluster, bright by day, calm and dark by night.
-- **Seven layouts, and one for each drive mode** if you like (New), each mode with its own place and size on the glass.
+- **Ten layouts, and one for each drive mode** if you like (New), each mode with its own place and size on the glass.
 - **The shift point comes from your engine**, is held lower while the oil is cold and says why. It learns a point for each gear and your
   own reaction (New).
 - **Around BMW's own speed and sign** (New, iDrive 7, 800 x 480 HUD): ours leaves them free and puts other values beside them.
@@ -22,7 +23,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 - **Hybrid values** (New) in place of the revs while the engine is off.
 - **The instrument cluster** (New, iDrive 7): our dials, steel, classic or modern dials with needles, six values you pick with the highest of the drive, the phone's map between the dials or across the whole cluster, an equalizer with the song, the next turn, with BMW's lamps, gear and messages always
   in sight.
-- **From the button you choose** (New): HUD on or off, or the next layout.
+- **From the button you choose** (New): HUD on or off, the next layout, or the next set of values.
 - **Remove a frozen HUD** (New): no old numbers left on the glass if an app ever hangs.
 
 | Page | Screenshot |
@@ -30,9 +31,10 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | HUD, the Drive layout | ![](../../docs/media/p96_hud/hud.png) |
 | HUD, the Track layout | ![](../../docs/media/p96_hud/hud-track.png) |
 | The sport layouts Target, Wings and Tape, by day and by night (New) | ![](../../docs/media/p96_hud/sport.png) |
+| Arc, Horizon and Frame with your own values, by day and by night (New) | ![](../../docs/media/p96_hud/values.png) |
 | Drive, Track, Turn and Minimal in their new look, by day and by night (New) | ![](../../docs/media/p96_hud/layouts.png) |
 | Position | ![](../../docs/media/p96_hud/position.png) |
-| Readings: the values for the cluster (New) | ![](../../docs/media/p96_hud/readings.png) |
+| Readings: the values for the HUD and the cluster (New) | ![](../../docs/media/p96_hud/readings.png) |
 | Instrument cluster, our dials | ![](../../docs/media/p96_hud/panel-theme.png) |
 | Instrument cluster, our dials by night (New) | ![](../../docs/media/p96_hud/panel-night.png) |
 | Instrument cluster, steel dials (New) | ![](../../docs/media/p96_hud/panel-steel.png) |
@@ -53,7 +55,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 
 ## Pages
 
-- **HUD:** the picture on the glass, and seven layouts: the sport ones Target, Wings and Tape (New), Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn; your values while there is none) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass, with a grid and a centre cross over the picture: lines that are not straight show a tilted picture). Show an example puts a sample turn card and values on the glass for 10 s while the car stands.
+- **HUD:** the picture on the glass, and ten layouts: the sport ones Target, Wings and Tape (New), Arc, Horizon and Frame with the values you pick (New), Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn; your values while there is none) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass, with a grid and a centre cross over the picture: lines that are not straight show a tilted picture). Show an example puts a sample turn card and values on the glass for 10 s while the car stands.
 - **Position:** where the picture sits on the glass and how big it is; set Show on the HUD to Test to see the frame while you move it.
 - **Setup:** the on and off settings the other Garage apps offer here, in one list. A switch changes that app's own setting, as its Settings would, within about two seconds; an app shows once it has been opened since the car started. Nothing is sent to the car.
 
@@ -152,6 +154,13 @@ like a pedal for 3 s, and not at all while it jumps. Send a report then carries 
 next gear's number, Wings closes two blades on the gear, Tape slides the scale under a fixed mark. Amber is shift soon or now,
 red the limit. Drive stays the layout the app starts with.
 
+Arc, Horizon and Frame (layouts, New, not tried on a car yet): the driver's own values. The page Readings, with Show the set for on
+HUD, picks four or six of them in four sets, the same sets the cluster's Six values use. The first value is the large one, the
+others stand around it, each with the highest of the drive beside it. A value the car does not send shows a dash, never a guess. Next
+values, by a wheel key (off by default), goes to the next set, and its name stands on the glass for a moment. When it is time to shift the
+whole look turns amber, at the limit red; by night it is calmer and darker. Arc puts the first value inside a dial, Horizon under a wide
+sweep, Frame in one leaning line. The letters are cut from Barlow, Exo 2, Saira and Fira Sans Condensed (SIL Open Font License, see NOTICE).
+
 Day and night look (settings, for every layout, the warnings and every picture on the cluster): as the car (the default: the word iDrive changes its own colours by,
 held 5 s so a short tunnel changes nothing; the sun until the car has said it), always day or always night. At night the
 places stay, the picture gives less than half the light, most units go and the shift mark swells instead of flashing.
@@ -169,8 +178,8 @@ picture away in SPORT and TRACK, where BMW draws its own revs over the top of th
 marks on the cluster wait with it. From the car's MDrive displays, checked against the cluster's own slots (mmode.js).
 Not tried on a car yet.
 
-HUD in each drive mode (settings: HUD in Comfort, Eco Pro, Sport, Sport plus): as set (the default), Target, Wings, Tape, Drive, Track,
-Minimal or hidden, from the car's own drive mode (lib/drivemode.js). A new mode counts after 6 s and the layout changes at
+HUD in each drive mode (settings: HUD in Comfort, Eco Pro, Sport, Sport plus): as set (the default), Target, Wings, Tape, Arc, Horizon, Frame, Drive,
+Track, Minimal or hidden, from the car's own drive mode (lib/drivemode.js). A new mode counts after 6 s and the layout changes at
 most once in 20 s; a mode the car stops sending at switch-off keeps the last. A route's turn card still comes in any
 layout but hidden. Not tried on a car yet.
 
@@ -244,7 +253,7 @@ Filter cleaning on cluster (setting, off by default): on a diesel with a particu
 
 The flap's sign (Exhaust: Settings, Sign after the hold): when you switch the exhaust flap with a held wheel key, the HUD shows for 3 seconds what the flap did, over any layout: "Flap: open", "closed" or "auto" with how sure that is, or "Flap not switched" and why. With the HUD off, or in a car without one, the same words come on a dark card at the lower left of BMW's cluster middle (the filter card's place), and in the middle of our own cluster picture when that is on. iDrive 7 for the cluster; iDrive 8 gives apps no place there. This app only shows what Exhaust shares and never asks the car about the flap. While Exhaust's key is on, the card's connection to Cluster renderer is kept ready, with nothing drawn. On a car without a HUD set Show on the HUD to Off. Not tried on a car yet.
 
-From the steering wheel (settings By a held key and The key, off by default): HUD on / off, or the next layout, by a wheel key held 1 to 3 seconds, parked or driving with the ignition on, with the app closed too. The key itself is picked while standing. No key is assumed: Choose, hold the one you want, the app shows which one the car reported, OK keeps it (lib/keypage.js). Choose also hears the car's other buttons where the head unit announces them (see Another key in the [Exhaust page](../p96_exhaust/README.md)). A key another Garage app answers to is refused, and if one takes it later ours does nothing until another is picked. What it did shows for 4 seconds, on the glass, or on BMW's cluster (iDrive 7) when the HUD is off. When the app opens (off by default) does the same from one of the car's favourite buttons, for a wheel whose keys the car does not list; the HUD page then shows the new state. The keys are only read (22 E4 B4 on the body unit), and only while the setting is on or a key is being picked. Not tried on a car yet.
+From the steering wheel (settings By a held key and The key, off by default): HUD on / off, the next layout, or the next set of values, by a wheel key held 1 to 3 seconds, parked or driving with the ignition on, with the app closed too. The key itself is picked while standing. No key is assumed: Choose, hold the one you want, the app shows which one the car reported, OK keeps it (lib/keypage.js). Choose also hears the car's other buttons where the head unit announces them (see Another key in the [Exhaust page](../p96_exhaust/README.md)). A key another Garage app answers to is refused, and if one takes it later ours does nothing until another is picked. What it did shows for 4 seconds, on the glass, or on BMW's cluster (iDrive 7) when the HUD is off. When the app opens (off by default) does the same from one of the car's favourite buttons, for a wheel whose keys the car does not list; the HUD page then shows the new state. The keys are only read (22 E4 B4 on the body unit), and only while the setting is on or a key is being picked. Not tried on a car yet.
 
 Cluster Centre (setting: off, two or four values): with BMW's own cluster, the oil, coolant, gearbox oil and outside temperature, the ones the car sends and in that order, as large numbers in the cluster's middle, each with a line of its last two minutes under it and red when too hot; set the cluster's middle to Map view to see it whole. An unknown value is left out. One small picture layer above the turn card, sent again only when a number or a line changes, nothing until the car's display has been up two minutes, and the HUD comes first as for the cold mark. Not shown with our own cluster picture. Not tried on a car yet.
 
@@ -263,72 +272,76 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>2. Target, Wings, Tape</b><br><br>Three sport layouts. Each shows the gear, the revs up to your shift point and four values: torque, pedal, side force and oil. A value your car does not send leaves its place to the next one. The pedal shows once the car's number has run steadily for a few seconds; on some cars it jumps, and then it is left out.<br><br>Target: the revs run to the number of the next gear. Wings: two blades close in on the gear. Tape: the scale slides under a fixed mark.<br><br>Amber means shift soon, all amber shift now, red the limit.<br><br>At night the same picture is darker and calmer: warm greys, thinner lines, and the shift mark swells slowly. Day and night look, in Settings, follows your car or stays on one.<br><br><b>New, not tried on a car yet.</b></td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/arc-horizon-frame.gif" width="400" alt="Arc, Horizon, Frame"></td>
+<td><b>3. Arc, Horizon, Frame</b><br><br>Your own four or six values from the page Readings, the first one large, each with its highest of this drive. The gear and the speed are not on them.<br><br>At your shift point the whole dial, sweep or line turns amber, at the limit red. Hot oil, coolant or gearbox is amber, past the limit red.<br><br>A held wheel key can step through your four sets: Next values.<br><br><b>New, not tried on a car yet.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/drive.gif" width="400" alt="Drive"></td>
-<td><b>3. Drive</b><br><br>The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.<br><br>While the oil is cold the red zone starts lower and climbs as it warms.<br><br>The gear is the car's own. A manual that does not send it gets it from the revs and the speed, in blue.</td>
+<td><b>4. Drive</b><br><br>The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.<br><br>While the oil is cold the red zone starts lower and climbs as it warms.<br><br>The gear is the car's own. A manual that does not send it gets it from the revs and the speed, in blue.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/track.gif" width="400" alt="Track"></td>
-<td><b>4. Track</b><br><br>Twelve shift lights count you into the shift and all flash at it. Beside them the gear, the lap time and how far you are ahead of or behind your best.<br><br>Shift lights in Settings, Stages: ten lamps, faint blue at rest, brighter blue building over the last 2000 rpm, all green just before the shift point and all red, flashing, at the limit.<br><br><b>Only on a closed track, never on the road.</b></td>
+<td><b>5. Track</b><br><br>Twelve shift lights count you into the shift and all flash at it. Beside them the gear, the lap time and how far you are ahead of or behind your best.<br><br>Shift lights in Settings, Stages: ten lamps, faint blue at rest, brighter blue building over the last 2000 rpm, all green just before the shift point and all red, flashing, at the limit.<br><br><b>Only on a closed track, never on the road.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/turn.gif" width="400" alt="Turn"></td>
-<td><b>5. Turn</b><br><br>While a route runs (BMW's navigation, Android Auto or CarPlay): the next turn, its distance and its street, with road numbers (A4, E19) as plates. A phone that sends no turns (Waze): the distance left, where it sends that, with the arrival time beside it once the car passes one on. The arrival time shows on the turn card when the phone's time and the car's clock agree.<br><br>The switch The next turn while a route runs, on the HUD page, turns it on and off.</td>
+<td><b>6. Turn</b><br><br>While a route runs (BMW's navigation, Android Auto or CarPlay): the next turn, its distance and its street, with road numbers (A4, E19) as plates. A phone that sends no turns (Waze): the distance left, where it sends that, with the arrival time beside it once the car passes one on. The arrival time shows on the turn card when the phone's time and the car's clock agree.<br><br>The switch The next turn while a route runs, on the HUD page, turns it on and off.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/lanes-and-exits.gif" width="400" alt="Lanes and exits"></td>
-<td><b>6. Lanes and exits</b><br><br>Lanes and next turn, in Settings, adds a line under the next turn: the lanes with the ones to take lit, and the turn right after this one with the way between the two.<br><br>It shows only what your phone or BMW's navigation sends.<br><br>A roundabout shows the number of its exit beside the distance (exit 2), with or without this setting.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>7. Lanes and exits</b><br><br>Lanes and next turn, in Settings, adds a line under the next turn: the lanes with the ones to take lit, and the turn right after this one with the way between the two.<br><br>It shows only what your phone or BMW's navigation sends.<br><br>A roundabout shows the number of its exit beside the distance (exit 2), with or without this setting.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/minimal.gif" width="400" alt="Minimal"></td>
-<td><b>7. Minimal</b><br><br>The gear and the speed, with the revs as a fine scale under them. For when less is more.</td>
+<td><b>8. Minimal</b><br><br>The gear and the speed, with the revs as a fine scale under them. For when less is more.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/plug-in-hybrids.gif" width="400" alt="Plug-in hybrids"></td>
-<td><b>8. Plug-in hybrids</b><br><br>Hybrid values in Settings, for plug-in hybrids and electric cars: the battery's charge and the driving mode under the revs.<br><br>While the engine is off the revs make place for the electric power: blue to the right as the motor drives, green to the left as it charges, and EV in place of the revs. With the Paget96 Garage app Electric running the power shows in kW too.<br><br>A car without a plug-in battery shows nothing new.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>9. Plug-in hybrids</b><br><br>Hybrid values in Settings, for plug-in hybrids and electric cars: the battery's charge and the driving mode under the revs.<br><br>While the engine is off the revs make place for the electric power: blue to the right as the motor drives, green to the left as it charges, and EV in place of the revs. With the Paget96 Garage app Electric running the power shows in kW too.<br><br>A car without a plug-in battery shows nothing new.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/from-the-steering-wheel.gif" width="400" alt="From the steering wheel"></td>
-<td><b>9. From the steering wheel</b><br><br>By a held key, in Settings: HUD on / off, Next layout, or Next values for the cluster's Six values. Choose shows which key the car saw; OK keeps it. Hold it for about 2 seconds, parked or driving, with the app closed too.<br><br>Pick the key while standing. One that another Garage app uses is refused.<br><br>No such key on your wheel: put HUD on one of the car's favourite buttons and set When the app opens.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>10. From the steering wheel</b><br><br>By a held key, in Settings: HUD on / off, Next layout, or Next values for your values on the HUD or the cluster. Choose shows which key the car saw; OK keeps it. Hold it for about 2 seconds, parked or driving, with the app closed too.<br><br>Pick the key while standing. One that another Garage app uses is refused.<br><br>No such key on your wheel: put HUD on one of the car's favourite buttons and set When the app opens.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
-<td><b>10. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a phone rings it stays off; once the call is answered it is back and stays for the whole call.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
+<td><b>11. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a phone rings it stays off; once the call is answered it is back and stays for the whole call.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/where-it-sits.gif" width="400" alt="Where it sits"></td>
-<td><b>11. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.<br><br>Around BMW's speed, in Settings (iDrive 7, not tried on a car yet), keeps ours above BMW's row, with a call's time and the cruise speed beside it.<br><br>iDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.</td>
+<td><b>12. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.<br><br>Around BMW's speed, in Settings (iDrive 7, not tried on a car yet), keeps ours above BMW's row, with a call's time and the cruise speed beside it.<br><br>iDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/after-the-car-starts.gif" width="400" alt="After the car starts"></td>
-<td><b>12. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
+<td><b>13. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/instrument-cluster.gif" width="400" alt="Instrument cluster"></td>
-<td><b>13. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or four or six values you pick on the page Readings, between BMW's dials with the tyre pressures under them (Six values).<br><br>Our dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.<br><br>Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.<br><br>While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>14. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or four or six values you pick on the page Readings, between BMW's dials with the tyre pressures under them (Six values).<br><br>Our dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.<br><br>Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.<br><br>While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/bmw-s-part-of-the-cluster.gif" width="400" alt="BMW&#x27;s part of the cluster"></td>
-<td><b>14. BMW's part of the cluster</b><br><br>BMW's warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.<br><br>The picture comes two minutes after the car's display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.<br><br><b>Not tried on a car yet.</b></td>
+<td><b>15. BMW's part of the cluster</b><br><br>BMW's warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.<br><br>The picture comes two minutes after the car's display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.<br><br><b>Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/phone-map-on-cluster.gif" width="400" alt="Phone map on cluster"></td>
-<td><b>15. Phone map on cluster</b><br><br>Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.<br><br>Size of the map picks where: between the dials, behind them, or across the whole cluster, with speed and revs as two scales at the edges and the speed in a small window. Our dials and Six values take the face of Modern dials there. The big sizes need a newer Cluster renderer and Maps on cluster, and the phone connected once more after this app was installed. Android Auto sends them over 5 GHz Wi-Fi only. Until the map is there, and when it goes, our usual dials stay up.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>16. Phone map on cluster</b><br><br>Phone map on cluster puts the map of CarPlay or Android Auto between our dials, with up to three values under it: a low tyre and whatever is past its limit come first. Maps on cluster from the Store draws the map; without one the middle stays as it is.<br><br>Size of the map picks where: between the dials, behind them, or across the whole cluster, with speed and revs as two scales at the edges and the speed in a small window. Our dials and Six values take the face of Modern dials there. The big sizes need a newer Cluster renderer and Maps on cluster, and the phone connected once more after this app was installed. Android Auto sends them over 5 GHz Wi-Fi only. Until the map is there, and when it goes, our usual dials stay up.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/equalizer-on-cluster.gif" width="400" alt="Equalizer on cluster"></td>
-<td><b>16. Equalizer on cluster</b><br><br>Equalizer on cluster shows the song between Steel, Classic and Modern dials: its name, the artist, how far it is and columns of light. With the map behind the dials or across the cluster it stands small above it.<br><br>The columns are an animation: they move while the car says that music plays and rest when it stops. The car does not let apps hear the sound. It works with Bluetooth, CarPlay, Android Auto and USB; the radio sends no song.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>17. Equalizer on cluster</b><br><br>Equalizer on cluster shows the song between Steel, Classic and Modern dials: its name, the artist, how far it is and columns of light. With the map behind the dials or across the cluster it stands small above it.<br><br>The columns are an animation: they move while the car says that music plays and rest when it stops. The car does not let apps hear the sound. It works with Bluetooth, CarPlay, Android Auto and USB; the radio sends no song.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>17. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>18. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>18. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
+<td><b>19. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera and our page opens with the report. Tap Open GitHub, sign in (free), write what happened and send it. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you send it from your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>19. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>20. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->
