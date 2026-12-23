@@ -360,8 +360,8 @@ def build_ui(spec, language='en', hmi='ID7'):
         # embed (iDrive 7): the A4A page state, which mgu-render-hmi turns into an app box the HMI keeps still
         # (no status-bar overlay flipping between full and normal), as the MGU Store does
         if kind == 'canvas' and scr.get('embed'):
-            # 'full': mgu-render's whole-screen page (its PR 382), the HMI's strip and < over the app
-            widget = 'LT_State_A4A_StockExchange' if scr.get('embed') == 'full' else 'LT_State_A4A_WelcomeApp'
+            # 'full': p96-renderd's own whole-screen page (renderer/js/hmi_template.js), the HMI's strip and < over the app
+            widget = 'LT_State_A4A_DailyWeather' if scr.get('embed') == 'full' else 'LT_State_A4A_WelcomeApp'
         if id8:
             widget = STATE8
         cont = {'type': 'state', 'name': scr['name'], 'components': {}}

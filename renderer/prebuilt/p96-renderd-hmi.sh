@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage, p96-renderd. See NOTICE.
 #
-# p96-renderd-hmi.sh [--build] DIR OUT - the whole-screen page template of p96-renderd (mgu-store PR 382's
-# LT_State_A4A_StockExchange, for our own ivi surface), beside the Store renderer's page box template.
+# p96-renderd-hmi.sh [--build] DIR OUT - the whole-screen page template of p96-renderd
+# (LT_State_A4A_DailyWeather, for our own ivi surface), beside the Store renderer's own templates.
 #
 # DIR holds hmi_template.js and p96-renderd.conf (default: this script's directory); OUT keeps the template made for
 # this HmiMain3D (default: hmi beside DIR, DIR being <root>/current).
@@ -17,7 +17,8 @@
 # page with it. It copies its template into the Store renderer's copy of the widgets (/run/mgu-render/hmi-widget, the
 # directory mounted over the HMI's), and only when
 #   - that copy is mounted (the Store renderer put its page box template in this boot), and
-#   - it holds no whole-screen template yet (a Store renderer with PR 382 has its own: then that one serves it), and
+#   - it holds no file of that name yet (the Store renderer's wide pages have other names, see hmi_template.js; one that
+#     takes ours as well keeps it, and the apps draw in their layer), and
 #   - the HMI came up healthy the last times with ours (two starts in a row without that and ours stays out until it
 #     is made again: a new HmiMain3D or p96-renderd version).
 # Then the marker tells p96-renderd the template is there, with its layout, surface and box (pages.h).
@@ -31,7 +32,7 @@ RUN=${P96_STORE_RUN:-/run/mgu-render/hmi-widget}
 MARKER=${P96_MARKER:-/run/p96-renderd-hmi/hmi-template}
 NODE=${P96_NODE:-node}
 LIMIT=${P96_LIMIT:-120}
-NAME=A4A_StockExchange
+NAME=A4A_DailyWeather
 FILE=LT_State_$NAME.pbw
 MAX=2
 
@@ -100,7 +101,7 @@ if ! grep -q " $WIDGETS " /proc/self/mountinfo 2>/dev/null && ! grep -q " $WIDGE
 	exit 0
 fi
 if [ -e "$RUN/$FILE" ]; then
-	say "the Store renderer has its own whole-screen template: ours stays out"
+	say "the Store renderer has a template named $NAME itself: ours stays out"
 	exit 0
 fi
 N=$OUT/strikes

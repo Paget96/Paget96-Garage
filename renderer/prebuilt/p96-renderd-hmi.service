@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage, p96-renderd. See NOTICE.
 # p96-renderd's whole-screen page template, added to the Store renderer's widget copy before the HMI starts
-# (p96-renderd-hmi.sh). It mounts nothing; without the Store renderer's page template, or with its own whole-screen
-# one, it adds nothing and the apps draw as before.
+# (p96-renderd-hmi.sh). It mounts nothing; without the Store renderer's page template, or with one of our name,
+# it adds nothing and the apps draw as before.
 [Unit]
 Description=p96-renderd whole-screen page template for the HMI
 DefaultDependencies=no

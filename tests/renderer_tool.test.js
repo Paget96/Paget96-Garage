@@ -65,6 +65,42 @@ check('it changes nothing that is not its own: no drop-ins, no preload, no mount
     assert.ok(!ours.shared_path, 'never the community socket');
     assert.ok(!ours.bridge_path, 'never display-bridge\'s socket');
 });
+// The Store's renderer makes page templates of its own; from 0.7.0 one had the name ours had, so ours was left out at
+// every start and the apps drew in their layer, over the car's volume bar (found 2026-12-23).
+check('the whole-screen page has a name the Store\'s renderer does not use, the same one everywhere', () => {
+    const name = require(path.join(ROOT, 'renderer', 'js', 'hmi_template.js')).FULL_TEMPLATE.replace('eGfxIdWidgetType_', '');
+    ['LT_State_A4A_WelcomeApp', 'LT_State_A4A_StockExchange', 'LT_State_A4A_NewsDetailsPlayer', 'LT_State_A4A_WeatherOverviewPlayer']
+        .forEach((n) => assert.notStrictEqual(name, n));
+    const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
+    assert.strictEqual('LT_State_' + /^NAME=(\S+)$/m.exec(read('renderer', 'systemd', 'p96-renderd-hmi.sh'))[1], name, 'the boot script');
+    assert.strictEqual(/widget = '(\w+)' if scr\.get\('embed'\) == 'full'/.exec(read('kit', 'tools', 'build.py'))[1], name, 'the page of an app');
+    assert.ok(read('lib', 'report.js').includes("'" + name + ".pbw'"), 'the report');
+});
+// the boot script itself, beside the templates of the Store's renderer 0.8.3 (needs a shell and /proc: not on Windows)
+if (fs.existsSync('/proc/self/mountinfo')) check('at a start our template goes in beside the Store renderer\'s', () => {
+    const os = require('os'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hmi-'));
+    try {
+        const cur = path.join(T, 'current'), run = path.join(T, 'run'), out = path.join(T, 'hmi');
+        [cur, run].forEach((d) => fs.mkdirSync(d));
+        ['p96-renderd-hmi.sh', 'hmi_template.js', 'p96-renderd.conf'].forEach((f) => fs.copyFileSync(path.join(PRE, f), path.join(cur, f)));
+        fs.writeFileSync(path.join(T, 'HmiMain3D'), 'hmi');
+        ['WelcomeApp', 'StockExchange', 'NewsDetailsPlayer', 'WeatherOverviewPlayer'].forEach((n) =>
+            fs.writeFileSync(path.join(run, 'LT_State_A4A_' + n + '.pbw'), 'store'));
+        // the generator's stand-in, by the real one's names: HmiMain3D is only in the car
+        fs.writeFileSync(path.join(T, 'node'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = --out ] && o=$2; shift; done\n' +
+            'echo ours > "$o/' + require(path.join(PRE, 'hmi_template.js')).FULL_TEMPLATE.replace('eGfxIdWidgetType_', '') + '.pbw"\n' +
+            'echo "full 0x50390501 0 0 1920 720" > "$o/boxes"\n', { mode: 0o755 });
+        // /proc is a mount on every Linux: the stand-in for the Store's mount over the HMI's widgets
+        const env = Object.assign({}, process.env, { P96_HMI: path.join(T, 'HmiMain3D'), P96_WIDGETS: '/proc', P96_STORE_RUN: run,
+            P96_MARKER: path.join(T, 'marker'), P96_NODE: path.join(T, 'node'), P96_LIMIT: '5' });
+        const sh = (...a) => cp.execFileSync('sh', [path.join(cur, 'p96-renderd-hmi.sh'), ...a, cur, out], { env: env, stdio: 'ignore' });
+        sh('--build');
+        sh();
+        assert.ok(/ added \(surface 0x50390501\)$/m.test(fs.readFileSync(path.join(out, 'boot'), 'utf8')), fs.readFileSync(path.join(out, 'boot'), 'utf8'));
+        assert.strictEqual(fs.readFileSync(path.join(T, 'marker'), 'utf8').trim(), 'full 0x50390501 0 0 1920 720');
+        assert.strictEqual(fs.readFileSync(path.join(run, 'LT_State_A4A_StockExchange.pbw'), 'utf8'), 'store', 'the Store\'s stays as it is');
+    } finally { fs.rmSync(T, { recursive: true, force: true }); }
+});
 check('it does not claim to be "a renderer": the Store\'s renderer can never be removed because of it', () => {
     assert.ok(!comp.mguProvides);
     const t = (repo.tools || []).find((x) => x.id === 'p96-renderd');
@@ -81,7 +117,7 @@ check('every Garage app requires it at the tool\'s version, so the Store install
 });
 check('new contents have a new version: a car that has this version is never offered other files under the same number', () => {
     // after new files: raise the version in component.json and in every app's requires, then put both here
-    const RELEASED = { version: '0.3.13', sha256: '6d5384d1aabbf917837570fe4284d039000d7ca8dbdbad6add5546ee44d1f2eb' };
+    const RELEASED = { version: '0.3.14', sha256: '6d5384d1aabbf917837570fe4284d039000d7ca8dbdbad6add5546ee44d1f2eb' };
     const h = require('crypto').createHash('sha256');
     ['p96-renderd', 'garage_car.bin', 'garage_cabin.bin', 'garage_drift.bin'].forEach((f) => h.update(fs.readFileSync(path.join(PRE, f))));
     assert.deepStrictEqual({ version: comp.version, sha256: h.digest('hex') }, RELEASED);

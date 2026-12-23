@@ -46,7 +46,11 @@ const AREA = { x: 104, w: 1796, h: 632 };
 // Its name is one HmiMain3D knows but no stock widget defines (on P18_23w44.2-1-3, with the A4A WelcomeApp template:
 // A4A_DailyWeather, A4A_NewsDetailsPlayer, A4A_Player_PreviewBar, A4A_StockExchange, A4A_WeatherOverviewPlayer,
 // PopupFullWide). A page that names it gets this layout.
-const FULL_TEMPLATE = 'eGfxIdWidgetType_LT_State_A4A_StockExchange';
+// Ours is A4A_DailyWeather: since 0.7.0 the Store's renderer (mgu-render) makes A4A_StockExchange, A4A_NewsDetailsPlayer
+// and A4A_WeatherOverviewPlayer itself, for its own wide pages. Two files cannot define one name, so with
+// A4A_StockExchange ours was left out at every start and our apps stayed in their layer, over the car's volume bar.
+// The page of an app names this widget too (kit/tools/build.py), p96-renderd-hmi.sh and lib/report.js its file.
+const FULL_TEMPLATE = 'eGfxIdWidgetType_LT_State_A4A_DailyWeather';
 const FULL = { x: 0, w: 1920, h: 720 };
 
 /* Identifier name -> number from HmiMain3D's table of pointers to names. */
