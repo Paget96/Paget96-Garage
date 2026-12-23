@@ -1,7 +1,7 @@
 {
   "id": "p96-sound",
   "kind": "tool",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "title": "Paget96 Garage engine sound",
   "description": "Makes the engine sound of the Garage app Active Sound. Installed with it. Quiet and doing nothing while the app is off.",
   "mguHmi": [

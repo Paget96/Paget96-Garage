@@ -30,6 +30,7 @@ const Report = require('./garage_report');
 const M = require('./model');
 const P = require('./pages');
 const { Synth } = require('./synth');
+const Bmw = require('./bmwsound');
 const { Route } = require('./route');
 const { callState, RING_MS, CALL_MAX_MS } = require('./garage_sound');
 const G = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();   // built app, repo
@@ -190,8 +191,11 @@ mgu.run({
             engine: (id) => { settings.set('engine', id, 'user'); tick(); },
             step: (k, d) => { settings.set(k, M.clamp(Number(val(k)) + d, 0, 100), 'user'); tick(); },
         };
+        // read once, when a report is opened: the names go whole into the log, the first few into the report
+        let bmwSaid = null;
+        const bmw = () => { if (!bmwSaid) { bmwSaid = Bmw.read(fs); Bmw.said(bmwSaid, 80).forEach((x) => log.info(x)); } return bmwSaid; };
         st.report = Report.forApp(ctx, { details: () => ['Sound: ' + (S.on ? 'on' : 'off') + ', ' + S.why + (S.problem ? ', problem: ' + S.problem : '') + ', engine ' + val('engine') + ', volume ' + val('volume'),
-            'Load from: ' + (load.by || 'nothing yet') + ', taken ' + S.taken.length + ' times', synth.line()].concat(route.lines()) });
+            'Load from: ' + (load.by || 'nothing yet') + ', taken ' + S.taken.length + ' times', synth.line()].concat(route.lines(), Bmw.said(bmw(), 4)) });
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
         ui.onClick('BTN_SETTINGS', () => { st.page = st.page === 'settings' ? 'main' : 'settings'; });

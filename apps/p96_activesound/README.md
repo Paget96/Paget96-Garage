@@ -53,6 +53,9 @@ Broadcast signals only: the engine speed and torque, the speed, the gear, the ca
 cluster's clock and the ambient light's colour. It asks the head unit's audio manager to play its sound and what else
 plays. With the wheel key on, also the wheel's keys, read only. It uses no internet.
 
+When you open Send a report, it also looks through the head unit's own list of signals for the names of BMW's engine
+sound setting. Names only, nothing is asked of the car or changed.
+
 ## Limits
 
 - **Beeps the car makes by itself while you drive forward are not announced to apps.** The sound does not lower them, but
