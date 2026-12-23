@@ -4,9 +4,10 @@
 /**
  * The HUD app run whole on a pretend car: main.js started with the kit's own modules and a fake head unit, the glass
  * replaced by a recorder. Checks that main.js starts without an error, that the turn signal, the blind spot and Auto
- * Hold reach the frames for the glass (T771, T785), and that nothing is written to the car.
+ * Hold reach the frames for the glass (T771, T785), that a held wheel key switches the HUD on a parked car that sends
+ * nothing new and on the road, without the app ever opened (T806), and that nothing is written to the car.
  *
- *   node tests/p96_hud.smoke.js        (Node 8 or newer; about 10 s)
+ *   node tests/p96_hud.smoke.js        (Node 8 or newer; about 40 s)
  */
 const assert = require('assert');
 const fs = require('fs');
@@ -22,11 +23,19 @@ fs.readdirSync(path.join(ROOT, 'lib')).filter((f) => /\.js$/.test(f)).forEach((f
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
 fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');
 
-const watchers = {}, sent = [], logs = [];
+const watchers = {}, sent = [], logs = [], tasu = [];
+let down = null;      // the place in the body unit's key list that is held now
+fs.writeFileSync(path.join(dir, 'data', 'wheelkey.json'), JSON.stringify({ key: { at: 7, down: [1], rest: 0 } }));
 const signals = {
     watch(iface, inst, handlers) { (watchers[iface] = watchers[iface] || []).push(handlers); return Promise.resolve({ iface: iface, available: true, refresh() {}, shutdown: () => Promise.resolve() }); },
-    proxy() { return Promise.resolve({ fake: true }); }, on() { return Promise.resolve(); }, onAvailable(p, fn) { setTimeout(() => fn(true), 10); return Promise.resolve(); },
-    call(p, method, req) { sent.push(req); return Promise.resolve('NO_ERROR'); },
+    proxy() { return Promise.resolve({ fake: true }); }, on(p, n, fn) { tasu.push(fn); return Promise.resolve(); }, onAvailable(p, fn) { setTimeout(() => fn(true), 10); return Promise.resolve(); },
+    call(p, method, req) {
+        sent.push(req);
+        const d = Array.prototype.slice.call(req.udsData || []), keys = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        if (down !== null) keys[down] = 1;
+        if (req.targetAddress === 0x40 && d[0] === 0xE4 && d[1] === 0xB4) setTimeout(() => tasu.forEach((h) => h({ udsResponse: Buffer.from([0, 0, 0, 0, 0, 0, 0x40, 0, 0, 0x62, 0xE4, 0xB4].concat(keys)) })), 5);
+        return Promise.resolve('NO_ERROR');
+    },
 };
 const send = (iface, field, v) => (watchers[iface] || []).forEach((w) => { if (w[field]) w[field](v); });
 const store = { hudOn: 'on', hudLayout: 'drive' }, changes = [];
@@ -89,6 +98,23 @@ process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
     settings.set('openAction', 'layout'); open(); assert.strictEqual(store.hudLayout, 'track'); await sleep(500);
     assert.strictEqual(last.flap.title, 'Layout: Track');
     settings.set('openAction', 'onoff'); open(); assert.strictEqual(store.hudOn, 'off'); open(); assert.strictEqual(store.hudOn, 'on');
+    // the wheel key picked before this start, the app closed: nothing is asked while the setting is off
+    const keyAsks = () => sent.filter((q) => q.targetAddress === 0x40 && q.udsData && q.udsData[0] === 0xE4).length;
+    const held = async (ms, kmh) => { for (const q of [[1200, null], [ms, 7], [1200, null]]) { down = q[1]; for (let i = 0; i < q[0]; i += 100) { if (kmh) drive(kmh); await sleep(100); } } };
+    settings.set('openAction', 'none'); assert.strictEqual(keyAsks(), 0);
+    settings.set('hudKey', 'onoff');
+    // parked, ignition on, engine off: the speed was said once and then nothing for longer than any value stays fresh
+    send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 7 });
+    send(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 0 }); await sleep(4000);
+    await held(2200, 0); assert.strictEqual(store.hudOn, 'off', 'a silent parked car: the HUD goes\n' + logs.slice(-8).join('\n'));
+    await held(2200, 0); assert.strictEqual(store.hudOn, 'on', 'and comes back');
+    await held(500, 0); assert.strictEqual(store.hudOn, 'on', 'a tap does nothing');
+    // on the road the same
+    send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 10 });
+    await held(2200, 90); assert.strictEqual(store.hudOn, 'off', 'driving: the HUD goes');
+    await held(2200, 90); assert.strictEqual(store.hudOn, 'on');
+    send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 3 }); await sleep(600);
+    const asks = keyAsks(); await held(2200, 0); assert.strictEqual(keyAsks(), asks, 'the ignition off: not asked'); assert.strictEqual(store.hudOn, 'on');
     sent.forEach((q) => assert.ok([0x22, 0x01, 0x06, 0x09, 0x19, 0x3E].indexOf(q.serviceID) >= 0, 'not a read: ' + q.serviceID));
     const bad = logs.filter((s) => /TypeError|ReferenceError|is not a function/.test(s));
     assert.deepStrictEqual(bad, []);

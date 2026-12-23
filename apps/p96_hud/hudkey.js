@@ -3,7 +3,7 @@
 'use strict';
 /**
  * The HUD from the steering wheel: Settings, By a held key (off by default): HUD on / off, or the next layout, by a wheel
- * key held 1 to 3 seconds while the car stands. The driver picks the key (lib/keypage.js): none is assumed, and one that
+ * key held 1 to 3 seconds, parked or driving: nothing is written to the car. The driver picks the key (lib/keypage.js): none is assumed, and one that
  * another Garage app answers to does nothing here. While the setting is off and no key is being picked nothing is read.
  * Without such keys: When the app opens does the same from one of the car's favourite buttons.
  *
@@ -41,11 +41,13 @@ class HudKey {
         try { const j = JSON.parse(o.fs.readFileSync(o.file, 'utf8')); if (j && j.key && WK.same(WK.keyOf(j.key), j.key)) this.key = WK.keyOf(j.key); } catch (e) { /* none picked yet */ }
         const action = () => (o.demo() ? null : actionOf(o.action()));
         this.active = () => !!action() && !!this.key && !this.clash;
-        this.hold = new WK.Hold({ log: o.log, signals: o.signals, now: o.now, on: this.active, key: () => this.key || WK.CANCEL, car: o.car, read: o.read,
+        this.hold = new WK.Hold({ log: o.log, signals: o.signals, now: o.now, on: this.active, key: () => this.key || WK.CANCEL, car: o.car, read: o.read, moving: true,
             onHold: () => { if (this.look()) return; o.log.info('wheel key held: ' + action()); o.run(action()); } });
         this.page = new KeyPage({ hold: this.hold, app: APP, key: () => this.key || WK.CANCEL, live: o.live, now: o.now, table: o.table,
             save: (k) => this.pick(k), other: 'Put HUD on one of the car\'s favourite buttons instead. With Settings, When the app opens, one press does the same.' });
     }
+    /** For Send a report: nothing while the setting is off. */
+    lines() { return actionOf(this.o.action()) ? ['HUD by a held key: ' + (this.key ? this.clash ? 'taken by ' + this.clash : 'on' : 'no key picked')].concat(this.hold.lines()) : []; }
     pick(k) {
         this.key = k; this.o.log.info('wheel key: ' + WK.nameOf(k)); this.tell();
         try { durable.writeWhole(this.o.file, JSON.stringify({ key: k }), { fs: this.o.fs }); } catch (e) { this.o.log.warn('wheel key: not saved: ' + (e && e.message || e)); }

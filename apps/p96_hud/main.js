@@ -588,7 +588,8 @@ mgu.run({
         const hudKey = new HK.HudKey({ log: log, signals: ctx.signals, file: path.join(ctx.dataDir, 'wheelkey.json'), fs: fs, now: () => Steady.now(),
             action: () => val('hudKey'), demo: usingDemo, run: runHud,
             live: () => !keyLink || keyLink.available,
-            car: () => ({ speed: Steady.now() - sampleAt < 2500 ? (car.data() || {}).speed : null, cond: carState.state, awake: carState.ignition() !== false }),
+            // a parked car sends its speed only when it changes: an old exact 0 stands while the ignition is known to be on
+            car: () => ({ speed: (car.data() || {}).speed === 0 && carState.ignition() || Steady.now() - sampleAt < 2500 ? (car.data() || {}).speed : null, cond: carState.state, awake: carState.ignition() !== false }),
             read: async () => {
                 if (!keyLink) { const l = new ReadOnlyDiag(ctx.signals, log); await l.init(); keyLink = l; }
                 return keyLink.read(0x40, 0xE4B4, 1600);
@@ -616,7 +617,7 @@ mgu.run({
         }, true), 250);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
-        st.report = Report.forApp(ctx, { details: () => speedLag.lines().concat(gaps.lines(), around.lines()) }); st.keys = hudKey.page;
+        st.report = Report.forApp(ctx, { details: () => speedLag.lines().concat(gaps.lines(), around.lines(), hudKey.lines()) }); st.keys = hudKey.page;
         ui.onVisible(guard.wrap('shown', (name, on) => { if (name === 'MAIN') setShown(on); }));
         if (ui.isVisible('MAIN')) setShown(true);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };

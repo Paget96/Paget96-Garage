@@ -169,9 +169,10 @@ test('picking and trying a key is for a standing car, also here', async () => {
     r.speed = 0; await r.run(1000); assert.ok(fed > 0);
     r.k.watch(null); r.speed = 50; assert.ok(r.k.ready());
 });
-test('every other hold stays for a standing car', () => {
+// (the HUD's hold writes nothing to the car)
+test('every hold but the flap\'s and the HUD\'s stays for a standing car', () => {
     const own = (f) => fs.readFileSync(path.join(__dirname, '..', 'apps', f), 'utf8');
-    ['p96_hud/hudkey.js', 'p96_standby/wheelbutton.js', 'p96_lights/main.js', 'p96_health/main.js', 'p96_video/main.js'].forEach((f) => {
+    ['p96_standby/wheelbutton.js', 'p96_lights/main.js', 'p96_health/main.js', 'p96_video/main.js'].forEach((f) => {
         assert.ok(/WK\.Hold\(/.test(own(f)), f); assert.ok(!/moving: true/.test(own(f)), f + ' holds on the road');
     });
 });
