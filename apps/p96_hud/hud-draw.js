@@ -681,8 +681,11 @@ function fade(cv) {
         // only the rim is touched each frame (D36): the middle stays as drawn
         EDGE = Int32Array.from(edge);
     }
-    for (let k = 0; k < EDGE.length; k++) {
-        const i = EDGE[k], m = MASK[i], p = i * 4;
+    const E = EDGE, M = MASK;
+    for (let k = 0; k < E.length; k++) {
+        const i = E[k], m = M[i], p = i * 4;
+        // most of the rim is bare glass, black and solid: only its alpha changes
+        if ((d[p] | d[p + 1] | d[p + 2]) === 0 && d[p + 3] === 255) { d[p + 3] = m; continue; }
         d[p] = d[p] * m / 255; d[p + 1] = d[p + 1] * m / 255; d[p + 2] = d[p + 2] * m / 255; d[p + 3] = d[p + 3] * m / 255;
     }
 }

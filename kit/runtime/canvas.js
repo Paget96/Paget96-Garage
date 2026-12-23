@@ -536,8 +536,9 @@ class Canvas {
         const A = f.alpha, AW = f.atlasW;
         const tw = gw * scale, th = gh * scale;
         const x0 = Math.floor(dx), y0 = Math.floor(dy);
-        const pxA = Math.max(0, x0), pxB = Math.min(this.w, Math.ceil(dx + tw));
-        for (let py = Math.max(0, y0); py < Math.min(this.h, Math.ceil(dy + th)); py++) {
+        const pxA = Math.max(0, x0), pxB = Math.min(this.w, Math.ceil(dx + tw)), pyB = Math.min(this.h, Math.ceil(dy + th));
+        const d = this.d, W = this.w, cr = c[0], cg = c[1], cb = c[2], ca = c[3] / 255;
+        for (let py = Math.max(0, y0); py < pyB; py++) {
             const sy = (py + 0.5 - dy) / scale - 0.5;
             if (scale === 1) {
                 const ry = Math.round(sy), rowOk = ry >= 0 && ry < gh, rb = (gy + ry) * AW + gx;
@@ -550,13 +551,22 @@ class Canvas {
             }
             const iy = Math.floor(sy), fy = sy - iy;
             const r0 = iy >= 0 && iy < gh, r1 = iy + 1 >= 0 && iy + 1 < gh, b0 = (gy + iy) * AW + gx, b1 = b0 + AW;
-            for (let px = pxA; px < pxB; px++) {
+            for (let px = pxA, i = (py * W + pxA) * 4; px < pxB; px++, i += 4) {
                 const sx = (px + 0.5 - dx) / scale - 0.5;
                 const ix = Math.floor(sx), fx = sx - ix;
                 const c0 = ix >= 0 && ix < gw, c1 = ix + 1 >= 0 && ix + 1 < gw;
-                const v = (r0 && c0 ? A[b0 + ix] : 0) * (1 - fx) * (1 - fy) + (r0 && c1 ? A[b0 + ix + 1] : 0) * fx * (1 - fy)
-                    + (r1 && c0 ? A[b1 + ix] : 0) * (1 - fx) * fy + (r1 && c1 ? A[b1 + ix + 1] : 0) * fx * fy;
-                if (v > 0) this._blend(px, py, c, v / 255);
+                const v00 = r0 && c0 ? A[b0 + ix] : 0, v01 = r0 && c1 ? A[b0 + ix + 1] : 0;
+                const v10 = r1 && c0 ? A[b1 + ix] : 0, v11 = r1 && c1 ? A[b1 + ix + 1] : 0;
+                if ((v00 | v01 | v10 | v11) === 0) continue;                 // the empty part of the letter's box
+                const v = v00 * (1 - fx) * (1 - fy) + v01 * fx * (1 - fy) + v10 * (1 - fx) * fy + v11 * fx * fy;
+                // _blend's sums, inlined
+                const sa = ca * (v / 255);
+                if (sa <= 0) continue;
+                const da = d[i + 3] / 255, k = da * (1 - sa), oa = sa + k;
+                d[i] = (cr * sa + d[i] * k) / oa;
+                d[i + 1] = (cg * sa + d[i + 1] * k) / oa;
+                d[i + 2] = (cb * sa + d[i + 2] * k) / oa;
+                d[i + 3] = oa * 255;
             }
         }
     }

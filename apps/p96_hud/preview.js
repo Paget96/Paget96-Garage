@@ -45,11 +45,14 @@ function draw(cv, x, y, w, h, f, place) {
         // blend) and faded like the road under it (D36: only the lit pixels are worked on, the rest is one copy)
         const o = out.d, s = hudCv.d, r = road.d, M = geo;
         o.set(M.faded);
-        for (let n = 0; n < M.n; n++) {
-            const si = M.si[n];
-            if (!(s[si] | s[si + 1] | s[si + 2])) continue;
-            const oi = M.oi[n], q = M.q[n];
-            for (let c = 0; c < 3; c++) { const bb = s[si + c] * 0.95; o[oi + c] = (255 - (255 - r[oi + c]) * (255 - bb) / 255) * q; }
+        const S = M.si, O = M.oi, Q = M.q, N = M.n;
+        for (let n = 0; n < N; n++) {
+            const si = S[n], a = s[si], b = s[si + 1], c = s[si + 2];
+            if ((a | b | c) === 0) continue;
+            const oi = O[n], q = Q[n];
+            o[oi] = (255 - (255 - r[oi]) * (255 - a * 0.95) / 255) * q;
+            o[oi + 1] = (255 - (255 - r[oi + 1]) * (255 - b * 0.95) / 255) * q;
+            o[oi + 2] = (255 - (255 - r[oi + 2]) * (255 - c * 0.95) / 255) * q;
         }
         send();
     }
