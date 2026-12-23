@@ -2,14 +2,14 @@
   "id": "p96_activesound",
   "title": "Active Sound",
   "description": "The sound of another engine through your car's speakers, made live from your engine's own speed and torque: eight engines to choose from, over your music. Off until you switch it on, quiet for calls, reverse and the car's voice. Nothing is written to the car. New, not tried in a car yet: beeps the car makes by itself while you drive forward do not lower it",
-  "version": "0.0.3",
+  "version": "0.0.5",
   "draft": true,
   "vendor": "custom",
   "loggingId": "PGA1",
   "iconGlyph": "speaker",
   "autostart": true,
   "mguHmi": ["ID7"],
-  "requires": {"p96-renderd": "0.3.15", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1", "p96-sound": "0.1.0"},
+  "requires": {"p96-renderd": "0.3.15", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.3.1", "p96-sound": "0.1.1"},
   "buttons": true,
   "signals": {
     "org.genivi.am.commandinterface.CommandControl": {

@@ -3,7 +3,7 @@
 #ifndef P96_SOUND_H
 #define P96_SOUND_H
 #include <stdint.h>
-#define P96_VERSION "0.1.0"
+#define P96_VERSION "0.1.1"
 #define SOCKET "/run/p96-sound/engine.sock"
 
 /* The app to the service, 32 bytes, all of it each time (little endian; apps/p96_activesound/synth.js writes the same). */
