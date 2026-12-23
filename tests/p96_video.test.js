@@ -399,7 +399,7 @@ test('pages: the picture while driving only with the setting, its two dialogs, a
     drawn({}, {});
     const main = fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_video', 'main.js'), 'utf8');
     assert.ok(/if \(k === 'moving'\) \{ if \(x === true\) warnOpen = true; else setMoving\(false\); return; \}/.test(main), 'a press on the switch opens the warning, it does not turn it on');
-    assert.ok(/car: \(\) => \(\{ speed: speedNow\(\)/.test(main));
+    assert.ok(/car: \(\) => \(\{ speed: park\.speed === 0 && carState && carState\.ignition\(\) \? 0 : speedNow\(\)/.test(main)); assert.ok(!/moving: true/.test(main));
 });
 test('the picture over the whole area: from the left edge of the screen, under the car\'s strip, filled or whole', () => {
     const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, a + ' ' + b);

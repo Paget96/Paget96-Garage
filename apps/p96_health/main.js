@@ -1422,7 +1422,8 @@ mgu.run({
         setInterval(safe('wheel key table', tellKey), 1000);
         const keepHold = new WK.Hold({ log: log, signals: ctx.signals, key: keepKey, now: () => Steady.now(),
             on: () => keepOn() && !keyTaken && link.available,
-            car: () => ({ speed: fresh(live.speed, live.speedAt, Steady.now(), 2500), cond: carState, awake: carState === null ? fresh(live.rpm, live.rpmAt, Steady.now(), 5000) > 0 : carState >= 7 }),
+            // a parked car sends its speed only when it changes: an old exact 0 stands while the ignition is on (F554)
+            car: () => ({ speed: live.speed === 0 && carState >= 7 ? 0 : fresh(live.speed, live.speedAt, Steady.now(), 2500), cond: carState, awake: carState === null ? fresh(live.rpm, live.rpmAt, Steady.now(), 5000) > 0 : carState >= 7 }),
             read: () => link.readKey(),
             onHold: () => {
                 recorder.mark('other', Steady.now(), Date.now());

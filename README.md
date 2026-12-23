@@ -62,7 +62,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 | Hold it for | And |
 |---|---|
 | **Exhaust**, about 2 s | the flap opens, closes or goes back to auto while you still hold it, also while you drive, and a sign says what it did, on the HUD or the iDrive 7 cluster, with a tone if you want one |
-| **HUD**, 1 to 3 s | the head-up picture goes on or off, or to its next layout |
+| **HUD**, 1 to 3 s | the head-up picture goes on or off, or to its next layout, also while you drive |
 | **Lights**, 2 s | Night: the whole ambient light off, and back with the next hold |
 | **Standby**, on its screen | the next page, or the steering wheel heating |
 | **Datalog**, 4 s | xDrive off and on again, on the stability units where it is confirmed; for a closed road or a track |
@@ -71,7 +71,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 | **The high beam stalk**, 2 to 5 quick pulls | your light show starts; holding the stalk stops it |
 
 - **Off until you turn it on**, works with the app closed (Standby and Video: while they are on the screen), and only while the
-  car stands with the ignition on; the exhaust flap also on the road (New). A short press stays the button's own job.
+  car stands with the ignition on; the exhaust flap and the HUD also on the road (New). A short press stays the button's own job.
 - **Safe by design.** The buttons are only read. Resume and anything named after the brakes, gears, stability, the engine,
   hazard lights or cruise control is refused, and so is a key another Garage app already uses. Tap the key's name to try it.
 - **No keys listed by your car?** The app says so, and the same functions work from a favourite button (Settings, When the app opens).

@@ -6,6 +6,7 @@ process.env.GARAGE_MENU = 'off';
  * Health and Video run whole with a fake head unit whose body unit lists the wheel's keys (T806):
  *   - off (the default) no request for the keys goes out; on, a 2 s hold while standing does the job once, moving nothing
  *   - the settings page opens the window that picks a key; the key held there becomes the app's, and is saved
+ *   - a parked car with the engine off, which says its speed once and then nothing: the hold works (F554)
  *   - Video asks for the keys only while a video plays or is paused
  *
  *   node tests/wheelkey_apps.smoke.js       (about 40 s)
@@ -36,7 +37,7 @@ if (!name) {
 
     /* ---------- the pretend car: standing or moving, and one key down or none ---------- */
     const keyAsks = [], tasu = [], watchers = {}, warned = [];
-    let down = null, kmh = 0;
+    let down = null, kmh = 0, quiet = false;
     const signals = {
         watch(iface, inst, handlers) {
             const w = watchers[iface] = watchers[iface] || {};
@@ -73,6 +74,7 @@ if (!name) {
     };
     const send = (iface, field, v) => { const w = watchers[iface]; if (w && w[field]) w[field].forEach((f) => f(v)); };
     setInterval(() => {
+        if (quiet) return;
         send('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh / 0.015625 });
         send('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 800 * 4 });
     }, 200);
@@ -136,6 +138,11 @@ if (!name) {
         const was = did();
         await hold(5, 2000); assert.strictEqual(did(), was, 'Cancel no longer does it');
         await hold(7, 2000, () => did() > was); assert.strictEqual(did(), was + 1, 'the picked key does, behind another screen too');
+        quiet = true;
+        send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 7 });
+        await sleep(11000);
+        const parked = did();
+        await hold(7, 2000, () => did() > parked); assert.strictEqual(did(), parked + 1, 'a silent parked car: the hold still does it');
         assert.deepStrictEqual(warned.filter((w) => /wheel key|blocked .*40/i.test(w)), []);
         console.log('ok   smoke: ' + name + ', a held wheel key does its one job, picked and saved');
         process.exit(0);

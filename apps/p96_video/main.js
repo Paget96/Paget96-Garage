@@ -464,7 +464,8 @@ mgu.run({
         };
         setInterval(safe('wheel key table', tellKey), 1000);
         const playHold = new WK.Hold({ log: log, signals: ctx.signals, key: () => playKey, now: now, on: () => keyOn() && !keyTaken && canToggle(),
-            car: () => ({ speed: speedNow(), cond: carState ? carState.state : null, awake: true }),
+            // a parked car sends its speed only when it changes: an old exact 0 stands while the ignition is on (F554)
+            car: () => ({ speed: park.speed === 0 && carState && carState.ignition() ? 0 : speedNow(), cond: carState ? carState.state : null, awake: true }),
             read: () => (keyLink ? keyLink.read(0x40, 0xE4B4, 1600) : Promise.resolve(null)),
             // Play again only with the speakers ours or asked for again, as the button on the screen does it
             onHold: () => { if (!canToggle()) return; taken = false; touchedAt = now(); pl.toggle(); log.info('wheel key held: ' + pl.state); } });
