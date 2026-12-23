@@ -309,6 +309,24 @@ mgu.run({
             dmBdcSoon();
         };
         /*
+         * What an M car says of its M setups (F536), for the log and Send a report alone: nothing goes by it yet. Apart from
+         * dmRaw: a hybrid's value may move all the time, so it is no "Last change", asks no read of the body module, and
+         * is in the log at most M_LOGS times.
+         */
+        const M_LOGS = 30, mRaw = {}, mLogs = {};
+        const mSeen = (name) => (v) => {
+            if (v === undefined || v === null) return;
+            let s;
+            try { s = typeof v === 'object' ? JSON.stringify(v) : String(v); } catch (e) { s = String(v); }
+            if (s === mRaw[name]) return;
+            mRaw[name] = s; mLogs[name] = (mLogs[name] || 0) + 1;
+            if (name === 'M setup') mOn = CM.mSetup(v);
+            if (mLogs[name] <= M_LOGS) log.info('lights: ' + name + ': ' + (s.length > 250 ? dmShort(s).slice(0, 250) : s) + (mLogs[name] === M_LOGS ? ' (changes often, no longer logged)' : ''));
+        };
+        let mOn = null;
+        // (a report line each once the car sent one; the setup among the first lines, which a long report keeps)
+        const mLine = (n) => (mRaw[n] === undefined ? [] : [n + ': ' + (n === 'M setup' && mOn ? mOn + ', ' : '') + dmShort(mRaw[n])]);
+        /*
          * T450 (I397): the body module's own drive mode, 22 E468, one byte numbered as FES numbers it (1 Sport, 4 Comfort,
          * 7 ECO PRO). Read only, once 4 s after either signal changed, into the log and Send a report: whether an XM's body
          * module sees Sport while FES stays at Comfort (F417). Nothing goes by it yet.
@@ -344,12 +362,14 @@ mgu.run({
         st.report = Report.forApp(ctx, { details: () => {
             // (an XM on iDrive 8 stayed in Comfort put in Sport, F417: what each of the two signals sends comes first, short
             // and a line each, so none is cut: its three reports of 2026-12-16 came without them)
-            const L = ['FES: ' + dmShort(dmRaw.FES), 'M Drive: ' + dmShort(dmRaw['M Drive']), 'Last change: ' + (dmRaw.last || 'none'), 'Body module E468: ' + (dmRaw.bdc || 'not read')];
+            const L = ['FES: ' + dmShort(dmRaw.FES), 'M Drive: ' + dmShort(dmRaw['M Drive'])].concat(mLine('M setup'), 'Last change: ' + (dmRaw.last || 'none'), 'Body module E468: ' + (dmRaw.bdc || 'not read'));
             if (noSuch.list().length) L.push('Not asked for 30 min (not supported): ' + noSuch.list().join(', '));
             const hx = (n) => (typeof n === 'number' ? n.toString(16).toUpperCase() : '-');
             L.push('Lights: ' + (lights ? lights.state + ', ' + lights.lights.length + (lights.blind ? ' (blind: writes taken, nothing read back)' : '') + ', body module at ' + hx(lights.bdc) + (lights.kind ? ' ' + lights.kind : '') : 'not linked yet' + (linkWhy ? ' (' + linkWhy + ')' : '')));
             if (lights && lights.error) L.push('Last error: ' + lights.error);
             L.push('Drive mode: ' + (driveMode.now() == null ? 'not sent' : String(driveMode.now())) + ', BMW colours ' + (bmw ? 'on' : 'off') + ', the car on colour ' + (slots.slot || '-'));
+            const none = ['M setup', 'M configuration', 'M Hybrid'].filter((n) => mRaw[n] === undefined);
+            L.push.apply(L, mLine('M configuration').concat(mLine('M Hybrid'), none.length ? none.join(', ') + ': not sent' : []));
             L.push(roof.line());
             if (driveWants() || val('nightDim') === 'on') L.push('Driving: signal ' + (val('turnGlow') === 'on' ? turn.side(now()) || 'none' : 'off') + ', day or night ' + (dayNight.now(now()) || 'not sent') + ', shift flash ' + (val('shiftFlash') === 'on' ? 'at ' + pointNow() + ' rpm' : 'off'));
             if (lamps) L.push('Outside lamps: ' + (lamps.kind || lamps.unverified || '-') + (lamps.fnAt ? ' at ' + hx(lamps.fnAt) : '')
@@ -516,6 +536,7 @@ mgu.run({
             if (powerRuns()) SCN.setPower(usingDemo() ? PWR.demoLevel(now()) : power.level(now()));
         }), 100);
         ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', { controlDisplayMSystems: (v) => { dmRawSeen('M Drive', v); if (driveMode.fromM(v)) modeColour(); } }, log, { pollMs: 1000 }).catch(() => {});
+        ctx.signals.watch('de.bmw.infotainment.misc.MDrive', '1', { controlDisplayMSystemsMDrive: mSeen('M setup'), statusMConfigurationMDrive: mSeen('M configuration'), statusMHybrid2: mSeen('M Hybrid') }, log).catch(() => {});
         /*
          * Night (I510): every ambient light off at one press, the colour chosen kept underneath, and back at the next. Not
          * kept over a restart. It ends when a colour, an effect or a look is picked by hand, at Stop all and once the car is

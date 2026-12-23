@@ -129,7 +129,7 @@ const logged = (s) => { if (/Sequence done \(\d+ s at most\)|Sequence stopped: t
 const settings = { get: (k) => store[k], set: (k, v) => { store[k] = v; }, onChange() {} };
 let lastCv = null, visible = null, renderFn = null;
 const ctx = {
-    log: { info(s) { logged(s); if (typeof s === 'string' && /drive mode (signal|in the body module)/.test(s)) infos.push(s); }, warn: logged, error: logged }, settings: settings, signals: signals, dataDir: path.join(dir, 'data'),
+    log: { info(s) { logged(s); if (typeof s === 'string' && /drive mode (signal|in the body module)|lights: M (setup|configuration|Hybrid): /.test(s)) infos.push(s); }, warn: logged, error: logged }, settings: settings, signals: signals, dataDir: path.join(dir, 'data'),
     spec: JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')),
     ui: { image: (n, cv) => { lastCv = cv; return Promise.resolve(); }, onClick() {}, onVisible: (f) => { visible = f; }, isVisible: () => true },
     canvas: (w, h) => { drawn = []; return new Recorder(w, h); }, loop: (name, fps, fn) => { renderFn = fn; return { kick() {} }; }, onTab() {}, hideButton() {},
@@ -175,6 +175,13 @@ const ok = (s) => console.log('ok   ' + s);
     watchers['de.bmw.infotainment.misc.MDrive'].controlDisplayMSystems({ engine: 'x' });
     assert.strictEqual(infos.filter((s) => /drive mode signal M Drive: \{"engine":"x"\}/.test(s)).length, 1, 'the raw M Drive value is logged once');
     ok('the raw M Drive value is logged once when it changes');
+    // which M setup is on (F536), for the log alone: once a change, and a value that moves all the time not for ever
+    { const M = watchers['de.bmw.infotainment.misc.MDrive'], on = (x) => M.controlDisplayMSystemsMDrive({ controlDisplayMSystemsDisclaimerMDrive: x });
+        on('M1_AKTIV'); on('M1_AKTIV'); on('KEINE_MKONFIGURATION_AKTIV'); M.statusMConfigurationMDrive({ a: 1 }); M.statusMConfigurationMDrive(undefined);
+        for (let i = 0; i < 100; i++) M.statusMHybrid2({ n: i });
+        const of = (n) => infos.filter((s) => s.indexOf('lights: ' + n + ': ') === 0).length;
+        assert.deepStrictEqual([of('M setup'), of('M configuration'), of('M Hybrid')], [2, 1, 30]); }
+    ok('what an M car says of its M setups is logged once a change');
     // the body module's own drive mode (22 E468) read once after a change of either signal, logged (T450, F417)
     await until('the drive mode read from the body module', () => infos.some((s) => /drive mode in the body module \(22 E468\): 1 \(sport\)/.test(s)), 20000);
     ok('the drive mode of the body module is read after a change and logged');

@@ -63,6 +63,12 @@ test('FES drive mode: the value as sent, from the object or plain; a no value co
     assert.strictEqual(CM.fesRaw(''), null);
 });
 
+test('M setup: M1, M2 or none, by name or number; anything else says nothing', () => {
+    const m = (x) => CM.mSetup({ controlDisplayMSystemsDisclaimerMDrive: x });
+    assert.deepStrictEqual(['M1_AKTIV', 'M2_AKTIV', 'KEINE_MKONFIGURATION_AKTIV', 1, 2, 0, { name: 'M1_AKTIV', value: 1 }, { value: 2 }].map(m), ['M1', 'M2', 'none', 'M1', 'M2', 'none', 'M1', 'M2']);
+    assert.deepStrictEqual(['SIGNAL_UNBEFUELLT', undefined, null, 7, 'M3_AKTIV'].map(m).concat(CM.mSetup(null), CM.mSetup({})), [null, null, null, null, null, null, null]);
+});
+
 test('the car\'s ambient colour: a hue as sent, else the place 1 to 12 in the car menu, else nothing', () => {
     assert.strictEqual(CM.ambientText(120, {}), 'hue 120');
     assert.strictEqual(CM.ambientText(0, {}), 'hue 0');

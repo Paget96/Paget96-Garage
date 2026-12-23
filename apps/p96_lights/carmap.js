@@ -10,6 +10,7 @@
  *   flasherOn(v)            Vehicle2 statusLightStatus: the high beam flasher pulled
  *   openDoors(v, keys)      DoorsWindowsRoofMirrors CentralLockingSystemAndPanelStatus: the keys (of keys) open now
  *   fesRaw(v)               FES statusFESVehicleDynamicSwitchHMI: the drive mode as sent, or null
+ *   mSetup(v)              MDrive controlDisplayMSystemsMDrive: 'M1', 'M2', 'none', or null when it does not say (F536)
  *   ambientText(hue, v)     ComfortFunctionIuK statusAmbientLightInteriorColour: 'hue N', 'colour N of the car menu' or null
  *
  * And the pause after "not supported" (F277): a unit that says it has no such identifier (7F 22 11, 12 or 31) is not
@@ -34,6 +35,14 @@ function openDoors(v, keys) {
 function fesRaw(v) {
     const raw = v && typeof v === 'object' ? v.actualValueModeDrivingExperience : v;
     return noValue(raw) ? null : raw;
+}
+
+function mSetup(v) {
+    let x = v && typeof v === 'object' ? v.controlDisplayMSystemsDisclaimerMDrive : null;
+    if (x && typeof x === 'object') x = x.name !== undefined ? x.name : x.value;
+    if (noValue(x)) return null;
+    const s = String(x), m = /^M([12])_AKTIV$/.exec(s);
+    return m ? 'M' + m[1] : s === '1' || s === '2' ? 'M' + s : s === '0' || s === 'KEINE_MKONFIGURATION_AKTIV' ? 'none' : null;
 }
 
 function ambientText(hue, v) {
@@ -63,4 +72,4 @@ class NoSuch {
     }
 }
 
-module.exports = { PAUSE_MS, NONE_NRC, noValue, flasherOn, openDoors, fesRaw, ambientText, NoSuch };
+module.exports = { PAUSE_MS, NONE_NRC, noValue, flasherOn, openDoors, fesRaw, mSetup, ambientText, NoSuch };

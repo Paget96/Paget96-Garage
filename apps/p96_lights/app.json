@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.223",
+  "version": "0.6.224",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -50,8 +50,11 @@
       "statusActualValueTorque2": "rs"
     },
     "de.bmw.infotainment.misc.MDrive": {
-      "_optional": "M Drive's engine setting (M cars), for the colour of each drive mode",
-      "controlDisplayMSystems": "rs"
+      "_optional": "M Drive's engine setting (M cars), for the colour of each drive mode; which M setup (M1 or M2) is on, only for Send a report",
+      "controlDisplayMSystems": "rs",
+      "controlDisplayMSystemsMDrive": "rs",
+      "statusMConfigurationMDrive": "rs",
+      "statusMHybrid2": "s"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the car's own Ambient light menu: which colour it is on, shown on the Ambient page; BMW colours only and Roof move it to another of its own colours",
