@@ -1116,7 +1116,8 @@ Every page, the driving mode helpers and what is read from the car: [apps/p96_el
 
 Your video links, kept in the car: a video file, a live stream (m3u8), a whole list (m3u) or YouTube. Add a link from
 your phone by a QR code or type it on the screen, give it a name and a folder, and it stays in the app with a star for
-your favourites and the place where you stopped. The picture goes over the whole screen while the car
+your favourites and the place where you stopped. At the end of a video the next one in the list can start by itself, or
+the same one again. The picture goes over the whole screen while the car
 stands; while driving only the sound goes on, unless you turn on Video while driving, for passengers only, and accept its
 warning. The driver must not watch. Netflix, HBO, Disney+, Prime and other protected services do not play. Video is still being built and is not
 in the Store yet (the Store lists it as in development, with no download); its player (video files, live streams and

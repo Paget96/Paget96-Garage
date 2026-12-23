@@ -188,6 +188,12 @@ function neighbour(list, id, d, at) {
 }
 
 /**
+ * What plays when a video reached its end: 'next' the link after it in the list shown (nothing after the last one),
+ * 'repeat' the same one again, anything else nothing. Returns an id or null.
+ */
+function after(mode, list, id) { return mode === 'repeat' ? id : mode === 'next' ? neighbour(list, id, 1, 0) : null; }
+
+/**
  * A program started from a file, its lines read one by one: the real player for main.js. env: its environment;
  * said(line): what it writes as errors, the first 20 lines, addresses left out. wrap(name, fn): the app's guard around
  * the stream and exit handlers (a throw in one would end the app); none: as they are.
@@ -227,4 +233,4 @@ function program(file, spawn, env, said, wrap) {
     };
 }
 
-module.exports = { Player, neighbour, program, STALL_MS, OPEN_MS, RETRY_MS, SKIP_S, PREV_RESTART_S };
+module.exports = { Player, neighbour, after, program, STALL_MS, OPEN_MS, RETRY_MS, SKIP_S, PREV_RESTART_S };

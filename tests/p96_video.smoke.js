@@ -11,6 +11,7 @@ process.env.GARAGE_MENU = 'off';
  *   - a link sent from the "phone" is saved in links.json and shows on My links; a protected one is refused
  *   - a link typed with the screen's keys the same way: a protected one refused, a good one saved
  *   - the YouTube page's field opens the keyboard although the YouTube part is not in the package; a link typed is saved
+ *   - a video's end: nothing more, the next one in the list, or the same one again, as set
  *   - a link opened while driving says the picture comes back when parked
  *   - no request goes to any control unit; every page, How to use and Settings draw, live and in demo
  *
@@ -72,6 +73,18 @@ const ctx = {
     },
     loop: (name, fps, fn) => { renderFn = fn; return { kick() {} }; },
     onTab() {}, hideButton() {},
+};
+// the player program, played by the test: say(event) is a line from it, open() the last address it was given
+const procs = [], cp = require('child_process'), EventEmitter = require('events');
+cp.spawn = (file) => {
+    const p = new EventEmitter(), got = [];
+    p.stdout = new EventEmitter(); p.stdout.setEncoding = () => {}; p.stderr = new EventEmitter(); p.stderr.setEncoding = () => {};
+    p.stdin = new EventEmitter(); p.stdin.write = (s) => { got.push(JSON.parse(s)); };
+    p.kill = () => {};
+    p.say = (o) => p.stdout.emit('data', JSON.stringify(o) + '\n');
+    p.open = () => got.filter((o) => o.cmd === 'open').pop();
+    if (/p96-player/.test(file)) procs.push(p);
+    return p;
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (iface, field, v) => { const w = watchers[iface]; if (w && w[field]) w[field].forEach((f) => f(v)); };
@@ -164,6 +177,29 @@ async function phoneAddress() {
         for (const k of ['vtk|b', 'vtk|m', 'vtk|w']) await tap(k);
         assert.ok(/bmw/.test(await read()), 'the keys type');
         await tap('p96button|vtcancel');
+    }
+    // a video's end: Stop leaves it, Next opens the one after it in the list, Repeat the same one from its start
+    {
+        const n = sent.length, last = () => procs[procs.length - 1], plays = (p) => { p.say({ ev: 'playing', dur: 100 }); p.say({ ev: 'pos', at: 60 }); };
+        const until = async (what, fn) => { for (let i = 0; i < 100; i++) { if (fn()) return; await sleep(20); } throw new Error('never: ' + what); };
+        const ends = async () => { plays(last()); await sleep(300); last().say({ ev: 'end' }); };   // 300 ms are 6 s of the app's
+        await tap('p96tab0'); await tap('vlink|' + saved.links[0].id); await tap('vpp');
+        await until('the first one opened', () => procs.length === 1 && /news\.m3u8/.test(last().open().url));
+        await ends(); await sleep(200); assert.strictEqual(procs.length, 1, 'Stop: nothing more plays');
+        await tap('vpp'); await until('played again', () => procs.length === 2);
+        settings.set('atEnd', 'next'); await ends();
+        await until('the next one', () => procs.length === 3 && /holiday\.mp4/.test(last().open().url));
+        assert.ok(/Holiday/.test(await read()), 'its name shows');
+        await ends(); await sleep(200); assert.strictEqual(procs.length, 3, 'nothing after the last one');
+        settings.set('atEnd', 'repeat'); await tap('vpp'); await until('played', () => procs.length === 4);
+        await ends(); await until('the same again', () => procs.length === 5);
+        assert.ok(/holiday\.mp4/.test(last().open().url)); assert.strictEqual(last().open().at, 0, 'from its start');
+        plays(last()); last().say({ ev: 'end' }); last().say({ ev: 'end' });
+        await sleep(60); assert.strictEqual(procs.length, 5, 'one that ends at once is not started over and over');
+        settings.set('atEnd', 'stop');
+        await tap(/vback/.test((await frame()).targets.map((q) => q.key).join()) ? 'p96button|vback' : 'vfback');
+        // the speakers are asked for while something plays, and this car has none to give
+        sent.length = n; for (let i = warned.length - 1; i >= 0; i--) if (/^sound: /.test(warned[i])) warned.splice(i, 1);
     }
     fs.existsSync = there;
     Date.now = () => clock() + 22000;

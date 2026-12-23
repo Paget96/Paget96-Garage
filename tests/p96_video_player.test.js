@@ -179,6 +179,15 @@ test('previous and next in the list shown; previous a few seconds in starts this
     assert.strictEqual(PL.neighbour(list, 'a', -1, 0), null);
     assert.strictEqual(PL.neighbour(list, 'x', 1, 0), null);
 });
+test('what plays at the end: nothing, the next one in the list up to the last, or the same again', () => {
+    const list = [{ id: 'a' }, { id: 'b' }];
+    assert.strictEqual(PL.after('stop', list, 'a'), null);
+    assert.strictEqual(PL.after(undefined, list, 'a'), null);
+    assert.strictEqual(PL.after('next', list, 'a'), 'b');
+    assert.strictEqual(PL.after('next', list, 'b'), null);
+    assert.strictEqual(PL.after('next', list, 'gone'), null);
+    assert.strictEqual(PL.after('repeat', list, 'b'), 'b');
+});
 test('a real child process: the line protocol both ways', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96video-'));
     const script = path.join(dir, 'standin.js');

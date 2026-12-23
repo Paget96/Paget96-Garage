@@ -166,8 +166,9 @@ mgu.run({
         if (playerReady()) route.start();
         function speakers() {
             if (taken && pl.state === 'playing') pl.pause();
-            if (taken && !pl.busy()) taken = false;
-            const st = pl.state, on = !taken && pl.sound !== false && (st === 'playing' || (route.on && (st === 'stalled' || st === 'retry' || st === 'opening')));
+            const looking = !!(finding && finding.busy);
+            if (taken && !pl.busy() && !looking) taken = false;
+            const st = pl.state, on = !taken && pl.sound !== false && (st === 'playing' || (route.on && (looking || st === 'stalled' || st === 'retry' || st === 'opening')));
             if (on) route.start();
             route.want(on);
         }
@@ -255,6 +256,21 @@ mgu.run({
                 if (ask === ys.seq) { ys.busy = false; ys.why = 'YouTube did not answer the search. Search again.'; ys.seq++; }
             });
         }
+        // the list a link was opened from: the videos found on YouTube, or My links under its filter
+        const listOf = (id) => {
+            const sh = shownLinks(), fs = sh.filters();
+            return /^yt:/.test(String(id)) ? sh.found.list : sh.shown(fs.indexOf(V.filter) >= 0 ? V.filter : 'All');
+        };
+        /** A video reached its end: the next one or the same again, as set; one that ends at once is not started over and over. */
+        let onAt = 0;
+        function onward(t) {
+            const id = pl.id, to = PL.after(val('atEnd'), listOf(id), id), l = to && shownLinks().get(to);
+            if (!l || t - onAt < 3000) return;
+            onAt = t;
+            if (to !== id) { touchedAt = t; if (V.sel === id) { V.sel = to; V.ask = null; } }   // its name shows for a moment
+            log.info('play: ' + (to === id ? 'again' : 'the next one'));
+            start(l, to !== id && val('resume') !== false ? shownLinks().resumeAt(to) : 0);
+        }
         const ytShown = () => (usingDemo() ? { ready: true, busy: false, why: null, query: YT.DEMO_WORDS, searched: true, list: shownLinks().found.list }
             : { ready: playerReady(), busy: ys.busy, waited: Math.floor((now() - ys.at) / 1000), why: ys.why, query: ys.query, searched: ys.searched, list: found.list });
         let failedFor = null, halted = false;
@@ -271,6 +287,8 @@ mgu.run({
             pl.picture(may);
             pl.tick(t);
             UI.videoFile(may ? pl.file : null);
+            // before the speakers: they stay ours from one video to the next, the radio does not come in between
+            if (pl.state === 'ended') { keep(true); pl.state = 'idle'; onward(t); }
             speakers();
             if (pl.state === 'playing' && wait.id) {
                 wait.last = ((t - wait.at) / 1000).toFixed(1) + ' s';
@@ -286,7 +304,6 @@ mgu.run({
                 if (l && yt.forget(l.url) && ytReady()) start(l, pl.at);
             }
             if (pl.busy()) keep(false);
-            if (pl.state === 'ended') { keep(true); pl.state = 'idle'; }
         }, true), 250);
 
         /* ---------- the screen ---------- */
@@ -351,9 +368,7 @@ mgu.run({
             // previous or next in the list My links shows; Previous a few seconds in starts this one again
             step: (id, d) => {
                 touchedAt = now();
-                const sh = shownLinks(), fs = sh.filters();
-                const list = /^yt:/.test(String(id)) ? sh.found.list : sh.shown(fs.indexOf(V.filter) >= 0 ? V.filter : 'All');
-                const to = PL.neighbour(list, id, d, pl.id === id ? pl.at : 0);
+                const to = PL.neighbour(listOf(id), id, d, pl.id === id ? pl.at : 0);
                 if (!to) return;
                 if (to === id) { if (pl.id === id) pl.seek(0); return; }
                 const was = (pl.id === id && pl.busy()) || !!(finding && finding.id === id);

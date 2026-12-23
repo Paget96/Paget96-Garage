@@ -41,8 +41,9 @@ player, and a link does not change that.
 
 - **My links**: your links as tiles, with filters for Live streams, your folders and Favourites once there are some.
   Tap one to open it: Favourite, Remove (tap twice) and the player's row: previous, 10 s back, play or pause, 10 s
-  on, next (in the list the filter shows). The picture then goes over the whole
-  screen, from edge to edge, with the same row over it. When the
+  on, next (in the list the filter shows). At the end of a video Settings, **When a video ends** says what comes: Stop
+  (from the start), Next (on through the list you opened it from, to its last one, each from the place it stopped) or
+  Repeat. The picture goes over the whole screen, from edge to edge, with the same row over it. When the
   connection goes, the video starts again where it stopped, five times before it gives up.
 - **Add a link**: a QR code. Scan it with your phone, paste the link on the page that opens, give it a name and a
   folder if you like. The phone and the car must be on the same network (the car on your Wi-Fi or your phone's
@@ -108,7 +109,7 @@ which takes longer, and says so. How long the last video took to start is in the
 
 ## Settings
 
-Continue where I stopped (on by default), Picture size (Fill or Whole), Video while driving (off by default), and the settings every Paget96 Garage app shares.
+Continue where I stopped (on by default), Picture size (Fill or Whole), When a video ends (Stop, Next or Repeat), Video while driving (off by default), and the settings every Paget96 Garage app shares.
 
 ## Not there yet
 

@@ -558,7 +558,7 @@ const INFO = {
 const TOPICS = [
     { title: 'Your links', draw: resumeArt,
         text: 'Video keeps your links in the car: a video file, a live stream, a whole list or YouTube. Each one has its name, its folder and a star for your favourites, and it continues where you stopped.\n\n' +
-            'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some.\n\n' +
+            'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some. Settings, When a video ends plays the next one or the same one again.\n\n' +
             'With a USB stick in, the filter USB stick shows the video files on it (MP4, MKV, WebM, MOV, TS, AVI). They stay on the stick and also continue where you stopped.' },
     { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text + '\n\nWithout a phone: Type the link opens a keyboard on the screen, for a finger or the iDrive controller. ' +
         'The line under the address says what it is before you save it.' },
@@ -586,6 +586,7 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 const APP_ROWS = [
     { key: 'resume', label: 'Continue where I stopped', hint: 'A video starts where you stopped it last time', type: 'bool', default: true },
     { key: 'shape', label: 'Picture size', hint: 'Fill cuts the edges of the picture, Whole leaves black beside it', type: 'choice', default: 'fill', options: [['fill', 'Fill'], ['fit', 'Whole']] },
+    { key: 'atEnd', label: 'When a video ends', hint: 'Next goes on through the list you opened it from', type: 'choice', default: 'stop', options: [['stop', 'Stop'], ['next', 'Next'], ['repeat', 'Repeat']] },
     // off until its warning is accepted (main.js): the owner's decision of 2026-12-23, for the passengers
     { key: 'moving', label: 'Video while driving', hint: 'For passengers only, at your own risk. Off: the picture only while parked', type: 'bool', default: false },
     // play and pause on a held wheel key (T806, lib/wheelkey.js): off until turned on; Cancel, or the one the driver picked

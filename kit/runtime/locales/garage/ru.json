@@ -1427,9 +1427,7 @@
  "Mph, °C": "Mph, °C",
  "Much": "Много",
  "Music": "Музыка",
- "My links": "Мои ссылки",
- "My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some.": "Мои ссылки показывает их плитками; фильтры сверху показывают трансляции, ваши папки и Избранное, когда они появятся.",
- "My vehicle": "Моё авто",
+ "My links": "Мои ссылки", "My vehicle": "Моё авто",
  "N more rules": "Ещё N правил",
  "Network {0} back": "Сеть {0} снова работает",
  "Network {0} lost": "Сеть {0} пропала",
@@ -6369,5 +6367,9 @@
  "display or infotainment unit, coding and retrofit faults live here": "блок дисплея или мультимедиа, здесь живут ошибки кодирования и дооснащения",
  "a unit the car drives with": "блок, нужный для езды",
  "body or comfort unit": "блок кузова или комфорта",
- "a missing bus message": "пропавшее сообщение по шине"
+ "a missing bus message": "пропавшее сообщение по шине",
+ "My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some. Settings, When a video ends plays the next one or the same one again.": "Мои ссылки показывает их плитками; фильтры сверху показывают трансляции, ваши папки и Избранное, когда они появятся. «Настройки», «Когда видео закончилось»: включить следующее или повторить это же.",
+ "When a video ends": "Когда видео закончилось",
+ "Next goes on through the list you opened it from": "«Далее» продолжает по списку, из которого вы открыли видео",
+ "Repeat": "Повтор"
 }
