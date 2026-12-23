@@ -169,6 +169,12 @@ test('every app has the shared settings and gets what they need from the car', (
         assert((s.signals['de.bmw.infotainment.vehicle.Vehicle'] || {}).statusDayNightChangeOver, id + ': Sunrise / sunset never hears the car');
     });
 });
+// the owner's photo in the car, 2026-12-23: the hint under Car facts was hard to read on the light page in daylight
+test('the small lines of the light page hold 5.5 : 1 under any light', () => {
+    set.theme = 'light'; changed('theme');
+    for (let d = 0; d < 360; d += 15) { light(d); ['dim', 'sub'].forEach((k) => { const r = ratio(hex(UI.C[k]), hex(UI.C.bgBottom)); assert(r >= 5.5, k + ' at ' + d + ': ' + r); }); }
+    set.theme = 'dark'; changed('theme');
+});
 test('every app asks for the light\'s colour', () => {
     fs.readdirSync(path.join(ROOT, 'apps')).filter((d) => fs.existsSync(path.join(ROOT, 'apps', d, 'app.json'))).forEach((id) => {
         const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', id, 'app.json'), 'utf8'));

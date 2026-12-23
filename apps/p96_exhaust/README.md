@@ -21,8 +21,8 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 - **The flap by your own rules**: revs, speed, load, gear, drive mode, coolant, time of day or exhaust temperature, with an "and" and
   a margin, so it never clicks at the edge.
 - **The flap on the button you choose** ([how](#bigger-and-a-button-for-the-flap)): hold any wheel key your car lists, or another button
-  the head unit tells apps about, and the app names it. **New** for every key but Cancel, and for Cancel since its last change.
-- **A sign of what the flap did**, on the head-up display or the iDrive 7 cluster, with a tone if you want one (New).
+  the head unit tells apps about, and the app names it. **New** for every key but Cancel.
+- **A sign of what the flap did**, on the head-up display or the iDrive 7 cluster, with a tone if you want one.
 - **It says only what the car confirmed**: asked, taken and read back are shown apart.
 - **Two flaps** on a V8, each on its own, and an option for a car with an MHD map (New).
 - **The filter's whole life**: load, soot, ash, each regeneration, and drives too short to clean it; AdBlue on a diesel (New).
@@ -162,7 +162,8 @@ to the car for it.
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.
 - Tried in a G20 330i (iDrive 7): OPEN and CLOSE on Home move the flap. The hold of the Cancel button did not work there on version
-  1.2.192; it was changed since and waits for its next try. The rest is tested on the PC with demo data and a pretend engine
+  1.2.192; since 1.2.210 it does, with the sign on the HUD, and on the cluster while the HUD is off. The rest is
+  tested on the PC with demo data and a pretend engine
   unit, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own

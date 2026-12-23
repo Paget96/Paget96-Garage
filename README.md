@@ -266,16 +266,16 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 > **Status, December 2026.** Seen in a car so far:
 >
 > - **iDrive 7**, the developer's own BMW G20 330i (B48): Health, Datalog, Exhaust and Standby with touch, the side menu and live
->   values; the exhaust flap opened and closed from Exhaust's Home, and by a held Cancel with the car standing; the ambient colours of Lights in the doors, dash and footwells; the HUD's
->   picture on the glass; Video.
+>   values; the exhaust flap opened and closed from Exhaust's Home and by holding Cancel with the car standing, with its sign on the HUD or the cluster; the ambient
+>   colours of Lights in the doors, dash and footwells; the HUD's picture on the glass; Video.
 > - **iDrive 8**, other drivers' cars: the ambient colours of Lights in a BMW XM, the HUD's picture in a G20. Most apps install there,
 >   but on some iDrive 8 units the Store could not install Datalog and HUD: that is being worked on.
 > - **No car yet:** Road Conditions, Electric, the light shows and everything marked **New**.
 >
-> **On the `develop` branch now, in Releases with the next update:** the button you choose, in every app that has one; HUD's three sport layouts, HUD around BMW's speed,
-> during calls, with the dashboard's speed, the speed limit sign, lanes and hybrid values; the cabin while you drive and the roof that learns its
+> **In Releases since 23 December 2026, most of it still waiting for its first try in a car:** the button you choose, in every app that has
+> one; HUD's three sport layouts, HUD around BMW's speed, during calls, with the dashboard's speed, the speed limit sign, lanes and hybrid values; the cabin while you drive and the roof that learns its
 > colours; the weather; Datalog's Engine page with all values; the whole log to your phone; the faster 3D car; and the full screen picture
-> and video while driving in Video. To have them now, pick the `develop` branch as the source in the Store instead of Releases.
+> and video while driving in Video (Video itself has no download in Releases yet).
 >
 > Still a preview: report what you see with **Send a report** in each app's Settings, and see what an app did on its **Log** page
 > there. The apps are in active development: issues and pull requests are resolved within a few hours, 24 hours at most, in the
@@ -954,7 +954,8 @@ status and its km counters, and the standard engine load.
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.
 - Tried in a G20 330i (iDrive 7): OPEN and CLOSE on Home move the flap. The hold of the Cancel button did not work there on version
-  1.2.192; it was changed since and waits for its next try. The rest is tested on the PC with demo data and a pretend engine
+  1.2.192; since 1.2.210 it does, with the sign on the HUD, and on the cluster while the HUD is off. The rest is
+  tested on the PC with demo data and a pretend engine
   unit, and iDrive 8 is not tried on a car yet.
 
 **Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own
