@@ -86,6 +86,16 @@ check('new contents have a new version: a car that has this version is never off
     ['p96-renderd', 'garage_car.bin', 'garage_cabin.bin', 'garage_drift.bin'].forEach((f) => h.update(fs.readFileSync(path.join(PRE, f))));
     assert.deepStrictEqual({ version: comp.version, sha256: h.digest('hex') }, RELEASED);
 });
+// While the HMI goes from one page of an app to another it shows neither for 100 to 200 ms: a black box where the renderer
+// draws. Our apps have one page each and draw everything in it, so there is no such change (renderer/COMPARISON.md, 139).
+check('every app has one HMI page in the renderer\'s box, so no page change of the HMI\'s leaves it black', () => {
+    fs.readdirSync(path.join(ROOT, 'apps')).forEach((id) => {
+        const f = path.join(ROOT, 'apps', id, 'app.json');
+        if (!fs.existsSync(f)) return;
+        const screens = JSON.parse(fs.readFileSync(f, 'utf8')).screens;
+        assert.deepStrictEqual(screens.map((x) => [x.kind, x.embed]), [['canvas', 'full']], id);
+    });
+});
 check('its own socket, ivi ids and touch table, none of the other renderers\'', () => {
     assert.strictEqual(ours.socket_path, '/run/p96-renderd/render.sock');
     assert.notStrictEqual(ours.socket_path, theirs.socket_path);
