@@ -22,6 +22,7 @@ const fs = require('fs');
 const EventEmitter = require('events');
 const rec = require('./record');
 const Steady = require('./steady');
+const TP = require('./touchpace');
 
 // the Store's renderer (mgu-render) first, then the community socket (an older renderer, or mgu-render's
 // link): an older renderer still installed beside mgu-render never gets the apps
@@ -406,6 +407,7 @@ class RenderClient extends EventEmitter {
         b.writeUInt32LE(id, 8); b.writeUInt32LE(im.w, 12); b.writeUInt32LE(im.h, 16);
         Buffer.from(im.data.buffer, im.data.byteOffset, n).copy(b, 20);
         this._write(b);
+        TP.upload(20 + n);
         this.sent.image.set(id, im.ver);
     }
     /* mgu-render/1 (our renderer on the car, the emulator): an image is an X_PIXMAP (premultiplied RGBA, drawn
@@ -438,6 +440,7 @@ class RenderClient extends EventEmitter {
             for (let j = 0; j < r.h; j++) { const s = ((r.y + j) * im.w + r.x) * 4; src.copy(b, 32 + j * row, s, s + row); }
         }
         this._write(b);
+        TP.upload(32 + n);
         this.sent.image.set(id, im.ver);
     }
     _ensureLayer(id) {

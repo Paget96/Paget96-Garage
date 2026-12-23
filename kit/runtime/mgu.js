@@ -26,6 +26,7 @@ const { Display } = require('./display');
 const { HmiText } = require('./hmi-text');
 const { getLanguage } = require('./i18n');
 const { listSheet } = require('./sheet');
+const TP = require('./touchpace');        // a frame's JavaScript while a finger is down (the report's Touch line)
 // (loaded at its first use, not at the start: the QR coder and zlib are only for a log someone asks to see, T183)
 const qrLogSheet = (o) => require('./qrlog').qrLogSheet(o);
 const { SafeBoot, settingNamed } = require('./safeboot');
@@ -1033,6 +1034,7 @@ async function runInner(impl) {
                 running = false;
                 const dt = Steady.now() - t0;
                 frames++; spent += dt;
+                if (gpuOn()) TP.js(dt);
                 // the bookkeeping is guarded too (F446 a): a throw here would end the loop for good, the next frame
                 // never scheduled
                 try {

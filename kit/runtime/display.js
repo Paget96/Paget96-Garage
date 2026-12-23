@@ -45,6 +45,7 @@ const { RenderClient } = require('./renderd');
 const G = require('./gauges');
 const { drawCredit } = require('./credits');
 const Steady = require('./steady');
+const TP = require('./touchpace');           // how fast the screen follows a finger (the report's Touch line)
 
 // FrontCCU deflection: short / long push per direction (DREHGEBER enums as numbers)
 const TILT = { 1: 'N', 2: 'N', 4: 'E', 5: 'E', 7: 'S', 8: 'S', 10: 'W', 11: 'W' };
@@ -223,6 +224,7 @@ class Display {
         gpu.on('tick', () => {
             if (this.gpu !== gpu) return;
             this.tickT = Steady.now();
+            TP.tick(this.tickT);
             // the renderer took the first frame since the screen showed: the app's picture is there (starts.js)
             if (this.shownT && this.pictureT !== this.shownT && gpu.visible) { this.pictureT = this.shownT; if (this.onPicture) this.onPicture(); }
             this._ticks();
@@ -252,7 +254,7 @@ class Display {
             }, 1500);
         });
         gpu.on('ccu', (v) => { if (this.gpu !== gpu) return; if (this.onCcu && !this.own()) this.onCcu(v); else this._ccu(v); });
-        gpu.on('touch', (phase, x, y) => { if (this.gpu === gpu) this._touch(phase, x, y); });
+        gpu.on('touch', (phase, x, y) => { if (this.gpu === gpu) { TP.touch(phase); this._touch(phase, x, y); } });
         // the HMI was touched outside the tabs: shown again unless that left the screen
         gpu.on('closed', () => setTimeout(() => { if (this.gpu === gpu) this._syncVisible(); }, 700));
         G.onLayerDrop((id) => { if (this.gpu) this.gpu.dropLayer(id); });
@@ -975,6 +977,7 @@ class Display {
         if (!force && this.lastWords && now - this.lastSent < 1000 && this.lastWords.length === w.byteLength && Buffer.from(w.buffer, w.byteOffset, w.byteLength).equals(this.lastWords)) return;
         this.lastSent = now;
         this.gpu.frame(out);
+        TP.frame(now);
         this.lastWords = Buffer.from(Buffer.from(w.buffer, w.byteOffset, w.byteLength));
         this._keep(name, out, softImage);
         this._stats();
