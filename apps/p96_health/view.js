@@ -1366,23 +1366,37 @@ function driveCheck(cv, S, V, A, t) {
     const head = d.readings ? (d.driving ? 'This drive: ' : 'Last drive: ') + d.minutes + ' min, ' + d.readings + ' readings, compared in like conditions'
         : 'Starts when the engine runs, while Health is open: reads only, nothing is sent';
     cv.text(head, X0 + 24, top + 62, 15, C.dim, { literal: true });
-    const gw = (lw - 48) / DC_GROUPS.length, gy = top + 80;
-    DC_GROUPS.forEach((g, i) => {
-        const gx = X0 + 24 + i * gw, rows = d.checks.filter((c) => c.group === g[0]);
-        const worst = rows.some((c) => c.state === 'out') ? 'out' : rows.some((c) => c.state === 'watch') ? 'watch' : rows.some((c) => c.state === 'ok') ? 'ok' : 'nodata';
-        cv.roundRect(gx, gy, gw - 14, 34, 17, worst === 'out' ? [255, 70, 60, 50] : worst === 'watch' ? [255, 176, 0, 40] : worst === 'ok' ? [70, 210, 130, 32] : C.row);
-        // the dot only when the name leaves room for it (the chip's own tint shows the same; longer names in Russian)
-        const gf = { font: 'bold', literal: true }, dot = cv.textWidth(g[1], 16, gf) <= gw - 66;
-        UI.fitText(cv, g[1], gx + 16, gy + 23, 16, worst === 'nodata' ? C.dim : C.text, gf, gw - 14 - (dot ? 52 : 28));
-        if (dot) cv.circle(gx + gw - 34, gy + 17, 6, dcCol(worst));
-        let y = gy + 58;
-        // a long group is drawn closer together where the page is low, never past its end
-        const need = rows.reduce((a, c) => a + UI.wrap(cv, c.label, 14, gw - 36).length * 19 + 9, 0), k = Math.max(0.82, Math.min(1, (top + UI.hh() - 8 - y) / Math.max(1, need)));
-        rows.forEach((c) => {
-            const ls = UI.wrap(cv, c.label, 14, gw - 36);
-            cv.circle(gx + 8, y - 5, 5, dcCol(c.state));
-            ls.forEach((ln, j) => cv.text(ln, gx + 22, y + j * Math.max(17, 19 * k), 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
-            y += (ls.length * 19 + 9) * k;
+    // three columns of whole groups (2026-12-23; five narrow ones broke every check into lines of two or three words):
+    // a group is its name with the dot of its worst check over a hairline, then its checks at one text size, a line
+    // each where it fits and two where it does not. The groups go in their order into the column with room left.
+    const NC = 3, gap = 22, gw = (lw - 48 - gap * (NC - 1)) / NC, gy = top + 100, room = top + UI.hh() - 10 - gy, LH = 20, RG = 9, HD = 38;
+    const groups = DC_GROUPS.map((g) => {
+        const rows = d.checks.filter((c) => c.group === g[0]).map((c) => ({ c: c, ls: UI.wrap(cv, c.label, 15, gw - 24) }));
+        return { name: g[1], rows: rows, h: HD + rows.reduce((a, r) => a + r.ls.length * LH + RG, 0) + 10 };
+    });
+    const total = groups.reduce((a, g) => a + g.h, 0), cols = [[]];
+    let used = 0;
+    groups.forEach((g, i) => {
+        const left = groups.length - i, free = NC - cols.length;
+        // a new column when this one is full for its share, and always while as many columns as groups are still to come
+        if (cols[cols.length - 1].length && free > 0 && (used + g.h > Math.max(room, total / NC * 1.12) || used + g.h / 2 > total / NC || left <= free)) { cols.push([]); used = 0; }
+        cols[cols.length - 1].push(g); used += g.h;
+    });
+    cols.forEach((col, ci) => {
+        const gx = X0 + 24 + ci * (gw + gap), need = col.reduce((a, g) => a + g.h, 0), k = Math.max(0.8, Math.min(1, room / Math.max(1, need)));
+        let y = gy;
+        col.forEach((g) => {
+            const st = g.rows.map((r) => r.c.state), worst = st.indexOf('out') >= 0 ? 'out' : st.indexOf('watch') >= 0 ? 'watch' : st.indexOf('ok') >= 0 ? 'ok' : 'nodata';
+            cv.circle(gx + 7, y - 6, 6, dcCol(worst));
+            UI.fitText(cv, g.name, gx + 22, y, 17, worst === 'nodata' ? C.dim : C.text, { font: 'bold', literal: true }, gw - 24);
+            UI.hline(cv, gx, y + 12, gw);
+            y += HD * k;
+            g.rows.forEach((r) => {
+                cv.circle(gx + 7, y - 5, 4, dcCol(r.c.state));
+                r.ls.forEach((ln, q) => cv.text(ln, gx + 22, y + q * Math.max(18, LH * k), 15, r.c.state === 'nodata' ? C.dim : r.c.state === 'out' ? C.red : C.text, { literal: true }));
+                y += (r.ls.length * LH + RG) * k;
+            });
+            y += 10 * k;
         });
     });
     // what was found, and the drives before

@@ -917,43 +917,47 @@ function brakesCard(cv, m, x, y, w, h) {
     const dist = (d) => (U.mph ? (d * 3.28084).toFixed(0) + ' ft' : d.toFixed(1) + ' m');
     const last = b.stops[b.stops.length - 1] || null;
     UI.card(cv, x, y, w, h, 'Brakes', { info: INFO.brakes });
-    let yy = y + 104;
+    // the card in two bands, each in two halves (2026-12-23): above, the last stop as the card's number with its facts
+    // beside it and the best stops as a name and value list; under a hairline, the stops before as the same kind of
+    // list and the row of stops for fade as bars. One left edge per half, one text size per kind of line.
+    const half = Math.round((w - 60) * 0.52), rx = x + 40 + half, rw = x + w - 20 - rx, yb = y + 180;
     if (last) {
-        ltext(cv, secs(last.time) + ' s', x + 20, yy, 40, C.accent, 'bold');
-        // the highest brake pressure the DSC gave during the stop (T250), when it was read
-        rtext(cv, dist(last.dist) + (isNum(last.peakG) ? ', ' + last.peakG.toFixed(2) + ' g' : '') +
-            (isNum(last.peakBar) ? ', ' + Math.round(U.press(last.peakBar)) + ' ' + U.pressU : ''), x + w - 20, yy, 20, C.text, 'bold');
-        ltext(cv, 'Last stop: ' + kmh(last.from) + ' to 0, ' + dayName(last.at, now) + ' ' + clock(last.at), x + 20, yy + 28, 15, C.soft, null, w - 40);
+        const tw = cv.text(secs(last.time), x + 20, y + 106, 48, C.text, { font: 'num', literal: true });
+        const uw = cv.text('s', x + 28 + tw, y + 102, 18, C.dim, { literal: true });
+        // beside the number: how far, and the hardest braking and the highest brake pressure the DSC gave (T250)
+        const fx = x + 28 + tw + uw + 18, more = [isNum(last.peakG) ? last.peakG.toFixed(2) + ' g' : null, isNum(last.peakBar) ? Math.round(U.press(last.peakBar)) + ' ' + U.pressU : null].filter(Boolean).join(', ');
+        ltext(cv, dist(last.dist), fx, y + (more ? 84 : 102), 20, C.text, 'bold');
+        if (more) ltext(cv, more, fx, y + 106, 15, C.sub);
+        ltext(cv, 'Last stop: ' + kmh(last.from) + ' to 0, ' + dayName(last.at, now) + ' ' + clock(last.at), x + 20, y + 132, 15, C.sub, null, half);
         // the road (T283): its grade from the car's acceleration sensor, and the same stop on a flat road
-        if (isNum(last.grade)) {
-            ltext(cv, M.slopeWords(last.grade) + (isNum(last.flatTime) ? ': on a flat road ' + secs(last.flatTime) + ' s, ' + dist(last.flatDist) : ''),
-                x + 20, yy + 50, 15, Math.abs(last.grade) >= 0.003 ? C.amber : C.dim, null, w - 40);
-            yy += 18;
-        }
+        if (isNum(last.grade)) ltext(cv, M.slopeWords(last.grade) + (isNum(last.flatTime) ? ': on a flat road ' + secs(last.flatTime) + ' s, ' + dist(last.flatDist) : ''),
+            x + 20, y + 154, 15, Math.abs(last.grade) >= 0.003 ? C.amber : C.dim, null, half);
     } else {
-        UI.wrap(cv, 'No stop yet. From ' + kmh(st[0]) + ' or more, brake to a standstill: Datalog times it by itself.', 17, w - 40)
-            .slice(0, 2).forEach((ln, i) => ltext(cv, ln, x + 20, yy - 20 + i * 22, 17, C.soft));
+        UI.wrap(cv, 'No stop yet. From ' + kmh(st[0]) + ' or more, brake to a standstill: Datalog times it by itself.', 17, half)
+            .forEach((ln, i) => ltext(cv, ln, x + 20, y + 84 + i * 24, 17, C.soft));
     }
-    yy += 66;
-    st.forEach((s) => {
-        const bs = b.best(s, m.setting('slopeLimit'));
-        ltext(cv, 'Best ' + kmh(s) + ' to 0', x + 20, yy, 17, C.soft, null, w * 0.5);
-        rtext(cv, bs ? secs(bs.time) + ' s, ' + dist(bs.dist) : '--', x + w - 20, yy, 18, bs ? C.green : C.dim, 'bold');
-        yy += 30;
+    // the best from each start speed
+    UI.tableHead(cv, 'Best', rx, y + 78);
+    st.forEach((s, i) => {
+        const ry = y + 110 + i * LIST_PITCH, bs = b.best(s, m.setting('slopeLimit'));
+        pairText(cv, kmh(s) + ' to 0', bs ? secs(bs.time) + ' s, ' + dist(bs.dist) : '--', rx, ry, rw, 16, 18, 'bold');
+        if (i < st.length - 1) listRule(cv, rx, ry, rw, LIST_PITCH);
     });
-    // under them: the stops before on the left, the row of stops for fade (I100, I204) or the results as a QR code on the right
-    const f = b.fade(), lh = y + h - 40, half = f ? Math.round((w - 60) * 0.42) : w - 40;
-    b.stops.slice(-6, -1).reverse().forEach((s) => {
-        if (yy > lh) return;
-        ltext(cv, kmh(s.from) + ' to 0, ' + clock(s.at), x + 20, yy, 15, C.dim, null, half * 0.56);
-        rtext(cv, secs(s.time) + ' s, ' + dist(s.dist), x + 20 + half, yy, 16, C.text);
-        yy += 24;
+    UI.hline(cv, x + 20, yb - 16, w - 40);
+    // the stops before, as many of the newest as fit with air between them
+    const foot = y + h - 44, before = b.stops.slice(-6, -1).reverse(), f = b.fade(), lw = f ? half : w - 40;
+    UI.tableHead(cv, 'Earlier stops', x + 20, yb + 12);
+    const fit = Math.max(1, Math.min(before.length, Math.floor((foot - (yb + 44)) / 30) + 1));
+    const pitch = Math.max(30, Math.min(40, (foot - (yb + 44)) / Math.max(1, fit - 1)));
+    before.slice(0, fit).forEach((s, i) => {
+        const ry = yb + 44 + i * pitch;
+        pairText(cv, kmh(s.from) + ' to 0, ' + clock(s.at), secs(s.time) + ' s, ' + dist(s.dist), x + 20, ry, lw, 16, 18, 'bold');
+        if (i < fit - 1) listRule(cv, x + 20, ry, lw, pitch);
     });
-    if (f) {
-        const fx = x + 40 + half, fw = w - 60 - half, fy = y + 104 + 66 + 60 + (last && isNum(last.grade) ? 18 : 0) - 8;
-        MP.fadeBars(cv, fx, fy, fw, lh - fy, f, { dist: dist, speed: kmh });
-    }
-    ltext(cv, 'Only on closed roads or a strip. Never in traffic.', x + 20, y + h - 16, 15, C.amber, 'bold', w - 40);
+    if (!before.length) ltext(cv, '--', x + 20, yb + 44, 16, C.dim);
+    // the row of stops for fade (I100, I204)
+    if (f) MP.fadeBars(cv, rx, yb - 2, rw, foot + 8 - (yb - 2), f, { dist: dist, speed: kmh });
+    ltext(cv, 'Only on closed roads or a strip. Never in traffic.', x + 20, y + h - 14, 15, C.amber, null, w - 40);
 }
 /** The brake tests as text for the QR code (I100): the best of each start speed, then the newest stops. */
 function brakesText(m) {
@@ -1459,8 +1463,10 @@ function pageIncline(cv, m, t) {
     [['Pitch', 'side', v.pitch, INFO.inclinePitch], ['Roll', 'rear', v.roll, INFO.inclineRoll]].forEach((c, i) => {
         const x = L + i * (hw + 14), ok = isNum(c[2]);
         UI.card(cv, x, T, hw, ch, c[0], { info: c[3] });
-        const k = Math.min(1.3, (hw - 60) / 360, (ch - 150) / 150);
-        ART.tiltCar(cv, x + hw / 2, T + ch - 70, k, ok ? c[2] : 0, c[1]);
+        // the car as large as the card under the number allows (2026-12-23), on a ground line near the card's foot
+        // (from behind it is half as long, so it may stand larger)
+        const k = c[1] === 'rear' ? Math.min(2.15, (hw - 60) / 250, (ch - 150) / 84) : Math.min(1.5, (hw - 60) / 360, (ch - 150) / 112);
+        ART.tiltCar(cv, x + hw * (c[1] === 'rear' ? 0.56 : 0.54), T + ch - 44, k, ok ? c[2] : 0, c[1]);
         cv.text(ok ? (c[2] > 0 ? '+' : '') + c[2].toFixed(1) + '°' : '--', x + 24, T + 92, 52, col, { font: 'num', literal: true });
         const word = !ok ? (m.isDemo() ? '' : v.why || 'reading') : Math.abs(c[2]) < 0.5 ? 'level'
             : c[1] === 'side' ? (c[2] > 0 ? 'nose up, ' : 'nose down, ') + Math.abs(IN.grade(c[2])).toFixed(0) + ' %'
@@ -2004,6 +2010,11 @@ function pageWarmup(cv, m, t) {
 function pageLog(cv, m) {
     const U = units(m), log = m.log(), ses = M.sessions(log.runs), ui = m.ui, now = m.date();
     if (ui.logCompare) { pageCompare(cv, m); return; }      // the whole page, with Back to the log
+    if (ui.logSession >= ses.length) ui.logSession = 0;
+    // a run opened from the log takes the whole page (2026-12-23): its numbers on the left, its charts wide on the
+    // right, the buttons full size; Back returns to the sessions and the runs
+    const opened = ui.logRun != null ? m.runAt(ui.logRun) : null;
+    if (opened) { runDetail(cv, m, L, T, R - L, UI.hh(), opened, ses[ui.logSession]); return; }
     const lw = UI.pw(560);
     UI.card(cv, L, T, lw, UI.hh(), 'Sessions', { info: INFO.logSessions, infoIcon: true });
     if (!ses.length) ltext(cv, 'No runs saved yet.', L + 20, T + 110, 20, C.dim);
@@ -2070,11 +2081,13 @@ function runSplits(cv, U, x, y, w, h, run) {
 }
 function runDetail(cv, m, x, y, w, h, run, s) {
     const U = units(m), ui = m.ui, idx = s ? s.runs.indexOf(run) + 1 : 0;
-    const half = Math.round(w * 0.5);
-    runCard(cv, m, x, y, half, h, run, { label: 'Run ' + (idx || '') + ', ' + clock(run.at), outline: C.hair, verdict: true });
+    const half = Math.min(UI.pw(600), Math.round(w * 0.46));
+    runCard(cv, m, x, y, half, h, run, { label: 'Run ' + (idx || '') + ', ' + dayName(run.at, m.date()) + ' ' + clock(run.at), outline: C.hair, verdict: true });
     const cx = x + half + 14, cw = w - half - 14;
     const rl = runLabels(run.trace && run.trace.length ? run.trace[run.trace.length - 1][0] : 12);
-    const withBoost = m.has('boost'), ch = withBoost ? (h - 74) / 2 : h - 60;
+    const withBoost = m.has('boost');
+    // two charts: one over the other, or side by side where the room is so wide that each would be a flat strip (iDrive 8)
+    const side = withBoost && cw / ((h - 74) / 2) > 4, ch = side || !withBoost ? h - 60 : (h - 74) / 2, cw1 = side ? (cw - 14) / 2 : cw;
     // Charts, Splits, then the GPS meter and the QR code (I91), round and round
     const view = ui.logSplits === 'meter' || ui.logSplits === 'qr' ? ui.logSplits : ui.logSplits ? 'splits' : 'charts';
     if (view === 'meter') {
@@ -2083,12 +2096,12 @@ function runDetail(cv, m, x, y, w, h, run, s) {
         MP.qrCard(cv, cx, y, cw, h - 60, MT.runText([[U.dist(run.length), secs(run.result[M.finalKey(run.length)]) + ' s' + (run.rollout ? ', rollout' : '')]].concat(splitRows(run, U, 0, m.meter().as(run))),
             'Datalog, ' + dayName(run.at, 1) + ' ' + clock(run.at)), { info: INFO.resultQr, label: 'QR code' });
     } else if (view === 'splits') runSplits(cv, U, cx, y, cw, h - 60, run);
-    else UI.chart(cv, cx, y, cw, ch, [{ name: 'speed', color: C.text, values: traceOver(run, 'v', rl.end).map(U.speed) }],
-        { label: 'Speed', yTicks: withBoost ? 2 : 4, yUnit: U.speedU, xLabels: withBoost ? [rl.labels[0], rl.labels[rl.labels.length - 1]] : rl.labels, info: INFO.lastRun, fill: false,
+    else UI.chart(cv, cx, y, cw1, ch, [{ name: 'speed', color: C.text, values: traceOver(run, 'v', rl.end).map(U.speed) }],
+        { label: 'Speed', yTicks: withBoost && !side ? 2 : 4, yUnit: U.speedU, xLabels: side ? [rl.labels[0], rl.labels[rl.labels.length - 1]] : rl.labels, info: INFO.lastRun, fill: false,
             xMarks: (run.shifts || []).filter((q) => q[0] > 0 && q[0] < rl.end).map((q) => ({ at: q[0] / rl.end, text: String(q[1]) })) });
     if (withBoost && !ui.logSplits) {
-        UI.chart(cv, cx, y + ch + 14, cw, ch, [{ name: 'boost', color: 'accent', values: traceOver(run, 'boost', rl.end).map(U.press) }],
-            { label: 'Boost', yTicks: 2, yUnit: U.pressU, xLabels: [rl.labels[0], rl.labels[rl.labels.length - 1]], info: INFO.boost, fill: false });
+        UI.chart(cv, side ? cx + cw1 + 14 : cx, side ? y : y + ch + 14, cw1, ch, [{ name: 'boost', color: 'accent', values: traceOver(run, 'boost', rl.end).map(U.press) }],
+            { label: 'Boost', yTicks: side ? 3 : 2, yUnit: U.pressU, xLabels: side ? [rl.labels[0], rl.labels[rl.labels.length - 1]] : rl.labels, info: INFO.boost, fill: false });
     }
     const by = y + h - 46;
     let bx = cx;

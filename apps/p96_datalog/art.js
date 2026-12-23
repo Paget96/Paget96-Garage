@@ -388,21 +388,59 @@ function tiltCar(cv, cx, cy, k, deg, view) {
     const a = (typeof deg === 'number' && isFinite(deg) ? (view === 'rear' ? -deg : deg) : 0) * Math.PI / 180;
     const ca = Math.cos(a), sa = Math.sin(a);
     const P = (px, py) => [cx + (px * ca + py * sa) * k, cy + (-px * sa + py * ca) * k];
+    const poly = (pts, col) => cv.fill(pts.map((q) => P(q[0], q[1])), col);
+    const edge = (pts, wd, col) => pts.forEach((q, i) => { if (i) { const p0 = P(pts[i - 1][0], pts[i - 1][1]), p1 = P(q[0], q[1]); cv.line(p0[0], p0[1], p1[0], p1[1], wd, col); } });
+    const dot = (px, py, r, col) => { const c = P(px, py); cv.circle(c[0], c[1], r * k, col); };
+    // a saloon's own outline, drawn here (2026-12-23; no maker's picture or badge): every part a convex shape, so the
+    // tilt is only a turn of its points. Paint in the theme's accent, glass and tyres dark, the edges a light line.
+    const NIGHT = [6, 14, 28], paint = UI.withAlpha(C.accent, 0.92), glass = UI.withAlpha(NIGHT, 0.78), rim = UI.withAlpha(C.text, 0.7), dark = UI.withAlpha(NIGHT, 1);
     // the level ground, faint, and the slope the car stands on
-    cv.line(cx - 170 * k, cy, cx + 170 * k, cy, 2, UI.withAlpha(C.soft, 0.35));
-    const g0 = P(-160, 0), g1 = P(160, 0);
+    const gl = view === 'rear' ? 110 : 170;
+    cv.line(cx - (gl + 10) * k, cy, cx + (gl + 10) * k, cy, 2, UI.withAlpha(C.soft, 0.35));
+    const g0 = P(-gl, 0), g1 = P(gl, 0);
     cv.line(g0[0], g0[1], g1[0], g1[1], 3, C.line);
-    const body = view === 'rear'
-        ? [[-80, -14], [80, -14], [82, -40], [58, -74], [-58, -74], [-82, -40]]
-        : [[-112, -14], [112, -14], [114, -36], [78, -44], [40, -72], [-50, -72], [-92, -44], [-114, -40]];
-    cv.fill(body.map((q) => P(q[0], q[1])), UI.withAlpha(C.accent, 0.85));
     if (view === 'rear') {
-        [[-84, -64], [64, 84]].forEach((x) => cv.fill([P(x[0], 0), P(x[1], 0), P(x[1], -26), P(x[0], -26)], C.text));
-        cv.fill([P(-50, -66), P(50, -66), P(44, -46), P(-44, -46)], UI.withAlpha(C.ink, 0.55));
-    } else {
-        [-70, 70].forEach((wx) => { const c = P(wx, -17); cv.circle(c[0], c[1], 17 * k, C.text); cv.circle(c[0], c[1], 7 * k, C.soft); });
-        cv.fill([P(36, -66), P(66, -46), P(-8, -46), P(-8, -66)], UI.withAlpha(C.ink, 0.55));
+        // from behind, at the side view's scale (a saloon 1.83 m wide and 1.44 m high: about 1.3 to 1): the body low and
+        // wide with its shoulders, a cabin clearly narrower than them, a shallow window, flat lamps that end in a short
+        // drop at the outer edges, the wheels wide and mostly inside the arches, two tailpipes low and far apart
+        [[-46, -27], [27, 46]].forEach((x) => poly([[x[0] + 2, 0], [x[1] - 2, 0], [x[1], -4], [x[1], -24], [x[0], -24], [x[0], -4]], [34, 48, 70]));
+        const low = [[-43, -9], [-47, -15], [-48, -34], [-45, -45], [45, -45], [48, -34], [47, -15], [43, -9]];
+        const top = [[-42, -45], [-31, -68], [-25, -73], [25, -73], [31, -68], [42, -45]];
+        poly(top, paint); poly(low, paint);
+        poly([[-35, -49], [-28, -64], [28, -64], [35, -49]], glass);
+        [-1, 1].forEach((sd) => {
+            poly([[sd * 47, -42], [sd * 15, -41], [sd * 15, -37.5], [sd * 47, -37]], rim);     // the lamp, flat and wide
+            poly([[sd * 47, -37], [sd * 39, -37.3], [sd * 40, -32], [sd * 47.5, -33]], rim);   // its drop at the outer edge
+            poly([[sd * 43, -47], [sd * 52, -51], [sd * 52, -47], [sd * 45, -45]], paint);     // the mirror
+            dot(sd * 34, -12, 3.4, dark); dot(sd * 34, -12, 1.8, UI.withAlpha(C.soft, 0.5));   // the tailpipe
+        });
+        poly([[-10, -31], [10, -31], [10, -24], [-10, -24]], glass);                            // the number plate
+        poly([[-27, -16], [27, -16], [25, -10], [-25, -10]], UI.withAlpha(NIGHT, 0.55));        // the diffuser
+        edge([[-47, -20], [47, -20]], 1.2, UI.withAlpha(NIGHT, 0.45));
+        edge([[-15, -39], [15, -39]], 1.2, UI.withAlpha(NIGHT, 0.35));                          // the boot lid's edge
+        edge(top.concat([low[5], low[6], low[7], low[0], low[1], low[2], top[0]]), 1.5, rim);
+        return;
     }
+    // from the side, nose to the right: bonnet, cabin, boot; two side windows, lamps, the door line, wheels in their arches
+    const low = [[-114, -11], [-119, -20], [-119, -36], [-113, -47], [-88, -51], [50, -55], [92, -49], [110, -43], [118, -34], [119, -20], [114, -11]];
+    const top = [[-90, -51], [-64, -67], [-42, -73], [-6, -75], [20, -72], [54, -55]];
+    poly(top, paint); poly(low, paint);
+    poly([[-74, -54], [-60, -65], [-42, -69], [-12, -71], [-12, -54]], glass);           // rear door glass, its corner swept forward
+    poly([[-7, -71], [18, -68], [44, -55], [-7, -54]], glass);                           // front door glass
+    poly([[100, -45], [117, -35], [116, -31], [98, -40]], rim);                          // headlamp
+    poly([[-119, -37], [-113, -46], [-100, -48], [-102, -41]], rim);                     // tail lamp
+    edge([[-10, -53], [-10, -14]], 1.5, UI.withAlpha(NIGHT, 0.45));
+    edge([[42, -54], [44, -14]], 1.5, UI.withAlpha(NIGHT, 0.45));
+    edge([[-96, -36], [100, -38]], 1, UI.withAlpha(C.text, 0.25));                       // the line along the doors
+    edge([low[2], low[3], low[4], top[1], top[2], top[3], top[4], top[5], low[6], low[7], low[8]], 1.5, rim);
+    [-72, 74].forEach((wx) => {
+        dot(wx, -18, 22, dark);                                     // the arch
+        dot(wx, -18, 19, [24, 34, 52]);                             // the tyre
+        dot(wx, -18, 12, rim);
+        dot(wx, -18, 9.5, dark);
+        for (let s5 = 0; s5 < 5; s5++) { const an = s5 * Math.PI * 2 / 5 + a; const c0 = P(wx, -18); cv.line(c0[0], c0[1], c0[0] + Math.cos(an) * 11 * k, c0[1] + Math.sin(an) * 11 * k, 2.5 * k, rim); }
+        dot(wx, -18, 3, rim);
+    });
 }
 /** The info picture: the car rolling over a hump, from the side, then from behind on a camber. */
 function inclineArt(cv, x, y, w, h, t) {

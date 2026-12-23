@@ -484,11 +484,13 @@ function pageGlance(cv, v, st, act) {
         cv.text('Cards appear as the car sends their values.', UI.W / 2, T + 228, 16, C.dim, { align: 'center', literal: true });
         return;
     }
-    // seven cards (a hybrid's battery beside the six): four across, still two rows
-    const per = cards.length > 6 ? 4 : 3, cols = Math.min(per, cards.length), rows = Math.ceil(cards.length / per), gap = 14;
-    const cw = Math.floor((CW - (cols - 1) * gap) / cols), ch = rows === 1 ? Math.floor(UI.hh() / 2) - 7 : Math.floor((UI.hh() - gap) / 2);
+    // two rows that always fill the page: the upper row takes the odd card, and each row's cards share its whole width,
+    // so no slot stands empty (five cards: three over two; seven: four over three)
+    const gap = 14, n = cards.length, rows = n > 3 ? 2 : 1, first = rows === 2 ? Math.ceil(n / 2) : n;
+    const ch = rows === 1 ? Math.floor(UI.hh() / 2) - 7 : Math.floor((UI.hh() - gap) / 2);
     cards.forEach((c, i) => {
-        const x = L + (i % cols) * (cw + gap), y = T + Math.floor(i / cols) * (ch + gap);
+        const r = i < first ? 0 : 1, k = r ? i - first : i, cols = r ? n - first : first;
+        const cw = Math.floor((CW - (cols - 1) * gap) / cols), x = L + k * (cw + gap), y = T + r * (ch + gap);
         if (c.kind === 'stat') UI.stat(cv, x, y, cw, ch, c.g);
         else wordCard(cv, x, y, cw, ch, c.label, c.big, c.sub, c.color, c.info, c.extra, c.room);
     });
