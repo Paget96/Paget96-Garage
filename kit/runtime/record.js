@@ -122,8 +122,10 @@ function atlasById(id) { const a = atlasList.find((x) => x.id === id); return a 
 // _nativeImage). Left out, or a new size: the whole picture counts as changed.
 const imageById = new Map();
 const IMAGE_RECTS = 8;
+const droppedVer = new Map();      // id -> the version a dropped picture had: made again it counts on from there
 function setImage(id, w, h, data, rect) {
-    const im = imageById.get(id) || { ver: 0 };
+    let im = imageById.get(id);
+    if (!im) { im = { ver: droppedVer.get(id) || 0 }; droppedVer.delete(id); }
     const same = im.w === (w | 0) && im.h === (h | 0);
     im.w = w | 0; im.h = h | 0; im.data = data; im.ver = (im.ver + 1) >>> 0;
     if (!same || !rect) im.rects = null;
@@ -136,6 +138,13 @@ function setImage(id, w, h, data, rect) {
     }
     imageById.set(id, im);
     return im;
+}
+/** Forgets picture `id` (its memory goes); the next setImage of it is a new version, so a connection sends it again. */
+function dropImage(id) {
+    const im = imageById.get(id);
+    if (!im) return 0;
+    imageById.delete(id); droppedVer.set(id, im.ver);
+    return im.data ? im.w * im.h * 4 : 0;
 }
 /** The area of image `im` changed after version `since` ({ x, y, w, h }, w 0: nothing), or null when that is not
  *  known (a version in between changed it whole, or more than IMAGE_RECTS versions came since). */
@@ -526,4 +535,4 @@ function play(words, real) {
     return real;
 }
 
-module.exports = { triangulate, stripTris, Recorder, OP, pack, unpack, rampId, rampList, rampVer, rampTouch, onRampPressure, RAMP_SLOTS, _rampClock: (f) => { rampClock = f || Steady.now; }, atlasId, atlasList, atlasById, makeLayer, dropLayer, layerById, play, softLayer, setImage, imageChanged, imageById };
+module.exports = { triangulate, stripTris, Recorder, OP, pack, unpack, rampId, rampList, rampVer, rampTouch, onRampPressure, RAMP_SLOTS, _rampClock: (f) => { rampClock = f || Steady.now; }, atlasId, atlasList, atlasById, makeLayer, dropLayer, layerById, play, softLayer, setImage, dropImage, imageChanged, imageById };

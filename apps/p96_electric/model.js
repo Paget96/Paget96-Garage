@@ -898,6 +898,11 @@ function demoCells(n, base, t) {
 }
 const DEMO_LOG_DAYS = [[1, 22, 98], [2, 31, 97], [4, 18, 100], [5, 40, 96], [7, 26, 98], [9, 15, 99], [11, 33, 97], [12, 24, 100], [15, 19, 98], [19, 37, 96], [23, 28, 99], [27, 21, 98]];
 const Demo = {
+    /** The demo drive's power (kW) at t (ms), alone: the page asks for its last two minutes each frame, 120 of them. */
+    kw(t, kind) {
+        const s = t / 1000, drive = 14 + 9 * Math.sin(s / 7) + 6 * Math.sin(s / 2.3);
+        return drive > 0 ? drive * (kind === 'bev' ? 1.6 : 1) : drive;
+    },
     /**
      * Sample values at t (ms): kind 'phev' (a 330e: 12 kWh gross, B48 and an electric motor), 'bev' (81 kWh usable,
      * an i4 eDrive40 size) or 'mhev' (48 V). The car drives through town on a cool day, the climate on.
@@ -905,7 +910,7 @@ const Demo = {
     values(t, kind) {
         const s = t / 1000, bev = kind === 'bev';
         const soc = bev ? 64 - (s % 600) / 600 * 0.6 : 58 - (s % 600) / 600 * 1.2;
-        const drive = 14 + 9 * Math.sin(s / 7) + 6 * Math.sin(s / 2.3), kw = drive > 0 ? drive * (bev ? 1.6 : 1) : drive;
+        const kw = Demo.kw(t, kind);
         const v = {
             kind: kind, soc: soc, soh: bev ? null : 92, usable: bev ? 77.6 : null, stored: bev ? 77.6 * soc / 100 : null,
             outside: 7.5, fuelAvg: bev ? null : 5.4, speed: 46 + 8 * Math.sin(s / 9), pace: 44, rpm: bev ? null : 0, climate: true, ac: false, blower: 3,

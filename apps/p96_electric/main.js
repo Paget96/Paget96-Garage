@@ -492,7 +492,7 @@ mgu.run({
             }
             if (t - histAt >= 1000) {
                 histAt = t;
-                const d = usingDemo() ? M.Demo.values(t, P.DEMO_KIND[val('demoCar')] || 'phev').kw : (M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null);
+                const d = usingDemo() ? M.Demo.kw(t, P.DEMO_KIND[val('demoCar')] || 'phev') : (M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null);
                 kwHist.push(d); if (kwHist.length > KW_HIST) kwHist.shift(); kwSeq++;
             }
             if (t - shareAt >= 10000 && !usingDemo() && M.hasHv(kind()) && M.isNum(live.soc) && t - live.socT < 60000) {      // (an old charge is not passed on as new)

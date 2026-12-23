@@ -682,7 +682,7 @@ function sample(now, kind, demo, settings) {
     const log = demo && M.hasHv(kind) ? M.Demo.log(now, kind) : [];
     const drives = new M.Drives({ list: demo && M.hasHv(kind) ? demoDrives(now, bev) : [] });
     const kwHist = [];
-    if (demo) for (let i = 119; i >= 0; i--) kwHist.push(M.Demo.values(now - i * 1000, kind).kw);
+    if (demo) for (let i = 119; i >= 0; i--) kwHist.push(M.Demo.kw(now - i * 1000, kind));
     const S = {
         kind: kind, demo: !!demo, status: demo ? 'LIVE' : 'WAIT', now: now, settings: st, v: v, est: est, kpp: kpp, newKwh: newKwh, soh: soh, reserve: reserve,
         charge: log.length ? log[log.length - 1] : null, charging: false, log: log, totals: M.logTotals(log, now, st.price, UI.T.carTime), drives: drives,

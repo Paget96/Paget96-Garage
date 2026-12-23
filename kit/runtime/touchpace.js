@@ -37,7 +37,7 @@ function touch(phase, now) {
             if (st.lag.unref) st.lag.unref();
         }
     } else if (phase === 2) st.moves++;
-    else if (phase === 3 && st.down) { st.down = false; st.dragMs += now - st.t0; }
+    else if (phase === 3 && st.down) { st.down = false; st.dragMs += now - st.t0; if (st.lag) { clearInterval(st.lag); st.lag = null; } }
     if (phase !== 3 && !st.pending) st.pending = now;
 }
 /** A frame went to the renderer. */
