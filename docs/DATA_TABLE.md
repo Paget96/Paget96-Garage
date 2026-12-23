@@ -26,7 +26,7 @@ language are in [DATA.md](DATA.md).
 | EnvironmentalInformation | the outside temperature (mirror sensor) | ExteriorTemperature |  |
 | BasicDataSet | gearbox oil temperature | basicDataSet |  |
 | TPMS | tyre pressures and temperatures, and the car's own message for DSC and DTC, sent only by the buttons on the Drift page (stability.js) | statusTyreTemperature, statusTyrePressure, statusTargetTyrePressure | chassisControl |
-| Positioning | where the car is, for the lap timer, used only while a session runs, and for the place of an E85 fill only while Remember E85 stations is on; kept in the car | currentLocation |  |
+| Positioning | where the car is, for the lap timer, used only while a session runs, and for the place of an E85 fill only while Remember E85 stations is on; to about a kilometre for Standby's Weather while that page is open and set to find the place by itself | currentLocation |  |
 | VehicleCondition | the car parked and left: nothing is sent to it, so it can sleep | VehicleCondition, vehicleConditionNoCrc |  |
 | InternalTasu | the head unit's diagnostic link: read only engine unit values (UDS 22, kit/readonly-diag.js), only while the screen shows |  | sendTasuRequest |
 
@@ -75,6 +75,8 @@ Writes or calls: FES (fesVehicleDynamicSwitchHMI); InternalTasu (sendTasuRequest
 
 Writes or calls: InternalTasu (sendTasuRequest).
 
+Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors, and up to 40 fields named like a button in any other interface.
+
 ## Health
 
 | Interface | Why the app asks | Reads | Writes or calls |
@@ -101,6 +103,8 @@ Writes or calls: InternalTasu (sendTasuRequest).
 
 Writes or calls: InternalTasu (sendTasuRequest).
 
+Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors.
+
 ## HUD
 
 | Interface | Why the app asks | Reads | Writes or calls |
@@ -121,7 +125,7 @@ Writes or calls: InternalTasu (sendTasuRequest).
 | CDS | the engine speed and the temperatures the car sends | statusEngineSpeed2, statusEngineTemperature |  |
 | Vehicle2 | the car's speed | statusCarSpeed2 |  |
 | DisplayDataServer | the speed as the dashboard shows it (setting Speed) and the gear the cluster shows on a manual G8x; the car's own limit and cruise speed in it are only logged | functionalLibraryData |  |
-| TrafficSignRecognition | the limit the car's camera read, only logged until a drive shows what the values mean | presentClassLimitSpeed, nextClassLimitSpeed, recognitionNoPassing |  |
+| TrafficSignRecognition | the limit the car's camera read, for the Speed limit sign (off by default) | presentClassLimitSpeed, nextClassLimitSpeed, recognitionNoPassing |  |
 | Powertrain | the gear the cluster shows (a manual has no other) | dataDisplayGearboxSecure |  |
 | Light | which turn signal flashes and when each flash starts, for the HUD's turn arrows; listened to only | StatusFunctionsIndicators, StatusFunctionsIndicators2 |  |
 | VehicleStabilizationManagement | Auto Hold on the HUD while it keeps the car standing; listened to only | StandStillFunction |  |
@@ -139,6 +143,8 @@ Writes or calls: InternalTasu (sendTasuRequest).
 
 Writes or calls: InternalTasu (sendTasuRequest); GuidanceEventList (queryContent).
 
+Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors.
+
 ## Lights
 
 | Interface | Why the app asks | Reads | Writes or calls |
@@ -149,12 +155,14 @@ Writes or calls: InternalTasu (sendTasuRequest); GuidanceEventList (queryContent
 | VehicleCondition | the car locked and left: nothing is sent | VehicleCondition, vehicleConditionNoCrc |  |
 | InternalTasu | the body controller: the ambient colour, the light functions |  | sendTasuRequest |
 | FES | the drive mode: it can change the ambient light's colour; the engine torque, for the Power effect and Shift flash | statusFESVehicleDynamicSwitchHMI, statusActualValueTorque2 |  |
-| MDrive | M Drive's engine setting (M cars), for the colour of each drive mode | controlDisplayMSystems |  |
+| MDrive | M Drive's engine setting (M cars), for the colour of each drive mode; which M setup (M1 or M2) is on, only for Send a report | controlDisplayMSystems, controlDisplayMSystemsMDrive, statusMConfigurationMDrive, statusMHybrid2 |  |
 | ComfortFunctionIuK | the car's own Ambient light menu: which colour it is on, shown on the Ambient page; BMW colours only and Roof move it to another of its own colours | statusAmbientLightInteriorColour | ambientLightInteriorColour |
 | Light | the main beam, for Flashes from the stalk on a car whose flasher status stays off; the turn signal, so the colours go on again once the car's own turn light is over, and for Turn signal glow; listened to only | LampExterior2, StatusFunctionsIndicators, StatusFunctionsIndicators2 |  |
 | DoorsWindowsRoofMirrors | an open door: its lights blink red, the footwells the car's own | CentralLockingSystemAndPanelStatus |  |
 
 Writes or calls: InternalTasu (sendTasuRequest); ComfortFunctionIuK (ambientLightInteriorColour).
+
+Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors.
 
 ## Road Conditions
 
@@ -193,6 +201,8 @@ Only reads: no field written, no method called.
 
 Writes or calls: SteeringWheelClimate (requestHeating); ClimateMaster (requestSteeringWheelHeating); InternalTasu (sendTasuRequest).
 
+Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors.
+
 ## Video (in development)
 
 | Interface | Why the app asks | Reads | Writes or calls |
@@ -201,11 +211,15 @@ Writes or calls: SteeringWheelClimate (requestHeating); ClimateMaster (requestSt
 | RoutingControlObserver | the video's sound (route.js): our audio source marked available while it plays |  | hookSourceAvailablityStatusChange |
 | FES | the drive mode: it can change the ambient light's colour | statusFESVehicleDynamicSwitchHMI |  |
 | ComfortFunctionIuK | the ambient light's colour, for the accent colour | statusAmbientLightInteriorColour |  |
-| Vehicle2 | speed: the picture only while the car stands | statusCarSpeed2 |  |
+| Vehicle2 | speed: the picture only while the car stands, unless Video while driving is on | statusCarSpeed2 |  |
 | Vehicle | the car's day or night, for the Sunrise / sunset theme; 12 or 24 hours, for the times | statusDayNightChangeOver, statusNewCurrentUnitsStatusExt |  |
+| VehicleCondition | the ignition on, for play and pause by a held wheel key; the car parked and left: nothing is asked of it, so it can sleep | VehicleCondition, vehicleConditionNoCrc |  |
+| InternalTasu | the wheel's keys, read only, for play and pause by a held key; nothing is read while that setting is off |  | sendTasuRequest |
 | KombiIF | the time the cluster shows (Time zone, Auto) | statusShowTimeDate |  |
 
-Writes or calls: CommandControl (getListMainConnections, getListMainSources, connect, disconnect); RoutingControlObserver (hookSourceAvailablityStatusChange).
+Writes or calls: CommandControl (getListMainConnections, getListMainSources, connect, disconnect); RoutingControlObserver (hookSourceAvailablityStatusChange); InternalTasu (sendTasuRequest).
+
+Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors.
 
 ## Every app
 

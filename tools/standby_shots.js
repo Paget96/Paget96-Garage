@@ -107,7 +107,7 @@ const files = [
     shot('charging', { tab: 6, car: EV.demoCar('phev') }),
     shot('charging-ev', { tab: 6, car: EV.demoCar('ev') }),
     shot('popup-charging', { tab: 6, car: EV.demoCar('ev') }, 2.4, P.INFO.charging),
-    shot('weather', { tab: 6, wx: {} }),
+    shot('weather', { tab: 6, wx: { auto: true } }),
     shot('weather-place', { tab: 6, wx: {}, wxEdit: { text: 'Zell' }, wxFind: { found: WX_PLACES } }, 2),
     shot('popup-weather', { tab: 6, wx: {} }, 2.4, P.INFO.weather),
     shot('help', { page: 'help' }, 2.2),

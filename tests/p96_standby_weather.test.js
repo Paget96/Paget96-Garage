@@ -16,6 +16,7 @@ const APP = path.join(__dirname, '..', 'apps', 'p96_standby');
 const WX = require(path.join(APP, 'weather'));
 const P = require(path.join(APP, 'pages'));
 const M = require(path.join(APP, 'model'));
+const { PlaceShare, WANT_MS, LOOK_MS } = require(path.join(__dirname, '..', 'lib', 'placeshare'));
 const { Recorder } = require(path.join(__dirname, '..', 'kit', 'runtime', 'record'));
 require(path.join(__dirname, '..', 'lib', 'cartime')).source('system');
 
@@ -106,6 +107,41 @@ test('only the two addresses, over a checked connection; a wrong date is forgive
     assert.ok(/not an allowed/.test(e.message));
     assert.ok(WX.datesOnly('CERT_NOT_YET_VALID', 1, 2) && !WX.datesOnly('CERT_NOT_YET_VALID', 3, 2) && !WX.datesOnly('CERT_HAS_EXPIRED', 1, 2));
 });
+test('the place found by itself: Datalog\'s rounded word, a new forecast 10 km on, a picked place wins, Where you are goes back', async () => {
+    let at = null, wants = 0; const share = { want: () => { wants++; }, take: () => at };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96wx-')), h = make({ share: share, dataDir: dir });
+    h.w.tick(false); assert.ok(h.w.auto && !wants, 'nothing is asked of Datalog while the page is not shown');
+    assert.strictEqual(h.w.tick(true), null); assert.ok(wants === 1 && !h.w.lost);
+    for (let i = 0; i < 12; i++) { h.mono += 2000; h.w.tick(true); }
+    assert.ok(h.w.lost && !h.w.place && !h.asked.length, 'no Datalog: said, nothing sent');
+    at = { lat: 45.38, lon: 20.39, t: 1 }; h.mono += 2000; await h.w.tick(true);
+    assert.ok(!h.w.lost && h.w.view(DATES[0]).auto && h.w.place.name === WX.HERE && /latitude=45\.38&longitude=20\.39&/.test(h.asked[0]));
+    at = { lat: 45.43, lon: 20.42, t: 2 }; h.mono += 2000; h.w.tick(true); assert.strictEqual(h.asked.length, 1, 'a few km on: the same forecast');
+    at = { lat: 45.6, lon: 20.42, t: 3 }; h.mono += 2000; await h.w.tick(true); assert.ok(h.asked.length === 2 && /45\.60?&/.test(h.asked[1]));
+    const again = make({ share: share, dataDir: dir }).w; assert.ok(again.auto && again.place.lat === 45.6, 'kept over a restart');
+    h.w.pick(ZELL); wants = 0; at = { lat: 10, lon: 10, t: 4 }; h.mono += 2000; await h.w.tick(true);
+    assert.ok(!wants && !h.w.auto && h.asked.length === 3 && /47\.33/.test(h.asked[2]), 'a picked place: where the car is stays unasked and unsent');
+    assert.strictEqual(make({ share: share, dataDir: dir }).w.auto, false);
+    // a place picked before this version is kept
+    fs.writeFileSync(path.join(dir, 'weather.json'), JSON.stringify({ place: { name: 'Bar', area: '', lat: 42.1, lon: 19.1 } }));
+    assert.ok(!make({ share: share, dataDir: dir }).w.auto);
+    h.w.here(); assert.ok(h.w.auto && !h.w.place && !h.w.data); await h.w.tick(true); assert.ok(/latitude=10(\.00)?&/.test(h.asked[3]));
+    fs.unlinkSync(path.join(dir, 'weather.json')); fs.rmdirSync(dir);
+});
+test('Datalog says where the car is only while asked, to a hundredth of a degree, and takes it away again', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96place-')); let now = 1e6;
+    const o = (app) => ({ app: app, tmp: dir, now: () => now }), d = new PlaceShare(o('p96_datalog')), s = new PlaceShare(o('p96_standby'));
+    d.feed(45.38123, 20.39456); assert.ok(!fs.readdirSync(dir).length && s.take() === null, 'nobody asked: nothing written');
+    s.want(); now += LOOK_MS; d.feed(45.38123, 20.39456);
+    assert.deepStrictEqual(s.take(), { lat: 45.38, lon: 20.39, t: now });
+    assert.ok(!/45\.38123|20\.39456/.test(fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join()));
+    now += LOOK_MS; d.feed(NaN, 1); d.feed(0, 0); assert.strictEqual(s.take().lat, 45.38);
+    now += WANT_MS; d.feed(46, 21); assert.strictEqual(s.take(), null, 'the page closed: the place is gone from the folder');
+    now += LOOK_MS; s.want(); d.feed(46, 21); assert.strictEqual(s.take().lat, 46); now += 61000; assert.strictEqual(s.take(), null, 'an old one is no place');
+    fs.readdirSync(dir).forEach((f) => fs.unlinkSync(path.join(dir, f))); fs.rmdirSync(dir);
+    // the signal that made iDrive 8 refuse apps stays out of Standby
+    assert.ok(!/ositioning/.test(JSON.stringify(Object.assign({}, require(path.join(APP, 'app.json')), { _internet: '' }))));
+});
 test('every weather code has words and a picture that draws, by day and by night', () => {
     const A = require(path.join(APP, 'art')), arts = {};
     Object.keys(WX.CODES).forEach((c) => { arts[WX.sky(+c).art] = 1; });
@@ -126,6 +162,9 @@ test('the page draws every state in both units, and typing waits while the car m
     const demo = WX.demo(T0, M.dayKey);
     assert.ok(draw(demo).said.indexOf('Weather data by Open-Meteo.com') >= 0);
     assert.ok(draw({ place: null }).keys.indexOf('p96button|sbwxpick') >= 0);
+    assert.ok(draw({ place: null, auto: true }).said.indexOf('Looking for where you are') >= 0);
+    assert.ok(draw({ place: null, auto: true, lost: true }).said.indexOf('Where you are is not known') >= 0);
+    assert.ok(draw(Object.assign({}, demo, { auto: true })).said.indexOf('Where you are') >= 0 && draw(Object.assign({}, demo, { auto: true, lost: true })).said.indexOf('Where you were last') >= 0);
     assert.ok(draw(Object.assign({}, demo, { now: null, days: [], at: null, step: 'busy', busy: true })).said.indexOf('Fetching the weather') >= 0);
     assert.ok(draw(Object.assign({}, demo, { days: demo.days.slice(0, 1) })).said.indexOf('This forecast is over') >= 0);
     assert.ok(draw(Object.assign({}, demo, { step: 'offline', text: 'No internet' })).keys.indexOf('p96button|sbwxnow') >= 0, 'Get online');

@@ -2,19 +2,21 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * The weather at a place the driver picks (T793): now and the next six days, from Open-Meteo.com (data CC BY 4.0, free
+ * The weather where the car is, or at a place the driver picks (T793): now and the next six days, from Open-Meteo.com (data CC BY 4.0, free
  * for open source and non-commercial use, no account and no key; the page names them).
  *
  * Only with Weather on in Settings (off by default), and only while the Weather page is on the screen. What is sent: the
- * letters typed in the search, then the picked place's own coordinates, to a hundredth of a degree. Never the car's
- * position: this file and Standby do not read it at all.
+ * coordinates to a hundredth of a degree, about a kilometre, of the car (owner 2026-12-23: found by itself) or, once the
+ * driver picked a place, of that place and never the car's; and the letters typed in the search. Where the car is comes
+ * from Datalog (lib/placeshare.js): Standby lists no position signal, as iDrive 8 can refuse an app that does.
  *
  *   new Weather({ dataDir, log, mono, date })   the place and the last forecast, kept in weather.json
  *   tick(on)        on every clock step; on: the page is shown. Fetches when the forecast is EVERY_MS old
  *   refresh()       the button: now, at most once every AGAIN_MS
  *   search(text)    looks the place up; the answer is in found
  *   pick(place)     takes one of found, forgets the old forecast
- *   view()          { place, at, now, days, step, text, busy } for the page
+ *   here()          back to where the car is
+ *   view()          { place, auto, lost, at, now, days, step, text, busy } for the page
  *
  * Network (as Health's online.js): no internet of its own; the MGU Store uplink's lease gives the DNS servers. https
  * only, two hosts, no redirects, a size limit, a time limit on every wait. Node 8: builtins only.
@@ -32,6 +34,9 @@ const WAIT_MS = 12000, MAX_BYTES = 256 * 1024;
 const EVERY_MS = 15 * 60000;         // a new forecast while the page is shown
 const AGAIN_MS = 60000;              // after a failure, and between two presses of Refresh
 const LEASE_MS = 5000;               // offline: how often the uplink is looked at again
+const MOVED = 0.1;                   // degrees, about 10 km: this far from the forecast's place a new one is asked for
+const LOST_MS = 20000;               // no word from Datalog for this long with the page open: said on the page
+const HERE = 'Where you are';
 const FOUND = 5, NAME_MAX = 40, DAYS = 7;
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 // the clock is at least the day this was written or put on the car, else it is wrong (F338)
@@ -147,6 +152,8 @@ class Weather {
         this.get = this.o.get || get;
         this.file = this.o.dataDir ? path.join(this.o.dataDir, 'weather.json') : null;
         this.place = null; this.data = null; this.at = null;
+        this.auto = true;                        // where the car is; false once a place was picked
+        this.share = this.o.share || null; this.shareAt = null; this.sinceAsk = null; this.lost = false;
         this.step = 'idle'; this.text = ''; this.busy = false;
         this.found = null;                       // the search's places; null before one, [] when nothing was found
         this.searching = false; this.searchErr = ''; this.searchOff = false;
@@ -154,7 +161,7 @@ class Weather {
         let s = null;
         try { s = this.file ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : null; } catch (e) { /* first use */ }
         if (s && s.place) {
-            this.place = placeOf(s.place);
+            this.place = placeOf(s.place); this.auto = !this.place || s.auto === true;
             const good = s.data && s.data.now && isNum(s.data.now.t) && isNum(s.data.now.code) && Array.isArray(s.data.days) &&
                 s.data.days.length && s.data.days.every((d) => d && DAY_RE.test(d.date) && isNum(d.code) && isNum(d.lo) && isNum(d.hi));
             if (this.place && good && isNum(s.at)) { this.data = s.data; this.at = s.at; }
@@ -162,11 +169,31 @@ class Weather {
     }
     _save() {
         if (!this.file) return;
-        try { durable.writeWhole(this.file, JSON.stringify({ place: this.place, at: this.at, data: this.data })); } catch (e) { this.log.warn('weather: ' + e); }
+        try { durable.writeWhole(this.file, JSON.stringify({ place: this.place, auto: this.auto, at: this.at, data: this.data })); } catch (e) { this.log.warn('weather: ' + e); }
     }
     _lease() { return this.o.lease ? this.o.lease() : lease(this.o.dataDir); }
     _set(step, text) { this.step = step; this.text = text || ''; this.ver++; }
+    /** Where the car is, looked at every few seconds while the page is open. */
+    _where() {
+        const m = this.mono();
+        if (!this.share || (this.shareAt !== null && m >= this.shareAt && m - this.shareAt < 2000)) return;
+        // (the page opened again: the wait for Datalog starts anew)
+        if (this.sinceAsk === null || this.shareAt === null || m < this.shareAt || m - this.shareAt > LOST_MS) this.sinceAsk = m;
+        this.shareAt = m;
+        this.share.want();
+        const g = this.share.take(), p = this.place, lost = !g && m - this.sinceAsk >= LOST_MS;
+        if (g) this.sinceAsk = m;
+        if (lost !== this.lost) { this.lost = lost; this.ver++; }
+        if (!g) return;
+        const off = p ? Math.max(Math.abs(g.lat - p.lat), Math.abs(g.lon - p.lon) * Math.cos(g.lat * Math.PI / 180)) : Infinity;
+        if (off < MOVED) return;
+        this.place = placeOf({ name: HERE, area: '', lat: g.lat, lon: g.lon });
+        // (an old forecast of far away is not shown as the one here; the first one after a restart neither)
+        this.run++; this.busy = false; this.data = null; this.at = null; this.gotAt = null; this.triedAt = null;
+        this._set('idle'); this._save();
+    }
     tick(on) {
+        if (on && this.auto) this._where();
         if (!on || !this.place || this.busy) return null;
         const m = this.mono();
         if (this.gotAt !== null && m - this.gotAt < EVERY_MS) return null;
@@ -214,14 +241,21 @@ class Weather {
     pick(p) {
         const q = placeOf(p);
         if (!q) return;
+        this.auto = false; this.lost = false;
         this.run++; this.busy = false;                // an answer for the old place is dropped
         this.place = q; this.data = null; this.at = null; this.gotAt = null; this.triedAt = null;
+        this.clearSearch(); this._set('idle'); this._save();
+    }
+    here() {
+        if (this.auto) return;
+        this.auto = true; this.place = null; this.shareAt = null; this.sinceAsk = null;
+        this.run++; this.busy = false; this.data = null; this.at = null; this.gotAt = null; this.triedAt = null;
         this.clearSearch(); this._set('idle'); this._save();
     }
     /** For the page; the days that are over are left out of an old forecast. today: 'YYYY-MM-DD' in the car's time. */
     view(today) {
         const d = this.data, days = d ? d.days.filter((q) => !today || q.date >= today) : [];
-        return { place: this.place, at: this.at, now: d ? d.now : null, days: days, step: this.step, text: this.text, busy: this.busy, canRefresh: this.canRefresh() };
+        return { place: this.place, auto: this.auto, lost: this.lost, at: this.at, now: d ? d.now : null, days: days, step: this.step, text: this.text, busy: this.busy, canRefresh: this.canRefresh() };
     }
 }
 
@@ -233,4 +267,4 @@ function demo(date, keyOf) {
         days: codes.map((c, i) => ({ date: keyOf(date + i * 86400000), code: c[0], lo: c[1], hi: c[2], rain: c[3] })) };
 }
 
-module.exports = { Weather, placeOf, placesOf, forecastOf, sky, CODES, failWords, datesOnly, lease, get, demo, HOSTS, EVERY_MS, AGAIN_MS, LEASE_MS, NAME_MAX, FOUND, DAYS };
+module.exports = { Weather, placeOf, placesOf, forecastOf, sky, CODES, failWords, datesOnly, lease, get, demo, HOSTS, EVERY_MS, AGAIN_MS, LEASE_MS, LOST_MS, HERE, NAME_MAX, FOUND, DAYS };

@@ -20,9 +20,10 @@ file for the series, the trim line and a paint number; the model and the paint c
 
 Two things are worth naming:
 
-- **Your location.** Datalog reads it only while a lap timer session runs, to know where the start line is; the
-  track it learns stays on the head unit. No other app reads it. Your position is never written to the log, never put
-  in a report and never sent anywhere. The HUD shows the turns of the route your car or phone is already guiding, and
+- **Your location.** Datalog reads it while a lap timer session runs, to know where the start line is; the
+  track it learns stays on the head unit. While Standby's Weather page is open and set to where you are, Datalog also tells
+  Standby where the car is, rounded to about a kilometre, and Standby asks for the forecast there (below). No other app reads
+  it. Your position is never written to the log, never put in a report and sent nowhere else. The HUD shows the turns of the route your car or phone is already guiding, and
   keeps nothing of it.
 - **The VIN.** Only Health keeps it, to tell one car from another when the same head unit sees more than one. It
   stays on the head unit. A report includes it only if you tick "Add the VIN", and a VIN in a log line is
@@ -57,17 +58,17 @@ Every interface each app asks for, with the app's own reason and whether it only
   (paget96.github.io), only when you tap the button and only through the MGU Store's Internet uplink and your
   phone. Health downloads the whole list for a control unit; your codes, your VIN and anything else about the car
   are not sent.
-- **Weather** (Standby only, while Weather page is on in Settings; off until you turn it on). The forecast for a place you
-  pick comes from Open-Meteo.com through the MGU Store's Internet uplink and your phone, only while the page is open and
-  at most every 15 minutes, or when you tap Refresh. Sent are the letters you type in the search (to
-  geocoding-api.open-meteo.com) and the picked place's coordinates, to a hundredth of a degree (to api.open-meteo.com).
-  The car's position is not read for it and not sent. There is no account and no key. The place and the last forecast
+- **Weather** (Standby only, while Weather page is on in Settings; off until you turn it on). The forecast for where you
+  are, or for a place you pick, comes from Open-Meteo.com through the MGU Store's Internet uplink and your phone, only while the page is open and
+  at most every 15 minutes, or when you tap Refresh. Sent are the coordinates of where you are, to a
+  hundredth of a degree, about a kilometre (to api.open-meteo.com). Once you pick a place, only that place's coordinates are
+  sent, and the letters you type in the search (to geocoding-api.open-meteo.com). There is no account and no key. The place and the last forecast
   stay on the head unit.
 - **Support the work** (About, in every app). A QR code to our donation page. Nothing is sent.
 
 For those two downloads the names (paget96.github.io, the two of open-meteo.com) are looked up through your phone's
 name servers, and through public ones (1.1.1.1 and 8.8.8.8) when the phone's refuse. Like any website, GitHub, Open-Meteo and those name
-servers see the internet address of the phone connection that asks, and nothing else about you or the car.
+servers see the internet address of the phone connection that asks, and, beyond the place Weather asks for, nothing else about you or the car.
 
 No other Paget96 Garage app uses the internet at all; only Health and Standby declare it in their `app.json`. Video, still
 in development and not in the Store, plays the video links you add to it. For YouTube it asks YouTube itself: the words

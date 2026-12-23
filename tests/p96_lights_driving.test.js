@@ -146,6 +146,33 @@ test('a steady glow is a handful of writes, not a stream', () => {
     r.l.overlay('turn', (x) => mine.indexOf(x) >= 0, () => ({ rgb: D.AMBER, bright: 25 }), true);
     return rest(2500).then(() => { const n = r.sent.length; r.l.stop(); assert.ok(n >= 1 && n <= 10, n + ' writes'); });
 });
+test('blink: from the first message at 640 ms; a car that says it at each flash is followed', () => {
+    const t = new D.Turn();
+    t.feed(LEFT, 1000); t.feed(LEFT, 1080);
+    assert.ok(t.lit(1000) && t.lit(1300) && !t.lit(1330) && !t.lit(1630) && t.lit(1650));
+    assert.strictEqual(t.next(1000), 320); assert.strictEqual(t.next(1330), 310);
+    assert.ok(t.lit(1330, 2) && !t.lit(1700, 2) && t.lit(2290, 2), 'every other flash');
+    // its own pace, 700 ms, on and off at each flash
+    const b = new D.Turn();
+    for (let i = 0; i < 8; i++) { b.feed(RIGHT, i * 700); b.feed(NONE, i * 700 + 350); }
+    assert.ok(b.lit(7 * 700 + 10) && b.lit(7 * 700 + 340) && !b.lit(7 * 700 + 360) && b.lit(8 * 700 + 10));
+    b.feed(LEFT, 6000); assert.ok(b.lit(6000) && b.lit(6300) && !b.lit(6330), 'the other side starts anew');
+});
+test('blink: only as many door lines as the writes keep up with', () => {
+    const ls = rig().l.lights, names = (b) => b.lights.map((l) => l.name);
+    const one = D.blinkLights(ls, 'left', false, 200, 320);
+    assert.deepStrictEqual(names(one), ['Driver front door line']); assert.strictEqual(one.every, 1);
+    const hazard = D.blinkLights(ls, 'both', false, 200, 320);
+    assert.deepStrictEqual(names(hazard), ['Driver front door line', 'Passenger front door line']); assert.strictEqual(hazard.every, 2);
+    assert.strictEqual(D.blinkLights(ls, 'left', false, 60, 320).lights.length, D.sideLights(ls, 'left', false).length);
+});
+test('a blinking overlay writes twice a flash, not at every frame', () => {
+    const r = rig(), door = r.l.lights.filter((x) => x.name === 'Driver front door line')[0];
+    let lit = true;
+    r.l.overlay('turn', (x) => x === door, () => ({ rgb: D.AMBER, bright: lit ? 25 : 0 }), true);
+    const iv = setInterval(() => { lit = !lit; r.l.redraw(); }, 300);
+    return rest(3000).then(() => { clearInterval(iv); const n = r.sent.length; r.l.stop(); assert.ok(n >= 8 && n <= 13, n + ' writes'); });
+});
 test('dimmer at night: the still colour is written again at half, once and once more, then rest', () => {
     const r = rig();
     r.l.show({ kind: 'solid', upper: { rgb: [0, 0, 255], bright: 80 }, lower: { rgb: [0, 0, 255], bright: 80 } });

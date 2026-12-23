@@ -55,7 +55,7 @@ const BUS = [{ read: 'DA5F', write: 'DA5E', locs: LAMPS }, { read: 'E3D1', write
 BUS.forEach((b, i) => b.locs.forEach((x, n) => { cabin[i + '/' + (n + 1)] = null; }));
 const fnSeen = [], cabinSeen = [];
 let rightChannels = 15, wheel = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFD, 0xFD, 0xFD], wheelReads = 0;
-let doorRedLoc = null, carRgb = [30, 20, 10], frontDead = false, lightReads = 0, lightDead = 0;
+let doorRedLoc = null, carRgb = [30, 20, 10], floorRgb = null, stuckHue = 4095, frontDead = false, lightReads = 0, lightDead = 0;
 function reply(target, sid, d) {
     const did = hx(d[0] || 0) + hx(d[1] || 0), echo = [sid + 0x40].concat(d.slice(0, 2));
     if (sid === 0x10) { session = d[0]; return [0x50, d[0]]; }
@@ -65,7 +65,7 @@ function reply(target, sid, d) {
             if (frontDead) { lightDead++; return null; }
             lightReads++;                // answered now, in the colour the car has now
             const out = [];
-            for (let i = 0; i < 26; i++) out.push.apply(out, i < b.locs.length ? [b.locs[i]].concat(b.locs[i] === doorRedLoc ? [0, 0, 254] : [carRgb[2], carRgb[1], carRgb[0]], [50, 0, 0, 0, 0, 0]) : [0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            for (let i = 0; i < 26; i++) out.push.apply(out, i < b.locs.length ? [b.locs[i]].concat(b.locs[i] === doorRedLoc ? [0, 0, 254] : ((c) => [c[2], c[1], c[0]])(floorRgb && b.locs[i] <= 0x04 ? floorRgb : carRgb), [50, 0, 0, 0, 0, 0]) : [0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             return echo.concat(out);
         }
         if (did === 'F150') return echo.concat([0x0F, 0x26, 0x80]);
@@ -104,8 +104,9 @@ const signals = {
     // the car's own Ambient light menu: the place asked for is taken, said, and its own lights have that colour
     set(p, name, v) {
         const n = Number(/\d+$/.exec(v.controlMenuAmbientePanoramicRoofInteriorLighting)[0]);
-        menuSet.push(n); carRgb = menuColour(n);
-        setTimeout(() => watchers['de.bmw.infotainment.misc.ComfortFunctionIuK'].statusAmbientLightInteriorColour({ statusMenuAmbientePanoramicRoofInteriorLighting: 'FARBAUSWAHL_' + n }), 50);
+        // (place 4 is two-tone, as on a G20: the dash white, the floor and the roof in the colour)
+        menuSet.push(n); floorRgb = menuColour(n); carRgb = n === 4 ? [255, 250, 245] : menuColour(n);
+        setTimeout(() => watchers['de.bmw.infotainment.misc.ComfortFunctionIuK'].statusAmbientLightInteriorColour({ statusHueInteriorLighting: stuckHue, statusMenuAmbientePanoramicRoofInteriorLighting: 'FARBAUSWAHL_' + n }), 50);
         return Promise.resolve();
     },
     call(p, method, req) {
@@ -521,14 +522,26 @@ const ok = (s) => console.log('ok   ' + s);
     await tap('lreg|roofmenu'); await tap('p96tog|lroofon');
     await until('the colours learned', () => store.roof && store.roof.full === true, 120000);
     assert.strictEqual(Object.keys(store.roof.known).length, 12);
+    assert.deepStrictEqual(store.roof.known[4], menuColour(4), 'a two-tone place by its floor, not by its white dash');
     const H = (c) => require('../lib/ambient').hueOf(c), gap = (a, b) => { const d = Math.abs(H(a) - H(b)); return Math.min(d, 4095 - d); };
     const nearest = Array.from({ length: 11 }, (_, i) => i + 1).sort((a, b) => gap(menuColour(a), M.sport) - gap(menuColour(b), M.sport))[0];
     await until('the menu on the colour nearest to Sport\'s', () => menuSet[menuSet.length - 1] === nearest, 30000);
     await until('the cabin in ours again', () => vals().every((c) => is(c, M.sport)), 30000);
     await tap('p96tog|lroofon'); await until('the menu where the driver had it', () => menuSet[menuSet.length - 1] === 3, 30000);
-    await tap('p96button|lroofdone'); carRgb = [150, 40, 255];
+    await tap('p96button|lroofdone'); carRgb = [150, 40, 255]; floorRgb = null;
     ok('Roof switched on learns the colours by itself, follows the cabin, and off puts the driver\'s back');
     await tap('p96button|lown'); await until('given back', () => vals().every((c) => c === null));
+    // BMW colours only: the app goes with the car's colour at each number, also in a car whose hue never changes; the button
+    // at the foot brings Lights' own colours back (owner 2026-12-23)
+    stuckHue = 0;
+    await tap('p96button|lbmw'); await tap('p96tog|lbmwon');
+    for (const n of [9, 5, 8]) { await tap('lslot|' + n); await until('the app in the car\'s colour ' + n, () => UIL.look.ambient.hue() === H(menuColour(n)) && says() && says().rgb.join() === menuColour(n).join(), 30000); }
+    await tap('p96button|lbmwleave');
+    await until('all colours back', () => store.bmwOnly === false && lastCv.targets.some((q) => /^lcol\|/.test(q.key)));
+    await until('the colour of the drive mode back with them', () => vals().every((c) => is(c, M.sport)));
+    await tap('p96button|lown'); await until('given back after BMW colours', () => vals().every((c) => c === null));
+    stuckHue = 4095; floorRgb = null;
+    ok('BMW colours only: the app follows each number, and Back to all colours leaves it, the drive mode\'s colour too');
     // (the read every 30 s may already be on its way: the one left unanswered is counted where it is answered, not sent)
     frontDead = true;
     await until('a read without an answer', () => store.frontHung === true, 60000);

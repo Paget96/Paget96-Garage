@@ -10,7 +10,9 @@
  * the nearest of twelve, never the exact colour. Every other light keeps ours, written again after each move.
  *
  * Which colour a number is depends on the car:
- *   learned   learn() steps the menu 1 to 12 with our colours off and reads the front light at each (reads only)
+ *   learned   learn() steps the menu 1 to 12 with our colours off and reads the floor lights at each (reads only), and
+ *             saw() takes what was read while the driver went through BMW's colours. The floor, not the dash: four of
+ *             the twelve are two-tone, and the roof goes with the floor (menu.js; the owner's G20, 2026-12-23)
  *   by hand   pick(n) puts a number on and remembers it for the cabin's colour now: right by eye, it wins over the learned
  *
  * Off until the driver switches it on; switched on with no colour known, main.js starts learn() at once, and the page says
@@ -18,10 +20,10 @@
  * when no colour of ours is on. The driver choosing in BMW's own menu wins: that place becomes the one to go back to, and
  * the roof waits for the next cabin colour or drive mode.
  *
- *   const r = new Roof({ slots, saved, keep: (o) => {}, hueOf, white, log });
+ *   const r = new Roof({ slots, saved, keep: (o) => {}, hueOf, white, log, front: (n) => rgb | null });
  *   r.tick(rgb | null, may)     twice a second: the cabin's colour of ours, and whether anything may be sent
  *   r.heard(n)                  the car's menu says n
- *   r.learn(car)                -> Promise; car: { ok() -> null or why not, begin(), read(), frontOf(lights), end(), hung() }
+ *   r.learn(car)                -> Promise; car: { ok() -> null or why not, begin(), read(), colourOf(lights), end(), hung() }
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
@@ -31,7 +33,8 @@ const TAKE_MS = 6000;         // the car says the new place within this, or it d
 const TRIES = 3;
 const FADE_MS = 1800;         // the car fades into a new place; read after it
 const FAR = 0.6;              // with only some places known: farther than this (about 35 degrees) is no match; with all read, the nearest always is
-const ALL = 6;                // this many read by an older version, which did not note a full pass, count as all of them
+const BY = 'floor', TWO = [4, 6, 9, 11];
+const TWO_TONE = 0.1;         // a place whose dash has another colour loses to one alike all over, when they are about as near
 const START_MS = 30000;       // the car says its place more than once after a start (the driver's profile comes in): no choice of the driver's
 const UNKNOWN = 'the roof stays as it is until the colours are learned', NONE_NEAR = 'no number is known to suit this colour yet';
 const HANDS = 24;
@@ -46,16 +49,20 @@ class Roof {
         this.slots = o.slots;
         this._keep = o.keep || (() => {});
         this.hueOf = o.hueOf; this.white = o.white;
+        this.front = o.front || (() => null);      // what the dash shows on a place, where it was read
         this.log = o.log || { info() {}, warn() {} };
         this.now = o.now || steadyMs;
         this.sleep = o.sleep || ((ms) => new Promise((res) => setTimeout(res, ms)));
         const s = o.saved && typeof o.saved === 'object' ? o.saved : {};
         this.on = s.on === true;
         this.moved = s.moved === true;      // the menu is where we put it, not where the driver had it
-        this.known = {};                    // place -> rgb, read from the front light
-        Object.keys(s.known || {}).forEach((k) => { if (isPlace(Number(k)) && isRgb(s.known[k])) this.known[k] = s.known[k]; });
+        this.known = {};                    // place -> rgb, read from the floor lights
+        // (until 0.6.232 read from the dash, which is white on the two-tone places: those four are not taken over, the
+        // roof goes on with the eight others until the floor is read)
+        const old = s.by !== BY;
+        Object.keys(s.known || {}).forEach((k) => { if (!(old && TWO.indexOf(Number(k)) >= 0) && isPlace(Number(k)) && isRgb(s.known[k])) this.known[k] = s.known[k]; });
         this.hand = (Array.isArray(s.hand) ? s.hand : []).filter((h) => h && isPlace(h.n) && isRgb(h.rgb)).slice(-HANDS);
-        this.full = typeof s.full === 'boolean' ? s.full : Object.keys(this.known).length >= ALL;      // every number of the menu was read
+        this.full = s.full === true;      // every number of the menu was read
         this.note = null;
         this.learning = null;               // { n, got } while learn() runs
         this.waits = false;                 // the driver chose in BMW's own menu
@@ -66,7 +73,7 @@ class Roof {
         this._try = { n: null, count: 0, t: -Infinity };
     }
 
-    _save() { this._keep({ on: this.on, moved: this.moved, known: this.known, full: this.full, hand: this.hand }); }
+    _save() { this._keep({ by: BY, on: this.on, moved: this.moved, known: this.known, full: this.full, hand: this.hand }); }
 
     /** A colour on the wheel: the hue as a point on the circle, white in the middle. null: no light. */
     _point(rgb) {
@@ -83,7 +90,7 @@ class Roof {
         for (let i = this.hand.length - 1; i >= 0; i--) if (this._dist(rgb, this.hand[i].rgb) < 0.12) return { n: this.hand[i].n, by: 'hand' };
         let best = null;
         for (let n = 1; n <= PLACES; n++) {
-            const c = this.colourOf(n), d = c ? this._dist(rgb, c) : Infinity;
+            const c = this.colourOf(n), f = c && this.front(n), d = c ? this._dist(rgb, c) + (f && this._dist(f, c) > FAR ? TWO_TONE : 0) : Infinity;
             if (d < Infinity && (!best || d < best.d)) best = { n: n, d: d };
         }
         return best && (this.full || best.d <= FAR) ? { n: best.n, by: 'learned' } : null;
@@ -93,6 +100,14 @@ class Roof {
         if (this.known[n]) return this.known[n];
         for (let i = this.hand.length - 1; i >= 0; i--) if (this.hand[i].n === n) return this.hand[i].rgb;
         return null;
+    }
+
+    /** The floor's colour on place n, read while the car showed its own colours. */
+    saw(n, rgb) {
+        if (this.learning || !isPlace(n) || !isRgb(rgb) || String(this.known[n]) === String(rgb)) return;
+        this.known[n] = rgb.slice();
+        if (Object.keys(this.known).length === PLACES) this.full = true;
+        this._save();
     }
 
     /** No number's colour is known, read or by hand: the roof cannot follow. */
@@ -191,7 +206,7 @@ class Roof {
         return true;
     }
 
-    /** The menu's twelve colours read one after the other from the front light; the driver's place back at the end. */
+    /** The menu's twelve colours read one after the other from the floor lights; the driver's place back at the end. */
     async learn(car) {
         if (this.learning) return;
         const no = car.ok() || (this.slots.slot === null ? 'the car has not said its colour yet' : null);
@@ -213,7 +228,7 @@ class Roof {
                 for (let k = 0; k < 2 && !got[n] && !this._stop && !(why = car.ok()); k++) {
                     const r = await car.read();
                     if (r && r.hung) { car.hung(); why = 'the lights of this car do not answer a read'; break; }
-                    const c = r && r.lights ? car.frontOf(r.lights) : null;
+                    const c = r && r.lights ? car.colourOf(r.lights) : null;
                     if (c) got[n] = c.slice();
                 }
             }
@@ -221,7 +236,7 @@ class Roof {
         const k = Object.keys(got);
         // two readings of one colour everywhere are not the menu's colours: something else was driving the lights
         const same = k.length > 2 && k.every((n) => this._dist(got[n], got[k[0]]) < 0.12);
-        if (same) why = 'the front light showed one colour for every number';
+        if (same) why = 'the lights showed one colour for every number';
         // one colour is the one the car was on: its menu did not move, nothing to go by
         else if (k.length < 2 && !why && !this._stop) why = 'the car did not take the other colours of its menu';
         else if (k.length) { this.known = Object.assign({}, this._stop || why ? this.known : {}, got); if (!this._stop && !why) this.full = true; }

@@ -45,9 +45,13 @@ const hexBytes = (a) => Array.prototype.map.call(a, (b) => hex(b)).join('');
  * silent and both headlights, shown as Done): silence never counts as searched.
  */
 const MAP = 'coding-map.json', MAP_V = 2;
-const MANY = 8;                 // identifiers in one request, where the unit answers with those it has
+// identifiers in one request, where the unit answers with those it has (owner, 2026-12-23, on his G20: "jako jako sporo
+// ucitavanje"): sixteen, fewer where a unit says that is too many (13, 14, 22: length, answer too long, not now)
+const MANY = 16, FEW = 4;       // a block with something in it is halved down to FEW, those one by one
+const TOO_MANY = [0x13, 0x14, 0x22];
 const GAP = 2048, EMPTY = 1024; // a search ends this long after the last record, or with nothing at all in the first ones
 const YIELD_MS = 10000;          // an ask waits for the cabin's colour writes at most this long
+const YIELD_ON_MS = 150;         // ... and this long once writes have gone on past that: an effect that never ends made every ask wait 10 s
 const SILENT = 12;              // so many without any answer in a row: is the unit still there?
 
 function loadMap(dir) {
@@ -83,7 +87,7 @@ function saveMap(dir, map) {
 function reader(diag, log, o) {
     o = o || {};
     const SPAN = LAST - FIRST + 1, map = o.map || { v: MAP_V, units: {} }, keep = o.keep || (() => {});
-    const st = { running: false, unit: null, done: 0, total: 1, found: 0, errors: 0, note: null, dump: null, units: [], full: !!o.full, plan: [], did: null, phase: null, t0: null, d0: 0 };
+    const st = { running: false, unit: null, done: 0, total: 1, asks: 0, askMs: 0, waitedMs: 0, found: 0, errors: 0, note: null, dump: null, units: [], full: !!o.full, plan: [], did: null, phase: null, t0: null, d0: 0 };
     let stop = false, why = null;
     // everything from the beginning, to the very end of the range; what is known stays, so stopping it loses nothing
     if (o.full) Object.keys(map.units).forEach((k) => { const m = map.units[k]; m.next = FIRST; m.done = false; m.full = true; if (!m.dids.length) m.session = 'default'; });
@@ -91,7 +95,7 @@ function reader(diag, log, o) {
     const bytes = (dids) => dids.reduce((a, d) => a.concat([d >> 8, d & 255]), []);
     // only this read's answer (another app may read the same unit): one of its identifiers echoed, or a refusal of 22
     const echo = (dids) => (u) => (u[0] === 0x62 && dids.indexOf((u[1] << 8) | u[2]) >= 0) || (u[0] === 0x7F && u[1] === 0x22);
-    let lastErr = null;
+    let lastErr = null, goesOn = false;
     // one ask never waits more than ASK_MS, whatever the transport does (the read stood at 68 % for good after the app
     // was left and opened again, owner 2026-12-04 03:21); a transport that throws is waited for and asked again
     const ASK_MS = 5000;
@@ -99,9 +103,10 @@ function reader(diag, log, o) {
     async function ask(addr, dids) {
         for (let tries = 0; ; tries++) {
             const r = await ask1(addr, dids);
-            if (r !== FAILED || tries >= 4 || halted()) return r === FAILED ? null : r;
+            if (r !== FAILED || tries >= 5 || halted()) return r === FAILED ? null : r;
             st.note = 'Waiting for the car to answer again';
-            await new Promise((res) => setTimeout(res, o.waitMs || 2000));
+            // (a busy link is free again in a moment; a car that does not answer needs longer)
+            await new Promise((res) => setTimeout(res, o.waitMs || Math.min(2000, 250 << tries)));
             st.note = null;
         }
     }
@@ -110,14 +115,20 @@ function reader(diag, log, o) {
         // the cabin's colours go first (owner 2026-12-11 23:05: the drive mode colours did not change while a read ran):
         // both use the one link to the body controller, and a colour waited behind every ask of the read. While Lights
         // writes, the read waits, at most YIELD_MS an ask, so a show that never stops cannot hold the read for good
-        if (o.yieldTo) for (const end = Date.now() + YIELD_MS; o.yieldTo() && Date.now() < end && !stop;) await new Promise((res) => setTimeout(res, 50));
-        st.at = Date.now();
+        if (o.yieldTo) {
+            const from = Date.now(), most = goesOn ? YIELD_ON_MS : (o.yieldMs || YIELD_MS);
+            while (o.yieldTo() && Date.now() - from < most && !stop) await new Promise((res) => setTimeout(res, 50));
+            goesOn = Date.now() - from >= most;
+            st.waitedMs += Date.now() - from;
+        }
+        const t0 = st.at = Date.now();
         try {
             const r = await within(diag.physical(addr, 0x22, bytes(dids), 600, echo(dids)), ASK_MS);
             if (r && r[0] === 0x62) return dids.length > 1 ? { some: true } : { data: hexBytes(r.slice(3)) };
             if (r && r[0] === 0x7F) return { nrc: r[2] };
             return null;
         } catch (e) { st.errors++; lastErr = String((e && e.message) || e).slice(0, 60); return FAILED; }
+        finally { st.asks++; st.askMs += Date.now() - t0; }
     }
     // the extended diagnostic session (10 03): some units give their coding records only there. It reads nothing and
     // changes nothing in the coding; the unit falls back to its default session by itself a few seconds after
@@ -198,6 +209,32 @@ function reader(diag, log, o) {
             note(a, did); st.done++; await beat();
         }
         let many = null, quiet = 0, from = 0, saved = Date.now();
+        let sure31 = false;
+        // dids asked as one, halved where something is in them. -> false: the read ends here (the unit asleep, or stopped)
+        async function part(dids) {
+            const last = dids[dids.length - 1];
+            const a = await ask(u[0], dids);
+            await beat();
+            if (a === null) {
+                // the ignition off, the unit asleep: its silence says nothing about its records
+                if (!quiet++) from = m.next;
+                if ((dids.length > 1 || quiet >= SILENT) && !(await svkOf(u[0]))) { asleep(u[1]); return false; }
+            } else quiet = 0;
+            if (dids.length === 1) { sure31 = !!(a && a.nrc === 0x31); note(a, last); m.next = last + 1; st.done++; return true; }
+            if (a && a.nrc === 0x31) {
+                unit.refused['31'] = (unit.refused['31'] || 0) + dids.length;
+                m.next = last + 1; st.done += dids.length;
+                return true;
+            }
+            // more than this unit takes: fewer from now on
+            if (!(a && a.some) && many > FEW && (a === null || TOO_MANY.indexOf(a.nrc) >= 0)) many = many >> 1;
+            const half = dids.length > FEW ? dids.length >> 1 : 1;
+            for (let i = 0; i < dids.length; i += half) {
+                if (halted()) return true;                    // asked again next time, from the first of them
+                if (!(await part(dids.slice(i, i + half)))) return false;
+            }
+            return true;
+        }
         async function search() {
             p.state = 'search'; st.phase = 'search';
             while (m.next <= LAST && !halted()) {
@@ -205,31 +242,9 @@ function reader(diag, log, o) {
                 const last = m.dids.length ? m.dids[m.dids.length - 1] : -1;
                 if (!m.full && (last >= 0 ? m.next - last > GAP : m.next - FIRST >= EMPTY)) { unit.endedAt = hex(m.next - 1, 4); break; }
                 const dids = [];
-                for (let d = m.next; d <= LAST && dids.length < (many ? MANY : 1); d++) dids.push(d);
-                let a = await ask(u[0], dids);
-                await beat();
-                if (a === null) {
-                    // the ignition off, the unit asleep: its silence says nothing about its records
-                    if (!quiet++) from = m.next;
-                    if ((dids.length > 1 || quiet >= SILENT) && !(await svkOf(u[0]))) {
-                        asleep(u[1]);
-                        break;
-                    }
-                } else quiet = 0;
-                if (dids.length > 1 && !(a && a.nrc === 0x31)) {
-                    // some of them are there (or the unit said something else): one by one
-                    for (const d of dids) {
-                        if (halted()) break;                  // asked again next time, from the first of them
-                        a = await ask(u[0], [d]); await beat();
-                        note(a, d);
-                        m.next = d + 1; st.done++;
-                    }
-                } else {
-                    if (dids.length > 1) unit.refused['31'] = (unit.refused['31'] || 0) + dids.length;
-                    else note(a, dids[0]);
-                    m.next = dids[dids.length - 1] + 1; st.done += dids.length;
-                    if (many === null && a && a.nrc === 0x31) many = await takesMany(u[0], dids[0]);
-                }
+                for (let d = m.next; d <= LAST && dids.length < (many || 1); d++) dids.push(d);
+                if (!(await part(dids))) break;
+                if (many === null && sure31) many = (await takesMany(u[0], dids[0])) ? MANY : 0;
                 if (Date.now() - saved > 10000) { saved = Date.now(); keep(map); }
             }
             // (what was silent just before the stop is asked again)
@@ -246,14 +261,14 @@ function reader(diag, log, o) {
         }
         keep(map);
         if (!stop) st.done = m === was ? end : end + SPAN - plan;
-        p.state = stop ? 'stopped' : 'done'; st.did = null;
+        p.state = stop ? 'stopped' : 'done'; p.many = many; st.did = null;
         return unit;
     }
     /** How many identifiers a unit still has to be asked for. */
     const share = (k) => { const m = map.units[k]; return !m ? SPAN : m.dids.length + (m.done ? 0 : LAST + 1 - m.next) || 1; };
     async function run() {
         if (st.running) return st.dump;
-        st.running = true; stop = false; why = null; st.retry = false; st.done = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
+        st.running = true; stop = false; why = null; st.retry = false; st.done = 0; st.asks = 0; st.askMs = 0; st.waitedMs = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
         st.total = UNITS.reduce((a, u) => a + share(hex(u[0])), 0);
         st.plan = UNITS.map((u) => ({ k: hex(u[0]), name: u[1], state: 'next', base: 0, total: share(hex(u[0])), found: 0 }));
         st.t0 = (o.now || Date.now)(); st.d0 = 0; st.did = null; st.phase = null;
@@ -275,6 +290,13 @@ function reader(diag, log, o) {
         return dump;
     }
     return { state: st, run: run, stop: () => { stop = true; } };
+}
+
+/** How fast the read went, for Send a report: "Coding read: 412 found, 1880 asks of 62 ms, 16 at once, 3 s waited for the colours". */
+function paceLine(st) {
+    if (!st || !st.asks) return null;
+    return 'Coding read: ' + st.found + ' found, ' + st.asks + ' asks of ' + Math.round(st.askMs / st.asks) + ' ms, at once '
+        + (st.plan.map((p) => p.k + ':' + (p.many == null ? '-' : p.many || 1)).join(' ')) + ', ' + Math.round(st.waitedMs / 1000) + ' s waited for the colours, ' + st.errors + ' errors' + (st.running ? ', still reading' : '');
 }
 
 /** One line a unit for the screen: how it answered ("Body controller: 412 records (extended)", "...: no answer (why)",
@@ -423,4 +445,4 @@ function leftWords(ms) {
     return 'about ' + h + ' h' + (r ? ' ' + r + ' min' : '');
 }
 
-module.exports = { progress, leftWords, loadMap, saveMap, MAP, unitLines, UNITS, FIRST, LAST, SVK, reader, saveDump, listDumps, textOf, codesOf, crc32, diffDumps, changeLine, loadDump };
+module.exports = { paceLine, progress, leftWords, loadMap, saveMap, MAP, unitLines, UNITS, FIRST, LAST, SVK, reader, saveDump, listDumps, textOf, codesOf, crc32, diffDumps, changeLine, loadDump };

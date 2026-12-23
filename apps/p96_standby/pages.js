@@ -65,7 +65,7 @@ const APP_ROWS = [
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
     { key: 'parkNote', label: 'Parking note', hint: 'A Parked here card on Glance after each drive', type: 'bool', default: true },
     // the internet: off until it is turned on (T793, D76)
-    { key: 'weather', label: 'Weather page', hint: 'For a place you pick, from Open-Meteo, over your phone\'s internet', type: 'bool', default: false },
+    { key: 'weather', label: 'Weather page', hint: 'Where you are or a place you pick, from Open-Meteo, over your phone\'s internet', type: 'bool', default: false },
     // only on a car the Electric app speaks for (I43)
     { key: 'chargeShow', label: 'Charging page by itself', hint: 'It takes the clock\'s place while the car charges', type: 'bool', default: true, electric: true },
     // steering wheel heating from a favourite button (T329, wheelheat.js): shown only on a car that reports the heating;
@@ -138,10 +138,10 @@ const INFO = {
         text: 'The song the car\'s media player plays now: from a phone over Bluetooth, CarPlay, Android Auto or a USB stick. The album cover, the title, the artist, the album and how far into the song, with a soft light in the cover\'s colours.\n\n' +
             'Standby only shows it; play, pause and the next song stay on the car\'s own buttons. The source is the one that played last.',
         note: 'The cover shows when the player hands one over as a plain JPEG of up to 2 MB; otherwise a sleeve in the album\'s own colours takes its place.' },
-    weather: { label: 'Weather', title: 'The weather where you are going', draw: A.weatherArt,
-        text: 'The weather now and for the next six days at a place you pick: home, work, the ski slope. The bars show each day\'s lowest and highest temperature on one scale, the drop how likely rain or snow is.\n\n' +
+    weather: { label: 'Weather', title: 'The weather where you are', draw: A.weatherArt,
+        text: 'The weather now and for the next six days where you are, or at a place you pick: home, work, the ski slope. The bars show each day\'s lowest and highest temperature on one scale, the drop how likely rain or snow is.\n\n' +
             'It comes from Open-Meteo.com (licence CC BY 4.0) over your phone\'s internet and is renewed every 15 minutes, only while this page is open. Without internet the last forecast stays, with its time.',
-        note: 'What is sent: the name you search and the picked place\'s coordinates. Never where the car is.' },
+        note: 'What is sent: where you are, to about a kilometre. With a place picked, the name you search and that place\'s coordinates instead. Where you are comes from our Datalog app, which has to be installed.' },
     refuel: { label: 'Since refuelling', title: 'What this tank gives', draw: A.rangeArt,
         text: 'A refuelling is the tank rising by 5 litres or more and staying there for two minutes, so a car parked on a slope does not count as one. From then on: the distance, the litres used and, from 5 litres on, the consumption.' },
 };
@@ -776,8 +776,10 @@ function pageWeather(cv, v, st, act) {
     if (!w.place) {
         UI.card(cv, L, T, CW, H, 'Weather', { info: INFO.weather });
         A.sky(cv, 'partly', UI.W / 2, T + H / 2 - 108, 120, false);
-        cv.text('Pick a place', UI.W / 2, T + H / 2 + 4, 30, C.text, { font: 'bold', align: 'center', literal: true });
-        const words = UI.wrap(cv, 'Its weather shows here, over your phone\'s internet. The car\'s position is never read or sent.', 17, UI.pw(900));
+        // looked for by itself; no word from Datalog: what to do about it
+        cv.text(!w.auto ? 'Pick a place' : w.lost ? 'Where you are is not known' : 'Looking for where you are', UI.W / 2, T + H / 2 + 4, 30, C.text, { font: 'bold', align: 'center', literal: true });
+        const words = UI.wrap(cv, w.auto && w.lost ? 'Our Datalog app tells Standby where the car is: install it and open it once. Or choose a place yourself.'
+            : 'The weather shows here, over your phone\'s internet. Where you are is sent only to about a kilometre.', 17, UI.pw(900));
         words.forEach((ln, i) => cv.text(ln, UI.W / 2, T + H / 2 + 38 + i * 24, 17, C.dim, { align: 'center', literal: true }));
         const bw = Math.ceil(cv.textWidth('Choose a place', 17, { font: 'label' })) + 48;
         UI.button(cv, UI.W / 2 - bw / 2, T + H / 2 + 46 + words.length * 24, 'Choose a place', act.wxOpen || null, { key: 'sbwxpick', filled: true });
@@ -786,7 +788,7 @@ function pageWeather(cv, v, st, act) {
     const lw = UI.pw(700), rx = L + lw + 14, rw = R - rx, by = T + H - 66;
     UI.card(cv, L, T, lw, H, 'Weather', { info: INFO.weather });
     // the place, never cut: smaller, then on a second line
-    const n = UI.fitText(cv, w.place.name + (w.place.area ? ', ' + w.place.area : ''), L + 24, T + 74, 22, C.text, { font: 'bold', raw: true }, lw - 48);
+    const n = UI.fitText(cv, w.auto ? UI.litText(w.lost ? 'Where you were last' : 'Where you are') : w.place.name + (w.place.area ? ', ' + w.place.area : ''), L + 24, T + 74, 22, C.text, { font: 'bold', raw: true }, lw - 48);
     // when the forecast came, always there with it: an old one says so
     const day = w.at ? M.dayKey(w.at) : '';
     const when = w.at ? 'Updated ' + (day === M.dayKey(st.now) ? '' : UI.litText(dayName(day)) + ' ') + M.shortTime(w.at, st.settings.clock) : '';
@@ -869,7 +871,7 @@ function placeDialog(e, w, moving, act) {
     return {
         label: 'Weather', labelColor: w.searchErr || w.found ? 'warm' : 'dim', title: '', note: msg, w: 940, h: 440,
         body: UI.keyboard({ text: e.text, max: WX.NAME_MAX, hint: 'A town, a village, a post code', id: 'sbwxkey', onKey: act.wxKey, moving: moving }),
-        buttons: [{ label: 'Cancel', run: act.wxCancel }].concat(w.offline && w.searchErr ? [{ label: 'Get online', run: act.wxNet }] : [], [{ label: 'Search', kind: 'primary', run: w.searching || moving || e.text.trim().length < 2 ? null : act.wxSearch }]),
+        buttons: [{ label: 'Cancel', run: act.wxCancel }].concat(w.auto ? [] : [{ label: 'Where you are', run: act.wxHere }], w.offline && w.searchErr ? [{ label: 'Get online', run: act.wxNet }] : [], [{ label: 'Search', kind: 'primary', run: w.searching || moving || e.text.trim().length < 2 ? null : act.wxSearch }]),
     };
 }
 /** Why there is no internet, and installing the uplink (lib/uplink.js why). n = st.wxNet { title, text, install, busy }. */
@@ -948,8 +950,8 @@ const TOPICS = [
         text: 'The Now playing page shows the song the car plays now: from a phone over Bluetooth, CarPlay, Android Auto or USB. The album cover, title, artist, album and how far into the song, over a soft light in the cover\'s colours.\n\n' +
             'It only shows; play, pause and skip stay on the car\'s buttons. Without a cover a sleeve in the album\'s own colours takes its place.' },
     { title: 'Weather', draw: A.weatherArt,
-        text: 'Settings, Weather page adds a page with the weather now and for the next six days at a place you pick. Off until you turn it on. Tap Choose a place, type a town and pick it from the list; typing waits while the car moves.\n\n' +
-            'It comes from Open-Meteo.com through the MGU Store\'s Internet uplink and your phone, only while the page is open. The name you search and the place\'s coordinates are sent, never where the car is. Without internet the last forecast stays, with its time.' },
+        text: 'Settings, Weather page adds a page with the weather now and for the next six days where you are. Off until you turn it on. Our Datalog app tells it where the car is, so Datalog has to be installed. For another place, or without Datalog, tap Another place or Choose a place and type a town; typing waits while the car moves. Where you are in the same window goes back.\n\n' +
+            'It comes from Open-Meteo.com through the MGU Store\'s Internet uplink and your phone, only while the page is open. Where you are is sent to about a kilometre; with a place picked, only that place. Without internet the last forecast stays, with its time.' },
     { title: 'Read only', draw: A.doorsArt,
         text: 'Standby only reads, except the wheel heating above, which is off until you set it. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.\n\n' +
             'The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.' },

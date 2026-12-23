@@ -87,7 +87,7 @@ const found = (d) => Object.keys(d.units['40'].records);
 test('eight identifiers at once where the unit can, and every record found still', async () => {
     const log = [], d = await C.reader(manyDiag(log, HAVE), null, opts(folder())).run();
     assert.deepStrictEqual(found(d), HAVE.map((x) => x.toString(16).toUpperCase()));
-    assert.ok(log.length < 800, 'asked ' + log.length + ' times');
+    assert.ok(log.length < 450, 'asked ' + log.length + ' times');
 });
 test('a unit that refuses eight because of one is asked one by one', async () => {
     const d = await C.reader(manyDiag([], HAVE, { strict: true }), null, opts(folder())).run();
@@ -114,9 +114,9 @@ test('a read stopped halfway goes on where it stopped', async () => {
 });
 test('the car locked and left stops it; a unit that falls asleep is not taken for empty', async () => {
     let n = 0;
-    const r = C.reader(manyDiag([], HAVE), null, opts(folder(), { away: () => ++n > 300 })), d = await r.run();
+    const r = C.reader(manyDiag([], HAVE), null, opts(folder(), { away: () => ++n > 100 })), d = await r.run();
     assert.strictEqual(d.complete, false); assert.ok(/locked and left/.test(r.state.note));
-    const dir = folder(), log = [], q = C.reader(manyDiag(log, HAVE, { asleep: () => log.length > 120 }), null, opts(dir)), e = await q.run();
+    const dir = folder(), log = [], q = C.reader(manyDiag(log, HAVE, { asleep: () => log.length > 60 }), null, opts(dir)), e = await q.run();
     assert.strictEqual(e.complete, false); assert.ok(/stopped answering/.test(q.state.note), q.state.note);
     assert.strictEqual(found(await C.reader(manyDiag([], HAVE), null, opts(dir)).run()).length, 5);
 });
@@ -132,7 +132,7 @@ test('the body controller silent with the ignition on: not called off, said why,
 });
 test('switched off in the middle: not Done, the headlights not called missing, the next read finishes', async () => {
     const all = (log, off) => { const d = manyDiag(log, HAVE), own = d.physical; return { physical: (a, s, x) => (off() ? (log.push([a]), Promise.reject(new Error('no answer in 5 s'))) : own(0x40, s, x)) }; };
-    const dir = folder(), log = [], r = C.reader(all(log, () => log.length > 620), null, opts(dir)), d = await r.run();
+    const dir = folder(), log = [], r = C.reader(all(log, () => log.length > 300), null, opts(dir)), d = await r.run();
     assert.strictEqual(d.complete, false); assert.ok(/stopped answering/.test(r.state.note), r.state.note);
     const e = await C.reader(all([], () => false), null, opts(dir)).run();
     assert.strictEqual(e.complete, true);
@@ -226,4 +226,24 @@ test('the page says which unit is read and where, each unit\'s turn, and how lon
     assert.strictEqual(C.leftWords(6600000), 'about 1 h 50 min');
     assert.strictEqual(C.leftWords(30000), 'less than a minute');
     assert.strictEqual(C.leftWords(null), null);
+});
+
+/* ---------- faster (owner, 2026-12-23: "jako jako sporo ucitavanje") ---------- */
+test('a unit that takes four at most says so, and is asked four at a time, with every record found', async () => {
+    const log = [], d = manyDiag(log, HAVE), own = d.physical;
+    d.physical = async (a, s, x) => (x.length > 8 ? (log.push([a, []]), [0x7F, 0x22, 0x13]) : own(a, s, x));
+    const r = C.reader(d, null, opts(folder())), e = await r.run();
+    assert.strictEqual(found(e).length, 5);
+    assert.ok(log.length < 1300, 'asked ' + log.length);
+    assert.ok(/40:4/.test(C.paceLine(r.state)), C.paceLine(r.state));
+});
+test('many records side by side are all found', async () => {
+    const near = Array.from({ length: 90 }, (_, i) => 0x3040 + i).concat([0x3101, 0x3113]);
+    const e = await C.reader(manyDiag([], near), null, opts(folder())).run();
+    assert.strictEqual(found(e).length, 92);
+});
+test('an effect that never stops writing does not hold every ask', async () => {
+    const t = Date.now(), r = C.reader(fakeDiag([]), null, { yieldTo: () => true, yieldMs: 300 });
+    const run = r.run(); await new Promise((res) => setTimeout(res, 1600)); r.stop(); await run;
+    assert.ok(r.state.asks >= 6, r.state.asks + ' asks in ' + (Date.now() - t) + ' ms');
 });

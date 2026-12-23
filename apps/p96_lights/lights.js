@@ -106,7 +106,7 @@ class Lights extends EventEmitter {
         this._checkAt = 0; this._checks = 0; this._checkOff = false;
         this._running = false; this._timer = null; this._stopped = false;
         this._fails = 0; this._pauseTill = 0; this._frame = null; this._frames = [];
-        this.writes = 0; this._times = [];
+        this.writes = 0; this._times = []; this._took = [];
         this._steady = o.steady || steadyMs; this._sent = [];   // the loop's requests of the last second (REST_MS, MAX_PER_S)
         this._holds = new Set(); this._idle = [];
         this._cmds = [];               // one-off writes (command()), sent between the lights' writes
@@ -121,6 +121,8 @@ class Lights extends EventEmitter {
     }
 
     get rate() { const t = this.now(); this._times = this._times.filter((x) => t - x < 3000); return this._times.length / 3; }
+    /** How long a write takes, ms: the middle one of the last nine, 200 before the third. */
+    get writeMs() { return this._took.length < 3 ? 200 : this._took.slice().sort((a, b) => a - b)[this._took.length >> 1]; }
     /** Whole frames a second (every light on the same moment of a moving scene). */
     get fps() { const t = this.now(); this._frames = this._frames.filter((x) => t - x < 5000); return this._frames.length / 5; }
 
@@ -699,11 +701,13 @@ class Lights extends EventEmitter {
                     return;
                 }
                 let reply = null;
-                this._sent.push(this._steady());
+                const from = this._steady();
+                this._sent.push(from);
                 // one write at a time (the gateway takes no second); a busy gateway is asked again soon, not after 1 s
                 try { reply = await this.diag.physical(this.bdc, 0x2e, w.frame, 1500, echo(0x2e, w.frame), { retryBaseMs: 20, maxRetries: 10, urgent: true }); } catch (e) { this.error = String(e && e.message || e); }
                 if (reply && reply[0] === 0x6e) {
                     this._fails = 0; this.writes++; this._times.push(this.now());
+                    this._took = this._took.concat(this._steady() - from).slice(-9);
                     // (a bus given back: once more later; one not taken is not)
                     if (w.off && w.r.bus !== undefined && !w.r.again && this._gave.indexOf(w.r.bus) < 0) this._gave.push(w.r.bus);
                     w.lights.forEach((l) => {

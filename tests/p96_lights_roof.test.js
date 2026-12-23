@@ -34,12 +34,12 @@ function rig(o) {
 const known = {}; for (let n = 1; n <= 12; n++) known[n] = wheel(n);
 
 test('off by default: nothing is sent', async () => {
-    const c = rig({ saved: { known } });
+    const c = rig({ saved: { by: 'floor', known } });
     await c.run(RED, 5000);
     assert.deepStrictEqual(c.sent, []);
 });
 test('on: the nearest colour once it holds, the driver\'s kept, and put on again when ours are off', async () => {
-    const c = rig({ saved: { on: true, known } });
+    const c = rig({ saved: { by: 'floor', on: true, known } });
     c.roof.tick(RED, true); await flush(); assert.deepStrictEqual(c.sent, [], 'not before it holds');
     await c.run(RED, HOLD_MS + 1000);
     assert.deepStrictEqual(c.sent, [1]); assert.strictEqual(c.before, 4);
@@ -52,21 +52,21 @@ test('on: the nearest colour once it holds, the driver\'s kept, and put on again
     await c.run(null, 20000); assert.strictEqual(c.sent.length, 3, 'once');
 });
 test('switched off: the driver\'s colour again; white goes to the white one', async () => {
-    const c = rig({ saved: { on: true, known } });
+    const c = rig({ saved: { by: 'floor', on: true, known } });
     await c.run([255, 252, 250], 3000); assert.deepStrictEqual(c.sent, [12]);
     c.roof.turn(false); await c.run([255, 252, 250], 3000);
     assert.deepStrictEqual(c.sent, [12, 4]);
 });
 test('nothing while it may not (left, demo, BMW colours only)', async () => {
-    const c = rig({ saved: { on: true, known } });
+    const c = rig({ saved: { by: 'floor', on: true, known } });
     await c.run(RED, 9000, false); assert.deepStrictEqual(c.sent, []);
 });
 test('no colour known near: nothing sent', async () => {
-    const c = rig({ saved: { on: true, known: { 1: RED } } });
+    const c = rig({ saved: { by: 'floor', on: true, known: { 1: RED } } });
     await c.run(BLUE, 5000); assert.deepStrictEqual(c.sent, []);
 });
 test('on with nothing known: nothing sent, and it says why; one number by hand and it follows', async () => {
-    const c = rig({ saved: { on: true } });
+    const c = rig({ saved: { by: 'floor', on: true } });
     assert.strictEqual(c.roof.bare(), true);
     await c.run(BLUE, 5000); assert.deepStrictEqual(c.sent, []); assert.strictEqual(c.roof.note, UNKNOWN);
     assert.strictEqual(c.roof.pick(9), null); await c.run(BLUE, 3000);
@@ -75,38 +75,38 @@ test('on with nothing known: nothing sent, and it says why; one number by hand a
 });
 test('a menu read to the end but with few colours: the nearest of them, however far', async () => {
     const few = { 1: RED, 2: GREEN, 3: [255, 250, 245] }, cyan = [0, 120, 255];
-    const part = rig({ saved: { on: true, known: few } }); await part.run(BLUE, 5000); assert.deepStrictEqual(part.sent, []);
-    const all = rig({ saved: { on: true, known: few, full: true } }); await all.run(cyan, 5000); assert.strictEqual(all.sent.length, 1); assert.strictEqual(all.roof.note, null);
+    const part = rig({ saved: { by: 'floor', on: true, known: few } }); await part.run(BLUE, 5000); assert.deepStrictEqual(part.sent, []);
+    const all = rig({ saved: { by: 'floor', on: true, known: few, full: true } }); await all.run(cyan, 5000); assert.strictEqual(all.sent.length, 1); assert.strictEqual(all.roof.note, null);
 });
 test('the car names its place again just after a start (the driver\'s profile): no choice of the driver\'s, the roof follows', async () => {
-    const c = rig({ start: 1, before: 4, saved: { on: true, moved: true, known } });
+    const c = rig({ start: 1, before: 4, saved: { by: 'floor', on: true, moved: true, known } });
     c.t += 8000; c.say(6); await c.run(BLUE, 4000);
     assert.strictEqual(c.roof.waits, false); assert.strictEqual(c.slots.before, 6); assert.deepStrictEqual(c.sent, [9]);
 });
 test('the driver chooses in BMW\'s menu: it stays, and is the one to go back to; the next colour follows again', async () => {
-    const c = rig({ saved: { on: true, known } });
+    const c = rig({ saved: { by: 'floor', on: true, known } });
     await c.run(RED, 3000); c.t += START_MS; c.say(7);
     await c.run(RED, 10000); assert.deepStrictEqual(c.sent, [1]); assert.strictEqual(c.slots.before, 7);
     await c.run(GREEN, 4000); assert.deepStrictEqual(c.sent, [1, 5]);
     await c.run(null, 4000); assert.deepStrictEqual(c.sent, [1, 5, 7]);
 });
 test('the car moves its menu with a new drive mode: ours goes on again', async () => {
-    const c = rig({ saved: { on: true, known } });
+    const c = rig({ saved: { by: 'floor', on: true, known } });
     await c.run(RED, 3000); c.t += 20000; c.roof.again(); c.say(6);
     await c.run(RED, 3000); assert.deepStrictEqual(c.sent, [1, 1]); assert.strictEqual(c.slots.before, 6);
 });
 test('after a restart the first word of the car is no choice: the driver\'s colour kept from before stays', async () => {
-    const c = rig({ start: 1, before: 4, saved: { on: true, moved: true, known } });
+    const c = rig({ start: 1, before: 4, saved: { by: 'floor', on: true, moved: true, known } });
     assert.strictEqual(c.slots.before, 4);
     await c.run(null, 4000); assert.deepStrictEqual(c.sent, [4]);
 });
 test('a car that does not take it is asked a few times, then told', async () => {
-    const c = rig({ saved: { on: true, known } }); c.deaf = true;
+    const c = rig({ saved: { by: 'floor', on: true, known } }); c.deaf = true;
     await c.run(RED, TAKE_MS * (TRIES + 3));
     assert.strictEqual(c.sent.length, TRIES); assert.ok(/stays on its colour 4/.test(c.roof.note));
 });
 test('by hand: remembered for that colour, before the learned one; none without a colour of ours', async () => {
-    const c = rig({ saved: { known } });
+    const c = rig({ saved: { by: 'floor', known } });
     await c.run(null, 1000); assert.ok(/put a colour/.test(c.roof.pick(3))); assert.deepStrictEqual(c.sent, []);
     await c.run(RED, 1000); assert.strictEqual(c.roof.pick(2), null); await flush();
     assert.strictEqual(c.roof.on, true);
@@ -116,7 +116,7 @@ test('by hand: remembered for that colour, before the learned one; none without 
     const again = rig({ saved: c.kept }); assert.deepStrictEqual(again.roof.placeFor(RED), { n: 2, by: 'hand' });
 });
 const carOf = (c, o) => Object.assign({ ok: () => null, begin: async () => { c.began = true; }, read: async () => ({ lights: [{ loc: AMB.FRONT[0], rgb: wheel(c.on), bright: 60 }] }),
-    frontOf: (l) => l[0].rgb, hung: () => { c.hung = true; }, end: async () => { c.ended = true; c.roof.release(); await flush(); } }, o);
+    colourOf: (l) => l[0].rgb, hung: () => { c.hung = true; }, end: async () => { c.ended = true; c.roof.release(); await flush(); } }, o);
 test('learned by reads: twelve colours, and the driver\'s back at the end', async () => {
     const c = rig(); await c.roof.learn(carOf(c));
     assert.strictEqual(Object.keys(c.roof.known).length, 12); assert.deepStrictEqual(c.roof.known[9], wheel(9)); assert.strictEqual(c.roof.full, true);
@@ -137,7 +137,7 @@ test('a car that takes no other number: said, and the one colour is not taken fo
     assert.ok(/did not take/.test(c.roof.note)); assert.strictEqual(c.roof.full, false);
 });
 test('a damaged setting is not taken over', () => {
-    const r = rig({ saved: { on: 'yes', known: { 0: RED, 3: 'x', 13: RED, 5: RED }, hand: [{ n: 99, rgb: RED }, null, { n: 2, rgb: RED }] } }).roof;
+    const r = rig({ saved: { by: 'floor', on: 'yes', known: { 0: RED, 3: 'x', 13: RED, 5: RED }, hand: [{ n: 99, rgb: RED }, null, { n: 2, rgb: RED }] } }).roof;
     assert.strictEqual(r.on, false); assert.deepStrictEqual(Object.keys(r.known), ['5']); assert.strictEqual(r.hand.length, 1);
 });
 
@@ -171,3 +171,10 @@ test('all lights of a bus one colour: one write; one light different: a write a 
     for (const [n, f] of tests) { try { await f(); console.log('ok   ' + n); } catch (e) { bad++; console.log('FAIL ' + n + '\n     ' + (e && e.stack || e)); } }
     process.exit(bad ? 1 : 0);
 })();
+
+test('colours read from the dash by an older version: the two-tone four are left out, the roof goes on with the others', () => {
+    const known = {}; for (let n = 1; n <= 12; n++) known[n] = n === 8 ? BLUE : n === 9 ? [254, 254, 254] : RED;
+    const r = rig({ saved: { on: true, full: true, known } }).roof;
+    assert.deepStrictEqual(Object.keys(r.known).map(Number), [1, 2, 3, 5, 7, 8, 10, 12]);
+    assert.deepStrictEqual(r.placeFor(BLUE), { n: 8, by: 'learned' });
+});

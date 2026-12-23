@@ -24,8 +24,8 @@
  *                                                        off after a drive: the parking note's card (parked.js, kept here only)
  * From the Electric app (lib/engine.js electricShare, a file it writes): a hybrid's or an electric car's charge, electric
  * range and charging, for Glance and the Charging page (charge.js). A petrol or diesel car has no such file: nothing changes for it.
- * With Weather on in Settings (off by default) the Weather page asks Open-Meteo for a place the driver picked, over the
- * MGU Store's uplink, only while that page is shown (weather.js). The car's position is not read.
+ * With Weather on in Settings (off by default) the Weather page asks Open-Meteo for where the car is or a place picked, over the
+ * MGU Store's uplink, only while that page is shown (weather.js). Datalog says where the car is, no signal here.
  * With By a held wheel key on in Settings (off by default) the body unit's list of wheel keys is read (22 E4B4) while Standby
  * is on the screen and the car stands, so a held key turns the page or switches the wheel heating (wheelbutton.js).
  * Else one diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
@@ -57,6 +57,7 @@ const VL = require('./valet');
 const CH = require('./charge');
 const NP = require('./nowplaying');
 const WX = require('./weather');   // the internet, only with Weather on (T793)
+const { PlaceShare } = (function () { try { return require('./garage_placeshare'); } catch (e) { return require('../../lib/placeshare'); } })();   // about where the car is, for the weather
 const Uplink = (function () { try { return require('./garage_uplink'); } catch (e) { return require('../../lib/uplink'); } })();
 let G; try { G = require('./garage_guard'); } catch (e) { G = require('../../lib/guard'); }   // built app, repo
 
@@ -109,7 +110,7 @@ mgu.run({
             book.dirty = false;
             try { durable.writeWhole(BOOK, JSON.stringify(book)); } catch (e) { log.warn('trips: ' + e); }
         }
-        const weather = new WX.Weather({ dataDir: ctx.dataDir, log: log, mono: mono, date: date });   // weather.json, its own file
+        const weather = new WX.Weather({ dataDir: ctx.dataDir, log: log, mono: mono, date: date, share: new PlaceShare({ app: 'p96_standby' }) });   // weather.json, its own file
         let dirty = false;
         function save() {
             saveBook();
@@ -451,6 +452,7 @@ mgu.run({
             wxKey: (k) => { if (st.wxEdit && !moving()) { st.wxEdit.text = UI.keyPress(st.wxEdit.text, k, WX.NAME_MAX); if (weather.found || weather.searchErr) weather.clearSearch(); touch(); } },
             wxSearch: () => { if (st.wxEdit) { weather.search(st.wxEdit.text).catch((e) => log.warn('weather search: ' + e)); touch(); } },
             wxPick: (i) => { const p = weather.found && weather.found[i]; if (p) { weather.pick(p); st.wxEdit = null; touch(); } },
+            wxHere: () => { weather.here(); st.wxEdit = null; touch(); },
             wxBack: () => { weather.clearSearch(); touch(); },
             wxCancel: () => { st.wxEdit = null; weather.clearSearch(); touch(); },
             // no internet: why, and what to do (lib/uplink.js); installing the uplink is the MGU Store's work
@@ -542,7 +544,7 @@ mgu.run({
             if (st.tabs && st.tabs !== list) st.tab = Math.max(0, list.indexOf(st.tabs[st.tab]));
             st.tabs = list; if (st.tab >= list.length) st.tab = 0;
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = dt;
-            st.moving = moving(); st.wxFind = { found: weather.found, searching: weather.searching, searchErr: weather.searchErr, offline: weather.searchOff };
+            st.moving = moving(); st.wxFind = { found: weather.found, searching: weather.searching, searchErr: weather.searchErr, offline: weather.searchOff, auto: weather.auto };
             st.keyName = wheelBtn.name(); st.keyListed = wheelBtn.listed; st.keyTaken = val('heldKey') !== 'off' ? wheelBtn.taken : null;
             st.hasWheel = !d && wheel.has(); st.hasElectric = st.tabs.indexOf(CHG) >= 0;
             if (st.wheelMsg && t - st.wheelMsg.t > 4500) st.wheelMsg = null;

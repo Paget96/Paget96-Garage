@@ -148,7 +148,8 @@ the tyre pressures and temperatures (TPMS), the steering, the sideways and lengt
 rate), the speed of each wheel and, for the lap timer, the navigation's position. The position is used only while a
 lap session runs and, with Remember E85 stations turned on (Settings, Fuel mix, off by default), to know at which
 station you filled. The track, its start line and the laps stay in a file on the head unit until you end the session or
-start one on a new track, the stations until Forget all; a position is never in a log or a report. Four more broadcasts are only written to Datalog's
+start one on a new track, the stations until Forget all; a position is never in a log or a report. While
+Standby's Weather page is open and finds the place by itself, Datalog tells it where the car is, to about a kilometre. Four more broadcasts are only written to Datalog's
 own log as they come, to see whether a car sends them, and are not shown or used yet: the front wheels' own steering
 angle, the handbrake, and the car's own last and best drift result (M Drive). A car without them leaves them out. While the Steering page is shown, the electric power steering (EPS, unit 0x30) is asked its pinion angle (22 DB 57) with a read request only; it shows under the steering wheel marked not confirmed, as it has not been seen on a car of ours, and an EPS that gives none three times is not asked again that start. From the engine unit, with read requests only (UDS 22, through the kit's
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
@@ -487,7 +488,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>23. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather, for the place you pick) use the internet, through your phone and only when you ask or turn it on, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>23. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

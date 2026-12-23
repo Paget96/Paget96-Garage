@@ -41,6 +41,7 @@ const PIN = (function () { try { return require('./garage_pin'); } catch (e) { r
 const { Silent } = require('./silent');
 const SL = require('./slots');
 const RF = require('./roof');
+const MC = require('./menu');
 const LK = require('./looks');
 const PWR = require('./power');
 const DV = require('./driving');
@@ -91,8 +92,12 @@ mgu.run({
             may: () => { const no = allowed('ambient'); return no === 'simulated' ? 'only in the car, not in the demo' : no; },
             keep: (n) => { try { settings.set('bmwSlotBefore', n, 'app'); } catch (e) { /* not saved */ } },
             set: (s) => (iuk && iuk.proxy ? ctx.signals.set(iuk.proxy, 'ambientLightInteriorColour', s, 4000) : Promise.reject(new Error('the car\'s ambient light does not answer'))) });
+        // what each place of that menu shows, on the dash and on the floor (menu.js), learned from the reads below
+        const menu = new MC.Menu({ saved: settings.get('menuColours'), keep: (o) => { try { settings.set('menuColours', o, 'app'); } catch (e) { /* not saved */ } } });
+        let menuOff = false, carRaw = null, frontSaid = 'not read yet', hungNow = false;
+        const menuNow = () => (slots.slot && !menuOff ? menu.of(slots.slot, String(driveMode.now() || '')) : null);
         // the ambient light in the roof follows the cabin's colour through that same menu (roof.js); off by default
-        const roof = new RF.Roof({ slots, log, saved: settings.get('roof'), hueOf: AMB.hueOf, white: AMB.WHITE,
+        const roof = new RF.Roof({ slots, log, saved: settings.get('roof'), hueOf: AMB.hueOf, white: AMB.WHITE, front: (n) => { const c = menu.of(n, ''); return c && c.both ? c.front : null; },
             keep: (o) => { try { settings.set('roof', o, 'app'); } catch (e) { /* not saved */ } } });
         const renewSoon = () => { if (lights && (V.ours || V.night) && !V.roofLearn) lights.renew(); };
         // the car's own light for the turn signal draws on the same LEDs and leaves them in its colour: ours go on again once
@@ -107,6 +112,7 @@ mgu.run({
             // 2026-12-01 15:42). Shown: the hue as the car sends it, 4095 and up meaning none; never raw JSON
             // most cars send only a place in the car's own colour menu
             statusAmbientLightInteriorColour: (v) => {
+                carRaw = v; menuOff = AMB.statusOf(v).place === '';
                 carAmbient = CM.ambientText(AMB.statusOf(v).hue, v);
                 const was = slots.slot;
                 slots.heard(v);
@@ -214,7 +220,23 @@ mgu.run({
             const r = V.regionColours, front = r.dash || r.frontDoors, on = V.ours && !V.roofLearn && lights && !left && !comfort && armed();
             // only what the car took: a colour chosen whose writes were refused is not what the dash shows (owner 2026-12-09 04:00)
             const c = !on || !lights.lit() ? null : front ? front.rgb : V.sceneSent && !V.scene.own ? V.scene.upper.rgb : null;
-            if (UI.look.ambient) UI.look.ambient.ours(c);
+            /*
+             * None of ours on: the colour of the car's own menu, as read (menu.js). With BMW colours only the apps stayed red
+             * through all twelve (owner 2026-12-23): they knew a place's colour only from a read that had to come first, and
+             * a read left out or one without an answer said nothing. There a place not read yet counts as seen on a G20.
+             */
+            const idle = !V.ours && !V.night && !V.roofLearn && !left && !comfort && armed(), m = idle ? menuNow() : null;
+            if (UI.look.ambient) UI.look.ambient.ours(c || (m && (m.sure || bmw) ? m.front : null));
+        };
+        // the car's own colour for the drawn car: { front, floor } as its menu's place was read, else the colour the car itself
+        // says (a hue), as every app takes it; null: not known
+        const carShows = () => {
+            const m = menuNow();
+            if (m && (m.sure || bmw)) return m;
+            const h = UI.look.ambient && UI.look.ambient.hue ? UI.look.ambient.hue() : null;
+            if (h === null || h === undefined) return null;
+            const x = h / 4095 * 6, c = h === AMB.WHITE ? [255, 244, 230] : [Math.abs(x - 3) - 1, 2 - Math.abs(x - 2), 2 - Math.abs(x - 4)].map((q) => Math.round(255 * Math.max(0, Math.min(1, q))));
+            return { front: c, floor: c, sure: false, both: true };
         };
         setInterval(safe('colour for the apps', () => tellColour()), 500);      // (ours() writes only a change, and again every 8 s)
 
@@ -240,7 +262,7 @@ mgu.run({
                 if (bmw) return 'BMW colours only is on';
                 if (comfort) return 'the Comfort tool colours the cabin';
                 if (!lights || !lights.lights.length) return 'the car\'s lights are not found yet';
-                if (lights.blind || settings.get('frontHung')) return 'the lights of this car do not answer a read: tap the numbers by eye';
+                if (lights.blind || frontHung()) return 'the lights of this car do not answer a read: tap the numbers by eye';
                 if (openDoors.length) return 'a door is open';
                 if (V.run || V.playAt != null) return 'a show is running';
                 if (CV.read && CV.read.state.running) return 'the coding is being read';
@@ -253,9 +275,13 @@ mgu.run({
                 lights.carColour();
                 for (let i = 0; i < 20 && frontBusy; i++) await new Promise((res) => setTimeout(res, 250));
             },
-            read: () => lights.readFront(AMB.FRONT),
-            frontOf: AMB.frontOf,
-            hung: () => { if (!left && ignition !== false) settings.set('frontHung', true, 'app'); },
+            read: () => {
+                const n = slots.slot, mode = String(driveMode.now() || '');
+                return lights.readFront(MC.FLOOR.concat(AMB.FRONT)).then((r) => { if (r && r.lights && slots.slot === n) menu.saw(n, mode, AMB.frontOf(r.lights), MC.floorOf(r.lights)); return r; });
+            },
+            // (a car that lists no light on the floor: its dash)
+            colourOf: (l) => MC.floorOf(l) || AMB.frontOf(l),
+            hung: () => { if (!left && ignition !== false) { hungNow = true; settings.set('frontHung', true, 'app'); } },
             end: async () => {
                 V.roofLearn = false;
                 if (slots.before !== null && !(roof.on && roofColour())) roof.release();
@@ -267,23 +293,36 @@ mgu.run({
          * The front light's own colour (owner 2026-12-09 04:23: "on mora uvek da cita"), for a car that names only a place in
          * its menu: one read of one bus when the drive mode or the place changed, the lights went back to the car, the app
          * came on screen, and every 30 s while Ambient shows. Never while a colour of ours is on (that one is known), and
-         * never again in a car whose body controller did not answer (frontHung, until Look again finds the lights).
+         * not again in a car whose body controller did not answer (frontHung, until Look again finds the lights), but once
+         * after each start: one answer that never came had left it off for good.
          */
-        let frontDue = null, frontBusy = false, frontAt = 0, where = null;
+        let frontDue = null, frontBusy = false, frontAt = 0, where = null, doorAt = -Infinity;
         const frontSoon = (ms) => { frontDue = now() + ms; };
+        const frontHung = () => !!settings.get('frontHung') && (hungNow || !lights || lights.blind);
         setInterval(safe('front light', () => {
             const t = now(), A = UI.look.ambient;
             // (as lib/ambient.js heard it, so what is read is kept for the mode it belongs to; the car fades over a second)
             if (A && A.where() !== where) { where = A.where(); frontDue = t + 1500; }
+            if (openDoors.length) doorAt = t;
             if (frontDue === null && shown && st.page === 'main' && st.tab === 0 && Math.abs(t - frontAt) > 30000) frontDue = t;
             if (frontDue === null || t < frontDue || frontBusy || V.roofLearn || !lights || !lights.lights.length || !A) return;
-            if (V.ours || V.night || !A.wants() || settings.get('frontHung')) { frontDue = null; frontAt = t; return; }
+            if (V.ours || V.night || menuOff || !(A.wants() || slots.slot) || frontHung()) { frontDue = null; frontAt = t; return; }
             if (!armed() || left || ignition === false || comfort || lights.held || (search && (search.busy || search.due !== null)) || (CV.read && CV.read.state.running)) return;
             frontDue = null; frontBusy = true; frontAt = t;
+            const n = slots.slot, mode = String(driveMode.now() || ''), quiet = t - doorAt > 20000;
             lights.readFront(AMB.FRONT).then((r) => {
                 // (locked or switched off meanwhile: no answer says nothing about this car)
-                if (r && r.hung) { if (!left && ignition !== false) { settings.set('frontHung', true, 'app'); log.warn('lights: the read of the front light got no answer, not read again'); } return; }
-                if (r && r.lights && !V.ours && !V.night) A.read(r.lights, t);
+                if (r && r.hung) { if (!left && ignition !== false) { hungNow = true; frontSaid = 'no answer'; settings.set('frontHung', true, 'app'); log.warn('lights: the read of the front light got no answer, not read again'); } return; }
+                frontSaid = r && r.lights ? 'answered' : 'refused or busy';
+                if (!r || !r.lights || V.ours || V.night || V.roofLearn) return;
+                if (settings.get('frontHung')) settings.set('frontHung', false, 'app');
+                // (moved on meanwhile: read again for the new place. An open door makes the floor white, the car's entry light)
+                if (slots.slot === n && String(driveMode.now() || '') === mode && n) {
+                    const floor = quiet && !openDoors.length ? MC.floorOf(r.lights) : null;
+                    if (floor) roof.saw(n, floor);
+                    // (told to the apps that run without Lights too: lib/ambient.js takes a read only with none of ours said)
+                    if (menu.saw(n, mode, AMB.frontOf(r.lights), floor)) { A.ours(null); A.read(r.lights, t); tellColour(); }
+                } else if (!n) A.read(r.lights, t);
             }).catch((e) => log.warn('front light: ' + e)).then(() => { frontBusy = false; });
         }), 250);
 
@@ -371,6 +410,12 @@ mgu.run({
             const none = ['M setup', 'M configuration', 'M Hybrid'].filter((n) => mRaw[n] === undefined);
             L.push.apply(L, mLine('M configuration').concat(mLine('M Hybrid'), none.length ? none.join(', ') + ': not sent' : []));
             L.push(roof.line());
+            // what the car on the page is drawn from (it stood in a colour of its own on the owner's G20, 2026-12-23)
+            L.push('Drawn cabin: ' + (V.scene ? (V.scene.own ? 'the car\'s own colour' : V.scene.kind + ' ' + ((V.scene.upper && V.scene.upper.rgb) || []).join(' ')) : 'no colour') + ', ours ' + (V.ours ? 'on' : 'off') + ', regions ' + (Object.keys(V.regionColours || {}).join(' ') || 'none') + ', colours per mode ' + (V.modes && V.modes.on ? 'on' : 'off'));
+            { const pace = CV.read && CODING.paceLine(CV.read.state); if (pace) L.push(pace); }
+            // why the apps have the colour they have (the owner's G20 stayed red through the twelve, 2026-12-23)
+            L.push('Ambient menu: ' + dmShort(carRaw ? JSON.stringify(carRaw) : null).slice(0, 200));
+            { const m = menuNow(); L.push('App colour: ' + (val('followAmbient') === false ? 'does not follow the ambient light' : 'follows the ambient light') + ', the front light ' + (frontHung() ? 'does not answer' : frontSaid) + (m ? ', this colour of the menu ' + (m.sure ? 'read as ' : 'not read, taken as ') + m.front.join(' ') + (m.both ? ', floor ' + m.floor.join(' ') : '') : '')); }
             if (driveWants() || val('nightDim') === 'on') L.push('Driving: signal ' + (val('turnGlow') === 'on' ? turn.side(now()) || 'none' : 'off') + ', day or night ' + (dayNight.now(now()) || 'not sent') + ', shift flash ' + (val('shiftFlash') === 'on' ? 'at ' + pointNow() + ' rpm' : 'off'));
             if (lamps) L.push('Outside lamps: ' + (lamps.kind || lamps.unverified || '-') + (lamps.fnAt ? ' at ' + hx(lamps.fnAt) : '')
                 + (lamps.note ? ', ' + lamps.note : ''));
@@ -706,20 +751,29 @@ mgu.run({
         }, log).catch(() => {});
 
         /*
-         * The cabin while driving (driving.js, I104, I270), three switches, off by default: the door lines on the side of
-         * the turn signal glow amber, our colours at half brightness once the car says night, a short soft flash at the
+         * The cabin while driving (driving.js, I104, I270), three switches, off by default: the door line on the side of
+         * the turn signal blinks amber with it, our colours at half brightness once the car says night, a short soft flash at the
          * shift point. The same writes and gate as every colour. An open door, Night, a show, BMW colours only and the
          * Comfort tool come first.
          */
         const driveMay = () => !!lights && lights.lights.length > 0 && !allowed('ambient') && !bmw && !comfort && !V.roofLearn && !V.night && V.playAt == null && !V.run && !openDoors.length;
-        let glow = null, flashT = null;
+        let glow = null, glowT = null, glowLit = false, flashT = null;
         const glowSet = (side) => {
             if (side === glow) return;
-            glow = side;
+            glow = side; clearTimeout(glowT); glowT = null;
             if (!lights) return;
             if (!side) { lights.overlay('turn', null); return; }
-            // (still: a colour that stays is written once, so the other apps' reads are not held up through a signal)
-            lights.overlay('turn', (l) => DV.sideLights(lights.lights, side, UI.rhd()).indexOf(l) >= 0, () => ({ rgb: DV.AMBER, bright: DV.glowBright(dayNight.now(now())) / lights._dim }), true);
+            // (still: the overlay writes only at its own two changes a flash, not at every frame, so the other apps' reads
+            // get the link between them)
+            const b = DV.blinkLights(lights.lights, side, UI.rhd(), lights.writeMs, turn.half);
+            glowLit = turn.lit(now(), b.every);
+            lights.overlay('turn', (l) => b.lights.indexOf(l) >= 0, () => ({ rgb: DV.AMBER, bright: glowLit ? DV.glowBright(dayNight.now(now())) / lights._dim : 0 }), true);
+            const beat = () => {
+                const t = now(), lit = turn.lit(t, b.every);
+                if (lit !== glowLit) { glowLit = lit; lights.redraw(); }
+                glowT = setTimeout(safe('turn glow', beat), Math.max(20, Math.min(100, turn.next(t, b.every))));
+            };
+            beat();
         };
         const shiftEnd = () => { clearTimeout(flashT); flashT = null; if (lights) lights.overlay('shift', null); };
         const driveClear = () => { glowSet(null); if (flashT) shiftEnd(); };
@@ -889,6 +943,9 @@ mgu.run({
             // the controller's buttons on the Ambient page: a push round (dir -1 or 1), leaning back (dp 1) or straight above (-1)
             // each holds the car there for 10 s (owner, 2026-11-27 00:59), then it turns on by itself from that pose
             turn: (dir, dp) => {
+                const cab = !SPIN.goal && V.view.free && slantNow() ? P.cabinNow() : null;     // from where the cabin stands
+                if (cab) { V.view.yaw = cab.yaw; V.view.elev = cab.elev; }
+                SPIN.opening = false;
                 const g = SPIN.goal || { yaw: V.view.yaw, pitch: V.view.pitch };
                 SPIN.goal = { yaw: dir ? Math.round((g.yaw + dir * 45) / 45) * 45 : g.yaw, pitch: dp < 0 ? 0 : dp ? Math.min(P.MAX_PITCH, Math.max(g.pitch, 0) + 15) : g.pitch };
                 SPIN.held = now(); SPIN.vy = 0;
@@ -920,7 +977,7 @@ mgu.run({
             // the light in the roof (roof.js), in the Colour card's place
             roofOpen: (on) => { V.roofOpen = !!on; if (!roof.learning) roof.note = null; },
             // switched on with no colour known it could not follow: the colours are learned at once (parked; else the page says why)
-            roofOn: (on) => { if (roof.learning) return; roof.turn(on); if (on && roof.bare()) act.roofLearn(); },
+            roofOn: (on) => { if (roof.learning) return; roof.turn(on); if (on && !roof.full && !roof.hand.length) act.roofLearn(); },
             roofPick: (n) => { const no = allowed('ambient'); if (no) roof.note = no === 'simulated' ? 'only in the car, not in the demo' : no; else roof.pick(n); },
             roofLearn: () => { if (roof.learning) roof.stopLearn(); else roof.learn(roofCar).catch((e) => { V.roofLearn = false; log.warn('roof: ' + e); }); },
             // Saved looks (looks.js), in the Colour card's place: a tap puts a look on and picks its place
@@ -959,14 +1016,19 @@ mgu.run({
                 if (on) {
                     if (lights) openDoors.forEach((k) => lights.overlay('door|' + k, null)); redOn = [];
                     chargeClear();
-                    stopAll('BMW colours only');
+                    // (a colour for each drive mode rests with it and is back on after it)
+                    stopAll('BMW colours only', true);
                     roof.release();
                 }
                 bmw = !!on; V.bmwNote = null;
                 log.info('lights: BMW colours only ' + (bmw ? 'on, Lights writes no colour of its own' : 'off'));
                 try { settings.set('bmwOnly', bmw, 'app'); } catch (e) { /* not saved */ }
+                if (!bmw && V.modes.on) modeColour(true);
             },
             bmwSlot: (n) => { if (!bmw) act.bmwOnly(true); V.bmwNote = slots.pick(n); },
+            // the way out of BMW colours only, a button where every other page has its Done: with it the only way was the
+            // switch at the top (owner 2026-12-23)
+            bmwLeave: () => { act.bmwOnly(false); act.bmwOpen(false); },
             bmwBack: () => { V.bmwNote = slots.back(); },
             modes: (on) => { if (on) night(false); V.modes.on = !!on; keepModes(); if (on) modeColour(true); },
             modesCross: (on) => { V.modes.cross = !!on; keepModes(); },
@@ -1182,7 +1244,7 @@ mgu.run({
          * all that stops, gives back or darkens. What was set before (drive mode colours, the stalk) goes on as set.
          */
         const lock = PIN.fileLock(path.join(ctx.dataDir || '.', 'pin.json'), STILL.steady, log);
-        lock.guard(act, ['tab', 'help', 'settings', 'back', 'topic', 'set', 'setNow', 'stopAll', 'stop', 'pause', 'night', 'carOwn', 'bmwBack', 'lookAgain', 'region', 'turn', 'outTab', 'live',
+        lock.guard(act, ['tab', 'help', 'settings', 'back', 'topic', 'set', 'setNow', 'stopAll', 'stop', 'pause', 'night', 'carOwn', 'bmwBack', 'bmwLeave', 'lookAgain', 'region', 'turn', 'outTab', 'live',
             'coding', 'codingRead', 'codingAsk', 'codingFull', 'codingStop', 'codingShow', 'codingPage', 'codingClose', 'modesOpen', 'roofOpen', 'looksOpen', 'bmwOpen', 'customOpen',
             'looksNameCancel', 'looksDeleteNo', 'pick', 'group', 'done']);
         setInterval(safe('pin', () => lock.tick()), 1000);
@@ -1215,8 +1277,10 @@ mgu.run({
             const beatF = V.playAt != null || !armed() ? ((t - (V.playAt || t0)) / PF.msOf(p, store)) % PF.BEATS : 0, beat = Math.floor(beatF);
             return {
                 lock: lock, keys: keyPage, nightKey: { key: nightKey(), list: nightHold.supported, taken: keyTaken }, night: !!V.night, nightMay: nightMay(), doorNative: !!settings.get('doorNative'), armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
-                ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, blind: !!(lights && lights.blind), lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed(), comfortNear: !comfort && armed() && comfortNear },
-                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null }, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeLast: V.modeLast || null, modeLink: lights ? null : linkWhy,
+                ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, blind: !!(lights && lights.blind), lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && frontHung(), looking: !!(search && search.busy), comfort: comfort && armed(), comfortNear: !comfort && armed() && comfortNear },
+                carAmbient: carAmbient, bmw: { on: bmw, open: !!V.bmwOpen || bmw, slot: slots.slot, before: slots.before, busy: slots.busy, error: slots.error, note: V.bmwNote || null,
+                    colours: Array.from({ length: MC.PLACES }, (_, i) => { const c = menu.of(i + 1, String(driveMode.now() || '')); return c.sure ? c : null; }) },
+                carMenu: (!V.ours || V.scene.own) && armed() ? carShows() : null, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeLast: V.modeLast || null, modeLink: lights ? null : linkWhy,
                 fadeSel: V.fadeSel || 0, power: usingDemo() || power.seen || powerRuns(),
                 roof: { open: !!V.roofOpen, on: roof.on, slot: slots.slot, before: roof.moved ? slots.before : null, busy: slots.busy, learning: roof.learning, note: roof.note, waits: roof.waits, colours: Array.from({ length: RF.PLACES }, (_, i) => roof.colourOf(i + 1)), learned: Object.keys(roof.known).length, ours: !!roofColour() },
                 looks: { open: !!V.looksOpen, list: V.looks, sel: V.looksSel, note: V.looksNote || null, name: V.looksName || null, ask: !!V.looksAsk,
@@ -1235,12 +1299,27 @@ mgu.run({
         const CRUISE = 14, REST_MS = 10000, OPEN_MS = 3000;
         const SPIN = { vy: 0, pitch: 0, held: now() - REST_MS + OPEN_MS, goal: { yaw: 0, pitch: 0 }, drag: null, at: now(), free: 0 };
         V.view.pitch = 0;
-        const SHOW_YAW = 100;
+        const SHOW_YAW = 100, SHOW_PITCH = 30;
+        /*
+         * Opening, nothing turns by itself while the pictures of the other angles are still being made (owner 2026-12-23:
+         * "ne laguje prstom, ali laguje njegova inicijalna animacija"): the slanted cabin stands in its rest pose from the
+         * first picture on, the car on Shows is side on already, and the one on Outside begins its tour after its rest.
+         */
+        SPIN.opening = true;
+        const slantNow = () => st.tab === 0 && !!(P.cabinSlant && P.cabinSlant());
+        let tabWas = null;
         function spin(t) {
             const dt = Math.min(0.1, (t - SPIN.at) / 1000); SPIN.at = t;
+            if (st.tab === 2 && tabWas !== 2) { OUT.down(0, 0, t); OUT.up(t); }      // (its rest starts now)
+            tabWas = st.tab;
             if (SPIN.drag) return;
-            const free = t - SPIN.held > REST_MS, s = (t - SPIN.free) / 1000;
+            const free = (SPIN.opening && slantNow()) || t - SPIN.held > REST_MS, s = (t - SPIN.free) / 1000;
             V.view.free = free;
+            // the slanted cabin eases to its rest pose on its own (pages.js cabinView); this view is then the one Shows opens with
+            if (free && slantNow()) {
+                V.view.yaw = SHOW_YAW; V.view.pitch = SPIN.pitch = SHOW_PITCH; SPIN.vy = 0; SPIN.goal = null; SPIN.free = t;
+                return;
+            }
             if (!free) {
                 // held: a button's pose eased to, or a finger's let-go speed dying out where it was left
                 if (SPIN.goal) {
@@ -1291,7 +1370,7 @@ mgu.run({
                     if (P.cabinSlant && P.cabinSlant()) { const c = P.cabinNow(); V.view.yaw = c.yaw; V.view.elev = c.elev; }
                     else V.view.yaw = P.cabinAngle ? P.cabinAngle() : 0;
                 }
-                SPIN.drag = { x: x, y: y, t: t, x0: x, y0: y, way: null }; SPIN.vy = 0; V.view.free = false;
+                SPIN.drag = { x: x, y: y, t: t, x0: x, y0: y, way: null }; SPIN.vy = 0; V.view.free = false; SPIN.opening = false;
                 // a tap that does not move the cabin picks a single strip (T572)
                 SPIN.tap = st.tab === 0 ? { x: x, y: y, t: t } : null;
                 return true;

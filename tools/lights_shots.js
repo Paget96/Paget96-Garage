@@ -39,7 +39,9 @@ v.carAmbient = 4; v.ambient.n = v.ambient.lights.length;
 shot('ambient', { tab: 0 });
 v.modes = Object.assign({}, P.MODE_COLOURS, { on: true }); v.mode = 'sport'; v.modesOpen = true; shot('ambient-modes', { tab: 0 }); v.modes.seen = { plus: true, individual: true }; v.modes.plus = P.MODE_COLOURS.eco; v.mode = 'plus'; shot('ambient-modes-sport', { tab: 0 }); v.modesOpen = false; v.modes = null;
 // BMW colours only (slots.js): the car's own menu on its colour 4, colour 7 kept to go back to
-v.bmw = { on: true, open: true, slot: 4, before: 7 }; shot('ambient-bmw', { tab: 0 }); v.bmw = null;
+v.bmw = { on: true, open: true, slot: 4, before: 7, colours: require('../apps/p96_lights/menu').SEEN.map((c) => ({ front: c[0], floor: c[1] })) };
+// the cabin drawn as the car lights it then
+{ const armed = v.armed, amb = v.ambient; v.armed = true; v.ambient = Object.assign({}, amb, { ours: false }); v.carMenu = v.bmw.colours[3]; shot('ambient-bmw', { tab: 0 }); v.armed = armed; v.ambient = amb; v.carMenu = null; } v.bmw = null;
 // Roof (roof.js): the car's own menu learned, on its colour 8, the nearest to the cabin's blue
 { const wheel = (h) => { const x = Math.round(255 * (1 - Math.abs(h % 2 - 1))); return [[255, x, 0], [x, 255, 0], [0, 255, x], [0, x, 255], [x, 0, 255], [255, 0, x]][Math.floor(h) % 6]; };
     v.roof = { open: true, on: true, slot: 8, learned: 12, colours: Array.from({ length: 12 }, (_, i) => (i === 11 ? [255, 245, 230] : wheel(i * 6 / 11))) };

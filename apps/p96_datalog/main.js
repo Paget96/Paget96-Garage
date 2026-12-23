@@ -39,6 +39,7 @@ const UI = require('./garage_ui');
 const P = require('./pages');
 const Report = require('./garage_report');
 const G = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();   // own timers guarded (F286)
+const { PlaceShare } = (function () { try { return require('./garage_placeshare'); } catch (e) { return require('../../lib/placeshare'); } })();   // about where the car is, for the weather
 const WG = require('./widget');
 const { ScaledCanvas } = require('./kit/canvas');
 
@@ -213,9 +214,11 @@ mgu.run({
 
         // where the car is, for the lap timer (laps.js): the navigation's own position, degrees, about three a second. It
         // is only used while a session runs, or for the place of an E85 fill while Remember E85 stations is on (T781); never
-        // logged and never in a report
+        // logged and never in a report. Standby's Weather, while its page is open, is told it to about a kilometre
+        // (lib/placeshare.js)
+        const placeShare = new PlaceShare({ app: 'p96_datalog' });
         ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
-            currentLocation: (v) => { if (v && v.coordinatesValid !== false && typeof v.latitude === 'number' && typeof v.longitude === 'number' && (v.latitude || v.longitude)) { m.lapPosition(v.latitude, v.longitude); if (stationsOn()) m.realStations.position(Date.now(), v.latitude, v.longitude); } },
+            currentLocation: (v) => { if (v && v.coordinatesValid !== false && typeof v.latitude === 'number' && typeof v.longitude === 'number' && (v.latitude || v.longitude)) { m.lapPosition(v.latitude, v.longitude); if (!m.isDemo()) placeShare.feed(v.latitude, v.longitude); if (stationsOn()) m.realStations.position(Date.now(), v.latitude, v.longitude); } },
         }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
 
         /* ---------- the engine unit: read only, only while shown ---------- */

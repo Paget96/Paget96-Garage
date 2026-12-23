@@ -7,12 +7,13 @@
  * what the car broadcasts and only through the colour write every other effect uses (lights.js overlay, dim).
  *
  *   turn = new Turn();     turn.feed(value, t);  turn.side(t) -> 'left' | 'right' | 'both' | null
+ *                          turn.lit(t, n) -> is the signal's lamp on now (n: only every nth flash);  turn.next(t, n) -> ms to the next change
  *   dn = new DayNight();   dn.feed(value, t);    dn.now(t) -> 'day' | 'night' | null (the car has not said)
  *   sh = new Shift();      sh.feed(rpm, t, { point, nm, moving }) -> true at the moment to flash
  *
- * Nothing here may dazzle or distract: the glow is steady (a light takes about 0.2 s a write, so a blink in time with the
- * signal would lag behind it), the flash is on two lights only, once a gear, and both are half as bright or less unless
- * the car says it is day.
+ * Nothing here may dazzle or distract: the glow blinks at the signal's own pace (owner 2026-12-23), the shift flash is on
+ * two lights only, once a gear, and both are half as bright or less unless the car says it is day. A light takes about
+ * 0.2 s a write and half a flash is about 0.32 s, so only as many door lines blink as can keep up (blinkLights).
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const DR = require('./door');
@@ -24,12 +25,37 @@ const TS = (function () { try { return require('./garage_turnside'); } catch (e)
  * believed for LONG_MS (a long red light).
  */
 const GAP_MS = 1500, LOST_MS = 10000, LONG_MS = 180000;
+/*
+ * The pace: a flash every CYCLE_MS from the signal's first message (measured on a G06, as the HUD's arrows), and where the
+ * car says the side again at each flash the blink starts anew with it, at the pace of the last few. The same message
+ * again within BEAT_MIN is no new flash.
+ */
+const CYCLE_MS = 640, BEAT_MIN = 250, BEAT_MAX = 1300, BEATS = 5;
 class Turn {
-    constructor() { this._side = null; this._at = 0; this._off = null; this._saysOff = false; }
+    constructor() { this._side = null; this._at = 0; this._off = null; this._saysOff = false; this._beat(null); }
+    _beat(t) { this._from = this._last = t; this._gaps = []; this._pace = CYCLE_MS; }
+    _flash(side, t) {
+        if (this.side(t) !== side) { this._beat(t); return; }
+        const gap = t - this._last;
+        if (gap < BEAT_MIN) return;
+        this._last = t;
+        // (a message that came late: the flashes between are missing, the timer goes on)
+        if (gap > BEAT_MAX) return;
+        this._gaps = this._gaps.concat(gap).slice(-BEATS);
+        if (this._gaps.length < 2) return;
+        this._pace = this._gaps.slice().sort((a, b) => a - b)[this._gaps.length >> 1];
+        // (moved by whole flashes only, so every nth flash stays the same one)
+        this._from = t - Math.round((t - this._from) / this._pace) * this._pace;
+    }
+    _in(t, n) { const p = this._pace * (n || 1); return ((t - this._from) % p + p) % p; }
+    /** Half a flash, ms. */
+    get half() { return this._pace / 2; }
+    lit(t, n) { return this._from !== null && this._in(t, n) < this._pace * (n || 1) / 2; }
+    next(t, n) { const h = this._pace * (n || 1) / 2; return Math.ceil(h - this._in(t, n) % h); }
     feed(v, t) {
         const s = TS.sideOf(v);
         if (s === null) return;
-        if (s !== 'none') { this._side = s; this._at = t; this._off = null; return; }
+        if (s !== 'none') { this._flash(s, t); this._side = s; this._at = t; this._off = null; return; }
         if (!this._side) return;
         this._saysOff = true;
         if (this._off === null) this._off = t;
@@ -97,6 +123,16 @@ function sideLights(lights, side, rhd) {
     who.forEach((w) => DOORS[w].forEach((k) => DR.lightsOf(lights, k, false).forEach((l) => { if (!l.blind) out.push(l); })));
     return out;
 }
+/**
+ * The door lines that can blink in time, a write taking ms each and half a flash half ms: every line of the side when
+ * they fit, else the front door's; two of those (hazard lights) that do not fit either blink at every other flash.
+ * -> { lights, every }
+ */
+function blinkLights(lights, side, rhd, ms, half) {
+    const all = sideLights(lights, side, rhd), room = Math.max(1, Math.floor(half / Math.max(1, ms)));
+    const front = all.filter((l) => /front door/.test(l.name)), some = all.length <= room || !front.length ? all : front;
+    return { lights: some, every: some.length > room ? 2 : 1 };
+}
 /** The two lights that flash: the dash in front of the driver and its middle, on a cabin without them the front door lines. */
 function shiftLights(lights) {
     const dash = lights.filter((l) => !l.blind && /^Dash/.test(l.name) && typeof l.x === 'number' && l.x < 0.62)
@@ -116,4 +152,4 @@ function flashColour(now) {
     return c && c[0] >= 150 && c[1] < 90 && c[2] < 90 ? [255, 150, 0] : RED;
 }
 
-module.exports = { Turn, DayNight, Shift, dayNightOf, sideLights, shiftLights, flashColour, glowBright, flashBright, AMBER, RED, FLASH_MS, NIGHT_DIM, GAP_MS, LOST_MS, HOLD_MS };
+module.exports = { Turn, DayNight, Shift, dayNightOf, sideLights, blinkLights, shiftLights, flashColour, glowBright, flashBright, AMBER, RED, FLASH_MS, NIGHT_DIM, GAP_MS, LOST_MS, HOLD_MS, CYCLE_MS };

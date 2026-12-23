@@ -17,7 +17,7 @@ reads, except the steering wheel heating, which is off until you set it.
 - **Where you parked**: a note on the clock until you drive off.
 - **A trip book that writes itself**, and the distance and consumption since you last refuelled.
 - **Valet log** (New) behind a PIN: how far, how fast and how long, while someone else had the car.
-- **Weather** (New): six days for a place you pick; where the car is never leaves it.
+- **Weather** (New): six days where you are, found by itself, or for a place you pick.
 - **Charging** (New) for a plug-in hybrid or an electric car, and **Now playing**.
 - **Steering wheel heating from one button** (New), a favourite button or a key you choose.
 
@@ -33,7 +33,7 @@ reads, except the steering wheel heating, which is off until you set it.
 | Last drive | ![](../../docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](../../docs/media/p96_standby/trips.png) |
 | Charging, on a plug-in hybrid | ![](../../docs/media/p96_standby/charging.png) |
-| Weather, for a place you pick | ![](../../docs/media/p96_standby/weather.png) |
+| Weather, where you are or for a place you pick | ![](../../docs/media/p96_standby/weather.png) |
 | Weather: choosing the place | ![](../../docs/media/p96_standby/weather-place.png) |
 | Card info | ![](../../docs/media/p96_standby/popup.png) |
 | How to use | ![](../../docs/media/p96_standby/help.png) |
@@ -72,11 +72,12 @@ reads, except the steering wheel heating, which is off until you set it.
   clock's place by itself while the car charges (Settings, Charging page by itself, on by default) and afterwards keeps the last
   charge. The beginning is the first moment the head unit was awake while the car charged. The values are Electric's; Standby asks
   the car nothing for them. Not tried on a car yet.
-- **Weather** (Settings, Weather page, off until you turn it on): the weather now and for the next six days at a place you
-  pick, with each day's lowest and highest temperature on one scale and how likely rain or snow is. Tap Choose a place, type
-  a town and pick it from the list; typing waits while the car moves. It comes from [Open-Meteo.com](https://open-meteo.com/)
-  over your phone's internet (the MGU Store's Internet uplink), only while the page is open. Sent are the name you search and
-  the place's coordinates, never where the car is. Without internet the last forecast stays, with its time. Not tried on a car yet.
+- **Weather** (Settings, Weather page, off until you turn it on): the weather now and for the next six days where you are,
+  with each day's lowest and highest temperature on one scale and how likely rain or snow is. The place is found by itself: our
+  Datalog app, which has to be installed, tells Standby where the car is. For another place, or without Datalog, type a town and
+  pick it from the list; typing waits while the car moves. It comes from [Open-Meteo.com](https://open-meteo.com/)
+  over your phone's internet (the MGU Store's Internet uplink), only while the page is open. Where you are is
+  sent to about a kilometre; with a place picked, only its name and coordinates. Without internet the last forecast stays, with its time. Not tried on a car yet.
 - **Now playing:** the song the car plays from a phone over Bluetooth, CarPlay, Android Auto or USB: the album cover,
   title, artist, album and how far into the song, over a soft light in the cover's colours that drifts while it plays.
   The cover shows when the player hands one over as a plain JPEG of up to 2 MB; otherwise a sleeve in the album's own
@@ -217,7 +218,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/weather.gif" width="400" alt="Weather"></td>
-<td><b>15. Weather</b><br><br>Settings, Weather page adds a page with the weather now and for the next six days at a place you pick. Off until you turn it on. Tap Choose a place, type a town and pick it from the list; typing waits while the car moves.<br><br>It comes from Open-Meteo.com through the MGU Store's Internet uplink and your phone, only while the page is open. The name you search and the place's coordinates are sent, never where the car is. Without internet the last forecast stays, with its time.</td>
+<td><b>15. Weather</b><br><br>Settings, Weather page adds a page with the weather now and for the next six days where you are. Off until you turn it on. Our Datalog app tells it where the car is, so Datalog has to be installed. For another place, or without Datalog, tap Another place or Choose a place and type a town; typing waits while the car moves. Where you are in the same window goes back.<br><br>It comes from Open-Meteo.com through the MGU Store's Internet uplink and your phone, only while the page is open. Where you are is sent to about a kilometre; with a place picked, only that place. Without internet the last forecast stays, with its time.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/read-only.gif" width="400" alt="Read only"></td>
@@ -233,7 +234,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_standby/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>19. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather, for the place you pick) use the internet, through your phone and only when you ask or turn it on, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>19. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

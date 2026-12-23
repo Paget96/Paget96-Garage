@@ -153,7 +153,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
   redder the cabin.
 - **Up to 8 saved looks**, and a colour or a whole look for each drive mode, fading over 1.5 s.
 - **New: Roof.** The lamps by the reading lights take only the car's own twelve colours; Lights learns them and picks the nearest.
-- **New: while you drive**, each its own switch and off at the start: the doors glow amber on the side you signal, half brightness at
+- **New: while you drive**, each its own switch and off at the start: a door line blinks amber with your turn signal, half brightness at
   night, a soft red flash at the shift point.
 - **Open door red**, and **Charge light (New)**: the cabin fills with light up to the battery's charge.
 - **BMW colours only**: for those who want the car to do all the lighting, the app moves the car's own menu and writes no colour.
@@ -220,7 +220,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 ### Standby, Electric, Road Conditions and Video
 
 - **Standby**: a calm clock whose digits never move, the car at a glance, where you parked, a trip book that writes itself, a valet
-  log behind a PIN, what is playing. **New:** six days of weather for a place you pick, the charging page, and the steering wheel
+  log behind a PIN, what is playing. **New:** six days of weather where you are, the charging page, and the steering wheel
   heating from one button.
 - **Electric (New)**: the range learned from your own driving, electric and engine km, every cell, the battery's health by the
   month, every charge with its cost. Plug-in hybrids, electric cars and 48 V.
@@ -522,7 +522,8 @@ torque, the gear, oil and coolant temperature, the gearbox oil temperature, the 
 the tyre pressures and temperatures (TPMS), the steering, the sideways and lengthwise g, how fast the car turns (yaw
 rate), the speed of each wheel and, for the lap timer, the navigation's position. The position is used only while a
 lap session runs. The track, its start line and the laps stay in a file on the head unit until you end the session or
-start one on a new track; a position is never in a log or a report. From the engine unit, with read requests only (UDS 22, through the kit's
+start one on a new track; a position is never in a log or a report. While
+Standby's Weather page is open and finds the place by itself, Datalog tells it where the car is, to about a kilometre. From the engine unit, with read requests only (UDS 22, through the kit's
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
@@ -750,7 +751,7 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 | Last drive | ![](docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](docs/media/p96_standby/trips.png) |
 | Valet: what happened while you were away | ![](docs/media/p96_standby/valet.png) |
-| Weather, for a place you pick | ![](docs/media/p96_standby/weather.png) |
+| Weather, where you are or for a place you pick | ![](docs/media/p96_standby/weather.png) |
 | Card info | ![](docs/media/p96_standby/popup.png) |
 | How to use | ![](docs/media/p96_standby/help.png) |
 | Settings | ![](docs/media/p96_standby/settings.png) |
@@ -769,11 +770,12 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 - **Trips:** a trip book that writes itself. Every drive with its date, time, distance and, from 2 litres on, the fuel; the
   distance of the last six months; and the distance, litres and consumption since you last refuelled. The newest 400 trips are
   kept on the head unit and go nowhere else. For this Standby now starts with the head unit.
-- **Weather** (Settings, Weather page, off until you turn it on): the weather now and for the next six days at a place you
-  pick, with each day's lowest and highest temperature on one scale and how likely rain or snow is. Tap Choose a place, type
-  a town and pick it from the list; typing waits while the car moves. It comes from [Open-Meteo.com](https://open-meteo.com/)
-  over your phone's internet (the MGU Store's Internet uplink), only while the page is open. Sent are the name you search and
-  the place's coordinates, never where the car is. Without internet the last forecast stays, with its time. Not tried on a car yet.
+- **Weather** (Settings, Weather page, off until you turn it on): the weather now and for the next six days where you are,
+  with each day's lowest and highest temperature on one scale and how likely rain or snow is. The place is found by itself: our
+  Datalog app, which has to be installed, tells Standby where the car is. For another place, or without Datalog, type a town and
+  pick it from the list; typing waits while the car moves. It comes from [Open-Meteo.com](https://open-meteo.com/)
+  over your phone's internet (the MGU Store's Internet uplink), only while the page is open. Where you are is
+  sent to about a kilometre; with a place picked, only its name and coordinates. Without internet the last forecast stays, with its time. Not tried on a car yet.
 
 #### What it reads from the car
 
@@ -989,8 +991,8 @@ shows over the outside lamps (high beam, cornering, fog, indicators, parking lig
 the cabin's colour, played on a turning 3D G20: ready made ones in Flash, Party, Rear and Strobe (among them
 Flow, light running from the front fog lights up the nose, back through the cabin and down the tail), and your
 own, copied from any of them and edited beat by beat, each at the speed you set, flashing or fading. **Outside:**
-the car's own light settings and the lamp outputs read live. **While driving**, each effect off until you turn it on: the doors glow amber on
-the side you signal, your colours dim at night, and the dash flashes red at the shift point.
+the car's own light settings and the lamp outputs read live. **While driving**, each effect off until you turn it on: a door line blinks amber
+with your turn signal, your colours dim at night, and the dash flashes red at the shift point.
 
 ![Lights working](docs/media/p96_lights/lights.gif)
 
@@ -1038,7 +1040,8 @@ lights the body controller lists decide the regions shown.
 **Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (the line on an open door
 blinks red), its second strip for a door line in two parts (off by default, both blink about half as fast), and Charge light.
 Under Ambient, **BMW colours only** (off by default) gives every light back to the car: Lights writes no colour of its own, and a
-tap on 1 to 12 moves the car's own Ambient light menu to that place, as the menu itself does.
+tap on 1 to 12 moves the car's own Ambient light menu to that place, as the menu itself does. The apps go with the colour of the dash, and Back to
+all colours brings Lights' own colours back.
 
 <a id="p96_hud"></a>
 
@@ -1290,9 +1293,9 @@ You can also open an issue by hand with the [report form](https://github.com/Pag
 ## Your data
 
 The apps read your car to show it to you, keep what they learn on the head unit, and send nothing anywhere by
-themselves: no account, no analytics, no ads, no tracking. Your position (Datalog's lap timer) and the VIN stay in the
-car. Only two things use the internet, each only when you ask or turn it on and through your phone: Health's Describe
-faults and Standby's Weather (for a place you pick), and neither sends anything about the car. The whole page,
+themselves: no account, no analytics, no ads, no tracking. The VIN stays in the car, and so does your position,
+except with Standby's Weather turned on. Only two things use the internet, each only when you ask or turn it on and through your phone: Health's Describe
+faults and Standby's Weather, which sends where you are to about a kilometre, or only the place you pick. The whole page,
 with what the apps read and what they may change on the car: [docs/DATA.md](docs/DATA.md). Every app's How to use has
 the short version, topic **Your data**. Every interface each app asks the head unit for, from its `app.json`:
 [docs/DATA_TABLE.md](docs/DATA_TABLE.md). What each app changes, which iDrive it runs on and a few steps to start

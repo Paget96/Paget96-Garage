@@ -26,7 +26,7 @@ shows are not tried on a car as Lights yet.
 - **Any colour, by region or a single strip** (the strip is New), on a see-through 3D cabin you turn and tap.
 - **A colour for each drive mode**, fading over 1.5 s, or a whole saved look (New). Up to 8 saved looks.
 - **Roof** (New): the lamps by the reading lights follow in the car's own twelve colours, which Lights learns by itself.
-- **While driving** (New), each off until you turn it on: turn signal glow on the doors, dimmer at night, a red flash at the shift point.
+- **While driving** (New), each off until you turn it on: a door line that blinks with the turn signal, dimmer at night, a red flash at the shift point.
 - **Power** (New): the harder the engine works, the redder the cabin.
 - **Night**: the ambient light off with one press, from a favourite button or a key you choose (New).
 - **BMW colours only**: the car's own menu does all the lighting, for those who want exactly that.
@@ -126,7 +126,7 @@ Choose also hears the car's other buttons where the head unit announces them (se
 
 **The colour the car shows.** With no colour of ours on, Lights reads the front light's own colour (read only, one request) when the
 drive mode or the car's own menu changes, when the lights are given back, when the app opens and every 30 s while Ambient shows, and
-tells every Garage app. A car whose body controller does not answer that read once is not asked again (Look again does).
+tells every Garage app. A car whose body controller does not answer that read is not asked again until the next start (or Look again).
 
 **When the lights do not answer** the Ambient page says so and has Look again. Lights also asks again by itself every 2 minutes
 while someone is in the car.
@@ -143,7 +143,9 @@ ambient light and says so, instead of both writing over each other. It only look
 **BMW colours only** (Ambient, BMW colours, off by default): Lights gives every light back to the car and writes no colour of its
 own (no colour, effect, drive mode colour, Open door red, Charge light or show colour). The numbers 1 to 12 are the places of the
 car's own Ambient light menu; a tap moves the menu there, as the menu itself does, and the car's own light does the rest: its white
-entry light, the reading light, going to sleep. Which colour a number is depends on the car and its coding.
+entry light, the reading light, going to sleep. Which colour a number is depends on the car and its coding; once Lights has read one,
+its dots show it. Some places are two-tone, the dash white with the floor and the roof in a colour: two dots, the dash above, the
+floor below. The Garage apps take the colour of the dash. Back to all colours leaves this page and gives Lights its own colours back.
 
 The write: `ComfortFunctionIuK.ambientLightInteriorColour`, the place only (`FARBAUSWAHL_1` to `12`), every other field left
 not filled, so the brightness and the light's other modes stay as they are. Before the first change Lights keeps the place the car
@@ -156,7 +158,7 @@ lines Lights writes to; the car colours them from its own Ambient light menu. On
 colours only) to the one of its twelve colours nearest to the cabin's, and writes its own colours to every other light again after
 the move. It is the nearest of twelve, rarely the exact colour. Switched on for the first time while parked, it learns the car's
 colours at once; until one is known the roof cannot follow, and the page says so. Which colour a number is depends on the car: Learn the colours
-(parked, about a minute) steps through the twelve and reads each from the front light, or tap the number that suits the colour on
+(parked, about a minute) steps through the twelve and reads each from the lights on the floor, which the roof goes with (BMW colours tapped one after the other teach it too), or tap the number that suits the colour on
 now and Lights remembers it for that colour. The place the car was on is kept first and put on again when no colour of ours is on
 or Roof is switched off; a colour the driver picks in BMW's own menu stays until the next cabin colour or drive mode.
 
@@ -167,8 +169,8 @@ None of these is tried on a car yet.
 **While driving** (Settings, While driving): three effects, each a switch of its own, all off by default. They use only what the
 car already sends and the same colour write as everything else on the Ambient page:
 
-- **Turn signal glow**: the door lines on the side you signal glow amber, steadily, until the signal is over; hazard lights: both
-  sides. In a right hand drive car the driver's door is on the right.
+- **Turn signal glow**: the front door line on the side you signal blinks amber at the signal's own pace until it is over (the
+  rear one with it where the car takes colours fast enough); hazard lights: both sides, at every other flash on a slow car. In a right hand drive car the driver's door is on the right.
 - **Dimmer at night**: your colours at half brightness once the car switches to night, back after it switches to day.
 - **Shift flash**: two lights on the dash (the front door lines on a cabin without them) flash red once, about 300 rpm under the
   red line, only while the car moves and the engine pulls, once a gear. Redline: Auto reads the engine once and uses its own red line,
@@ -217,7 +219,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/while-driving.gif" width="400" alt="While driving"></td>
-<td><b>4. While driving</b><br><br>Settings, While driving: three effects, each off until you turn it on.<br><br>Turn signal glow: the door lines on that side glow amber; hazard lights: both sides.<br><br>Dimmer at night: your colours at half brightness.<br><br>Shift flash: two lights on the dash flash red once, just before the red line.<br><br><b>Not with a door open or during a show. Not tried on a car yet.</b></td>
+<td><b>4. While driving</b><br><br>Settings, While driving: three effects, each off until you turn it on.<br><br>Turn signal glow: the door line on that side blinks amber with the signal; hazard lights: both sides.<br><br>Dimmer at night: your colours at half brightness.<br><br>Shift flash: two lights on the dash flash red once, just before the red line.<br><br><b>Not with a door open or during a show. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/light-shows.gif" width="400" alt="Light shows"></td>
@@ -249,7 +251,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>12. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather, for the place you pick) use the internet, through your phone and only when you ask or turn it on, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>12. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Datalog reads your position for its lap timer and never sends it; Standby's Weather, off until you turn it on, sends it to about a kilometre, or only the place you pick. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and Standby (Weather) use the internet, through your phone and only when you ask or turn it on, and they send nothing else about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->
