@@ -179,22 +179,26 @@ function centreTheme(cv, f, P) {
     }
 }
 function centreTiles(cv, f, P) {
-    const acc = f.accent ? dimmed(f.accent, P) : P.acc, tw = 164, th = 128, g = 10, x0 = 0, y0 = 20;
+    const acc = f.accent ? dimmed(f.accent, P) : P.acc, th = 128, g = 10, x0 = 0, y0 = 20;
     const list = (f.tiles || []).filter(function (q) { return q && num(q.value); }).slice(0, 6);
+    // four or fewer stand two and two, wider and larger
+    const cols = list.length > 4 ? 3 : 2, tw = cols > 2 ? 164 : 251, z = cols > 2 ? 46 : 54;
     list.forEach(function (q, i) {
-        const x = x0 + (i % 3) * (tw + g), y = y0 + Math.floor(i / 3) * (th + g), c = q.warn ? P.amber : acc;
-        // no box: one line over the tile, amber when it warns
-        cv.fillRect(x + 12, y + 2, tw - 24, 3, q.warn ? P.amber : P.faint);
+        const x = x0 + (i % cols) * (tw + g), y = y0 + Math.floor(i / cols) * (th + g), hc = q.warn ? P.red : q.warm ? P.amber : null, c = hc || acc;
+        // no box: one line over the tile, amber when warm, red past the limit
+        cv.fillRect(x + 12, y + 2, tw - 24, 3, hc || P.faint);
         { // the label smaller when it would run into the tile's ring (a longer language), never cut
-            const room = tw - 14 - (q.kind === 'arc' ? 54 : 6); let ls = MIN_TEXT;
+            const room = tw - 14 - (q.kind === 'arc' && cols > 2 ? 54 : 6); let ls = MIN_TEXT;
             while (ls > 16 && TW(cv, q.label, ls) > room) ls -= 1;
-            cv.text(String(q.label), x + 14, y + 38, ls, q.warn ? P.amber : P.cap, { literal: true, font: 'label' }); }
-        const s = q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value)), sw = TW(cv, s, 46, 'bold');
-        T(cv, s, x + 14, y + 88, 46, q.warn ? P.amber : P.text, 'bold');
+            cv.text(String(q.label), x + 14, y + 38, ls, hc || P.cap, { literal: true, font: 'label' }); }
+        const s = q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value)), sw = TW(cv, s, z, 'bold');
+        T(cv, s, x + 14, y + 88, z, hc || P.text, 'bold');
         if (q.unit && !P.night) T(cv, q.unit, x + 20 + sw, y + 88, 24, P.cap);
         const k = num(q.k) ? Math.max(0, Math.min(1, q.k)) : null;
-        if (q.kind === 'arc' && k !== null) { const ax = x + tw - 28, ay = y + 32, r0 = P.night ? 14 : 12; cv.arc(ax, ay, r0, 18, -135, 135, P.faint, { round: true }); if (k > 0.01) cv.arc(ax, ay, r0, 18, -135, -135 + 270 * k, c, { round: true }); }
-        if (q.kind === 'bar' && k !== null) level(cv, x + 14, y + 104, tw - 28, k, c, P);
+        if (q.kind === 'arc' && k !== null && cols > 2) { const ax = x + tw - 28, ay = y + 32, r0 = P.night ? 14 : 12; cv.arc(ax, ay, r0, 18, -135, 135, P.faint, { round: true }); if (k > 0.01) cv.arc(ax, ay, r0, 18, -135, -135 + 270 * k, c, { round: true }); }
+        if ((q.kind === 'bar' || q.kind === 'arc' && cols < 3) && k !== null) level(cv, x + 14, y + 104, tw - 28, k, c, P);
+        // the highest of this drive, small at the tile's foot (valuesets.js)
+        if (q.max && !(q.warn && q.note)) { cv.triangle([[x + 14, y + 129], [x + 28, y + 129], [x + 21, y + 117]], c); T(cv, q.max, x + 36, y + 132, 24, P.cap, 'label'); }
         if (q.warn && q.note) T(cv, q.note, x + 14, y + 122, 24, P.amber);
     });
     const ty = f.tyres;
@@ -223,7 +227,7 @@ function mapLine(f) {
     }
     if (f.look === 'tiles') {
         const have = (f.tiles || []).filter((q) => q && num(q.value));
-        have.filter((q) => q.warn).concat(have.filter((q) => !q.warn)).forEach((q) => out.push([q.label, (q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value))) + (q.unit ? ' ' + q.unit : ''), q.warn ? 1 : 0]));
+        have.filter((q) => q.warn).concat(have.filter((q) => !q.warn && q.warm), have.filter((q) => !q.warn && !q.warm)).forEach((q) => out.push([q.label, (q.decimals ? q.value.toFixed(q.decimals) : String(Math.round(q.value))) + (q.unit ? ' ' + q.unit : ''), q.warn || q.warm ? 1 : 0]));
     } else {
         const u = ' ' + (f.tempUnit || '°C');
         if (num(f.oil)) out.push(['Oil', Math.round(f.oil) + u, f.cold ? 1 : 0]);

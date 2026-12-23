@@ -20,7 +20,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 - **Turn arrows, blind spot, Auto Hold, low tyre, the road ahead** (New), each with its own switch.
 - **For the track** (New): shift lights in two styles, gears to shift down to, launch time, LESS POWER with HOT AIR.
 - **Hybrid values** (New) in place of the revs while the engine is off.
-- **The instrument cluster** (New, iDrive 7): our dials, steel, classic or modern dials with needles, six values, the phone's map, the next turn, with BMW's lamps, gear and messages always
+- **The instrument cluster** (New, iDrive 7): our dials, steel, classic or modern dials with needles, six values you pick with the highest of the drive, the phone's map, the next turn, with BMW's lamps, gear and messages always
   in sight.
 - **From the button you choose** (New): HUD on or off, or the next layout.
 - **Remove a frozen HUD** (New): no old numbers left on the glass if an app ever hangs.
@@ -32,6 +32,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | The sport layouts Target, Wings and Tape, by day and by night (New) | ![](../../docs/media/p96_hud/sport.png) |
 | Drive, Track, Turn and Minimal in their new look, by day and by night (New) | ![](../../docs/media/p96_hud/layouts.png) |
 | Position | ![](../../docs/media/p96_hud/position.png) |
+| Readings: the values for the cluster (New) | ![](../../docs/media/p96_hud/readings.png) |
 | Instrument cluster, our dials | ![](../../docs/media/p96_hud/panel-theme.png) |
 | Instrument cluster, our dials by night (New) | ![](../../docs/media/p96_hud/panel-night.png) |
 | Instrument cluster, steel dials (New) | ![](../../docs/media/p96_hud/panel-steel.png) |
@@ -276,7 +277,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/from-the-steering-wheel.gif" width="400" alt="From the steering wheel"></td>
-<td><b>9. From the steering wheel</b><br><br>By a held key, in Settings: HUD on / off, or Next layout. Choose shows which key the car saw; OK keeps it. Hold it for about 2 seconds, parked or driving, with the app closed too.<br><br>Pick the key while standing. One that another Garage app uses is refused.<br><br>No such key on your wheel: put HUD on one of the car's favourite buttons and set When the app opens.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>9. From the steering wheel</b><br><br>By a held key, in Settings: HUD on / off, Next layout, or Next values for the cluster's Six values. Choose shows which key the car saw; OK keeps it. Hold it for about 2 seconds, parked or driving, with the app closed too.<br><br>Pick the key while standing. One that another Garage app uses is refused.<br><br>No such key on your wheel: put HUD on one of the car's favourite buttons and set When the app opens.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
@@ -292,7 +293,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/instrument-cluster.gif" width="400" alt="Instrument cluster"></td>
-<td><b>13. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or six values between BMW's dials with the tyre pressures under them (Six values).<br><br>Our dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.<br><br>Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+<td><b>13. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or four or six values you pick on the page Readings, between BMW's dials with the tyre pressures under them (Six values).<br><br>Our dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.<br><br>Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/bmw-s-part-of-the-cluster.gif" width="400" alt="BMW&#x27;s part of the cluster"></td>

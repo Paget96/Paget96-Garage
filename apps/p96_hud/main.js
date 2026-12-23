@@ -37,6 +37,7 @@ const { BattShare } = (function () { try { return require('./garage_battshare');
 const MC = require('./mapscard');
 const RM = require('./regenmark');
 const FL = require('./flapmark');       // what the exhaust flap did after its wheel key
+const VS = require('./valuesets');      // the values the driver picked for the cluster, their sets and highest
 const HK = require('./hudkey');         // the HUD from a wheel key the driver picked, or a favourite button
 const Sleep = require('./kit/sleep');
 const CE = require('./centre');
@@ -465,7 +466,9 @@ mgu.run({
         ctx.signals.watch('de.bmw.infrastructure.EnvironmentalInformation', '1', {
             ExteriorTemperature: (v) => { const c = CarMap.outside(v); if (c !== null) outer.outside = c; },
         }, log).catch((e) => log.warn('outside temperature: ' + (e && e.message || e)));
-        Bus.units(ctx, log);   // the car's own pressure and temperature units for the tyres (F223)
+        // the boost as the car's own sport displays show it, for the Values sets; it brings the car's own pressure and
+        // temperature units for the tyres too (F223)
+        const bus = Bus.start(ctx, log, ['boost']);
         // a null or missing struct from the car is skipped, the last tyre values stay (F439)
         ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
             statusTyrePressure: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.at = Steady.now(); outer.tyres.p = { FL: Bus.tyreBar(v.actualValuePressureTyreFLH), FR: Bus.tyreBar(v.actualValuePressureTyreFRH), RL: Bus.tyreBar(v.actualValuePressureTyreRLH), RR: Bus.tyreBar(v.actualValuePressureTyreRRH) }; },
@@ -476,23 +479,18 @@ mgu.run({
         let redAttack = false;     // the red line reached on our cluster page, with hysteresis (T317)
         const slamState = { gear: null, until: 0 };     // the one shot flash between two numbered gears (T317)
         /** What the cluster shows now (panel-draw.js), from the car's values only: an unknown value is left out. */
-        /** The cluster's values as tiles in the driver's units (our cluster page, Cluster Centre): an unknown one is null. */
-        function tilesOf(d, U) {
-            const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
-            return [
-                { label: 'Oil', value: U.temp(n(d.oil)), unit: U.tempU, kind: 'arc', k: n(d.oil) === null ? null : (d.oil - 20) / 110, warn: n(d.oil) !== null && d.oil >= 130 },
-                { label: 'Coolant', value: U.temp(n(d.coolant)), unit: U.tempU, kind: 'arc', k: n(d.coolant) === null ? null : (d.coolant - 20) / 100, warn: n(d.coolant) !== null && d.coolant >= 115 },
-                { label: 'Gearbox', value: U.temp(n(outer.gearbox)), unit: U.tempU, kind: 'arc', k: n(outer.gearbox) === null ? null : (outer.gearbox - 20) / 110, warn: n(outer.gearbox) !== null && outer.gearbox >= 125 },
-                { label: 'Torque', value: U.torque(n(d.torque)), unit: U.torqueU, kind: 'bar', k: n(d.torque) === null ? null : d.torque / 600 },
-                { label: 'Side g', value: n(d.gLat) === null ? null : Math.abs(d.gLat), decimals: 2, unit: 'g', kind: 'bar', k: n(d.gLat) === null ? null : Math.abs(d.gLat) / 1.2 },
-                { label: 'Accel g', value: n(d.gLong), decimals: 2, unit: 'g', kind: 'bar', k: n(d.gLong) === null ? null : Math.abs(d.gLong) / 1.2 },
-                { label: 'Outside', value: U.temp(outer.outside), unit: U.tempU, kind: 'num' },
-            ];
-        }
+        /** The car's values now, for valuesets.js; each null when it is not known. */
+        const valuesNow = () => { const d = car.data() || {}; return { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, torque: d.torque, rpm: d.rpm, boost: bus.get('boost'), gLat: d.gLat, gLong: d.gLong, outside: outer.outside }; };
+        const valueSets = new VS.Sets({ file: path.join(ctx.dataDir, 'valuesets.json'), fs: fs, log: log }), peaks = new VS.Peaks();
+        car.onSample(() => { if (!usingDemo()) peaks.feed(valuesNow()); });
+        /** A set of values in the driver's units as the cluster draws them: one the car does not send is null there. */
+        const clusterTiles = (set, U) => VS.tilesOf(set, valuesNow(), peaks, U).map((q) => ({ label: q.label, value: q.n, decimals: q.decimals, unit: q.unit, k: q.k, pk: q.pk, max: q.max, warn: q.warn, warm: q.tone === 'warm', kind: ['oil', 'coolant', 'gearbox'].indexOf(q.id) >= 0 ? 'arc' : q.k === null ? 'num' : 'bar' }));
+        /** Cluster Centre's own four, whatever the set. */
+        const HEAT = { ids: ['oil', 'coolant', 'gearbox', 'outside'] };
         function panelFrame(t) {
             const f = frame(t), d = car.data() || {}, n = (x) => (typeof x === 'number' && isFinite(x) ? x : null), U = P.unitsOf(val);
             const mode = driveMode.now(), cls = modeClass(mode), ty = freshTyres(outer.tyres, Steady.now()), tyresIn = (q) => ({ FL: U.press(q.FL), FR: U.press(q.FR), RL: U.press(q.RL), RR: U.press(q.RR) });
-            const tiles = tilesOf(d, U);
+            const tiles = val('clusterLook') === 'tiles' ? clusterTiles(valueSets.of('cluster'), U) : [];
             return {
                 look: CLUSTER_LOOKS.indexOf(val('clusterLook')) >= 0 ? val('clusterLook') : 'theme', night: f.night, accent: accentOf(val('clusterColour'), cls),
                 speed: n(f.speed) === null ? null : U.speed(f.speed), speedUnit: U.speedU, limit: f.limit && n(f.limit.limit) !== null && f.limit.limit !== 255 ? { value: Math.round(U.speed(f.limit.limit) / 5) * 5 } : null,
@@ -568,7 +566,7 @@ mgu.run({
             const cn = Number(val('clusterCentre')) || 0;
             let cells = null;
             if (cn > 0 && registered && !guard.tripped() && !usingDemo() && car.carPresent()) {
-                const tiles = tilesOf(d, U);
+                const tiles = clusterTiles(HEAT, U);
                 tiles.forEach((x) => centreTrend.feed(x.label, x.value, Steady.now()));
                 cells = CE.cellsOf(tiles, cn, centreTrend);
             }
@@ -585,8 +583,10 @@ mgu.run({
         const carState = Sleep.of(ctx.signals, log);
         let keyLink = null, keySign = null, keySignAt = 0;
         const runHud = (action) => {
-            const n = HK.next(action, { hudOn: val('hudOn'), hudLayout: H.layoutOf(val('hudLayout')), modeHas: !usingDemo() && car.carPresent() && !!modeLayout(), route: val('navTurn') !== false && car.carPresent() && !!nav.view() });
+            const n = HK.next(action, { hudOn: val('hudOn'), hudLayout: H.layoutOf(val('hudLayout')), modeHas: !usingDemo() && car.carPresent() && !!modeLayout(), route: val('navTurn') !== false && car.carPresent() && !!nav.view(),
+                values: val('clusterLook') === 'tiles', set: valueSets.after('cluster').name });
             if (!n) return;
+            if (n.values) { valueSets.next('cluster'); st.draft = null; }
             if (n.key) settings.set(n.key, n.value, 'user');
             keySign = n.words; keySignAt = Steady.now();
             log.info('hud: ' + n.words.title + ' (' + action + ')');
@@ -600,6 +600,8 @@ mgu.run({
                 if (!keyLink) { const l = new ReadOnlyDiag(ctx.signals, log); await l.init(); keyLink = l; }
                 return keyLink.read(0x40, 0xE4B4, 1600);
             } });
+        // the highest of this drive (Values): kept over a short stop, forgotten when the next drive starts
+        setInterval(guard.wrap('peaks', () => peaks.ignition(carState.ignition(), Steady.now())), 1000);
         setInterval(guard.wrap('wheel key', () => hudKey.tick()), HK.TICK_MS);
         setInterval(guard.wrap('wheel key table', () => hudKey.tell()), 1000);
         const setShown = (on) => {
@@ -629,7 +631,14 @@ mgu.run({
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; if (P.TABS[st.tab] === 'Setup') readSwitchesNow(); };
         const LIM = { hudSize: [60, 140], hudX: [-200, 200], hudY: [-160, 160] };
         const act = {
-            tab: (i) => go(i), help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
+            tab: (i) => go(i),
+            // Values (valuesets.js): the set the cluster shows, and its values; five are only on the page until a sixth or a fourth
+            pickSet: (i) => { valueSets.pick('cluster', i); st.draft = null; },
+            flipValue: (id) => {
+                const i = valueSets.at.cluster, was = st.draft || valueSets.list[i].ids, ids = was.indexOf(id) >= 0 ? was.filter((x) => x !== id) : was.length < 6 ? was.concat([id]) : was;
+                st.draft = valueSets.change(i, { ids: ids }) ? null : ids;
+            },
+            firstSet: () => { valueSets.first(valueSets.at.cluster); st.draft = null; }, help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
             topic: (i) => { st.topic = i; },
             // a change to the turn arrows lights both for PREVIEW_MS so their place is seen (only standing, frame())
             set: (k, v) => {
@@ -702,12 +711,13 @@ mgu.run({
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
             st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.narrow = !glass.wide(); st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
+            st.sets = valueSets.list; st.setAt = valueSets.at.cluster;
             st.keyName = hudKey.name; st.keyClash = HK.actionOf(val('hudKey')) ? hudKey.clash : null; st.keyList = hudKey.hold.supported; st.keySig = hudKey.page.sig();
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.keyName, st.keyClash, st.keyList, st.keySig, st.switches, st.asked, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.phoneMap, st.navMute, st.scene, st.diag, st.snapSaid, st.exampleLeft, st.placeMode, st.mCar, st.laneCar, st.keyName, st.keyClash, st.keyList, st.keySig, st.switches, st.asked, st.sets, st.setAt, st.draft, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

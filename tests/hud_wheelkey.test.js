@@ -55,9 +55,12 @@ const KEY = { at: 7, down: [1], rest: 0 }, quiet = { info() {}, warn() {} };
     assert.deepStrictEqual(seen, ['track', 'turn', 'minimal', 'target', 'wings', 'tape', 'drive']);
     assert.strictEqual(n('layout', { hudOn: 'off', hudLayout: 'drive' }).key, undefined, 'HUD off: the layout stays');
     assert.strictEqual(n('off', on), null);
+    const vals = n('values', { values: true, set: 'Track' }), none = n('values', { values: false, set: 'Track' });
+    assert.ok(vals.values && !vals.key && vals.words.title === 'Track', 'the next set named');
+    assert.ok(!none.values && none.words.bad, 'the cluster shows no values: said, nothing changed');
     ['hudKey', 'openAction'].forEach((x) => { const r = P.APP_ROWS.filter((q) => q.key === x)[0]; assert.ok(r.default === 'off' || r.default === 'none', x + ' off at the start'); });
     // every sign inside the cluster's card, in English and Russian
-    const i18n = require('../kit/runtime/i18n'), signs = [n('onoff', { hudOn: 'off' }), n('onoff', on), n('layout', { hudOn: 'off' })];
+    const i18n = require('../kit/runtime/i18n'), signs = [n('onoff', { hudOn: 'off' }), n('onoff', on), n('layout', { hudOn: 'off' }), none].concat(require('../apps/p96_hud/valuesets').FIRST.map((q) => n('values', { values: true, set: q.name })));
     HK.ORDER.forEach((x) => [{}, { route: true }, { modeHas: true }].forEach((o) => signs.push(n('layout', Object.assign({ hudOn: 'on', hudLayout: x }, o)))));
     ['en', 'ru'].forEach((lng) => { i18n.setLanguage(lng); const cv = new Canvas(FL.CARD.w, FL.CARD.h);
         signs.forEach((s) => [[s.words.title, 28, 'bold'], [s.words.sub, 24]].forEach((q) => {

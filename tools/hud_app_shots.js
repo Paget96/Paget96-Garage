@@ -66,6 +66,7 @@ else {
     shot('hud', {});
     shot('hud-track', { settings: Object.assign({}, st.settings, { hudLayout: 'track' }) }, 3900);
     shot('position', { tab: 1, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }) });
+    shot('readings', { tab: P.TABS.indexOf('Readings'), settings: Object.assign({}, st.settings, { clusterLook: 'tiles' }) });
     shot('help', { page: 'help' });
     dayNight('sport', H.SPORT, {});
     dayNight('layouts', ['drive', 'track', 'turn', 'minimal'], { track: { lap: { name: 'Lap 4', time: '1:42.3', delta: -0.42 } },

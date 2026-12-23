@@ -18,6 +18,8 @@ const REC = (function () { try { return require('./kit/record'); } catch (e) { r
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const H = require('./hud-draw');
 const PV = require('./preview');
+const VS = require('./valuesets');
+const I18n = (function () { try { return require('./kit/i18n'); } catch (e) { return require('../../kit/runtime/i18n'); } })();
 const ART = require('./art');
 const CLUSTER_LOOKS = require('./panel-draw').LOOKS;
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
@@ -26,7 +28,7 @@ const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 const ctlFace = UI.ctlFace;
 const lit = { literal: true };
 const TITLE = 'HUD';
-const TABS = ['HUD', 'Position', 'Setup'];
+const TABS = ['HUD', 'Position', 'Readings', 'Setup'];
 
 // the sport layouts first (sport.js), then the four calm ones
 const LAYOUTS = [['target', 'Target', 'Next gear ahead'], ['wings', 'Wings', 'Revs close in'], ['tape', 'Tape', 'Revs slide by'], ['drive', 'Drive', 'Your values'], ['track', 'Track', 'Shift lights'], ['turn', 'Turn', 'Next turn'], ['minimal', 'Minimal', 'Gear, speed']];
@@ -102,9 +104,9 @@ const APP_ROWS = [
     { key: 'arrowGap', label: 'Arrows wider', hint: 'Further apart, or closer together with a minus', type: 'choice', default: 0, options: ARROW_STEPS([-80, 20], 20) },
     { key: 'arrowSize', label: 'Arrow size', type: 'choice', default: 100, options: [70, 80, 90, 100, 110, 120, 130, 140, 150, 160].map((v) => [v, v + ' %']) },
     // the HUD from the steering wheel (hudkey.js): off until turned on, and no key is assumed
-    { key: 'hudKey', group: 'Wheel key', label: 'By a held key', hint: 'Hold the key for about 2 s, parked or driving. A short press does nothing here', type: 'choice', default: 'off', options: [['off', 'Off'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
+    { key: 'hudKey', group: 'Wheel key', label: 'By a held key', hint: 'Hold the key for about 2 s, parked or driving. A short press does nothing here', type: 'choice', default: 'off', options: [['off', 'Off'], ['onoff', 'HUD on / off'], ['layout', 'Next layout'], ['values', 'Next values']] },
     { key: 'hudKeyPick', group: 'Wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', button: true, type: 'choice', default: 'try', options: [['try', 'None yet'], ['pick', 'Choose']] },
-    { key: 'openAction', group: 'Wheel key', label: 'When the app opens', hint: 'Put HUD on a favourite button: one press does this', type: 'choice', default: 'none', options: [['none', 'Nothing'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
+    { key: 'openAction', group: 'Wheel key', label: 'When the app opens', hint: 'Put HUD on a favourite button: one press does this', type: 'choice', default: 'none', options: [['none', 'Nothing'], ['onoff', 'HUD on / off'], ['layout', 'Next layout'], ['values', 'Next values']] },
     { key: 'arrowBright', label: 'Arrow brightness', hint: 'Full green can dazzle at night', type: 'choice', default: 70, options: [30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v, v + ' %']) },
     // T785: Auto Hold and the blind spot warning
     { key: 'blindMark', label: 'Blind spot', hint: 'A bar beside each turn arrow while a car is next to you, red when you indicate towards it', type: 'bool', default: true },
@@ -126,6 +128,10 @@ const INFO = {
             'Turn: the next turn with its distance and street, while a route runs. With no route your values stand in its place.\n\nMinimal: the gear and the speed.' },
     position: { label: 'Position', title: 'Where it sits on the glass', draw: ART.positionArt,
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently. Move the picture and change its size until all of it is in view and it does not cover BMW\'s own speed and limit sign.' },
+    values: { label: 'Readings', title: 'Your values on the cluster',
+        text: 'Four sets of four or six values. Tap a set and Six values on the cluster shows it; tap a value to take it in or out.\n\n' +
+            'A small arrow marks the highest of this drive. It is kept over a short stop and starts again with the next drive.\n\n' +
+            'A value your car does not send is left out.' },
     setup: { label: 'Setup', title: 'The Garage apps\' switches in one place',
         text: 'Each Garage app can offer some of its on and off settings here. A switch changes that app\'s own setting, as its Settings would, within about two seconds.\n\n' +
             'An app shows here once it has been opened since the car started. Nothing is sent to the car and no button of the car is used.' },
@@ -147,7 +153,7 @@ const TOPICS = [
     { title: 'Plug-in hybrids', draw: ART.hybridArt, note: 'Off until you turn it on. Not tried on a car yet.',
         text: 'Hybrid values in Settings, for plug-in hybrids and electric cars: the battery\'s charge and the driving mode under the revs.\n\nWhile the engine is off the revs make place for the electric power: blue to the right as the motor drives, green to the left as it charges, and EV in place of the revs. With the Paget96 Garage app Electric running the power shows in kW too.\n\nA car without a plug-in battery shows nothing new.' },
     { title: 'From the steering wheel', draw: ART.keyArt, note: 'Off until you turn it on. Not tried on a car yet.',
-        text: 'By a held key, in Settings: HUD on / off, or Next layout. Choose shows which key the car saw; OK keeps it. Hold it for about 2 seconds, parked or driving, with the app closed too.\n\nPick the key while standing. One that another Garage app uses is refused.\n\nNo such key on your wheel: put HUD on one of the car\'s favourite buttons and set When the app opens.' },
+        text: 'By a held key, in Settings: HUD on / off, Next layout, or Next values for the cluster\'s Six values. Choose shows which key the car saw; OK keeps it. Hold it for about 2 seconds, parked or driving, with the app closed too.\n\nPick the key while standing. One that another Garage app uses is refused.\n\nNo such key on your wheel: put HUD on one of the car\'s favourite buttons and set When the app opens.' },
     { title: 'Calls come first', draw: ART.glassArt,
         text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a phone rings it stays off; once the call is answered it is back and stays for the whole call.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
     { title: 'Where it sits', draw: ART.positionArt,
@@ -155,7 +161,7 @@ const TOPICS = [
     { title: 'After the car starts', draw: ART.startArt,
         text: 'The picture comes about half a minute after the car\'s display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     { title: 'Instrument cluster', draw: ART.clusterArt, note: 'Off until you turn it on. Not tried on a car yet.',
-        text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or six values between BMW\'s dials with the tyre pressures under them (Six values).\n\nOur dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.\n\n' +
+        text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials in four looks, or four or six values you pick on the page Readings, between BMW\'s dials with the tyre pressures under them (Six values).\n\nOur dials has a sweep of light. Steel dials, Classic dials and Modern dials have needles, each with a day and a night face, and oil and coolant between them.\n\n' +
             'Cluster picture in says when: in Sport only, or in every mode. Dial colour picks the light of Our dials and Six values: ice blue, amber, green, white, or by drive mode (red in Sport, silver in Comfort, teal in Eco Pro); warnings stay amber and red.' },
     { title: 'BMW\'s part of the cluster', draw: ART.clusterKeepArt, note: 'Not tried on a car yet.',
         text: 'BMW\'s warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.\n\n' +
@@ -377,6 +383,41 @@ function pagePosition(cv, f, st, act) {
     footButton(cv, x + w - 20, T + hh - 66, 'Back to the middle', act.recentre, 'hudcentre', iw);
 }
 
+/**
+ * Readings: the sets of 4 or 6 values the cluster's Six values shows (valuesets.js). Left the sets, a tap shows one; right its
+ * values, a tap takes one in or out. st.sets, st.setAt, st.draft: the values picked while they are not yet 4 or 6.
+ */
+function pageValues(cv, f, st, act) {
+    const s = st.settings, lw = UI.pw(640), hh = UI.hh(), sets = st.sets || VS.FIRST, at = st.setAt || 0, name = (id) => (VS.byId(id) || {}).label || '';
+    UI.card(cv, L, T, lw, hh, 'Sets', { info: INFO.values });
+    const used = s.clusterLook === 'tiles', ih = Math.min(66, Math.floor((hh - 150) / sets.length) - 8);
+    sets.forEach((q, i) => {
+        const x = L + 20, y = T + 56 + i * (ih + 8), w = lw - 40, on = i === at;
+        if (!(UI.osxFace && UI.osxFace(cv, x, y, w, ih, on))) ctlFace(cv, x, y, w, ih, 'ctl');
+        if (on) cv.strokeRoundRect(x, y, w, ih, 8, 2, C.accent);
+        UI.fitText(cv, q.name, x + 16, y + ih / 2 - 4, 19, on ? C.accent : C.text, { font: 'label', literal: true }, w - 32);
+        UI.fitText(cv, q.ids.map((id) => I18n.lit(name(id))).join(', '), x + 16, y + ih / 2 + 19, 14, C.sub || C.dim, lit, w - 32);
+        if (cv.target) cv.target(x, y, w, ih, () => act.pickSet(i), 'hudset|' + i, 10);
+    });
+    const bw = used ? 0 : footButton(cv, L + lw - 20, T + hh - 66, 'Show on the cluster', () => act.set('clusterLook', 'tiles'), 'hudsetshow', lw - 40);
+    UI.wrap(cv, used ? 'On the cluster now. A wheel key can step through the sets: By a held key, in Settings.' : 'Shown on the cluster with Six values.', 14, lw - 60 - bw).slice(0, 2)
+        .forEach((ln, i) => cv.text(ln, L + 20, T + hh - 46 + i * 19, 14, C.dim, lit));
+    const x = L + lw + 14, w = R - x, ids = st.draft || sets[at].ids, cols = 3, n = Math.ceil(VS.VALUES.length / cols), cw = (w - 40 - 12 * (cols - 1)) / cols, ch = Math.min(60, Math.floor((hh - 150) / n) - 10);
+    UI.card(cv, x, T, w, hh, sets[at].name, {});
+    VS.VALUES.forEach((v, i) => {
+        const cx = x + 20 + (i % cols) * (cw + 12), cy = T + 56 + Math.floor(i / cols) * (ch + 10), k = ids.indexOf(v.id), on = k >= 0, full = !on && ids.length >= 6;
+        if (!(UI.osxFace && UI.osxFace(cv, cx, cy, cw, ch, on))) ctlFace(cv, cx, cy, cw, ch, 'ctl');
+        if (on) cv.strokeRoundRect(cx, cy, cw, ch, 8, 2, C.accent);
+        UI.fitText(cv, v.label, cx + 16, cy + ch / 2 + 6, 17, on ? C.text : full ? C.dim : C.sub || C.dim, { font: 'label', literal: true }, cw - 56);
+        // its place on the cluster
+        if (on) cv.text(String(k + 1), cx + cw - 16, cy + ch / 2 + 6, 17, C.accent, { font: 'label', literal: true, align: 'right' });
+        if (cv.target && !full) cv.target(cx, cy, cw, ch, () => act.flipValue(v.id), 'hudval|' + v.id, 10);
+    });
+    const bw2 = footButton(cv, x + w - 20, T + hh - 66, 'As at the start', act.firstSet, 'hudsetfirst', w - 40);
+    const say = !st.draft ? 'Four or six values, in the order you tap them.' : ids.length > 4 ? 'Five picked: one more, or one less.' : 'Pick at least four. The cluster keeps the last full set.';
+    UI.wrap(cv, say, 14, w - 60 - bw2).slice(0, 2).forEach((ln, i) => cv.text(ln, x + 20, T + hh - 46 + i * 19, 14, st.draft ? C.amber : C.dim, lit));
+}
+
 function head(cv, st, act) {
     UI.background(cv);
     UI.tabs(cv, TABS, st.tab, { onSelect: act.tab });
@@ -460,7 +501,7 @@ function unitsOf(get) {
     return UNITS.fromSettings ? UNITS.fromSettings({ get: get }) : UNITS.of(get('units'));
 }
 
-const PAGES = [pageHud, pagePosition, pageSetup];
+const PAGES = [pageHud, pagePosition, pageValues, pageSetup];
 /** The settings for this car: a row for something only some cars send stays away until this one has sent it. */
 const hides = (sv, st) => ({ modeM: !st.mCar && sv.modeM !== 'hidden', aroundBmw: st.narrow === true, oncomingArrow: !st.laneCar && sv.oncomingArrow !== true });
 let rowsKey = '', rowsNow = APP_ROWS;

@@ -15,22 +15,24 @@ fs.mkdirSync(out, { recursive: true });
 
 const base = { speed: 87, speedUnit: 'km/h', limit: { value: 90 }, rpm: 2900, max: 7000, redline: 6500, cold: { rpm: 4200 },
     oil: 62, coolant: 89, outside: 7, tempUnit: '°C', mode: 'Sport', modeClass: 'sport' };
-const tiles = [
-    { label: 'Oil', value: 104, unit: '°C', kind: 'arc', k: 0.66 }, { label: 'Coolant', value: 96, unit: '°C', kind: 'arc', k: 0.6 },
-    { label: 'Torque', value: 312, unit: 'Nm', kind: 'bar', k: 0.55 }, { label: 'Side g', value: 0.42, decimals: 2, unit: 'g', kind: 'bar', k: 0.35 },
-    { label: 'Outside', value: 7, unit: '°C', kind: 'num' }, { label: 'Pedal', value: 38, unit: '%', kind: 'bar', k: 0.38 },
-];
+// the values of the sets as main.js gives them, after a drive that went higher (valuesets.js)
+const VS = require('../apps/p96_hud/valuesets'), UM = require('../lib/units').of('metric');
+const NOW = { oil: 104, coolant: 96, gearbox: 71, torque: 312, rpm: 2200, boost: 0.8, gLat: 0.42, gLong: 0.1, outside: 7 }, peaks = new VS.Peaks();
+[0, 1].forEach(() => peaks.feed({ oil: 112, coolant: 99, gearbox: 84, torque: 391, rpm: 6300, boost: 1.3, gLat: 0.83, gLong: 0.44, outside: 7 }));
+peaks.feed({}); [0, 1].forEach(() => peaks.feed({ gLong: -0.9 }));
+const tilesOf = (ids, now) => VS.tilesOf({ ids: ids }, Object.assign({}, NOW, now), peaks, UM).map((q) => ({ label: q.label, value: q.n, decimals: q.decimals, unit: q.unit, k: q.k, max: q.max, warn: q.warn, warm: q.tone === 'warm', kind: ['oil', 'coolant', 'gearbox'].indexOf(q.id) >= 0 ? 'arc' : q.k === null ? 'num' : 'bar' }));
 const dials = Object.assign({}, base, { rpm: 4100, cold: null, oil: 102, coolant: 91 });
 const only = process.argv[3];
 const shots = {
     'panel-theme': base,
-    'panel-tiles': Object.assign({}, base, { look: 'tiles', speed: 64, rpm: 2200, cold: null, limit: null, tiles: tiles,
+    'panel-tiles': Object.assign({}, base, { look: 'tiles', speed: 64, rpm: 2200, cold: null, limit: null, tiles: tilesOf(VS.FIRST[1].ids),
         tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar' } }),
     // the gearbox tile, and the tyres' temperatures (shown 4 s in turn with the pressures)
     'panel-tiles-temps': Object.assign({}, base, { look: 'tiles', speed: 64, rpm: 2200, cold: null, limit: null,
-        tiles: [tiles[0], tiles[1], { label: 'Gearbox', value: 71, unit: '°C', kind: 'arc', k: 0.46 }, tiles[2], tiles[3], tiles[4]],
+        tiles: tilesOf(VS.FIRST[0].ids),
         tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar',
             temps: { FL: 31, FR: 32, RL: 29, RR: 30, unit: '°C' } } }),
+    'panel-tiles-night': Object.assign({}, base, { look: 'tiles', night: true, rpm: 2200, cold: null, limit: null, tiles: tilesOf(VS.FIRST[2].ids, { oil: 127, gearbox: 126 }) }),
     'panel-night': Object.assign({}, base, { night: true, modeClass: 'sport' }),
     // the three dial looks (cluster-dials.js), by day and by night
     'panel-steel': Object.assign({}, dials, { look: 'steel' }), 'panel-steel-night': Object.assign({}, dials, { look: 'steel', night: true }),
