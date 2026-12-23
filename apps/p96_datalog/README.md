@@ -339,7 +339,7 @@ DSC button always works, and every new start begins with DSC on.
   (`lib/live.js`). An engine unit that sleeps when Datalog opens (ignition on, engine off) is asked again until it
   wakes; nothing is given up as "not on this car" while it says nothing.
 - Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`); a
-  change in Health reaches Datalog within 30 s, and the other way round.
+  change in Health reaches Datalog within a second, and the other way round.
 - Power (Match speed, hp or kW), Pressure (Match units, bar, psi or kPa), Torque (Match units, Nm or lb-ft) and Mixture
   (Lambda or AFR) sit beside Units and are shared the same way. Match speed shows kW with km/h and hp with mph. AFR uses the
   fuel's own ratio: 14.7 for petrol, toward 9.0 with the ethanol share the engine reports, 14.5 for a diesel. Saved runs keep

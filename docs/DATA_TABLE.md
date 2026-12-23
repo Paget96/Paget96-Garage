@@ -8,7 +8,7 @@ language are in [DATA.md](DATA.md).
 
 | Interface | Why the app asks | Reads | Writes or calls |
 | --- | --- | --- | --- |
-| CommandControl | the warning chime (lib/sound.js): our audio source to the speakers |  | getListMainConnections, connect, disconnect |
+| CommandControl | the warning chime (lib/sound.js): our audio source to the speakers; the volume level over our pages, read only |  | getListMainConnections, connect, disconnect, getListMainSinks |
 | MediaPlayer | the warning chime (lib/sound.js): the car's media player for apps |  | playFile |
 | Vehicle | the car's day or night, for the Sunrise / sunset theme | statusDayNightChangeOver, statusNewCurrentUnitsStatusExt |  |
 | ComfortFunctionIuK | the ambient light's colour, for the accent colour | statusAmbientLightInteriorColour |  |
@@ -30,7 +30,7 @@ language are in [DATA.md](DATA.md).
 | VehicleCondition | the car parked and left: nothing is sent to it, so it can sleep | VehicleCondition, vehicleConditionNoCrc |  |
 | InternalTasu | the head unit's diagnostic link: read only engine unit values (UDS 22, kit/readonly-diag.js), only while the screen shows |  | sendTasuRequest |
 
-Writes or calls: CommandControl (getListMainConnections, connect, disconnect); MediaPlayer (playFile); TPMS (chassisControl); InternalTasu (sendTasuRequest).
+Writes or calls: CommandControl (getListMainConnections, connect, disconnect, getListMainSinks); MediaPlayer (playFile); TPMS (chassisControl); InternalTasu (sendTasuRequest).
 
 ## Electric
 
@@ -207,7 +207,7 @@ Buttons, for one the driver picks: only listened to, only in an app built on the
 
 | Interface | Why the app asks | Reads | Writes or calls |
 | --- | --- | --- | --- |
-| CommandControl | the video's sound (route.js): our audio source to the speakers while it plays |  | getListMainConnections, getListMainSources, connect, disconnect |
+| CommandControl | the video's sound (route.js): our audio source to the speakers while it plays; the volume level over our pages, read only |  | getListMainConnections, getListMainSources, connect, disconnect, getListMainSinks |
 | RoutingControlObserver | the video's sound (route.js): our audio source marked available while it plays |  | hookSourceAvailablityStatusChange |
 | FES | the drive mode: it can change the ambient light's colour | statusFESVehicleDynamicSwitchHMI |  |
 | ComfortFunctionIuK | the ambient light's colour, for the accent colour | statusAmbientLightInteriorColour |  |
@@ -217,7 +217,7 @@ Buttons, for one the driver picks: only listened to, only in an app built on the
 | InternalTasu | the wheel's keys, read only, for play and pause by a held key; nothing is read while that setting is off |  | sendTasuRequest |
 | KombiIF | the time the cluster shows (Time zone, Auto) | statusShowTimeDate |  |
 
-Writes or calls: CommandControl (getListMainConnections, getListMainSources, connect, disconnect); RoutingControlObserver (hookSourceAvailablityStatusChange); InternalTasu (sendTasuRequest).
+Writes or calls: CommandControl (getListMainConnections, getListMainSources, connect, disconnect, getListMainSinks); RoutingControlObserver (hookSourceAvailablityStatusChange); InternalTasu (sendTasuRequest).
 
 Buttons, for one the driver picks: only listened to, only in an app built on the head unit itself, and only the fields it has. From SteeringWheelPushButton, FrontCCU, ControllerElements, CDS2, Vehicle2, DoorsWindowsRoofMirrors.
 

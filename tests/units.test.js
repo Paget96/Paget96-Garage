@@ -76,6 +76,25 @@ test('a change in one app reaches another, through /tmp and through the data fol
     assert.strictEqual(se.get('units'), 'imperial');
 });
 
+test('a running app takes a change within about a second (the bell), not after half a minute', async () => {
+    const f = folders(['p96_datalog', 'p96_exhaust']), was = process.env.P96_TMP;
+    process.env.P96_TMP = f.tmp;
+    try {
+        const a = settings({ units: 'metric', pressUnit: 'match' }), b = settings({ units: 'metric', pressUnit: 'match' });
+        U.sync(a, 'p96_datalog', f.p96_datalog); U.sync(b, 'p96_exhaust', f.p96_exhaust);
+        U.PRESS.sync(b, 'p96_exhaust', f.p96_exhaust);
+        a.set('units', 'imperial');
+        const t = Date.now();
+        while (b.get('units') !== 'imperial' && Date.now() - t < 3000) await new Promise((r) => setTimeout(r, 50));
+        assert.strictEqual(b.get('units'), 'imperial', 'taken');
+        // taking it rings no bell of its own: no app answers another for ever
+        assert.deepStrictEqual(fs.readdirSync(f.tmp).filter((n) => /bell/.test(n)), ['p96-bell-p96_datalog.json']);
+        b.set('units', 'uk');
+        while (a.get('units') !== 'uk' && Date.now() - t < 6000) await new Promise((r) => setTimeout(r, 50));
+        assert.strictEqual(a.get('units'), 'uk', 'and back');
+    } finally { if (was === undefined) delete process.env.P96_TMP; else process.env.P96_TMP = was; }
+});
+
 test('the newest change wins; taking it is not a new change', () => {
     const f = folders(['p96_health', 'p96_datalog']);
     let t = 1000;

@@ -137,7 +137,8 @@ test('the call watch refused (not declared): the chime as before', async () => {
 });
 test('an app that uses the chime declares its signals', () => {
     const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_datalog', 'app.json'), 'utf8'));
-    Object.keys(SIGNALS).forEach((k) => assert.deepStrictEqual(app.signals[k]._methods, SIGNALS[k]._methods, k));
+    // (the volume level asks for one more, read only: tests/volume.test.js)
+    Object.keys(SIGNALS).forEach((k) => assert.deepStrictEqual(app.signals[k]._methods.filter((m) => m !== 'getListMainSinks'), SIGNALS[k]._methods, k));
     assert.strictEqual(app.settings.filter((s) => s.key === 'warmChime')[0].default, 'off');
 });
 test('the exhaust flap\'s tones: open, auto, closed and not switched all sound different, none louder than the chime', () => {

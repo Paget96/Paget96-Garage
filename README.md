@@ -1202,7 +1202,9 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
   the chosen section's settings on the right, so every control has room.
 - **Set once, for all apps.** Settings, All apps: Theme (Sunrise / sunset, Dark or Light), Follow ambient lighting (on by
   default), Colour (nine to pick from, used when the car has no ambient light or following is off), Steering wheel (left or right, for the pictures of the car), Language (English or Russian) and Units, with Pressure and Torque of their own. A change in one
-  Garage app reaches all the others within half a minute, and the page says so.
+  Garage app reaches all the others at once (within a second), and the page says so.
+- **The volume is seen.** Where a Garage app's picture lies over the car's own page, the car's volume bar is under it, so the app
+  shows the level itself for 2 seconds when you turn the volume. It needs Datalog or Video installed, and only listens. Not tried in a car yet.
 
   ![Settings, All apps](docs/media/settings-all-apps.png)
 

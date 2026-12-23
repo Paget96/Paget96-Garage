@@ -164,7 +164,8 @@ test('an answer that cannot change is not asked again: no pause, no 30 tries (F2
 });
 test('app.json has exactly the methods used; the answer codes', () => {
     const sig = require('../apps/p96_video/app.json').signals, src = fs.readFileSync(path.join(__dirname, '..', 'apps', 'p96_video', 'route.js'), 'utf8');
-    sig[AM]._methods.concat(sig[RO]._methods).forEach((m) => assert.ok(src.indexOf("'" + m + "'") > 0, m));
+    // (getListMainSinks: the volume level, lib/sound.js Volume, read only)
+    sig[AM]._methods.filter((m) => m !== 'getListMainSinks').concat(sig[RO]._methods).forEach((m) => assert.ok(src.indexOf("'" + m + "'") > 0, m));
     assert.ok(sig[AM]._optional && sig[RO]._optional);
     // every read the app makes is optional: none in a mandatory list, so one unit without it never refuses the install (F277)
     Object.keys(sig).forEach((i) => assert.ok(typeof sig[i]._optional === 'string' && sig[i]._optional, i + ' optional'));

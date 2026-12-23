@@ -213,7 +213,8 @@ async function phoneAddress() {
     settings.set('demo', 'on');
     for (let p = 0; p < 2; p++) { await tap('p96tab' + p); const s = await read(); assert.ok(!/NaN|undefined/.test(s), s); }
     await tap('p96help'); await read();
-    assert.deepStrictEqual(sent, [], 'a request went out');
+    // (but the volume level's one read at the start, lib/sound.js Volume)
+    assert.deepStrictEqual(sent, ['proxy org.genivi.am.commandinterface.CommandControl', 'call getListMainSinks'], 'a request went out');
     assert.deepStrictEqual(warned, [], 'the log has warnings');
     console.log('ok   smoke: a link from the phone saved and shown, the phone page only on Add a link, no request sent');
     process.exit(0);

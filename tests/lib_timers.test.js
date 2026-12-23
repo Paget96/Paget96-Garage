@@ -90,11 +90,12 @@ test('units: the shared units look that throws is kept in the timer (T685)', () 
     let boom = false, threw = 0;
     const st = { get: () => { if (boom) { threw++; throw new Error('settings gone'); } return 'metric'; }, set() {}, onChange() {} };
     const t = timersOf(() => U.sync(st, 'p96_x', tmp, { tmp: tmp }));
-    assert.strictEqual(t.length, 1, 'one look timer');
+    // (and one for the bells, shared by every choice of the app: 2026-12-23)
+    assert.strictEqual(t.length, 2, 'one look timer, one for the bells');
     // another app's newer choice: the look reads the setting, which throws
     fs.writeFileSync(path.join(tmp, 'p96-units-p96_y.json'), JSON.stringify({ units: 'imperial', t: Date.now() + 1000 }));
     boom = true;
-    assert.doesNotThrow(() => t[0].fn());
+    assert.doesNotThrow(() => t.forEach((x) => x.fn()));
     assert(threw > 0, 'the look reached the setting');
     fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -106,6 +107,7 @@ test('units: the shared units look that throws is kept in the timer (T685)', () 
  */
 const CANNOT_THROW = [
     ['reads.js', 'setTimeout(res, ms)'],                    // a promise's resolve
+    ['units.js', 'setInterval(look, SYNC_MS)'],              // look holds a try (tested above)
     ['sound.js', 'setTimeout(r, ms)'],                      // a promise's resolve
     ['report.js', 'setInterval(() => { const now = Steady.mono(), late'],   // numbers only
     ['ambient.js', 'setInterval(safe('],                   // safe() holds a try (tested above)

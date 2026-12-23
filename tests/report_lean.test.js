@@ -37,3 +37,10 @@ assert.ok(c.qr.version <= R.MAX_OWN_VERSION, 'version ' + c.qr.version);
 x.details.slice(0, 5).forEach((d) => assert.ok(text.indexOf(d.slice(0, 80)) >= 0, 'lost: ' + d));
 assert.strictEqual(text, c.lines.join('\n'));
 console.log('ok   Send a report: the first five of the app\'s own lines are in the code (version ' + c.qr.version + ', ' + c.detailN + ' of ' + x.details.length + ')');
+
+// the lean report still says how the page is drawn and why the whole screen was not put in (2026-12-23: two reports from
+// the owner's car had neither, and the volume bar under our picture hung on it)
+const lean = [b, c].filter((r) => r.lean);
+assert.ok(lean.length, 'one of them is lean');
+lean.forEach((r) => assert.ok(r.lines.indexOf('Drawn: layer, whole page: never ran') >= 0, r.lines.join('\n')));
+console.log('ok   Send a report: a lean report keeps how the page is drawn');

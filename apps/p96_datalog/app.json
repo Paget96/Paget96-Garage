@@ -2,7 +2,7 @@
   "id": "p96_datalog",
   "title": "Datalog",
   "description": "Paget96 Garage: 402 m runs with splits and weather corrected times, lap timer that learns any track, dyno sheet, boost and wastegate, air, tyres, temperatures, fuel mix and E85 blend, run log and compare",
-  "version": "1.3.266",
+  "version": "1.3.267",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "P96D",
@@ -15,9 +15,10 @@
   },
   "signals": {
     "org.genivi.am.commandinterface.CommandControl": {
-      "_optional": "the warning chime (lib/sound.js): our audio source to the speakers",
+      "_optional": "the warning chime (lib/sound.js): our audio source to the speakers; the volume level over our pages, read only",
       "_instances": "1",
-      "_methods": ["getListMainConnections", "connect", "disconnect"]
+      "_methods": ["getListMainConnections", "connect", "disconnect", "getListMainSinks"],
+      "_broadcasts": ["mainSinkSoundPropertyChanged", "sinkMuteStateChanged", "volumeChanged"]
     },
     "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
       "_optional": "the warning chime (lib/sound.js): the car's media player for apps",

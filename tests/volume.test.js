@@ -84,6 +84,47 @@ test('the pill shows the level, or Muted', () => {
     assert.ok(draw({ level: 37, muted: true }).indexOf('Muted') >= 0);
 });
 
+test('the app in front shows the level another app heard, only while it lies over the car\'s page', async () => {
+    const fs = require('fs'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'p96-vol-')), was = process.env.P96_TMP;
+    process.env.P96_TMP = dir;
+    try {
+        const c = car(), v = new Volume({ signals: c.signals, log: c.log, id: 'p96_datalog' });
+        await v.start(); await new Promise((r) => setImmediate(r));
+        const say = (n) => c.subs.mainSinkSoundPropertyChanged({ sinkID: 1024, soundProperty: { type: 44, value: n } });
+        let now = 1e6;
+        const page = () => {
+            const rec = new Recorder(1600, 520), texts = [], t0 = rec.text.bind(rec);
+            rec.text = (str, x, y, z, col, o) => { texts.push(String(str)); return t0(str, x, y, z, col, o); };
+            now += 100; UI.frameDrawn(rec, 'x', now); return texts;
+        };
+        const settle = async () => { page(); await new Promise((r) => setTimeout(r, 250)); return page(); };
+        UI.look.disp = { gpu: { ready: true, mode: 'layer' } };
+        say(11);
+        assert.deepStrictEqual(await settle(), [], 'a level from before this page: nothing');
+        say(42);
+        assert.ok((await settle()).indexOf('42') >= 0, 'the level');
+        now += 2100;
+        await settle();
+        assert.deepStrictEqual(page(), [], 'gone after 2 s');
+        UI.look.disp = { gpu: { ready: true, mode: 'full' } };
+        say(43);
+        assert.deepStrictEqual(await settle(), [], 'inside the car\'s page the car shows its own');
+    } finally { UI.look.disp = null; if (was === undefined) delete process.env.P96_TMP; else process.env.P96_TMP = was; }
+});
+
+test('only the apps that use the audio manager anyway ask for the level', () => {
+    const apps = path.join(__dirname, '..', 'apps'), want = SIGNALS['org.genivi.am.commandinterface.CommandControl'];
+    const has = require('fs').readdirSync(apps).filter((a) => {
+        let d = null;
+        try { d = (JSON.parse(require('fs').readFileSync(path.join(apps, a, 'app.json'), 'utf8')).signals || {})['org.genivi.am.commandinterface.CommandControl']; } catch (e) { return false; }
+        if (!d) return false;
+        want._broadcasts.forEach((b) => assert.ok(d._broadcasts.indexOf(b) >= 0, a + ': ' + b));
+        assert.ok(d._optional && d._methods.indexOf('getListMainSinks') >= 0, a);
+        return true;
+    });
+    assert.deepStrictEqual(has.sort(), ['p96_datalog', 'p96_video']);
+});
+
 (async () => {
     let bad = 0;
     for (const t of tests) {

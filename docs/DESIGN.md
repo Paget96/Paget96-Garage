@@ -303,7 +303,7 @@ Garage app; only what its own pages need is its own.
 - Every picture that shows the driver's side (a door, a seat, a cabin light) asks `UI.rhd()` and mirrors itself when it is true: the car
   does not tell on which side the wheel is.
 - They are one choice for all apps, through the notes of `lib/units.js` (`shared()`): a change in one app is taken by the
-  others within 30 s and by an app installed later at its first start.
+  others within a second (every 30 s at the latest) and by an app installed later at its first start.
 - The note under them says so (`UI.SHARED_NOTE`). It is never left out.
 - An app gets all of it by calling `UI.attach(ctx)` and drawing its Settings with `UI.settingsPage()`, with `U.ROW` among its rows.
   Its `app.json` lists `followAmbient` and `units`, `ComfortFunctionIuK.statusAmbientLightInteriorColour` and
@@ -332,7 +332,7 @@ that no page shows.
 
 Units are one setting for every app (`lib/units.js`, T52): Metric, Metric with psi, Mph with °C, or Imperial. Values are kept in
 metric and converted only on the screen. A change made in one app is written as a small note in that app's own data
-folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
+folder and in /tmp; every app reads the others' notes on start, within a second of a change (a bell in /tmp) and every 30 s, and takes the newest change, so no app
 ever writes another app's files. Every app has the Units row (Datalog, Health, Exhaust, Standby, Electric, HUD, Lights, Road Conditions).
 A setting that holds a pressure, a volume or a price per volume says so with `measure: 'press'`, `'vol'` or `'perVol'` on
 its row: the Settings page then shows it, its options and its steps in the driver's units (psi, US gallons, a price per
