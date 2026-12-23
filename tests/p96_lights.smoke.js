@@ -97,10 +97,17 @@ const signals = {
         // (two parts of the app may watch one signal, as with the kit's: each is told)
         const w = watchers[iface] = watchers[iface] || {};
         Object.keys(handlers).forEach((k) => { const was = w[k]; w[k] = was ? (v) => { was(v); handlers[k](v); } : handlers[k]; });
-        return Promise.resolve({ iface: iface, available: true }); },
+        return Promise.resolve({ iface: iface, available: true, proxy: { fake: true } }); },
     proxy() { return proxyOk ? Promise.resolve({ fake: true }) : Promise.reject(new Error('the service is not there yet')); },
     on(p, name, fn) { frames.push(fn); return Promise.resolve(); },
     onAvailable(p, fn) { fn(true); return Promise.resolve(); },
+    // the car's own Ambient light menu: the place asked for is taken, said, and its own lights have that colour
+    set(p, name, v) {
+        const n = Number(/\d+$/.exec(v.controlMenuAmbientePanoramicRoofInteriorLighting)[0]);
+        menuSet.push(n); carRgb = menuColour(n);
+        setTimeout(() => watchers['de.bmw.infotainment.misc.ComfortFunctionIuK'].statusAmbientLightInteriorColour({ statusMenuAmbientePanoramicRoofInteriorLighting: 'FARBAUSWAHL_' + n }), 50);
+        return Promise.resolve();
+    },
     call(p, method, req) {
         const d = Array.prototype.slice.call(req.udsData), what = hx(req.targetAddress) + ' ' + hx(req.serviceID) + ' ' + d.map(hx).join(' ');
         // the link is busy until it answers, at most REQ_MS by the clock, as the car's is: a test process held up by a busy
@@ -114,6 +121,7 @@ const signals = {
         return Promise.resolve('NO_ERROR');
     },
 };
+const menuSet = [], menuColour = (n) => (n === 12 ? [255, 250, 245] : [[255, 0, 0], [255, 140, 0], [200, 255, 0], [0, 255, 0], [0, 255, 160], [0, 255, 255], [0, 120, 255], [0, 0, 255], [120, 0, 255], [220, 0, 255], [255, 0, 120]][n - 1]);
 const store = {}, infos = [], tail = [];
 // the app's last log lines, printed when a run fails (F443: why a show stopped on a busy PC)
 let capped = false;          // a show ended early: its 30 s at most (lamps.js PLAY_MS), or the PC stalled the speed 10 s (still.js)
@@ -501,6 +509,18 @@ const ok = (s) => console.log('ok   ' + s);
     watchers['de.bmw.infotainment.misc.ComfortFunctionIuK'].statusAmbientLightInteriorColour({ statusMenuAmbientePanoramicRoofInteriorLighting: 'FARBAUSWAHL_3' });
     drive('SPORT_DYNAMIC'); await until('Sport again', () => vals().every((c) => is(c, M.sport)));
     ok('the own colour of the car is read from the light, and the next mode has its colour again');
+    // Roof switched on for the first time: the twelve colours are learned at once, ours go on again, and the car's menu
+    // goes to the one nearest to the cabin's; off: back where it was (3)
+    await tap('lreg|roofmenu'); await tap('p96tog|lroofon');
+    await until('the colours learned', () => store.roof && store.roof.full === true, 120000);
+    assert.strictEqual(Object.keys(store.roof.known).length, 12);
+    const H = (c) => require('../lib/ambient').hueOf(c), gap = (a, b) => { const d = Math.abs(H(a) - H(b)); return Math.min(d, 4095 - d); };
+    const nearest = Array.from({ length: 11 }, (_, i) => i + 1).sort((a, b) => gap(menuColour(a), M.sport) - gap(menuColour(b), M.sport))[0];
+    await until('the menu on the colour nearest to Sport\'s', () => menuSet[menuSet.length - 1] === nearest, 30000);
+    await until('the cabin in ours again', () => vals().every((c) => is(c, M.sport)), 30000);
+    await tap('p96tog|lroofon'); await until('the menu where the driver had it', () => menuSet[menuSet.length - 1] === 3, 30000);
+    await tap('p96button|lroofdone'); carRgb = [150, 40, 255];
+    ok('Roof switched on learns the colours by itself, follows the cabin, and off puts the driver\'s back');
     await tap('p96button|lown'); await until('given back', () => vals().every((c) => c === null));
     // (the read every 30 s may already be on its way: the one left unanswered is counted where it is answered, not sent)
     frontDead = true;

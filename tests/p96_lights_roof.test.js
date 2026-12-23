@@ -5,7 +5,7 @@
 const assert = require('assert');
 const path = require('path');
 const APP = path.join(__dirname, '..', 'apps', 'p96_lights');
-const { Roof, TAKE_MS, HOLD_MS, TRIES } = require(path.join(APP, 'roof'));
+const { Roof, UNKNOWN, NONE_NEAR, START_MS, TAKE_MS, HOLD_MS, TRIES } = require(path.join(APP, 'roof'));
 const { Slots } = require(path.join(APP, 'slots'));
 const AMB = require(path.join(__dirname, '..', 'lib', 'ambient'));
 const LIN = require(path.join(APP, 'lin'));
@@ -65,9 +65,27 @@ test('no colour known near: nothing sent', async () => {
     const c = rig({ saved: { on: true, known: { 1: RED } } });
     await c.run(BLUE, 5000); assert.deepStrictEqual(c.sent, []);
 });
+test('on with nothing known: nothing sent, and it says why; one number by hand and it follows', async () => {
+    const c = rig({ saved: { on: true } });
+    assert.strictEqual(c.roof.bare(), true);
+    await c.run(BLUE, 5000); assert.deepStrictEqual(c.sent, []); assert.strictEqual(c.roof.note, UNKNOWN);
+    assert.strictEqual(c.roof.pick(9), null); await c.run(BLUE, 3000);
+    assert.strictEqual(c.roof.bare(), false); assert.strictEqual(c.roof.note, null); assert.deepStrictEqual(c.sent, [9]);
+    await c.run(RED, 3000); assert.strictEqual(c.roof.note, NONE_NEAR); assert.deepStrictEqual(c.sent, [9]);
+});
+test('a menu read to the end but with few colours: the nearest of them, however far', async () => {
+    const few = { 1: RED, 2: GREEN, 3: [255, 250, 245] }, cyan = [0, 120, 255];
+    const part = rig({ saved: { on: true, known: few } }); await part.run(BLUE, 5000); assert.deepStrictEqual(part.sent, []);
+    const all = rig({ saved: { on: true, known: few, full: true } }); await all.run(cyan, 5000); assert.strictEqual(all.sent.length, 1); assert.strictEqual(all.roof.note, null);
+});
+test('the car names its place again just after a start (the driver\'s profile): no choice of the driver\'s, the roof follows', async () => {
+    const c = rig({ start: 1, before: 4, saved: { on: true, moved: true, known } });
+    c.t += 8000; c.say(6); await c.run(BLUE, 4000);
+    assert.strictEqual(c.roof.waits, false); assert.strictEqual(c.slots.before, 6); assert.deepStrictEqual(c.sent, [9]);
+});
 test('the driver chooses in BMW\'s menu: it stays, and is the one to go back to; the next colour follows again', async () => {
     const c = rig({ saved: { on: true, known } });
-    await c.run(RED, 3000); c.t += 20000; c.say(7);
+    await c.run(RED, 3000); c.t += START_MS; c.say(7);
     await c.run(RED, 10000); assert.deepStrictEqual(c.sent, [1]); assert.strictEqual(c.slots.before, 7);
     await c.run(GREEN, 4000); assert.deepStrictEqual(c.sent, [1, 5]);
     await c.run(null, 4000); assert.deepStrictEqual(c.sent, [1, 5, 7]);
@@ -101,7 +119,7 @@ const carOf = (c, o) => Object.assign({ ok: () => null, begin: async () => { c.b
     frontOf: (l) => l[0].rgb, hung: () => { c.hung = true; }, end: async () => { c.ended = true; c.roof.release(); await flush(); } }, o);
 test('learned by reads: twelve colours, and the driver\'s back at the end', async () => {
     const c = rig(); await c.roof.learn(carOf(c));
-    assert.strictEqual(Object.keys(c.roof.known).length, 12); assert.deepStrictEqual(c.roof.known[9], wheel(9));
+    assert.strictEqual(Object.keys(c.roof.known).length, 12); assert.deepStrictEqual(c.roof.known[9], wheel(9)); assert.strictEqual(c.roof.full, true);
     c.t += 3000; await new Promise((r) => setTimeout(r, 1600)); await flush();
     assert.ok(c.began && c.ended); assert.strictEqual(c.on, 4); assert.strictEqual(c.roof.learning, null);
 });
@@ -113,6 +131,10 @@ test('learning ends when the car moves, stops, hangs or shows one colour for all
     const d = rig(); await d.roof.learn(carOf(d, { read: async () => ({ lights: [{ rgb: RED }] }) }));
     assert.deepStrictEqual(d.roof.known, {}); assert.ok(/one colour for every number/.test(d.roof.note));
     const e = rig({ start: 0 }); await e.roof.learn(carOf(e)); assert.ok(!e.began && /not said/.test(e.roof.note));
+});
+test('a car that takes no other number: said, and the one colour is not taken for the whole menu', async () => {
+    const c = rig(); c.deaf = true; await c.roof.learn(carOf(c));
+    assert.ok(/did not take/.test(c.roof.note)); assert.strictEqual(c.roof.full, false);
 });
 test('a damaged setting is not taken over', () => {
     const r = rig({ saved: { on: 'yes', known: { 0: RED, 3: 'x', 13: RED, 5: RED }, hand: [{ n: 99, rgb: RED }, null, { n: 2, rgb: RED }] } }).roof;

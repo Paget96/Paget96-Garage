@@ -898,7 +898,8 @@ mgu.run({
             modesOpen: (on) => { V.modesOpen = !!on; },
             // the light in the roof (roof.js), in the Colour card's place
             roofOpen: (on) => { V.roofOpen = !!on; if (!roof.learning) roof.note = null; },
-            roofOn: (on) => { if (!roof.learning) roof.turn(on); },
+            // switched on with no colour known it could not follow: the colours are learned at once (parked; else the page says why)
+            roofOn: (on) => { if (roof.learning) return; roof.turn(on); if (on && roof.bare()) act.roofLearn(); },
             roofPick: (n) => { const no = allowed('ambient'); if (no) roof.note = no === 'simulated' ? 'only in the car, not in the demo' : no; else roof.pick(n); },
             roofLearn: () => { if (roof.learning) roof.stopLearn(); else roof.learn(roofCar).catch((e) => { V.roofLearn = false; log.warn('roof: ' + e); }); },
             // Saved looks (looks.js), in the Colour card's place: a tap puts a look on and picks its place

@@ -81,8 +81,8 @@ then only BMW's own numbered colours work. (apps #281, #197)
 The two small LEDs in the front roof console (by the reading lights and SOS) and the roof console light are not on the
 body module's light lines, so no app can write a colour to them. The car colours them itself, from its own Ambient
 light menu. In Lights: Ambient, **Roof**, switch **Roof follows the cabin's colour** on. Lights then moves that menu to the
-nearest of the car's twelve colours, while every other light keeps the colour you picked. Learn the colours first
-(parked, about a minute), or tap the number that suits by eye. Seen working on an XM, not yet confirmed on other cars.
+nearest of the car's twelve colours, while every other light keeps the colour you picked. Switched on while parked, it
+first learns those colours (about a minute); or tap the number that suits by eye. Seen working on an XM, not yet confirmed on other cars.
 (apps #196, #230, #297, #303, #347)
 
 ## Music stutters with CarPlay or Android Auto

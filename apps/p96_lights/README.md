@@ -131,7 +131,8 @@ car, and the car's own menu can change it back at any time.
 **Roof** (Ambient, Roof, off by default): the small ambient lights by the reading lights, front and rear, are on neither of the
 lines Lights writes to; the car colours them from its own Ambient light menu. On, Lights moves that menu (the same write as BMW
 colours only) to the one of its twelve colours nearest to the cabin's, and writes its own colours to every other light again after
-the move. It is the nearest of twelve, rarely the exact colour. Which colour a number is depends on the car: Learn the colours
+the move. It is the nearest of twelve, rarely the exact colour. Switched on for the first time while parked, it learns the car's
+colours at once; until one is known the roof cannot follow, and the page says so. Which colour a number is depends on the car: Learn the colours
 (parked, about a minute) steps through the twelve and reads each from the front light, or tap the number that suits the colour on
 now and Lights remembers it for that colour. The place the car was on is kept first and put on again when no colour of ours is on
 or Roof is switched off; a colour the driver picks in BMW's own menu stays until the next cabin colour or drive mode.

@@ -13,7 +13,8 @@
  *   learned   learn() steps the menu 1 to 12 with our colours off and reads the front light at each (reads only)
  *   by hand   pick(n) puts a number on and remembers it for the cabin's colour now: right by eye, it wins over the learned
  *
- * Off until the driver switches it on. The place the car had is kept by slots.js before the first write and put on again
+ * Off until the driver switches it on; switched on with no colour known, main.js starts learn() at once, and the page says
+ * why the roof stays as it is while none is known. The place the car had is kept by slots.js before the first write and put on again
  * when no colour of ours is on. The driver choosing in BMW's own menu wins: that place becomes the one to go back to, and
  * the roof waits for the next cabin colour or drive mode.
  *
@@ -29,7 +30,10 @@ const HOLD_MS = 700;          // a colour counts once it holds (a finger going r
 const TAKE_MS = 6000;         // the car says the new place within this, or it did not take it
 const TRIES = 3;
 const FADE_MS = 1800;         // the car fades into a new place; read after it
-const FAR = 0.6;              // with only some places known: farther than this (about 35 degrees) is no match
+const FAR = 0.6;              // with only some places known: farther than this (about 35 degrees) is no match; with all read, the nearest always is
+const ALL = 6;                // this many read by an older version, which did not note a full pass, count as all of them
+const START_MS = 30000;       // the car says its place more than once after a start (the driver's profile comes in): no choice of the driver's
+const UNKNOWN = 'the roof stays as it is until the colours are learned', NONE_NEAR = 'no number is known to suit this colour yet';
 const HANDS = 24;
 const MODE_MS = 6000;         // a move of the menu this soon after a new drive mode is the car's, not the driver's
 
@@ -51,17 +55,18 @@ class Roof {
         this.known = {};                    // place -> rgb, read from the front light
         Object.keys(s.known || {}).forEach((k) => { if (isPlace(Number(k)) && isRgb(s.known[k])) this.known[k] = s.known[k]; });
         this.hand = (Array.isArray(s.hand) ? s.hand : []).filter((h) => h && isPlace(h.n) && isRgb(h.rgb)).slice(-HANDS);
+        this.full = typeof s.full === 'boolean' ? s.full : Object.keys(this.known).length >= ALL;      // every number of the menu was read
         this.note = null;
         this.learning = null;               // { n, got } while learn() runs
         this.waits = false;                 // the driver chose in BMW's own menu
         this._stop = false;
         this._rgb = null; this._key = ''; this._since = 0;
-        this._heard = false; this._againAt = -Infinity;
+        this._heard = false; this._againAt = -Infinity; this._firstAt = -Infinity;
         this._sent = [];                    // [{ n, t }] what we asked for lately
         this._try = { n: null, count: 0, t: -Infinity };
     }
 
-    _save() { this._keep({ on: this.on, moved: this.moved, known: this.known, hand: this.hand }); }
+    _save() { this._keep({ on: this.on, moved: this.moved, known: this.known, full: this.full, hand: this.hand }); }
 
     /** A colour on the wheel: the hue as a point on the circle, white in the middle. null: no light. */
     _point(rgb) {
@@ -81,7 +86,7 @@ class Roof {
             const c = this.colourOf(n), d = c ? this._dist(rgb, c) : Infinity;
             if (d < Infinity && (!best || d < best.d)) best = { n: n, d: d };
         }
-        return best && best.d <= FAR ? { n: best.n, by: 'learned' } : null;
+        return best && (this.full || best.d <= FAR) ? { n: best.n, by: 'learned' } : null;
     }
     /** The colour of a place as far as it is known: read, else what it was picked for by hand. */
     colourOf(n) {
@@ -89,6 +94,9 @@ class Roof {
         for (let i = this.hand.length - 1; i >= 0; i--) if (this.hand[i].n === n) return this.hand[i].rgb;
         return null;
     }
+
+    /** No number's colour is known, read or by hand: the roof cannot follow. */
+    bare() { return !this.hand.length && !Object.keys(this.known).length; }
 
     turn(on) { this.on = !!on; this.note = null; this.waits = false; this._try.count = 0; this._try.n = null; this._save(); this.log.info('lights: roof follows the cabin ' + (this.on ? 'on' : 'off')); }
     /** A new drive mode, or someone back in the car: the menu may have moved by itself. */
@@ -126,12 +134,13 @@ class Roof {
     heard(n) {
         const t = this.now(), first = !this._heard;
         this._heard = true;
+        if (first) this._firstAt = t;
         if (this._sent.some((s) => s.n === n && t - s.t < TAKE_MS + 2000)) return true;
         // (the first word of the car after a start says where the menu is, nobody moved it)
         if (first || !this.moved || this.learning) return false;
         // the driver, in BMW's own menu: kept as the place to go back to, and left alone for now
         this.slots.own(n);
-        if (t - this._againAt < MODE_MS) return false;
+        if (t - this._againAt < MODE_MS || t - this._firstAt < START_MS) return false;
         this.waits = true;
         this.log.info('lights: roof, the driver chose colour ' + n + ' in the car\'s menu: left at it');
         return false;
@@ -146,7 +155,9 @@ class Roof {
         if (!this.on || !rgb) { this._giveBack(t); return; }
         if (this.waits) return;
         const p = this.placeFor(rgb);
-        if (!p) return;
+        // said, not silent: switched on with no colour known, the roof stayed on the car's colour and nothing told why (2026-12-23)
+        if (!p) { if (!this.note) this.note = this.bare() ? UNKNOWN : NONE_NEAR; return; }
+        if (this.note === UNKNOWN || this.note === NONE_NEAR) this.note = null;
         if (this.slots.slot === p.n) { if (this._try.n === p.n) { this._try.count = 0; this.note = null; } return; }
         const tr = this._try;
         if (tr.n !== p.n) { tr.n = p.n; tr.count = 0; tr.t = -Infinity; }
@@ -211,7 +222,9 @@ class Roof {
         // two readings of one colour everywhere are not the menu's colours: something else was driving the lights
         const same = k.length > 2 && k.every((n) => this._dist(got[n], got[k[0]]) < 0.12);
         if (same) why = 'the front light showed one colour for every number';
-        else if (k.length) { this.known = Object.assign({}, this._stop || why ? this.known : {}, got); }
+        // one colour is the one the car was on: its menu did not move, nothing to go by
+        else if (k.length < 2 && !why && !this._stop) why = 'the car did not take the other colours of its menu';
+        else if (k.length) { this.known = Object.assign({}, this._stop || why ? this.known : {}, got); if (!this._stop && !why) this.full = true; }
         this.log.info('lights: roof, ' + k.length + ' colours read' + (why ? ', ended: ' + why : this._stop ? ', stopped' : '') + (k.length ? ' (' + k.map((n) => n + ': ' + got[n].join(' ')).join(', ') + ')' : ''));
         this.note = why;
         this.learning = null;
@@ -224,9 +237,9 @@ class Roof {
     line() {
         const k = Object.keys(this.known);
         return 'Roof light: ' + (this.on ? 'follows the cabin' : 'off') + ', the car on colour ' + (this.slots.slot || '-') + ', to go back to ' + (this.slots.before || '-')
-            + ', learned ' + (k.length ? k.map((n) => n + '=' + this.known[n].join(' ')).join(', ') : 'none') + (this.hand.length ? ', by hand ' + this.hand.map((h) => h.n + ' for ' + h.rgb.join(' ')).join(', ') : '')
+            + ', learned ' + (k.length ? k.map((n) => n + '=' + this.known[n].join(' ')).join(', ') + (this.full ? ' (all)' : ' (not all)') : 'none') + (this.hand.length ? ', by hand ' + this.hand.map((h) => h.n + ' for ' + h.rgb.join(' ')).join(', ') : '')
             + (this.note ? ', ' + this.note : '');
     }
 }
 
-module.exports = { Roof, PLACES, HOLD_MS, TAKE_MS, TRIES, FADE_MS };
+module.exports = { Roof, UNKNOWN, NONE_NEAR, START_MS, PLACES, HOLD_MS, TAKE_MS, TRIES, FADE_MS };

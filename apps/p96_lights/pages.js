@@ -340,7 +340,7 @@ function pageAmbient(cv, v, st, t, act) {
     // the regions, as chips: a colour goes to the one picked, every region on its own (owner, 2026-12-01 18:58);
     // the car's own list once it gave one, until then BMW's set, so the regions are there from the start
     const listed = !!(v.ambient && v.ambient.lights && v.ambient.lights.length), rc2 = v.regionColours || {};
-    const regs = withStrips(regionsOf(shown).filter((r) => r[0] !== 'roof' || roofReal || !rf), v.strips, rc2, shown).concat(rf ? [['roofmenu', roofReal ? 'Roof console' : 'Roof']] : []), reg = v.region || 'all';
+    const regs = withStrips(regionsOf(shown).filter((r) => r[0] !== 'roof' || roofReal || !rf), v.strips, rc2, shown).concat(rf ? [['roofmenu', roofReal ? 'Roof console' : rf.ours && !rf.on ? 'Roof: off' : 'Roof']] : []), reg = v.region || 'all';
     // as many rows as the chips need (a car with every region takes two)
     let cx0 = x + 20, cy0 = T + 46;
     const fadeCs = s.kind === 'fade' && !s.own && reg === 'all' && Array.isArray(s.colours) && s.colours.length >= 2 ? s.colours : null;

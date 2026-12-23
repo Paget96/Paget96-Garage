@@ -43,7 +43,11 @@ v.bmw = { on: true, open: true, slot: 4, before: 7 }; shot('ambient-bmw', { tab:
 // Roof (roof.js): the car's own menu learned, on its colour 8, the nearest to the cabin's blue
 { const wheel = (h) => { const x = Math.round(255 * (1 - Math.abs(h % 2 - 1))); return [[255, x, 0], [x, 255, 0], [0, 255, x], [0, x, 255], [x, 0, 255], [255, 0, x]][Math.floor(h) % 6]; };
     v.roof = { open: true, on: true, slot: 8, learned: 12, colours: Array.from({ length: 12 }, (_, i) => (i === 11 ? [255, 245, 230] : wheel(i * 6 / 11))) };
-    shot('ambient-roof', { tab: 0 }); v.roof.open = false; }
+    shot('ambient-roof', { tab: 0 });
+    // nothing learned yet: why the roof does not follow; and the chip that says it is off
+    v.roof = { open: true, on: true, slot: 6, learned: 0, colours: [], note: require('../apps/p96_lights/roof').UNKNOWN }; shot('ambient-roof-unknown', { tab: 0 });
+    v.roof = { open: false, on: false, slot: 6, learned: 0, colours: [], ours: true }; shot('ambient-roof-off', { tab: 0 });
+    v.roof = { open: false, on: true, slot: 8, learned: 12, colours: Array.from({ length: 12 }, (_, i) => wheel(i * 6 / 11)) }; }
 // Fade through 3 colours, the second picked (scenes.js 'fade' with scene.colours)
 { const sc = v.ambient.scene, before = Object.assign({}, sc);
     Object.assign(sc, { kind: 'fade', speed: 2, colours: [P.COLOURS[5][1], P.COLOURS[0][1], P.COLOURS[3][1]] }); v.fadeSel = 1;
