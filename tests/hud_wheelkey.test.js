@@ -33,9 +33,10 @@ const KEY = { at: 7, down: [1], rest: 0 }, quiet = { info() {}, warn() {} };
     console.log('ok   the driver picks the key, it is kept and told to the others');
 
     await hold(2000); assert.deepStrictEqual(ran, ['onoff']);
-    await hold(500); await hold(5000); assert.strictEqual(ran.length, 1, 'a tap and a long hold are not ours');
+    await hold(500); assert.strictEqual(ran.length, 1, 'a tap is not ours');
     speed = 30; await hold(2000); assert.strictEqual(ran.length, 1, 'nothing while driving'); speed = 0;
-    console.log('ok   one hold of about 2 s, standing: once; a tap, a long hold, driving: nothing');
+    await hold(5000); assert.strictEqual(ran.length, 2, 'a long hold: once'); ran.pop();
+    console.log('ok   one hold, standing, however long: once; a tap, driving: nothing');
 
     WK.publish('p96_exhaust', 'Exhaust', [{ key: KEY, from: WK.HOLD_MS, to: WK.LONG_MS }], table);
     k.tell(); assert.strictEqual(k.clash, 'Exhaust');

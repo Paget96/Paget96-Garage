@@ -51,6 +51,10 @@ const REQ = {
  */
 REQ.mhd = { open: [0x02, 0x01], closed: [0x02, 0x02], oem: [0x02, 0x00] };
 const ALLOWED = [].concat(Object.keys(REQ.el).map((k) => REQ.el[k]), Object.keys(REQ.ger).map((k) => REQ.ger[k]), Object.keys(REQ.mhd).map((k) => REQ.mhd[k]));
+// a head unit busy with the other reads turns a request away unheard (APP_REQUEST_TEMPORARILY_NOT_ACCEPTED): the flap is
+// asked again after 0.1, 0.2, 0.3 s and so on, 13 times in 8 s. The kit's own 1, 2, 3 and 4 s met a busy moment every
+// time on a 330i (2026-12-23), and the OPEN was dropped
+const BUSY_STEP_MS = 100, BUSY_TRIES = 12;
 const byte = (b) => Number.isInteger(b) && b >= 0 && b <= 0xFF;
 const hex2 = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 const NRC = { 0x10: 'refused', 0x11: 'not supported', 0x12: 'not supported', 0x13: 'wrong length', 0x22: 'not now (conditions)',
@@ -121,8 +125,14 @@ class ExLink {
         const ro = PRIVATE.get(this).ro;
         return { physical: (addr, sid, data, ms, ok) => (this.shown ? ro.physical(addr, sid, data, ms, ok) : Promise.resolve(null)) };
     }
-    /** The body unit's list of the wheel's keys (22 E4 B4, a read), for the flap by a held key (cancelkey.js) and the page that picks one, only while one of them is on. */
-    readKey() { return PRIVATE.get(this).ro.read(0x40, 0xE4B4, 1600); }
+    /**
+     * The body unit's list of the wheel's keys (22 E4 B4, a read), for the flap by a held key (cancelkey.js) and the page that picks one, only while one of them is on.
+     * It goes before the values that wait: behind three of them it came a second late or more, and a hold was over before it was seen. */
+    readKey() {
+        const ro = PRIVATE.get(this).ro, n = ro.jobs.length, p = ro.read(0x40, 0xE4B4, 1600);
+        if (n && ro.jobs.length > n) ro.jobs.unshift(ro.jobs.pop());
+        return p;
+    }
     /** A flap read (the probe or the read-back): reads only, allowed when shown or armed. */
     _flapRead(addr, did) { return PRIVATE.get(this).ro.read(addr, did, 2000); }
 
@@ -188,7 +198,7 @@ class ExLink {
             check(unit.addr, 0x2F, data);
             this.log.info('flap -> ' + hex2(unit.addr) + ': 2F ' + data.map(hex2).join(' '));
             const echo = data.slice(0, 3);
-            const u = await diag.physical(unit.addr, 0x2F, data, 3000, (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F), { urgent: true });
+            const u = await diag.physical(unit.addr, 0x2F, data, 3000, (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F), { urgent: true, retryBaseMs: BUSY_STEP_MS, maxRetries: BUSY_TRIES });
             if (!u) return { ok: false, detail: 'no answer' };
             if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')', notNow: u[2] === 0x22 };
             return { ok: true, detail: 'accepted' };

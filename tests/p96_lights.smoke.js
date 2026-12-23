@@ -350,7 +350,7 @@ const ok = (s) => console.log('ok   ' + s);
     drive('COMFORT'); await until('Comfort again', () => vals().every((c) => is(c, M.comfort) && c.bright > 0));
     ok('Night: off with one press, back with the next, a favourite button too');
 
-    // Night by a held wheel key (nightkey.js): not read while off; turning it on asks for the key; then a 2 s hold and nothing else
+    // Night by a held wheel key (nightkey.js): not read while off; turning it on asks for the key; then a hold of about 2 s or longer and nothing else
     {
         const UIN = require(path.join(dir, 'garage_ui.js')), key = (at, on) => { wheel[at] = on ? 1 : 0; }, hold = async (at, ms) => { key(at, true); await sleep(ms); key(at, false); await sleep(1500); };
         const table = () => { try { return JSON.parse(fs.readFileSync(path.join(NOTES, 'p96-wheelkey-p96_lights.json'), 'utf8')).uses; } catch (e) { return null; } };
@@ -367,7 +367,7 @@ const ok = (s) => console.log('ok   ' + s);
         await sleep(1500); await hold(7, 1900); await until('held 2 s: dark', dark);
         await hold(7, 300); assert.ok(dark(), 'a short press does nothing');
         await hold(5, 1900); assert.ok(dark(), 'another key does nothing');
-        await hold(7, 4500); assert.ok(dark(), 'a long hold does nothing');
+        await hold(7, 4500); assert.ok(!dark(), 'a long hold: once'); await hold(7, 1900); await until('dark again', dark);
         speedNow = 30; await sleep(2500); const n = wheelReads; await hold(7, 1900);
         assert.ok(dark() && wheelReads - n <= 1, 'driving: not read');
         speedNow = 0; await sleep(3500);

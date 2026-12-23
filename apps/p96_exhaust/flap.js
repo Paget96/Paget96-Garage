@@ -29,6 +29,7 @@
  */
 
 const HOLD_MS = 15000;
+const AGAIN_MS = 2000, AGAIN_TIMES = 3;   // a command the busy head unit turned away: sent again this soon, this often, then at the hold's pace
 const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const GUARD_HYST = 500;
 const SETTLE_MS = 800;          // the flap moves before its position is read
@@ -133,6 +134,7 @@ class FlapControl {
         f.requested = action; f.accepted = null; f.error = null; f.busy = true; f.rest = false; f.pos = null; f.notNow = false;
         this._stopHold(f);
         const armed = this.armed() === true;
+        let turned = false;
         try {
             if (!armed) {
                 // simulated: nothing goes to the car; the drawing follows the request
@@ -159,9 +161,13 @@ class FlapControl {
             f.sent = action; f.at = Steady.now();
             this.log.info('flap ' + f.name + ' ' + action + (armed ? '' : ' (simulated)') + ': accepted ' + f.accepted + ', confirmed ' + f.confirmed + (f.pos ? ', position ' + f.pos.join(' / ') + ' %' : ''));
         } catch (e) {
-            f.accepted = false; f.error = e && e.blocked ? String(e.message) : 'no answer';
+            // turned away by the busy head unit, the car never heard it: held like a "not now" and sent again soon
+            const busy = /TEMPORARILY_NOT_ACCEPTED|BUSY/i.test(String(e && e.message));
+            f.notNow = busy; turned = busy;
+            f.accepted = false; f.error = e && e.blocked ? String(e.message) : busy ? 'the head unit is busy' : 'no answer';
             this.log.warn('flap ' + f.name + ' ' + action + ': ' + (e && e.message || e));
         } finally { f.busy = false; }
+        f.turned = turned ? (f.turned || 0) + 1 : 0;
         if (armed && (f.accepted || f.notNow) && action !== 'OEM' && this.hold()) this._schedule(f);
         this.onChange();
     }
@@ -169,13 +175,15 @@ class FlapControl {
     /** The hold: the same command again every 15 s while it is still what is wanted. */
     _schedule(f) {
         this._stopHold(f);
-        f.nextAt = Steady.now() + this.holdMs;
+        const ms = f.turned && f.turned <= AGAIN_TIMES ? Math.min(AGAIN_MS, this.holdMs) : this.holdMs;
+        f.nextAt = Steady.now() + ms;
         f.timer = setTimeout(this.wrap('flap hold', () => {
             f.timer = null;
-            if (f.sent === 'OEM' || f.busy || !this.armed() || !this.hold()) return;
+            const want = f.turned ? f.requested : f.sent;
+            if (want === 'OEM' || f.busy || !this.armed() || !this.hold()) return;
             if (!this.awake()) return this._rest(f);
-            return this.set(f.name, f.sent, true);
-        }), this.holdMs);
+            return this.set(f.name, want, true);
+        }), ms);
     }
     /** Engine and ignition off: no more commands; the engine unit takes the flap back by itself. */
     _rest(f) {
@@ -211,7 +219,7 @@ function confirmFrom(pct, action) {
 function stateWords(v) {
     if (v.busy) return 'sending...';
     if (v.simulated) return 'simulated: nothing is sent to the car';
-    if (v.error) return 'not sent: ' + v.error;
+    if (v.error) return 'not sent: ' + v.error + (v.holding ? ', trying again' : '');
     if (v.rest) return 'engine and ignition off: goes again when the car is on';
     if (v.accepted === null) return 'the car has it until you pick';
     if (v.confirmed !== 'UNKNOWN') return 'confirmed by the car';

@@ -660,7 +660,7 @@ mgu.run({
                     warm: P.warm, warmWhen: P.warmWhen, warmOutside: P.warmOutside, lightOffs: P.lightOffs, starts: P.starts,
                     flapLog: P.flapLog.filter((c) => !c.off && !c.quiet).slice(0, 5), flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
             }
-            S.keyList = cancelKey.supported; S.keyName = WK.nameOf(flapKey()); S.sign = sign && Steady.now() - signAt < FS.SHOW_MS ? sign : null;
+            S.keyList = cancelKey.supported; S.keyName = WK.nameOf(flapKey()); S.keySeen = keySeen(); S.sign = sign && Steady.now() - signAt < FS.SHOW_MS ? sign : null;
             if (!S.engine) S.engine = M.engineFor(engineFacts(), S.caps, S.setup);
             S.fig = E.filterFigures(S.engine);
             S.until = M.untilNext(S.v.load, S.loadsKm, S.fig.mark);
@@ -690,8 +690,9 @@ mgu.run({
 
         /* ---------- where the user is, and what the taps do ---------- */
         const V = { page: M.HOME, mode: 'main', side: 'both', ruleFirst: 0, dialog: null, helpSel: 0, edit: null, editPart: 'when', values: {} };
-        // Settings, Send a report (lib/report.js), with what the filter did on the last drives
-        V.report = Report.forApp(ctx, { details: () => M.traceLines(P.traces, P.regens, Date.now()) });
+        // Settings, Send a report (lib/report.js), with the held wheel key while it is on and what the filter did on the last drives
+        let keyLines = null;
+        V.report = Report.forApp(ctx, { details: () => (keyLines ? keyLines() : []).concat(M.traceLines(P.traces, P.regens, Date.now())) });
         let S = null;
         const openDialog = (d) => { V.dialog = { d: d, open: true }; changed(); };
         const closeDialog = () => { if (V.dialog) V.dialog.open = false; V.edit = null; changed(); };
@@ -823,7 +824,7 @@ mgu.run({
             // the moving numbers in the signature, rounded: a new value draws on the next frame, not after the 200 ms rest
             const vv = S.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
             const live = Object.keys(vv).sort().map((k) => r1(vv[k]));
-            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView, lock.sig(), keyPage.sig(), S.sign, S.keyList], ['values', 'lock', 'keys']);
+            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView, lock.sig(), keyPage.sig(), S.sign, S.keyList, S.keySeen], ['values', 'lock', 'keys']);
             if (!UI.frameDue(sig, now)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             const pages = M.pagesFor(S.caps, S.engine), names = M.tabsFor(S.engine);
@@ -901,7 +902,8 @@ mgu.run({
         };
         const cancelKey = new CK.CancelKey({ log: log, key: flapKey,
             action: () => (!useDemo() && caps().flap && link.available ? settings.get('cancelFlap') : null),
-            car: () => ({ speed: fresh('speed', 2500), cond: carState.state, awake: awake() }),
+            // a standing car may send its speed only when it changes: an old exact 0 stands while the ignition is known to be on
+            car: () => ({ speed: v.speed === 0 && carState.ignition() ? 0 : fresh('speed', 2500), cond: carState.state, awake: awake() }),
             read: () => link.readKey(),
             onHold: (action) => {
                 const mo = modes(), m = CK.nextMode(action, mo.both || mo[control.sides()[0]] || 'AUTO');
@@ -909,6 +911,9 @@ mgu.run({
                 flapMode(m, true);
                 tellFlap(m).catch((e) => log.warn('flap sign: ' + (e && e.message || e)));
             } });
+        /** What the held key saw last, for its row in Settings; null while the setting is off. */
+        const keySeen = () => (useDemo() || !CK.actionOf(settings.get('cancelFlap')) ? null : !link.available ? 'Now: no link to the car, wheel keys are not read' : caps().flap ? cancelKey.seen() : null);
+        keyLines = () => (keySeen() ? cancelKey.lines() : []);
         const keyPage = V.keys = new KeyPage({ hold: cancelKey, app: 'p96_exhaust', key: flapKey, live: () => link.available, now: () => Steady.now(),
             save: (k) => { P.wheelKey = k; save(); log.info('wheel key: ' + WK.nameOf(k)); tellKey(); changed(); },
             other: 'Put Exhaust on one of the car\'s favourite buttons instead. With Settings, When the app opens, one press sets the flap and shows it.' });

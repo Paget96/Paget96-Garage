@@ -256,6 +256,19 @@ test('hold: a "not now" from the engine unit keeps the hold, it goes again next 
     await new Promise((r) => setTimeout(r, 60));
     assert.strictEqual(l2.sent.length, 1, 'Hold off: not sent again');
 });
+test('turned away by the busy head unit: said as such and sent again soon, not dropped (330i, 2026-12-23)', async () => {
+    let busy = 2;
+    const link = fakeLink(), send = link.send;
+    link.send = (u, k, a) => (busy-- > 0 ? Promise.reject(new Error('transport refused: APP_REQUEST_TEMPORARILY_NOT_ACCEPTED')) : send(u, k, a));
+    const c = new F.FlapControl({ link: link, armed: () => true, holdMs: 20 });
+    c.setUnits([{ addr: 0x12, el: true }]);
+    await c.set('both', 'OPEN', true);
+    assert.strictEqual(F.stateWords(c.view('both')), 'not sent: the head unit is busy, trying again');
+    assert.strictEqual(c.flaps.both.notNow, true);
+    await new Promise((r) => setTimeout(r, 90));
+    c.stop();
+    assert.strictEqual(link.sent[0], '12 open'); assert.strictEqual(c.view('both').confirmed, 'OPEN');
+});
 test('hold: nothing is sent again once engine and ignition are off; it goes again when the car is on', async () => {
     let on = true;
     const link = fakeLink(), c = new F.FlapControl({ link: link, armed: () => true, hold: () => true, awake: () => on, holdMs: 10 });

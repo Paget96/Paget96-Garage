@@ -19,7 +19,7 @@ const NO_LIST = 'This car does not list its wheel keys. Put Lights on a favourit
 const TAKEN = 'Another Garage app answers to this key now: choose another one';
 
 const ROWS = [
-    { key: 'nightHold', group: GROUP, label: 'Night by a held key', hint: 'Standing still: hold the key for 2 s and let go', help: 'The ambient light goes off, and back on with the next hold. A short press or a hold over 3 s does nothing here. Turning it on asks for the key first', type: 'choice', default: 'off',
+    { key: 'nightHold', group: GROUP, label: 'Night by a held key', hint: 'Standing still: hold the key for 2 s and let go', help: 'The ambient light goes off, and back on with the next hold. A short press does nothing here. Turning it on asks for the key first', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
     { key: 'nightKey', group: GROUP, label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'None'], ['pick', 'Choose']] },
 ];

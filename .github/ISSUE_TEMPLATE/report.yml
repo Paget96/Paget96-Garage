@@ -12,8 +12,8 @@ body:
         1. In the app that has the problem, open **Settings** (the gear), then **Send a report**.
         2. Press **Make QR code** and scan the code with your phone camera. Our page opens with the
            report: tap **Open GitHub** there, and this form opens with it filled in.
-        3. Back in the car, open **Settings**, **Log as QR** in the same app and take a photo of each code it shows
-           (press Next for the next one). Add the photos below: they hold the full log and how the app ran.
+        3. Back in the car, open **Settings**, **About**, **Log** in the same app. If **To the phone** shows there, use it and add
+           the file below. Otherwise show **Warnings and errors** and add a photo of each page (**Older** is the next one).
         4. Write what happened, then press **Create**.
 
         Nothing is sent from the car. Never post your VIN, location or anything personal unless you mean to.
@@ -40,7 +40,7 @@ body:
   - type: textarea
     id: qrlog
     attributes:
-      label: Photos of the QR log
-      description: Settings, Log as QR in the same app. Drag the photos of its codes here (one photo a code).
+      label: The log: the file, or photos of its pages
+      description: Settings, About, Log in the same app. Drag the file from To the phone here, or the photos of the pages.
     validations:
       required: true

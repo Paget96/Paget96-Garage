@@ -356,6 +356,21 @@ test('Node 8: no optional chaining, nullish coalescing or object spread in lib/r
     assert.ok(!/\?\.[a-zA-Z_(]/.test(src) && !/\?\?/.test(src) && !/\{\s*\.\.\./.test(src));
 });
 
+test('the head unit\'s own usage events are no trouble; the kinds seen most stay while a bigger code holds them (330i, 2026-12-23)', () => {
+    let lg = '', long = '';
+    for (let i = 0; i < 50; i++) lg += line('10:' + (10 + i), 'ERROR', 'AnalyticsServiceImpl::sendPlatformEvent timed out');
+    for (let i = 0; i < 9; i++) lg += line('11:0' + i, 'ERROR', 'flap both OPEN: transport refused');
+    lg += line('11:30', 'WARN', 'one of ours');
+    const s = R.logSummary(lg, 6);
+    assert.deepStrictEqual([s.error, s.warn, s.groups.length], [9, 1, 2]);
+    assert.ok(/^9x .*flap both OPEN/.test(R.groupLine(s.groups[0])));
+    assert.strictEqual(R.logEntries(lg).filter((x) => x.level === 'error').length, 9);
+    assert.strictEqual(R.logEntries(lg).length, 60, 'still in the Log page');
+    'abcdef'.split('').forEach((c, i) => { const say = c + ' ' + noise(80); for (let k = 0; k < 9 - i; k++) long += line('12:0' + k, 'ERROR', say); });
+    const b = R.build(facts({ logText: long, perf: noise(300), reads: noise(300) }), {}), said = decode(b.url).report;
+    assert.ok(b.qr.version > R.MAX_VERSION && b.qr.version <= R.MAX_OWN_VERSION, 'version ' + b.qr.version);
+    assert.ok(/9x 12:0/.test(said) && /8x 12:0/.test(said) && /7x 12:0/.test(said), said);
+});
 test('more to go on (owner 2026-12-15): repeats grouped and counted, perf and each unit\'s answers in the body, all of it in the QR log', () => {
     let lg = '';
     for (let i = 0; i < 41; i++) lg += line('17:' + (10 + (i % 40)), 'ERROR', 'fault memory of 0x' + (40 + i % 3) + ': 7F 19 31 request out of range');

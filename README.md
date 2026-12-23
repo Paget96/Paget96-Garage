@@ -939,8 +939,8 @@ car, the iDrive or what the app did. The issue form asks for it. Four steps, in 
 2. Scan the code with your phone camera. Our page opens with the report: tap **Open GitHub**, and the issue opens with
    the report in it. If the GitHub app shows an empty text, paste: the report is copied already.
 3. Back in the car: the log, best as one file ([the whole log to your phone](#the-whole-log-to-your-phone)). Where that button
-   is not there: **Settings**, **Log as QR** in the same app. Take a photo of each code (Next shows the next one) and
-   add the photos to the issue. They carry the full log and how the app ran: frames, memory, each unit's answers.
+   is not there: **Settings**, **About**, **Log** in the same app, **Warnings and errors**. Take a photo of each page
+   (**Older** shows the next one) and add the photos to the issue.
 4. Write what happened and press **Create**.
 
 **How it works.** The car needs no internet and no account. The app packs the report into a QR code that
@@ -962,7 +962,7 @@ at all is sent from the car.
 | Start | how long the app took to start, step by step, and to open after a tap, in milliseconds |
 | Perf | how the app ran since it started: frames a second, the worst frame, how late the app's work ran, its memory |
 | Reads | each car unit's answers: how many came, were refused or never came, and how long they took (the slowest named) |
-| Log | how many warnings and errors the app recorded, each kind once with how many times it came (e.g. `41x`) |
+| Log | how many warnings and errors the app recorded, each kind once with how many times it came (e.g. `41x`). The head unit's own usage events that time out are left out |
 | VIN | only if you tick "Add the VIN" (Health, which reads it from the car) |
 
 **Never sent:** your location, anything about your phone or contacts, names, the full log, or the VIN unless you
@@ -976,9 +976,6 @@ module against another encoder and read back with a QR decoder in the tests.
 | Settings, Send a report | What will be sent | The code |
 |---|---|---|
 | ![](docs/media/report/settings.png) | ![](docs/media/report/explain.png) | ![](docs/media/report/qr.png) |
-
-The QR log's codes (Settings, **Log as QR**) end with the same facts in full: a sample every 20 seconds, every unit,
-every kind of warning and error. `kit/tools/qrlog_decode.py` turns the photos back into text.
 
 <a id="the-whole-log-to-your-phone"></a>
 **The whole log to your phone.** Settings, **Log**, **To the phone** gives the app's whole log as one text file, over the

@@ -97,7 +97,7 @@ const APP_ROWS = [
     { key: 'arrowGap', label: 'Arrows wider', hint: 'Further apart, or closer together with a minus', type: 'choice', default: 0, options: ARROW_STEPS([-80, 20], 20) },
     { key: 'arrowSize', label: 'Arrow size', type: 'choice', default: 100, options: [70, 80, 90, 100, 110, 120, 130, 140, 150, 160].map((v) => [v, v + ' %']) },
     // the HUD from the steering wheel (hudkey.js): off until turned on, and no key is assumed
-    { key: 'hudKey', group: 'Wheel key', label: 'By a held key', hint: 'Standing still: hold the key for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off', options: [['off', 'Off'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
+    { key: 'hudKey', group: 'Wheel key', label: 'By a held key', hint: 'Standing still: hold the key for about 2 s. A short press does nothing here', type: 'choice', default: 'off', options: [['off', 'Off'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
     { key: 'hudKeyPick', group: 'Wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', button: true, type: 'choice', default: 'try', options: [['try', 'None yet'], ['pick', 'Choose']] },
     { key: 'openAction', group: 'Wheel key', label: 'When the app opens', hint: 'Put HUD on a favourite button: one press does this', type: 'choice', default: 'none', options: [['none', 'Nothing'], ['onoff', 'HUD on / off'], ['layout', 'Next layout']] },
     { key: 'arrowBright', label: 'Arrow brightness', hint: 'Full green can dazzle at night', type: 'choice', default: 70, options: [30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v, v + ' %']) },

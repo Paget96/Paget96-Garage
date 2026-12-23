@@ -184,8 +184,10 @@ Settings, When the app opens: Open, Open / auto or Close; save Exhaust on a favo
 opens the app and sets the flap. After a minute away the app comes back on Home.
 
 Settings, Flap by a held key (off by default): Open / auto or Open / close. With the car standing and the ignition on, hold
-the cruise control's Cancel button for about 2 seconds and let go, and the flap switches, with the app closed too. A press
-under a second stays the key's own; a hold over 3 seconds does nothing here, since 4 seconds is Datalog's xDrive switch.
+the cruise control's Cancel button for about 2 seconds: the flap switches while you still hold it, with the app closed too. A press
+under a second stays the key's own. Only where Datalog's xDrive switch uses the same key (4 seconds), let go before 3
+seconds: the flap then switches on the release. Under The key, Settings says what the app saw last and why it did nothing
+(let go too soon, no speed known, the ignition off, no answer); Send a report carries it too.
 
 **Another key.** The key, Choose: hold the wheel key you want, the app shows which one it saw, OK keeps it and Cancel leaves
 the old one. Only Cancel has a name: which place in the car's list belongs to which other key is not known, so those are
@@ -218,7 +220,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-from-the-steering-wheel.gif" width="400" alt="The flap from the steering wheel"></td>
-<td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by a held key: Open / auto or Open / close. Standing still with the ignition on, hold the cruise control's Cancel button for about 2 seconds and let go: the flap switches, with the app closed too. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).<br><br>Another button: The key, Choose, hold the one you want, OK. While you drive it does nothing.<br><br><b>Off by default. A short press keeps the button's own job. A car that does not list its keys: use a favourite button, When the app opens.</b></td>
+<td><b>3. The flap from the steering wheel</b><br><br>Settings, Flap by a held key: Open / auto or Open / close. Standing still with the ignition on, hold the cruise control's Cancel button for about 2 seconds: the flap switches, with the app closed too. For 3 seconds a sign says what it did: on the head-up display, or on the instrument cluster while the HUD is off (with our HUD app).<br><br>Another button: The key, Choose, hold the one you want, OK. While you drive it does nothing. Under The key, Settings says what the app saw last.<br><br><b>Off by default. A short press keeps the button's own job. A car that does not list its keys: use a favourite button, When the app opens.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/the-flap-and-its-rules.gif" width="400" alt="The flap and its rules"></td>

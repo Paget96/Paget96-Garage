@@ -93,7 +93,7 @@ opening does nothing, since the head unit can put the last app back by itself. N
 
 **Night by a wheel key** (Settings, off by default, with no key until you pick one): turning it on opens a page that asks you to hold
 the key you want; it shows the one the car reported, and OK keeps it. From then on that key held for 2 s and let go turns the ambient
-light off, and back on the next time. A short press or a hold over 3 s does nothing here, and the key keeps its own job in the car, so
+light off, and back on the next time. A short press does nothing here, and the key keeps its own job in the car, so
 do not pick one that does something when held. The keys are only read (the body unit's own list), only while the car stands with the
 ignition on, and not during a show. A key another Garage app answers to is refused, and left to that app if it takes it later; the
 row then says so. A car that does not list its wheel keys: the favourite button above. With the PIN lock on, picking a key asks for

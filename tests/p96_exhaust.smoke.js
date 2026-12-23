@@ -313,7 +313,7 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
         assert.ok(!(await frame()).targets.some((q) => /^p96pin/.test(q.key)), 'off: OPEN asked for the PIN');
         visible('MAIN', false); await sleep(300);
     }
-    // the flap by a held key (I505), the app closed: nothing read while it is Off or the car moves; standing, 2 s and let go
+    // the flap by a held key (I505), the app closed: nothing read while it is Off or the car moves; standing, about 2 s
     {
         const keyReads = () => sent.filter((s) => s === '40 22 E4 B4').length;
         const stand = (kmh) => broadcast('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh / 0.015625 });
@@ -327,12 +327,13 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
         assert.strictEqual(keyReads(), moving, 'the wheel\'s keys read while driving');
         await go(1000, 0);
         assert.ok(keyReads() > moving, 'the wheel\'s keys not read while standing');
-        // a busy computer can lose a read, and a hold with a lost one sets nothing on purpose: held again, up to 4 times
+        // a busy computer can lose a read, and a hold may lose too many: held again, up to 4 times
         const hold = async () => {
             const n = flapSent().length;
             for (let i = 0; i < 4 && flapSent().length === n; i++) {
-                cancelDown = true; await go(1800, 0);
-                assert.strictEqual(flapSent().length, n, 'the flap moved before the key was let go');
+                cancelDown = true; await go(1000, 0);
+                assert.strictEqual(flapSent().length, n, 'the flap moved on a short press');
+                await go(2500, 0);
                 cancelDown = false; await go(1500, 0);
             }
             return flapSent()[n];

@@ -24,10 +24,11 @@ function make(o) {
     return s;
 }
 
-test('held for 2 s it does what is set, a short press and a long one nothing', async () => {
+test('held for 2 s it does what is set, a long one does it once, a short press nothing', async () => {
     const s = make();
     await s.press(5, 2000); assert.deepStrictEqual(s.did, ['page']);
-    await s.press(5, 500); await s.press(5, 5000); assert.strictEqual(s.did.length, 1);
+    await s.press(5, 500); assert.strictEqual(s.did.length, 1);
+    await s.press(5, 5000); assert.strictEqual(s.did.length, 2); s.did.pop();
     s.action = 'heat'; await s.press(5, 2000); assert.deepStrictEqual(s.did, ['page', 'heat']);
 });
 test('no read at all: Off, hidden, driving, ignition off, a car gone quiet', async () => {
@@ -62,7 +63,7 @@ test('a key picked: held, seen, OK; kept in the file, and it works', async () =>
 });
 test('a car without the list: said once, not asked again', async () => {
     const s = make({ none: true }); await s.press(5, 2000);
-    assert.strictEqual(s.b.listed, false); assert.strictEqual(s.reads, 1);
+    assert.strictEqual(s.b.listed, false); assert.strictEqual(s.reads, WK.REFUSALS);
     s.b.page.open('try'); assert.strictEqual(s.b.page.view().text, OTHER);
 });
 test('Settings: off by default, the heating only on a car that has it, the reason when it cannot work', () => {

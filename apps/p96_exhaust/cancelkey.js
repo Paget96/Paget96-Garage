@@ -4,7 +4,7 @@
 /**
  * The exhaust flap on a held wheel key (I505): Cancel unless the driver picked another. Settings, Flap by a held key,
  * Off by default: while it is Off the keys are not read (but on the page that picks one) and nothing is sent.
- * The reading, the 1 to 3 s hold and the learning are lib/wheelkey.js; the reading itself is exlink.js readKey.
+ * The reading, the hold and the learning are lib/wheelkey.js; the reading itself is exlink.js readKey.
  */
 const WK = (function () { try { return require('./garage_wheelkey'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/wheelkey'); } })();
 
@@ -22,4 +22,4 @@ class CancelKey extends WK.Hold {
     }
 }
 
-module.exports = { CancelKey, actionOf, nextMode, TICK_MS: WK.TICK_MS, REST_MS: WK.REST_MS, HOLD_MS: WK.HOLD_MS, LONG_MS: WK.LONG_MS, GAP_MS: WK.GAP_MS, MOST_MS: WK.MOST_MS };
+module.exports = { CancelKey, actionOf, nextMode, TICK_MS: WK.TICK_MS, REST_MS: WK.REST_MS, HOLD_MS: WK.HOLD_MS, LONG_MS: WK.LONG_MS, ACT_MS: WK.ACT_MS, GAP_MS: WK.GAP_MS, MOST_MS: WK.MOST_MS };

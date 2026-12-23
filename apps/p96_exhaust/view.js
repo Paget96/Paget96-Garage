@@ -864,7 +864,7 @@ const APP_ROWS = [
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
     // a held wheel key as the flap's button while standing (I505, cancelkey.js): off until turned on; Cancel, or the one
     // the driver picked (lib/keypage.js), and the sign after it (lib/flapshare.js)
-    { key: 'cancelFlap', group: 'Flap by a wheel key', label: 'Flap by a held key', hint: 'Standing still: hold the key for 2 s and let go. A short press or a hold over 3 s does nothing here', type: 'choice', default: 'off',
+    { key: 'cancelFlap', group: 'Flap by a wheel key', label: 'Flap by a held key', hint: 'Standing still: hold the key for about 2 s. A short press does nothing here', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['toggle', 'Open / auto'], ['openclose', 'Open / close']] },
     { key: 'flapKey', group: 'Flap by a wheel key', label: 'The key', hint: 'Tap its name to try it, Choose to hold another one', type: 'choice', default: 'try', options: [['try', 'Cancel key'], ['pick', 'Choose']] },
     { key: 'flapSign', group: 'Flap by a wheel key', label: 'Sign after the hold', hint: '3 s on the head-up display, or on the cluster with the HUD off. Needs our HUD app; the tone our Datalog', type: 'choice', default: 'on',
@@ -886,7 +886,7 @@ const NO_LIST = 'This car does not list its wheel keys. Put Exhaust on a favouri
 /** The wheel key's rows as this car has them: the key's own name, and plain words where the car lists no keys. */
 function keyRow(r, S) {
     if (r.key === 'cancelFlap' && S.keyList === false) return Object.assign({}, r, { hint: NO_LIST });
-    if (r.key === 'flapKey') return Object.assign({}, r, { options: [['try', S.keyName || 'Cancel key'], ['pick', 'Choose']] });
+    if (r.key === 'flapKey') return Object.assign({}, r, { options: [['try', S.keyName || 'Cancel key'], ['pick', 'Choose']], hint: S.keySeen || r.hint, help: r.hint });
     return r;
 }
 function appRowsFor(S) {
