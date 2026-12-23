@@ -59,7 +59,9 @@ function car(o) {
         assert.strictEqual(c.reads, reads, 'the diagnostic link is not asked for such a button');
         const L = c.hold.lines().join('\n');
         assert.ok(/Pick \d+ s ago: done Button: park distance \(ParkPanel\.statusPushButtonParkDistance 0 to 1\); changed: ParkPanel\.statusPushButtonParkDistance 0 to 1, /.test(L), L);
-        assert.ok(/Buttons this car announces: SteeringWheelPushButton statusSearchSwitch1/.test(L), L);
+        assert.ok(/Buttons this car announces: SteeringWheelPushButton 2, ParkPanel 3/.test(L), L);
+        assert.ok(c.logs.some((x) => /^buttons announced: SteeringWheelPushButton statusSearchSwitch1 statusPTTButton1$/.test(x)), c.logs.join('\n'));
+        assert.ok(c.logs.some((x) => /^button pick 1: done Button: park distance/.test(x)), 'every pick is in the log');
         c.on = false; await c.run(9000); assert.strictEqual(c.open, 1); await c.run(2000); assert.strictEqual(c.open, 0, 'switched off: nothing listened to');
         ok('a button elsewhere in the car: held, named, kept, tried, one hold one time, standing only');
     }

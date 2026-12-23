@@ -201,7 +201,7 @@ not known ahead; in other people's cars the wheel's skip keys, roller, favourite
 the car keeps to itself cannot be used, and the page says so. Anything named after the brakes, gears, stability, the
 engine, hazard lights or cruise control is refused. The button always keeps its own job. These buttons are only listened
 to, and only in an app installed from our GitHub address, which is built on the head unit itself; the ready made packages
-have the wheel's list alone. Send a report says what changed while each button was held. Not tried on a car yet.
+have the wheel's list alone. The log (Settings, Log, To the phone) says what changed while each button was held. Not tried on a car yet.
 
 **What the flap did.** After the hold a sign stays for 3 seconds: open, closed or auto, and whether the car confirmed it, or
 that the flap was not switched and why. With our HUD app it is on the head-up display, and on the instrument cluster while
