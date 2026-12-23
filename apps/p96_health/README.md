@@ -303,7 +303,7 @@ may be, 0.1 bar), Units, Our intervals (strict or as the car), and the interval 
 spark plugs, air filter, gearbox oil, coolant), which you can also change by tapping the item on the Service page.
 
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
-with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../docs/REPORT.md)).
 
 A unit's file on our pages may also carry that unit's own words for the status bits and the names and scaling of its
 freeze frame fields ([faults/README.md](../../faults/README.md)); a fault's details then show them instead of the usual
@@ -320,6 +320,21 @@ apps: a value one of them read in the last 3 s is taken as it is, the car is ask
 when no other of our apps is asking the battery at that moment, and what Health read is left for them. Two apps asking
 the battery's unit at once left both without an answer. The start dip at engine start still reads the car itself, at
 moments when no other of our apps is asking. Other makers' apps are not part of it.
+
+## More about it
+
+| More pictures | |
+|---|---|
+| Drive check | ![](../../docs/media/p96_health/drive-check.png) |
+
+The Drive check also compares the car's broadcasts with each other, with no request (revs against the
+gear, the forward g against the change of speed, temperatures that jump).
+
+**What it writes, and only these three.** Each only when you tap and confirm, with the engine off and the ignition on,
+never by itself:
+
+- **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way and after the same report. They
+  are notes the units keep, not faults, and many come back after a few drives. Not tried on a car yet.
 
 <!-- howto -->
 ## How to use

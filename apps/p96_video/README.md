@@ -111,6 +111,28 @@ which takes longer, and says so. How long the last video took to start is in the
 
 Continue where I stopped (on by default), Picture size (Fill or Whole), When a video ends (Stop, Next or Repeat), Video while driving (off by default), and the settings every Paget96 Garage app shares.
 
+## More about it
+
+| More pictures | |
+|---|---|
+| Type the link | ![](../../docs/media/p96_video/type.png) |
+| Card info | ![](../../docs/media/p96_video/popup.png) |
+| Only while parked | ![](../../docs/media/p96_video/popup-park.png) |
+| How to use | ![](../../docs/media/p96_video/help.png) |
+| Settings | ![](../../docs/media/p96_video/settings.png) |
+
+A link is a video file, a live stream (m3u8), a whole list (m3u) or YouTube. Add a link from
+your phone by a QR code or type it on the screen, give it a name and a folder, and it stays in the app with a star for
+your favourites and the place where you stopped. At the end of a video the next one in the list can start by itself, or
+the same one again. The picture goes over the whole screen while the car
+stands; while driving only the sound goes on, unless you turn on Video while driving, for passengers only, and accept its
+warning. Video is still being built and is not
+in the Store yet (the Store lists it as in development, with no download); its player (video files, live streams and
+YouTube) runs on the developer's iDrive 7 car. A faster start for YouTube, the picture over the whole screen and video while driving came after
+that and wait for their try there. It is made for iDrive 7 only for now, so on an iDrive 8 the Store
+shows it as not available.
+
+
 ## Not there yet
 
 - A drive with it: the player, its sound and YouTube are tried on a PC, not yet in a car. The sound service starts with

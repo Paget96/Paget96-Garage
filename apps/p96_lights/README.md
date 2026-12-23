@@ -199,6 +199,43 @@ remembered (`coding-map.json`): the next read asks only that and goes on where t
 ignition went off or the car was locked. It waits for the ignition and goes on by itself; a unit that did not answer because the car was off is never shown as read. After a read the places that changed since the read before are listed, byte by byte: read, change a setting with a coding app (start-stop and its memory in the engine unit, as BimmerCode names them), read again, and its place is known for this car's software. **Full search** goes over everything from the beginning. **Show as QR codes** puts the newest read on
 the screen as codes to photograph; `python tools/coding_decode.py <photos> --out read.txt` joins them again.
 
+## More about it
+
+| More pictures | |
+|---|---|
+| Ambient, Fade through three colours | ![](../../docs/media/p96_lights/ambient-fade.png) |
+| Ambient, Backlight: door pockets and handles in one colour | ![](../../docs/media/p96_lights/ambient-backlight.png) |
+| Ambient, Night: the ambient light off with one press | ![](../../docs/media/p96_lights/ambient-night.png) |
+| Ambient, Saved looks | ![](../../docs/media/p96_lights/ambient-looks.png) |
+| Shows on a car that flashes the high beam only (BCP_SP21) | ![](../../docs/media/p96_lights/shows-high-beam.png) |
+
+**Ambient.** Lines (door lines,
+dash and decor) and Backlight (door pockets and handles) take a colour in one tap. Saved looks keeps up to 8 whole-cabin
+looks, each back with one tap. A colour per drive mode can fade into the new one over 1.5 s at a change of mode. An open
+door can blink red, and with a door open the footwells keep the car's own entry light. **Outside:**
+the car's own light settings and the lamp outputs read live. **While driving**, each effect off until you turn it on: a door line blinks amber
+with your turn signal, your colours dim at night, and the dash flashes red at the shift point.
+
+**Safety.** Colours and shows go to the car at once (Demo data stays on the drawing). The shows run only while the car stands still,
+for a show on private ground: each flash lasts at most 150 ms and the car switches it off itself, a run stops by
+itself after 30 s, when the car moves, when you leave the app, and with Stop all on every page.
+
+- The ambient colours were seen in a G20 (iDrive 7) and a BMW XM (iDrive 8). The roof lamps, the effects while driving, the held key, the saved looks
+  by drive mode and the shows are not tried on a car yet.
+- A show runs slower on the car than in the picture when a beat has many lamps or a new cabin colour: the car takes one request at a time. Smooth fades the picture only; on the car a show steps.
+- Which lamps a car has is not read yet: every body controller of these cars has the same twelve light functions.
+- On a BCP_SP21 body controller only the high beam flashes (High beams and Police), and only while the car's last speed reading, at most 5 s old, is 0. Shows then lists only those two.
+- The Outside settings are kept, not written yet: writing waits for a read of the car's own coding first.
+
+**Works with.** BMWs with the MGU Store on iDrive 7 or 8 and a body controller of the G series (BDC); the ambient
+lights the body controller lists decide the regions shown.
+
+**Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (the line on an open door
+blinks red), its second strip for a door line in two parts (off by default, both blink about half as fast), and Charge light.
+Under Ambient, **BMW colours only** (off by default) gives every light back to the car: Lights writes no colour of its own, and a
+tap on 1 to 12 moves the car's own Ambient light menu to that place, as the menu itself does. The apps go with the colour of the dash, and Back to
+all colours brings Lights' own colours back.
+
 <!-- howto -->
 ## How to use
 

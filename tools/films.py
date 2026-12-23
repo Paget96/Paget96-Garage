@@ -5,6 +5,7 @@
 
     python tools/films.py                    every film, drawn again by the apps' own pages
     python tools/films.py lights datalog     only these
+    python tools/films.py --front            the still pictures of the front page (FRONT), one frame of each film: the README stays light to load
     python tools/films.py --encode <frames-dir> <out.webp> [fps] [width]
 
 A GIF has 256 colours: red, orange and amber came out the same brown (owner, 2026-12-23: "gifovi su prelosi"). Never a GIF of a page again.
@@ -36,6 +37,17 @@ FILMS = {
     'video': (['video_shots.js', '--film', '{out}'], '', 'p96_video/video.webp', 25),
     'activesound': (['activesound_shots.js', '--film', '{out}'], '', 'p96_activesound/activesound.webp', 25),
 }
+# app: the frame of its film that stands on the front page as docs/media/p96_<app>/front.webp (Exhaust: its Home cuts the car's roof, so the Filter page)
+FRONT = {'health': 0, 'datalog': 0, 'exhaust': 188, 'electric': 0, 'video': 0, 'activesound': 0}
+
+
+def front():
+    for app, at in FRONT.items():
+        d = os.path.join(ROOT, 'docs', 'media', 'p96_' + app)
+        with Image.open(os.path.join(d, app + '.webp')) as im:
+            im.seek(min(at, im.n_frames - 1))
+            im.convert('RGB').save(os.path.join(d, 'front.webp'), quality=94, method=6)
+        print('docs/media/p96_%s/front.webp' % app)
 
 
 def encode(frames_dir, out, fps=25, width=None):
@@ -71,8 +83,10 @@ def film(name):
 def main(argv):
     if argv[:1] == ['--encode']:
         return encode(argv[1], argv[2], float(argv[3]) if len(argv) > 3 else 25, int(argv[4]) if len(argv) > 4 else None)
-    for name in argv or list(FILMS):
-        film(name)
+    if argv != ['--front']:
+        for name in argv or list(FILMS):
+            film(name)
+    front()
 
 
 if __name__ == '__main__':

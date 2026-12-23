@@ -138,7 +138,7 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 
 - **Renderer, Frame rate, Follow ambient lighting, Demo data:** the same in every Paget96 Garage app. Demo data is
   Off or On, Off by default; while it is on the header says DEMO (tap it to turn it off) and Demo car shows here.
-- **Send a report** (Settings, About): see [Send a report](../../README.md#send-a-report).
+- **Send a report** (Settings, About): see [Send a report](../../docs/REPORT.md).
 - **Clock:** as the car (12 or 24 h, as iDrive is set), or always 24 h or 12 h (with AM and PM).
 - **Night dimming:** Auto (the car's own day and night, else 20:00 to 07:00), On or Off.
 - **Clock at night:** Quiet (only the time, on black) or As by day (the date and the small values stay, dimmer).
@@ -153,6 +153,39 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Valet log: speed, engine speed, distance:** the limits, 45 km/h, 3500 rpm and 500 m driven by default.
 - **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside
   temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.
+
+## More about it
+
+| More pictures | |
+|---|---|
+| Glance after a drive: Parked here | ![](../../docs/media/p96_standby/glance-parked.png) |
+| Clock with a parking note | ![](../../docs/media/p96_standby/clock-parked.png) |
+| Valet: what happened while you were away | ![](../../docs/media/p96_standby/valet.png) |
+
+Put Standby on a favourite button and one press switches the steering wheel heating (Settings, When Standby opens; only on a car that has the heating). A wheel key you pick can do the same, or turn the page, while Standby is on the screen and the car stands (Settings, By a held wheel key; off until you turn it on).
+
+- **Clock:** every digit in a slot as wide as the widest digit, so nothing shifts when a minute
+  passes. Under it the date, outside (blue when ice is possible), the 12 V battery and the range.
+- **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V battery,
+  range and fuel, doors (windows, the sunroof and the lock where the car sends them), seat heating (a level per seat) and
+  the steering wheel (a small wheel, orange while its heating is on), the climate. After a drive, a Parked here card: tap
+  Write and type where you left the car (up to 100 characters) on the screen's keyboard; the Clock shows the note above the
+  time until the car drives off. The note stays on the head unit only.
+
+**What it reads.** Broadcast signals only (outside, 12 V charge, range and fuel, the trip computer's average, speed, day
+or night, door switches, seat and wheel heating, climate, A/C, blower, locked and left), plus one
+read: the 12 V voltage from the engine unit's battery sensor (22 5853), or from another unit on cars
+without it (22 F442), through the kit's read-only link, every 10 seconds and only while Clock or Glance is shown. A card appears only once your car
+has sent its value.
+
+- Windows and the central lock are found by field names that are not confirmed yet; without them the
+  card shows the doors only.
+- A drive's distance comes from the speed signal, not the odometer. Fuel is the trip computer's
+  average, in l/100 km only.
+
+**Settings.** The Display block (the same in every Paget96 Garage app), then Clock (24 h or 12 h), Night dimming
+(Auto, On, Off; Auto follows the car's day and night, else 20:00 to 07:00) and Hide the menu after
+(5, 10 or 30 seconds, or Never), and Parking note (on by default; off, Glance has no Parked here card).
 
 <!-- howto -->
 ## How to use

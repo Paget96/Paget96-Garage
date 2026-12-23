@@ -379,7 +379,7 @@ and Units (metric or imperial).
 **The exhaust flap's tone** (Exhaust: Settings, Sign after the hold, Shown + tone): Datalog plays it, since it is the app with a way to the speakers. One high note: the flap opened; two the same: auto; two falling: closed; three low: not switched. The same rules as the chime: no volume is set and nothing plays during a call. Not tried on a car yet.
 
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
-with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../docs/REPORT.md)).
 Datalog adds a short self-test to it: how many requests the engine unit got and how it answered (answered, refused,
 busy, silent), whether it takes many values a request, the values it never gave, and how long ago each car signal last
 came. Counts and times only: no value, no VIN and never a position.

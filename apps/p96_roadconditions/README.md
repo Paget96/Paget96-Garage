@@ -61,7 +61,7 @@ signals your car sends is seen only in the car; without one, its page says so.
 
 The Display block (the same in every Paget96 Garage app), then Ice risk at and below (0 to 6 °C, 3 °C by default) and
 Units (Metric, Metric with psi, Mph with °C or Imperial, shared with the other Garage apps). Send a report is in
-Settings, About: see [Send a report](../../README.md#send-a-report).
+Settings, About: see [Send a report](../../docs/REPORT.md).
 
 <!-- howto -->
 ## How to use

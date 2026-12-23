@@ -71,7 +71,7 @@ sound setting. Names only, nothing is asked of the car or changed.
 
 The Display block (the same in every Paget96 Garage app), then Your engine's full torque, On and off by a held key (off
 unless you turn it on; hold it 2 seconds and let go, also while driving) and Units (shared with the other Garage apps).
-Send a report is in Settings, About: see [Send a report](../../README.md#send-a-report).
+Send a report is in Settings, About: see [Send a report](../../docs/REPORT.md).
 
 The sound itself is made by a small service, [p96-sound](../../sound/README.md), which installs with the app.
 

@@ -257,6 +257,32 @@ From the steering wheel (settings By a held key and The key, off by default): HU
 
 Cluster Centre (setting: off, two or four values): with BMW's own cluster, the oil, coolant, gearbox oil and outside temperature, the ones the car sends and in that order, as large numbers in the cluster's middle, each with a line of its last two minutes under it and red when too hot; set the cluster's middle to Map view to see it whole. An unknown value is left out. One small picture layer above the turn card, sent again only when a number or a line changes, nothing until the car's display has been up two minutes, and the HUD comes first as for the cold mark. Not shown with our own cluster picture. Not tried on a car yet.
 
+## More about it
+
+- **HUD:** the picture on the glass, and ten layouts: the sport ones Target, Wings and Tape (New), Arc, Horizon and Frame with the values you pick (New), Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn; your values while there is none) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass). Test ends by itself once the car drives, and the HUD goes to On. The arrival time shows on the turn card when the phone's time and the car's clock agree.
+
+Each of these has its own setting. Not tried on a car yet, unless [Status](../../docs/STATUS.md) says so.
+
+| | |
+|---|---|
+| **Target, Wings, Tape** | Three sport layouts: the gear, the revs up to your shift point and four values the car sends |
+| **Arc, Horizon, Frame** (New) | Four or six values you pick, the first one large, each with the highest of the drive; four sets a wheel key can step through |
+| **Day and night look** | Every layout, the warnings and the pictures on the cluster: bright by day, dark and calm by night, as the car switches iDrive or as you set it |
+| **Around BMW's speed** (iDrive 7, 800 x 480 HUD) | BMW's own speed and limit sign stay free under our picture; the gearbox oil and the outside temperature take our speed's place; beside them the call's time and the cruise control's set speed |
+| **During a call** (iDrive 7) | The picture gives way while the phone rings and asks to stay once you answer; the report says for how long and why it was gone |
+| **Speed, Speed limit sign** | The true speed or the dashboard's; the limit the car's own camera reads |
+| **By drive mode** | A layout of its own, or hidden, in Comfort, Eco Pro, Sport and Sport plus; its own place on the glass too |
+| **The engine** | Red line and shift point from your engine, lower while the oil or the gearbox is cold; a shift point learned per gear; your own reaction learned for shifts by hand |
+| **Track** | Twelve shift lights or stages, the gears you may shift down to under braking, the launch time, LESS POWER with HOT AIR, Cool down |
+| **Warnings** | COOLANT HOT and OIL HOT over every layout, the low tyre with its pressure |
+| **The road** | The next turn with its arrival time, lanes and the turn after it, a roundabout's exit, and what the car knows of ahead |
+| **Around you** | Turn arrows in your colour and size, the blind spot, Auto Hold |
+| **Hybrid values** | The battery, the driving mode and the electric power in place of the revs |
+| **From a button** | HUD on or off, or the next layout, by a button you choose |
+| **Instrument cluster** (iDrive 7) | Our dials, steel, classic or modern dials with needles (New), or four or six values you pick, in four sets a wheel key can step through (New); the phone's map between the dials, behind them or across the whole cluster (New); an equalizer with the song while music plays (New); the next turn; the cold engine mark; large values in the middle; the filter cleaning itself |
+| **Setup** | The switches of the other Garage apps in one list |
+| **Remove a frozen HUD** | The last picture leaves the glass by itself if the app ever hangs |
+
 <!-- howto -->
 ## How to use
 

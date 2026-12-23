@@ -32,5 +32,5 @@ python tools/make_icon.py --sheet docs/icons/sample.png          # the sample sh
 ```
 
 A new app adds its glyph to `GLYPHS` in `tools/make_icon.py`: white line art with one or two details in the
-detail colour, nothing from BMW. The README banner (`tools/make_banner.py`) and the social preview
-(`tools/make_social_preview.py`) use the same look. Icons are committed PNGs, so Pillow is needed only on the developer's PC.
+detail colour, nothing from BMW. The banner (`tools/make_banner.py`) uses the same look; the README's
+opening picture and the social preview come from `tools/make_hero.py`. Icons are committed PNGs, so Pillow is needed only on the developer's PC.

@@ -199,7 +199,7 @@ lock off after the app ran for 30 minutes. Only a salted hash is kept on the hea
 stops a passenger's fingers, not a thief.
 
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that opens our page on your phone
-with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+with the report, ready for a GitHub issue, after a screen that shows every line it carries ([Send a report](../../docs/REPORT.md)).
 
 ## Bigger, and a button for the flap
 
@@ -238,6 +238,16 @@ Exhaust's own page the sign shows at once.
 
 While it is on, the body unit's list of the wheel's keys (22 E4 B4, a read) is asked about twice a second with the
 ignition on, on the road too. A body unit that does not have the list is not asked again. Not tried on a car yet.
+
+## More about it
+
+**From a button.** Settings, Flap by a held key (off by default): It is the cruise control's Cancel until you
+tap Choose and hold another one. More in [Bigger, and a button for the flap](#bigger-and-a-button-for-the-flap).
+
+- Rules on load and exhaust temperature work only while the app is open; the others work in the background too.
+
+**Settings, the flap.** Hold OPEN and CLOSE (sent again every 15 s), Close: hand back above (3 000, 4 000, 5 000 rpm or never), and on a
+car with two flaps, Left flap is (bank 1 or 2).
 
 <!-- howto -->
 ## How to use
