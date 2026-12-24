@@ -67,6 +67,18 @@ shot('mhev-48v', S('mhev', true, { demoCar: 'mhev' }), main(0));
 shot('none', S('none'), main(0));
 shot('wait', S('unknown', false, { demo: 'off' }), main(0));
 shot('phev-readings', S('phev', true, { readings: true }), main(6));
+// a car found as a hybrid with nothing read or saved yet: every page's waiting words
+const fresh = S('phev', false, { demo: 'off' });
+['range', 'drives', 'efficiency', 'energy', 'battery', 'charges'].forEach((n, i) => shot('new-' + n, fresh, main(i)));
+// the Readings page with more rows than one column holds, a long reply among them
+const many = S('phev', true, { readings: true });
+many.raws = [
+    { name: 'soc', id: '07 DDBC', ok: true, bytes: '62 DD BC 02 47' }, { name: 'energy', id: '07 E5C7', ok: false, why: 'refused (NRC 31)' },
+    { name: 'hvV', id: '07 DDB4', ok: true, bytes: '62 DD B4 8A AC' }, { name: 'hvI', id: '07 DD69', ok: true, bytes: '62 DD 69 00 00 04 10' },
+    { name: 'cellT', id: '07 DDC0', ok: true, bytes: '62 DD C0 06 A4 07 D0 07 08' }, { name: 'coolant', id: '07 DD6C', ok: false, why: 'refused (NRC 31)' },
+    { name: 'cells', id: '07 DDBF', ok: true, bytes: '62 DD BF ' + Array.from({ length: 48 }, (q, i) => '0E ' + (0x70 + i % 9).toString(16).toUpperCase()).join(' ') },
+].concat(many.raws || []);
+shot('phev-readings-many', many, main(6));
 shot('help', phev, { page: 'help', topic: 0 }, 2.2);
 shot('settings', phev, { page: 'settings' });
 shot('popup', phev, main(0), 2.4, P.INFO.range);

@@ -427,7 +427,7 @@ module.exports = function (X) {
         if (hasCover) X.coverArt(cv, cx, cy, cw, p.coverImg); else X.sleeve(cv, cx, cy, cw, p.colours);
         const tx = cx + cw + 44, w = R - tx;
         let y = cy + 24;
-        const sw = text(cv, UI.litText(p.source).toUpperCase(), tx, y, 17, ink(SOFT), { spacing: 2 });
+        const sw = text(cv, UI.capsText(UI.litText(p.source)), tx, y, 17, ink(SOFT), { spacing: 2 });
         // not playing: said beside the source, in the warm ink
         if (!p.playing && (p.state === 'pause' || p.state === 'stop')) text(cv, p.state === 'pause' ? 'paused' : 'stopped', tx + sw + 18, y, 22, UI.stateInk('warm'), { literal: false });
         y += 52;

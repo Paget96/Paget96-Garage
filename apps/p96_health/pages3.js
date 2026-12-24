@@ -14,7 +14,7 @@ module.exports = function (X) {
     const room = () => ({ T0: TOP - 12, B: TOP + (isFinite(UI.hh()) ? UI.hh() : 392), L: X0 + 4, R: X1 });
     const lev = (c) => (c === 'bad' ? 'bad' : c === 'warm' || c === 'watch' ? 'warm' : c === 'ok' ? 'ok' : 'dim');
     const caps = (cv, x, y, text, inf) => {
-        const w = cv.text(UI.litText(text).toUpperCase(), x, y, 17, ink(SOFT), { font: 'label', spacing: 2, literal: true });
+        const w = cv.text(UI.capsText(UI.litText(text)), x, y, 17, ink(SOFT), { font: 'label', spacing: 2, literal: true });
         if (inf) { UI.infoIcon(cv, x + w + 22, y - 6); UI.infoTarget(cv, x + w + 2, y - 26, 42, 40, inf); }
         return w;
     };

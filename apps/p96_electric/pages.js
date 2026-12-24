@@ -23,6 +23,8 @@ const E = need('./garage_engine', '../../lib/engine');
 const M = require('./model');
 const A = require('./art');
 const A_ART_SET = A.setUnits;   // draw() has its own A (the actions)
+// the black look (lib/ui.js setBlack): its pages are in black.js, by day on the light page
+UI.setBlack(true, true);
 const C = UI.C;
 const isNum = M.isNum;
 const lit = { literal: true };
@@ -620,6 +622,8 @@ function pageReadings(cv, S) {
 
 const DRAW = { 'Range': pageRange, 'Drives': pageDrives, 'Efficiency': pageEfficiency, 'Energy': pageEnergy, 'Battery': pageBattery, 'Charges': pageCharges, '48 V': page48, 'This car': pageNone, 'Readings': pageReadings };
 
+const BLACK = require('./black')({ UI, M, A, E, INFO, f, KM, dist, deg, kmh, use, useU, useOf, useText, hm, ago, money, dateText, monthsOf, decoded, U: () => U, CUR: () => CUR });
+
 /* ---------- How to use ---------- */
 
 const TOPICS = [
@@ -643,7 +647,10 @@ const TOPICS = [
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
-function draw(cv, S, V, t, A) {
+function draw(cv0, S, V, t, A) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (V.page === 'help' || V.page === 'settings') ? UI.bigType(cv0) : cv0;
     U = UNITS.of((S.settings || {}).units);
     CUR = curOf((S.settings || {}).currency);
     A_ART_SET(U);   // the info animations draw distances in it too
@@ -657,7 +664,7 @@ function draw(cv, S, V, t, A) {
     } else {
         head(cv, S, V, A);
         const tabs = tabsFor(S), name = tabs[Math.min(V.tab || 0, tabs.length - 1)];
-        (DRAW[name] || pageRange)(cv, S);
+        ((bk ? BLACK : DRAW)[name] || (bk ? BLACK.Range : pageRange))(cv, S);
     }
     UI.overlay(cv, t);
 }

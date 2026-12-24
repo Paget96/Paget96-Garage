@@ -349,8 +349,8 @@ module.exports = function (X) {
         // each column as wide as its name or its widest cell (a longer language has longer names)
         const heads = [['#', 0, true, 26], [U.dist(len), 1, true, 96], ['std. air', 2, hasCorr, 96], ['trap', 3, true, 74], ['air', 4, hasAir, 0]], cols = [];
         let hx = x;
-        heads.forEach((c) => { cols.push(hx); if (c[2]) hx += Math.max(c[3], Math.ceil(cv.textWidth(UI.litText(c[0]).toUpperCase(), 17, { font: 'label', spacing: 1.5, literal: true }))) + 26; });
-        heads.forEach((c) => { if (c[2]) cv.text(UI.litText(c[0]).toUpperCase(), cols[c[1]], y + 17, 17, ink(SOFT), { font: 'label', spacing: 1.5, literal: true }); });
+        heads.forEach((c) => { cols.push(hx); if (c[2]) hx += Math.max(c[3], Math.ceil(cv.textWidth(UI.capsText(UI.litText(c[0])), 17, { font: 'label', spacing: 1.5, literal: true }))) + 26; });
+        heads.forEach((c) => { if (c[2]) cv.text(UI.capsText(UI.litText(c[0])), cols[c[1]], y + 17, 17, ink(SOFT), { font: 'label', spacing: 1.5, literal: true }); });
         // what the columns mean and how the time starts, under the rows (they scroll together)
         const air = m.has('intake') && m.has('charge') ? 'Air: intake after the filter / charge air before the throttle. ' : '';
         const foot = (runs.some((q) => isNum(q.cf)) ? 'Std. air: the time this run would take in standard air (25 °C, 99 kPa, SAE J1349): warm air costs power, so runs on hot and cold days compare fairly. ' : '') + air + (m.setting('rollout') === true ? 'Times start after the first 30 cm (rollout).' : 'Times start when the car moves.');

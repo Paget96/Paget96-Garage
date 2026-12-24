@@ -15,7 +15,7 @@ module.exports = function (X) {
     const lev = (c) => (c === 'bad' ? 'bad' : c === 'warm' || c === 'watch' || c === 'warn' ? 'warm' : c === 'ok' ? 'ok' : 'dim');
     const inkOf = (lv, soft) => (lv === 'bad' || lv === 'warm' || lv === 'ok' ? UI.stateInk(lv) : ink(soft ? SOFT : 1));
     const caps = (cv, x, y, text, inf) => {
-        const w = cv.text(UI.litText(text).toUpperCase(), x, y, 17, ink(SOFT), { font: 'label', spacing: 2, literal: true });
+        const w = cv.text(UI.capsText(UI.litText(text)), x, y, 17, ink(SOFT), { font: 'label', spacing: 2, literal: true });
         if (inf) { UI.infoIcon(cv, x + w + 22, y - 6); UI.infoTarget(cv, x + w + 2, y - 26, 42, 40, inf); }
         return w;
     };
