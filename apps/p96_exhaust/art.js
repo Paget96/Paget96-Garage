@@ -338,7 +338,7 @@ const ART = {
         const f = (k) => (k < 0.5 ? 120 + 500 * (1 - Math.exp(-k * 6)) : k < 0.75 ? 620 + 180 * ease((k - 0.5) / 0.25) : 800 - 160 * ease((k - 0.75) / 0.25));
         const last = grow(cv, px, py, pw, ph, 0, 800, f, p, C.amber);
         if (last) { cv.circle(last[0], last[1], 7, heat(f(p))); cv.text(deg(f(p)), x + w / 2, y + 36, 28, C.text, { font: 'bold', align: 'center', literal: true }); }
-        ['start', 'cruise', 'full load', 'cruise'].forEach((s, i) => cv.text(s, px + pw * [0.02, 0.3, 0.62, 0.9][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
+        ['start', 'cruise', 'full load', 'cruise'].forEach((s, i) => cv.text(s, px + pw * [0.02, 0.27, 0.6, 0.94][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
     },
     load(cv, x, y, w, h, t) {
         // the filter: soot dots filling it, at the mark they burn off (a regeneration), the ash stays
@@ -449,11 +449,16 @@ const ART = {
     week(cv, x, y, w, h, t) {
         const p = ease(Math.min(1, loop(t, 5) * 1.6)), bx = x + 60, bw = (w - 120) * p, by = y + h / 2 - 30;
         const parts = [[0.34, C.green, 'open'], [0.21, C.amber, 'closed'], [0.45, UI.tint('#4f7fb4'), 'the car']];
-        let xx = bx;
+        let xx = bx, end = -1e9, low = false;
         parts.forEach((q) => {
             const ww = bw * q[0];
             if (ww > 8) cv.roundRect(xx, by, ww - 6, 60, 22, q[1]);
-            if (p > 0.95) cv.text(q[2] + ' ' + Math.round(q[0] * 100) + ' %', xx + ww / 2, by + 96, 16, C.text, { align: 'center', literal: true });
+            if (p > 0.95) {
+                // a name with no room beside the one before it (a longer language) goes one line lower
+                const s = q[2] + ' ' + Math.round(q[0] * 100) + ' %', half = cv.textWidth(s, 16, { literal: true }) / 2, mid = xx + ww / 2;
+                low = !low && mid - half < end + 10; end = mid + half;
+                cv.text(s, mid, by + (low ? 122 : 96), 16, C.text, { align: 'center', literal: true });
+            }
             xx += ww;
         });
     },
