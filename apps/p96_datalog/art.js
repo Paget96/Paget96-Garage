@@ -152,7 +152,10 @@ function boostArt(cv, x, y, w, h, t) {
     }
     lbl(cv, 'outside air', (tx0 + tc - 32) / 2, ty + 40, C.blue, 14);
     lbl(cv, 'turbo', tc, ty + 52, C.dim, 14);
-    lbl(cv, f > 0.5 ? 'manifold (packed tighter)' : 'manifold (throttle closed: thinner)', (tc + 32 + tx1) / 2, ty + 40, C.orange, 14);
+    // the long name keeps clear of the turbo's: moved right as far as the picture goes, else one line lower
+    const mn = f > 0.5 ? 'manifold (packed tighter)' : 'manifold (throttle closed: thinner)', tw = (s) => cv.textWidth(s, 14, { literal: true, font: 'label' }) / 2;
+    const need = tc + tw('turbo') + 10 + tw(mn), mx = Math.max((tc + 32 + tx1) / 2, Math.min(need, x + w - tw(mn)));
+    lbl(cv, mn, mx, ty + (mx < need ? 76 : 40), C.orange, 14);
     // the three gauges
     const gy = y + h - 130, gs = w / 3;
     miniGauge(cv, x + gs * 0.5, gy, 52, outside, 0, 3, C.blue, 'outside', [0, 1.5, 3]);
@@ -214,7 +217,7 @@ function wastegateArt(cv, x, y, w, h, t) {
     cv.strokeRoundRect(x + 24, py - 52, 96, 104, 16, 3, K.GREY);
     cylDots(cv, x + 72, py + 4, 96, 104);
     if (twinTurbo()) lbl(cv, 'two turbos: each has its own wastegate, both work like this', x + w / 2, y + 14, C.dim, 13);
-    lbl(cv, 'engine', x + 72, py + 30, C.dim, 13);
+    lbl(cv, 'engine', x + 72, py - 62, C.dim, 13);   // over its box: inside it a long name of the flap ran into it
     cv.line(ex, py, out, py, 26, K.TRACK);
     cv.line(bx0, py, bx0, by, 22, K.TRACK); cv.line(bx0, by, bx1, by, 22, K.TRACK); cv.line(bx1, by, bx1, py, 22, K.TRACK);
     // the gas: hot until it gives its energy to the turbine; through the flap it stays hot
@@ -238,7 +241,8 @@ function wastegateArt(cv, x, y, w, h, t) {
     const fy = py - 15, fx = bx0 - 12, a = (wg / 100) * 75 * Math.PI / 180;
     cv.line(fx, fy, fx + 26 * Math.cos(a), fy - 26 * Math.sin(a), 7, C.green);
     cv.circle(fx, fy, 5, C.text);
-    lbl(cv, 'wastegate flap', (ex + tx - tr) / 2 + 1, py + 30, C.green, 13, true);   // between the engine and the turbine
+    const fw = cv.textWidth('wastegate flap', 13, { literal: true, font: 'bold' }) / 2;
+    lbl(cv, 'wastegate flap', Math.max((ex + tx - tr) / 2 + 1, ex + 8 + fw), py + (2 * fw > tx - tr - ex - 10 ? 57 : 30), C.green, 13, true);   // between the engine and the turbine
     lbl(cv, 'past the turbine', (bx0 + bx1) / 2, by - 20, C.dim, 13);
     lbl(cv, 'to the exhaust', out - 50, py + 30, C.dim, 13);
 
@@ -569,7 +573,7 @@ function dynoArt(cv, x, y, w, h, t) {
     if (tp.length > 1) { UI.curve(cv, pp, 4, C.orange); UI.curve(cv, tp, 4, C.blue); }
     lbl(cv, 'power (hp)', x + 90, y + 30, C.orange, 15, true);
     lbl(cv, 'torque (Nm)', x + w - 90, y + 30, C.blue, 15, true);
-    if (k >= 1) lbl(cv, 'hp = Nm x rpm / 7 121', x + w / 2, y + 30, C.dim, 14);
+    if (k >= 1) lbl(cv, 'hp = Nm x rpm / 7 121', x + w / 2, y + 8, C.dim, 14);   // over the two names: beside them it had no room
 }
 
 /* ---------- two runs side by side ---------- */
