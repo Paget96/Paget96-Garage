@@ -192,7 +192,7 @@ if (CAR) {
         dlg({ label: 'Service interval', title: 'Engine oil', h: UI.look.black ? 560 : 470, w: UI.look.black ? 1100 : undefined,
             body: VIEW.intervalBody(() => ({ key: 'oil', byEngine: false, unit: 'km', km: true, yours: 10000, factory: 30000, slMin: 1000, slMax: 60000, slStep: 1000,
                 bumpYours: noop, bumpFactory: noop, setYours: noop, setFactory: noop, remind: 'Past your interval: a reminder every 500 km until it is done.',
-                before: 'Done before: 12 Mar 2026 at 41 000 km on the odometer', stale: null, odo: { text: 'Odometer 48 150 km, from the car', color: 'ok' } })),
+                before: 'Done before: 12 Mar 2026 at 41 000 km on the odometer', stale: null, odo: { text: 'Odometer 48 150 km, from the car', color: 'ok' }, year: M.yearLine(14500, 'metric') })),
             buttons: [{ label: 'Close', run: noop }, { label: 'Done today', kind: 'primary', run: noop }] });
     });
     shot('service-reset', () => {

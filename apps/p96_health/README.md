@@ -177,7 +177,8 @@ Modifications, under Parts on the Service page: pick one of a fixed list (intake
 Fitted today or Removed today; the date and the km go into a log on the head unit, and what is fitted goes into the
 report you share. The km are the car's odometer when it was read in the last 3 minutes, else the km Health counted,
 and every line says which. The odometer line says where it comes from: the car, or the car's last reading plus the
-km Health counted since; without either it shows --, never a guess.
+km Health counted since; without either it shows --, never a guess. A service interval in km also says how much you
+drive in a year, worked out from the first and the newest odometer reading, once they are at least 60 days apart.
 A baseline, on the History page: Set a baseline takes a snapshot of the car as it is (the score, every unit's faults,
 which units answer, the resting voltage, the car's service items), kept on the head unit and never sent. After that
 the page counts what differs from it, and a tap lists only those, the worst first: a new fault, one gone (only when its

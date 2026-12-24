@@ -729,6 +729,8 @@ function kmPerYear(first, last) {
     if (!(days >= KM_YEAR_MIN_DAYS) || !(km > 0)) return null;
     return Math.round(km / days * 365 / 100) * 100;
 }
+/** The line that says it under a service interval in km, or null while it is not known. */
+function yearLine(kmYear, units) { return kmYear ? 'You drive about ' + distText(kmYear, units) + ' a year, by the car\'s odometer.' : null; }
 /**
  * What the Service page says about the odometer, with its source and quality (I201): never a made-up value.
  * odo: { km, at, counted } (the car's reading, when, Health's own km count at that moment) or null; counted: Health's
@@ -1598,7 +1600,7 @@ module.exports = {
     ccListed, ccStayed, ccSays, CC_STAYS_MS, vinOf, vinPick,
     faultCost, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE, HEADUNIT_PAGE, SELFCHECK_PAGE, ZF_PAGE, COMFORT_PAGE, HUNTER_PAGE, RULES_PAGE, DIAG_PAGE, RECORDER_PAGE,
-    DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, kmPerYear, KM_YEAR_GUESS, KM_YEAR_MIN_DAYS, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
+    DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, kmPerYear, KM_YEAR_GUESS, KM_YEAR_MIN_DAYS, yearLine, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
     kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSet, tyreSizeText, tyreSetText,
     fkey, addScan, oldReports, scanSummary, clearResult, clearLines, clearStop, IGN_ON, scanLine, carStateWord, clearedWhat, noWords, codeLines, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,

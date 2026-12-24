@@ -628,20 +628,22 @@ function intervalBody(get) {
         const head = UI.wrap(cv, p.byEngine ? 'The engine unit counts this one itself: it starts again when the car\'s ' + p.engineItem + ' is reset.'
             : 'Mark it done when the work was done: Health counts the km (or years) again from today.', ts, bk ? Math.min(w, 900) : 560);
         head.forEach((ln, i) => cv.text(ln, x, y + 4 + i * lp, ts, bk ? UI.blackInk(0.82) : C.soft, { literal: true }));
-        const y1 = bk ? y + 4 + head.length * lp + 44 : y + 120, gap = bk ? 76 : 70, sx = x + (bk ? Math.min(w, 760) : 360);
+        const y1 = bk ? y + 4 + head.length * lp + 44 : y + 82, gap = bk ? 76 : 66, sx = x + (bk ? Math.min(w, 760) : 360);
         // yours and the factory's, each changeable; past yours a reminder every 500 km until it is done
         cv.text('Your interval', x, y1, ls, C.text, { font: 'bold', literal: true });
         UI.stepper(cv, sx, y1 - 6, p.yours, { decimals: 0, unit: p.unit, key: 'iv|' + p.key, w: bk ? 460 : undefined, text: bk && p.km ? M.fmtThousands(p.yours) + ' ' + p.unit : undefined,
             onMinus: () => p.bumpYours(-1), onPlus: () => p.bumpYours(1), min: p.slMin, max: p.slMax, step: p.slStep, onSet: p.setYours });
+        if (p.year && !bk) UI.fitText(cv, p.year, x + 384, y1, ns, C.dim, { literal: true }, w - 384);
         cv.text('Factory interval', x, y1 + gap, ls, C.text, { font: 'bold', literal: true });
         UI.stepper(cv, sx, y1 + gap - 6, p.factory, { decimals: 0, unit: p.unit, key: 'fv|' + p.key, text: p.factory ? (bk && p.km ? M.fmtThousands(p.factory) + ' ' + p.unit : undefined) : 'None', w: bk ? 460 : undefined,
             onMinus: () => p.bumpFactory(-1), onPlus: () => p.bumpFactory(1), min: 0, max: p.slMax, step: p.slStep, onSet: p.setFactory });
-        let yy = y1 + gap + (bk ? 62 : 60);
-        const line = (t, c) => { yy += (UI.fitText(cv, t, x, yy, ns, c, { literal: true }, w) || 1) * (bk ? 28 : 24) + (bk ? 2 : 0); };
+        let yy = y1 + gap + (bk ? 62 : 56);
+        const line = (t, c) => { yy += (UI.fitText(cv, t, x, yy, ns, c, { literal: true }, w) || 1) * (bk ? 28 : 22) + (bk ? 2 : 0); };
         line(p.remind, bk ? UI.blackInk(0.7) : C.dim);
         if (p.before) line(p.before, bk ? UI.blackInk(0.7) : C.dim);
         if (p.stale) line(p.stale, C.amber);
         if (p.odo) line(p.odo.text, p.odo.color === 'ok' ? (bk ? UI.blackInk(0.86) : C.green) : bk ? UI.blackInk(0.7) : C.dim);
+        if (p.year && bk) line(p.year, UI.blackInk(0.7));
     };
 }
 function clearDialog(units, ticked, h, mem) {

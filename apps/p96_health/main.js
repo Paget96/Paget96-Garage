@@ -1822,7 +1822,9 @@ mgu.run({
                         remind: def.unit === 'km' ? 'Past your interval: a reminder every ' + M.distText(M.REMIND_KM, settings.get('units')) + ' until it is done.' : 'Past your interval: a reminder every month until it is done.',
                         before: M.doneLine(P.doneLog, o.key, settings.get('units')),
                         stale: stale == null ? null : live.speedAt ? 'Km last counted at ' + UI.T.hhmm(live.speedAt) + ': no speed from the car since.' : 'No speed from the car yet: the km are not counted.',
-                        odo: def.unit === 'km' ? odoLine() : null };
+                        odo: def.unit === 'km' ? odoLine() : null,
+                        // your own km a year, once the odometer was read over 60 days (M.kmPerYear)
+                        year: def.unit === 'km' ? M.yearLine(useDemo() ? 14500 : M.kmPerYear(P.odo0, P.odo), settings.get('units')) : null };
                 }),
                 buttons: byEngine ? [{ label: 'Close', kind: 'primary', run: closeDialog }] : [{ label: 'Close', run: closeDialog }, { label: 'Done today', kind: 'primary', run: () => {
                     // a km count that stopped while the engine runs is not written into the log (I171, T231)
