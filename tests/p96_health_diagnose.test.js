@@ -258,7 +258,10 @@ t('page: a tap on a kept moment draws its Timeline, Start test asks what to comp
         const cv = new Proxy({ textScale: 1, w: 1600, h: 520, extra: 0 }, { get: (o, k) => (k in o ? o[k] : k === 'text' ? (x) => { texts.push(String(x)); return String(x).length * 8; }
             : k === 'textWidth' ? (x, size) => { texts.push(String(x)); return String(x).length * (size || 16) * 0.5; } : k === 'target' ? (x, y, w, h, fn, id) => { keys.push([id, fn]); } : () => 0) });
         const got = [], A = new Proxy({}, { get: (o, k) => function () { got.push([k].concat(Array.from(arguments))); } });
-        VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: g, values: {}, cards: [], score: {} }, Object.assign({ page: M.DIAG_PAGE, mode: 'main', values: {} }, more), A, 0);
+        // (the black look: every list is under the finger, so the page is drawn again further down its lists until all of it was seen)
+        const UIK = require(path.join(__dirname, '..', 'lib', 'ui')), lists = ['diagfound', 'diag|checks', 'diag|setup'].concat(more.diagSel ? ['diag|lanes|' + more.diagSel] : []);
+        for (let y = 0; y <= 2400; y += 300) { lists.forEach((k) => UIK.scrollTo(k, y)); VIEW.draw(cv, { demo: true, caps: M.ALL_CAPS, diag: g, values: {}, cards: [], score: {} }, Object.assign({ page: M.DIAG_PAGE, mode: 'main', values: {} }, more), A, 0); }
+        lists.forEach((k) => UIK.scrollTo(k, 0));
         return { all: texts.join(' | '), keys: keys, got: got };
     };
     const one = drawn({}), key = one.keys.filter((k) => /^diagc\|/.test(k[0]))[0][0].slice(6);

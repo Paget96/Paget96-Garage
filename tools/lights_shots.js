@@ -78,7 +78,7 @@ v.night = true; shot('ambient-night', { tab: 0 }); v.night = false;
     shot('ambient-power', { tab: 0 }); v.ambient.scene = before; v.power = false;
     const { Pin } = require('../lib/pin'); v.lock = new Pin({ now: () => 0, load: () => ({ salt: 'a', hash: 'b' }), save() {} }); v.lock.ask('open'); v.lock.key('1'); v.lock.key('2');
     shot('pin', { tab: 0 }); v.lock = null; }
-v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [255, 30, 20], bright: 90 } }; shot('ambient-turned', { tab: 0 }, 1); v.regionColours = {}; v.view = { yaw: 150, pitch: 35, roll: 0 }; v.beat = 0; v.preset = 6; shot('party', { tab: 1 }, 0.25); v.preset = 0; v.beat = 13; v.view = null;
+v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [255, 30, 20], bright: 90 } }; if (P.blackView) P.blackView.cabin = true; shot('ambient-turned', { tab: 0 }, 1); if (P.blackView) P.blackView.cabin = false; v.regionColours = {}; v.view = { yaw: 150, pitch: 35, roll: 0 }; v.beat = 0; v.preset = 6; shot('party', { tab: 1 }, 0.25); v.preset = 0; v.beat = 13; v.view = null;
 // a body controller that flashes the high beam only (a BCP_SP21): Flash alone
 Object.assign(v, { armed: true, presets: PF.inGroup('Flash', { mine: [] }).filter((q) => q.kind === 'flash' && /both|police/.test(q.pattern)), preset: 0, group: 'Flash', beat: 0, view: { yaw: 150, pitch: 35, roll: 0 }, lamps: { running: null, flashOnly: true } });
 shot('shows-high-beam', { tab: 1 }, 0.25);
@@ -87,6 +87,12 @@ Object.assign(v, { armed: false, presets: PF.inGroup('Party', { mine: [] }), gro
     shot('party-edit', { tab: 1 }, 0.25); Object.assign(v, { presets: PF.inGroup('Party', { mine: [] }), preset: 0, group: 'Party', edit: false, playing: false, beat: 13 }); void m; }
 v.live = { on: true, rows: [['Left headlight, channel 1', '75 %', true], ['Left headlight, channel 9', '41 %', true], ['Right headlight, channel 1', '75 %', true], ['Body controller outputs on', '6', false]] };
 shot('outside', { tab: 2 });
+// the black look: the car turned to its tail (a tap, or a rear setting touched), the lamps as read, a show seen from behind
+if (P.blackView) {
+    P.blackView.out = 2; shot('outside-rear', { tab: 2 }); P.blackView.out = 0;
+    v.outTab = 1; shot('outside-lamps-now', { tab: 2 }); v.outTab = 0;
+    P.blackView.show = 0; v.preset = 3; v.beat = 2; v.playing = true; shot('shows-rear', { tab: 1 }, 0.25); P.blackView.show = 0; v.preset = 0; v.beat = 13; v.playing = false;
+}
 // the coding read (coding.js): reading, then the codes to photograph
 v.coding = { state: { running: true, unit: 'Body controller', done: 1700, total: 12291, found: 38, did: 0x36A4, t0: Date.now() - 300000, d0: 0, plan: [{ k: '40', name: 'Body controller', state: 'search', base: 0, total: 4096, found: 38 }, { k: '43', name: 'Left headlight', state: 'next', base: 0, total: 4096, found: 0 }, { k: '44', name: 'Right headlight', state: 'next', base: 0, total: 4096, found: 0 }, { k: '12', name: 'Engine unit', state: 'next', base: 0, total: 3, found: 0 }] }, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }] };
 shot('coding', { page: 'coding', tab: 2 });

@@ -19,6 +19,8 @@ const isNum = (x) => typeof x === 'number' && isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const out3 = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
 const lit = { literal: true };
+// the black look: no type under 22, wider sides for it
+const bk = () => !!UI.look.black, Z = (n) => (bk() ? Math.max(22, n) : n);
 
 /** The angle's colour, the same on the ground, the marks and the numbers: the accent, orange round 32, red from 55. */
 const HOT = '#ffab1f', TOP = '#ff3b2f';
@@ -76,8 +78,8 @@ function bar(cv, x, y, w, part, col) {
 /** Name, number and a bar of how much of the most it is. */
 function meter(cv, x, y, w, name, value, unit, part, col, d) {
     const t = isNum(value) ? value.toFixed(d || 0) : '--';
-    const vw = cv.text(t + unit, x + w, y, 20, C.strong, { font: 'bold', align: 'right', literal: true });
-    UI.fitText(cv, name, x, y, 15, C.sub, { font: 'label', literal: true, up: 8 }, w - vw - 10);
+    const vw = cv.text(t + unit, x + w, y, Z(20), C.strong, { font: 'bold', align: 'right', literal: true });
+    UI.fitText(cv, name, x, y, Z(15), C.sub, { font: 'label', literal: true, up: 8 }, w - vw - 10);
     bar(cv, x, y + 10, w, part, col || C.accent);
 }
 /** Half a dial round the number: 0 in the middle, 90 at each end, the best slide's angle marked both ways. */
@@ -90,7 +92,7 @@ function dial(cv, cx, cy, r, angle, best, col) {
     for (let d = -90; d <= 90; d += 10) {
         const big = d % 30 === 0, on = Math.abs(angle) > 0.8 && (angle > 0 ? d <= 0 && d >= p(angle) : d >= 0 && d <= p(angle));
         tick(d, r + 4, r + (big ? 12 : 8), big ? 2 : 1.3, on ? col : UI.withAlpha(C.text, big ? 0.6 : 0.28));
-        if (big && d && Math.abs(d) < 90) { const q = at(d, r + 22); cv.text(String(Math.abs(d)), q[0], q[1] + 4, 13, on ? col : C.soft, { font: 'label', align: 'center', literal: true }); }
+        if (big && d && Math.abs(d) < 90) { const q = at(d, r + 22); cv.text(String(Math.abs(d)), q[0], q[1] + 4, Z(13), on ? col : C.soft, { font: 'label', align: 'center', literal: true }); }
     }
     if (Math.abs(angle) > 0.8) {
         const a0 = Math.min(0, p(angle)), a1 = Math.max(0, p(angle)), e = at(p(angle), r - th / 2);
@@ -135,29 +137,33 @@ function sides(cv, o, d, best, B) {
     if (a > 3) L.glow(cv, cx, cy - 18, r * 1.15, r * 0.9, col, clamp(a / 60, 0.1, 0.5));
     dial(cv, cx, cy, r, known ? d.angle : 0, best ? best.peak : null, col);
     cv.text(known ? a.toFixed(0) + '°' : dash, cx + (known ? 7 : 0), cy + 4, Math.min(64, r * 0.74), known ? (a >= S.ON_DEG ? UI.mix(col, '#ffffff', UI.look.theme === 'light' ? 0 : 0.35) : C.strong) : C.dim, { font: 'num', align: 'center', literal: true });
-    cv.text(!d ? 'no signal' : !known ? 'not known yet' : a < 3 ? 'straight' : d.angle > 0 ? 'nose left' : 'nose right', cx, cy + 27, 15, C.soft, { align: 'center', font: 'label', literal: true });
+    cv.text(!d ? 'no signal' : !known ? 'not known yet' : a < 3 ? 'straight' : d.angle > 0 ? 'nose left' : 'nose right', cx, cy + 27, Z(15), C.soft, { align: 'center', font: 'label', literal: true });
     // three numbers side by side
     const y0 = cy + 62, cw = iw / 3;
     [known || !d ? ['Counter', known ? d.counter.toFixed(0) + '°' : dash] : ['Steering', isNum(d.road) ? Math.abs(d.road).toFixed(0) + '°' : dash], ['Turn °/s', d && isNum(d.turn) ? Math.abs(d.turn).toFixed(0) : dash], ['Side g', d && isNum(d.g) ? Math.abs(d.g).toFixed(2) : dash]].forEach((q, i) => {
+        if (bk()) {   // one under the other: three names at 22 do not fit side by side
+            const yy = y0 + 6 + i * 34, vw = cv.text(q[1], X + w - pad, yy, 24, C.strong, { font: 'bold', align: 'right', literal: true });
+            UI.fitText(cv, q[0], X + pad, yy, 22, UI.blackInk(0.82), { font: 'label', literal: true }, iw - vw - 12); return;
+        }
         const mx = X + pad + cw * (i + 0.5);
-        UI.fitText(cv, q[0], mx, y0, 14, C.sub, { font: 'label', align: 'center', literal: true }, cw - 6);
+        UI.fitText(cv, q[0], mx, y0, Z(14), C.sub, { font: 'label', align: 'center', literal: true }, cw - 6);
         cv.text(q[1], mx, y0 + 27, 24, C.strong, { font: 'bold', align: 'center', literal: true });
         if (i) cv.line(X + pad + cw * i, y0 - 10, X + pad + cw * i, y0 + 28, 1, UI.withAlpha(C.text, 0.18));
     });
-    const ty = y0 + 46, th = T + H - 18 - ty;
+    const ty = y0 + (bk() ? 100 : 46), th = T + H - 18 - ty;
     if (th > 30) trace(cv, X + pad, ty, iw, Math.min(130, th), d && d.trail || []);
     // right
     const x = R - w, sp = d && isNum(d.kmh) ? U.speed(d.kmh) : null, tx = isNum(sp) ? sp.toFixed(0) : dash;
     UI.card(cv, x, T, w, H, 'Speed', { info: o.info.slipTyres });
     const nw = cv.textWidth(tx, 70, { font: 'num', literal: true });
     cv.text(tx, x + pad, T + 104, 70, C.strong, { font: 'num', literal: true });
-    cv.text(U.speedU, x + pad + nw + 8, T + 104, 18, C.soft, lit);
+    cv.text(U.speedU, x + pad + nw + 8, T + 104, Z(18), C.soft, lit);
     bar(cv, x + pad, T + 120, iw, d ? d.kmh / 140 : 0, C.accent);
-    const ry = T + 160, rs = Math.min(48, (H - 260) / 3);
+    const ry = T + 160, rs = Math.min(bk() ? 60 : 48, (H - 260) / 3);
     meter(cv, x + pad, ry, iw, 'Front tyres slip', d ? d.front : null, '°', d ? d.front / 60 : 0, colour(d ? d.front * 1.6 : 0));
     meter(cv, x + pad, ry + rs, iw, 'Rear tyres slip', d ? d.rear : null, '°', d ? d.rear / 60 : 0, col);
     const sy = ry + 2 * rs, n = 12, bw = (iw - (n - 1) * 4) / n, on = d ? Math.round(d.steady * n) : 0;
-    cv.text('Held steady', x + pad, sy, 15, C.sub, { font: 'label', literal: true });
+    cv.text('Held steady', x + pad, sy, Z(15), C.sub, { font: 'label', literal: true });
     if (on) L.glow(cv, x + pad + on * (bw + 4) / 2, sy + 15, on * (bw + 4) * 0.62, 18, C.accent, 0.35);
     for (let i = 0; i < n; i++) cv.roundRect(x + pad + i * (bw + 4), sy + 9, bw, 12, 2, i < on ? UI.mix(C.accent, C.green, i / n) : UI.withAlpha(C.text, 0.12));
     return { x: x + pad, w: iw, y: sy + 46, bottom: T + H };
@@ -167,7 +173,7 @@ function score(cv, cx, y, points, mult, fill, pop, toasts, now, right) {
     const tx = thousands(points), size = 66 + 8 * pop, w = cv.textWidth(tx, size, { font: 'num', literal: true }), col = mult >= 4 ? TOP : mult >= 2 ? HOT : C.accent, lw = Math.max(150, w / 2 + 50);
     cv.text(tx, cx, y + 50, size, C.text, { font: 'num', align: 'center', literal: true });
     multRing(cv, cx + w / 2 + 48, y + 27, mult, fill, pop);
-    cv.text('points', cx - w / 2 - 14, y + 48, 16, C.soft, { font: 'label', align: 'right', literal: true });
+    cv.text('points', cx - w / 2 - 14, y + 48, Z(16), C.soft, { font: 'label', align: 'right', literal: true });
     // a line of light under them, in the multiplier's colour
     L.glow(cv, cx, y + 66, lw * 1.1, 20, col, 0.6 + 0.4 * pop);
     for (let i = 0; i < 8; i++) { const h = lw * (1 - i * 0.11); cv.roundRect(cx - h, y + 65, 2 * h, 2, 1, UI.withAlpha(col, 0.22)); }
@@ -175,11 +181,11 @@ function score(cv, cx, y, points, mult, fill, pop, toasts, now, right) {
         const u = (now - q.t) / 2200;
         if (u >= 1) return;
         const a = Math.min(1, u * 10) * clamp((1 - u) * 4, 0, 1) * (1 - i * 0.18), dx = (1 - out3(u * 7)) * 70, ty = y + 22 + i * 32;
-        const t1 = q.text, t2 = '+' + thousands(q.points), w1 = cv.textWidth(t1, 18, { font: 'label', literal: true }), w2 = cv.textWidth(t2, 18, { font: 'bold', literal: true }), x0 = right - w1 - 12 - w2 + dx - 10;
+        const t1 = q.text, t2 = '+' + thousands(q.points), w1 = cv.textWidth(t1, Z(18), { font: 'label', literal: true }), w2 = cv.textWidth(t2, Z(18), { font: 'bold', literal: true }), x0 = right - w1 - 12 - w2 + dx - 10;
         cv.roundRect(x0 - 14, ty - 19, w1 + w2 + 36, 27, 4, UI.look.theme === 'light' ? [255, 255, 255, Math.round(170 * a)] : [4, 12, 28, Math.round(150 * a)]);
         cv.roundRect(x0 - 14, ty - 19, 3, 27, 1.5, UI.withAlpha(HOT, a));
-        cv.text(t1, x0, ty, 18, UI.withAlpha(C.text, a), { font: 'label', literal: true });
-        cv.text(t2, x0 + w1 + 12, ty, 18, UI.withAlpha(C.amber, a), { font: 'bold', literal: true });
+        cv.text(t1, x0, ty, Z(18), UI.withAlpha(C.text, a), { font: 'label', literal: true });
+        cv.text(t2, x0 + w1 + 12, ty, Z(18), UI.withAlpha(C.amber, a), { font: 'bold', literal: true });
     });
 }
 /** What the slide was worth, for a few seconds after it. */
@@ -190,7 +196,7 @@ function result(cv, cx, y, e, U, u) {
     cv.roundRect(x, yy, w, h, 16, UI.look.theme === 'light' ? [255, 255, 255, 225] : [6, 16, 34, 205]);
     cv.strokeRoundRect(x, yy, w, h, 16, 1.5, UI.withAlpha(spin ? C.red : C.accent, 0.6));
     cv.text(spin ? 'Spin' : q.record ? 'New best: ' + g.name.toLowerCase() : g.name, cx, yy + 34, 23, spin ? C.red : q.record ? C.green : C.text, { font: 'bold', align: 'center', literal: true });
-    if (spin) cv.text('No points for this one.', cx, yy + 72, 18, C.soft, { font: 'label', align: 'center', literal: true });
+    if (spin) cv.text('No points for this one.', cx, yy + 72, Z(18), C.soft, { font: 'label', align: 'center', literal: true });
     else {
         for (let i = 0; i < 5; i++) { const s = out3((u * END_MS - 250 - i * 130) / 260), on = i < g.stars; star(cv, x + 60 + i * 34, yy + 68, 13 * (on ? 0.3 + 0.7 * s : 0.8), on && s > 0 ? C.amber : UI.withAlpha(C.text, 0.16)); }
         cv.text(thousands(e.points * out3(u * END_MS / 900)), x + w - 36, yy + 80, 40, C.strong, { font: 'num', align: 'right', literal: true });
@@ -198,11 +204,11 @@ function result(cv, cx, y, e, U, u) {
     // a slide whose numbers cannot be trusted (slide.js T416) says why instead of its changes of side: it is never a best
     const doubt = !spin && q.doubt && q.doubt.length ? S.DOUBT[q.doubt[0]] + ', no best' : null;
     const bits = [Math.round(q.peak) + '° ' + (q.left ? 'left' : 'right'), q.secs.toFixed(1) + ' s', U.imp ? Math.round(q.metres * 3.28084) + ' ft' : q.metres + ' m', doubt || (q.links === 1 ? '1 change of side' : q.links + ' changes of side')];
-    cv.text(bits.join('   '), cx, yy + h - 17, 16, C.soft, { font: 'label', align: 'center', literal: true });
+    cv.text(bits.join('   '), cx, yy + h - 17, Z(16), C.soft, { font: 'label', align: 'center', literal: true });
     cv.alpha(1);
 }
 
-const boxOf = () => { const T = UI.CONTENT_TOP, H = UI.hh(), L = UI.MARGIN, R = UI.W - UI.MARGIN; return { T: T, H: H, L: L, R: R, side: UI.pw(290), cx: (L + R) / 2, cy: T + H * 0.53 }; };
+const boxOf = () => { const T = UI.CONTENT_TOP, H = UI.hh(), L = UI.MARGIN, R = UI.W - UI.MARGIN; return { T: T, H: H, L: L, R: R, side: UI.pw(bk() ? 350 : 290), cx: (L + R) / 2, cy: T + H * 0.53 }; };
 const stage = (B) => ({ left: B.L + B.side - 40, right: B.R - B.side + 40, top: B.T - 6, bottom: B.T + B.H, paint: car3d().paint(), colour: colour });
 
 /* ---------- DSC and DTC (stability.js) ---------- */
@@ -210,15 +216,15 @@ const stage = (B) => ({ left: B.L + B.side - 40, right: B.R - B.side + 40, top: 
 const DSC = [['on', 'DSC on'], ['dtc', 'DTC'], ['off', 'DSC off']];
 /** The three buttons under the car, the mode the car is in filled; before they are turned on, one button that asks. */
 function dscButtons(cv, m, B, now) {
-    const ds = m.ds, y = B.T + B.H - 50, gap = 10, wide = (t) => Math.ceil(cv.textWidth(t, 17, { font: 'label' })) + 48;
+    const ds = m.ds, y = B.T + B.H - 50, gap = 10, wide = (t) => Math.ceil(cv.textWidth(t, Z(17), { font: 'label' })) + 48;
     if (!ds) return;
     if (m.setting('dscButtons') !== true) { UI.button(cv, B.cx - wide('DSC and DTC') / 2, y, 'DSC and DTC', () => { m.ui.dwarn = true; }, { key: 'dlddsc' }); return; }
     const v = ds.view(now), still = v.can.dtc && v.can.off;
     const text = v.text || (!v.mode ? 'The car does not say how its DSC stands.' : still ? '' : 'DTC and DSC off: only while the car stands still.');
     if (text) {
-        const w = cv.textWidth(text, 16, { font: 'label', literal: true }) + 28;
+        const w = cv.textWidth(text, Z(16), { font: 'label', literal: true }) + 28;
         cv.roundRect(B.cx - w / 2, y - 38, w, 30, 15, UI.look.theme === 'light' ? [255, 255, 255, 200] : [6, 16, 34, 190]);
-        cv.text(text, B.cx, y - 17, 16, v.bad ? C.amber : C.soft, { font: 'label', align: 'center', literal: true });
+        cv.text(text, B.cx, y - 17, Z(16), v.bad ? C.amber : C.soft, { font: 'label', align: 'center', literal: true });
     }
     let x = B.cx - (DSC.reduce((s, q) => s + wide(q[1]), 0) + 2 * gap) / 2;
     DSC.forEach((q) => { x += UI.button(cv, x, y, q[1], () => ds.press(q[0], Steady.now()), { key: 'dlddsc' + q[0], filled: v.mode === q[0], disabled: !v.can[q[0]] && v.mode !== q[0] }) + gap; });
@@ -243,12 +249,12 @@ function pageLive(cv, m, o) {
         const line = no ? 'The car does not send its ' + no + ' now. Without it there is no angle.' : !s.ready ? 'Drive a few normal corners first: Datalog learns which way this car counts its sensors.'
             : s.list.length ? 'Ready. A slide counts from ' + S.ON_DEG + '°. Only on a closed course.'
                 : 'A slide counts from ' + S.ON_DEG + '° at ' + Math.round(o.U.speed(S.MIN_KMH)) + ' ' + o.U.speedU + ' or more. Only on a closed course, never on the road.';
-        UI.wrap(cv, line, 17, B.R - B.L - 2 * B.side - 80).slice(0, 2).forEach((ln, i) => cv.text(ln, B.cx, B.T + 26 + i * 23, 17, s.ready && !no ? C.soft : C.amber, { font: 'label', align: 'center', literal: true }));
+        UI.wrap(cv, line, Z(17), B.R - B.L - 2 * B.side - 80).slice(0, 2).forEach((ln, i) => cv.text(ln, B.cx, B.T + 26 + i * (bk() ? 30 : 23), Z(17), s.ready && !no ? C.soft : C.amber, { font: 'label', align: 'center', literal: true }));
     }
     // the best slide and the way to all of them
     const best = s.best;
     if (at.bottom - at.y > 96) {
-        cv.text('Best', at.x, at.y + 6, 15, C.sub, { font: 'label', literal: true });
+        cv.text('Best', at.x, at.y + 6, Z(15), C.sub, { font: 'label', literal: true });
         cv.text(best ? thousands(best.points) : '--', at.x + at.w, at.y + 6, 22, best ? C.green : C.dim, { font: 'bold', align: 'right', literal: true });
     }
     UI.button(cv, at.x, at.bottom - 62, 'Slides', () => { m.ui.drift = 'list'; }, { key: 'dldslides' });
@@ -263,9 +269,9 @@ function pageList(cv, m, o) {
     UI.card(cv, B.L, B.T, w, B.H, 'Slides and their points', { info: o.info.slides });
     const cols = [0.02, 0.13, 0.25, 0.34, 0.43, 0.6, 0.73].map((c) => B.L + Math.round(c * w)), top = B.T + 74, pitch = 50, n = Math.max(1, Math.floor((B.H - 130) / pitch));
     const rows = (best ? [best] : []).concat(s.list.slice().reverse().filter((q) => q !== best)).slice(0, n);
-    if (!rows.length) cv.text('No slide yet.', B.L + 22, top + 10, 18, C.dim, { font: 'label', literal: true });
+    if (!rows.length) cv.text('No slide yet.', B.L + 22, top + 10, Z(18), C.dim, { font: 'label', literal: true });
     rows.forEach((q, i) => {
-        const y = top + i * pitch, by = y + 12, cell = (t, k, c, f) => UI.fitText(cv, t, cols[k], by, 19, c || C.text, { font: f || 'label', literal: true }, (cols[k + 1] || B.R - 130) - cols[k] - 10);
+        const y = top + i * pitch, by = y + 12, cell = (t, k, c, f) => UI.fitText(cv, t, cols[k], by, Z(19), c || C.text, { font: f || 'label', literal: true }, (cols[k + 1] || B.R - 130) - cols[k] - 10);
         if (q === best) UI.listBand(cv, B.L + 12, y - 16, w - 24, 44);
         cell(q === best ? 'Best' : o.when(q.at), 0, q === best ? C.green : C.soft);
         cell(Math.round(q.peak) + '° ' + (q.left ? 'left' : 'right'), 1, null, 'bold'); cell(q.secs.toFixed(1) + ' s', 2);
@@ -331,7 +337,7 @@ function pagePlay(cv, m, o) {
     const si = SPEEDS.map((z) => z[0]).indexOf(play.speed);
     press('Speed ' + SPEEDS[si][1], () => { play.speed = SPEEDS[(si + 1) % SPEEDS.length][0]; }, 'dldspeed');
     press('From: ' + V[0].toLowerCase(), () => { play.view = (play.view + 1) % VIEWS.length; }, 'dldview');
-    if (at.bottom - at.y > 96) { cv.text(q === s.best ? 'Best slide' : o.when(q.at), at.x, at.y + 6, 16, C.soft, { font: 'label', literal: true }); }
+    if (at.bottom - at.y > 96) { cv.text(q === s.best ? 'Best slide' : o.when(q.at), at.x, at.y + 6, Z(16), C.soft, { font: 'label', literal: true }); }
     UI.button(cv, at.x, at.bottom - 62, 'Slides', () => { m.ui.drift = 'list'; play.at = null; }, { key: 'dldslides' });
     if (play.run) UI.motion();
 }

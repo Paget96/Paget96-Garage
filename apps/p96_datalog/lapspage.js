@@ -23,6 +23,8 @@ const gap = (x, d) => { const v = x.toFixed(d); return Number(v) === 0 ? (0).toF
 /** A lap's gap to the best as the two times are shown, so the three numbers always add up. */
 const behind = (a, b) => gap((Math.round(a * 100) - Math.round(b * 100)) / 100, 2);
 const lit = { literal: true };
+// the black look: no type under 22, the car's place and the lap in the ambient light
+const bk = () => !!UI.look.black, S = (n) => (bk() ? Math.max(22, n) : n), ACC = () => (bk() ? UI.amb(1, true) : C.accent);
 
 /** A place for points in metres (x east, y north): as large as they fit the box, turned a quarter when that is larger. */
 function fit(pts, x, y, w, h) {
@@ -109,10 +111,10 @@ function drawTrack(cv, tr, to, parts, rest) {
     const s = to(tr.pts[0]), e = to(tr.pts[2]), dx = e[0] - s[0], dy = e[1] - s[1], k = 15 / Math.max(0.001, Math.sqrt(dx * dx + dy * dy));
     cv.line(s[0] - dy * k, s[1] + dx * k, s[0] + dy * k, s[1] - dx * k, 4, C.text);
 }
-const carDot = (cv, p) => { cv.circle(p[0], p[1], 18, UI.withAlpha(C.accent, 0.25)); cv.circle(p[0], p[1], 10, C.accent); };
+const carDot = (cv, p) => { cv.circle(p[0], p[1], 18, UI.withAlpha(ACC(), 0.25)); cv.circle(p[0], p[1], 10, ACC()); };
 const length = (U, m) => (U.imp ? (m / 1609.344).toFixed(2) + ' mi' : (m / 1000).toFixed(2) + ' km');
 
-function lines(cv, str, x, y, w, col) { UI.wrap(cv, str, 18, w).forEach((ln, i) => cv.text(ln, x, y + i * 26, 18, col || C.dim, lit)); }
+function lines(cv, str, x, y, w, col) { UI.wrap(cv, str, S(18), w).forEach((ln, i) => cv.text(ln, x, y + i * (bk() ? 30 : 26), S(18), col || (bk() ? UI.blackInk(0.82) : C.dim), lit)); }
 
 function pageLaps(cv, m, o) {
     const T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN, h = UI.hh(), lw = UI.pw(744), x = L + lw + 14, w = R - x, U = o.U, I = o.info, l = m.laps(), v = l.view(m.lapNow());
@@ -131,7 +133,7 @@ function pageLaps(cv, m, o) {
         cv.text('learning, ' + length(U, run), L + lw - 22, T + h - 32, 22, C.soft, { align: 'right', literal: true });
     } else {
         const to = fit(l.track.pts, box[0], box[1], box[2], box[3]), plain = '#7fa3cf';
-        drawTrack(cv, l.track, to, v.parts.map((p) => [p[0], p[1], p[2] === null ? C.accent : p[2] <= 0 ? C.green : C.amber]), plain);
+        drawTrack(cv, l.track, to, v.parts.map((p) => [p[0], p[1], p[2] === null ? ACC() : p[2] <= 0 ? C.green : C.amber]), plain);
         if (v.ghost !== null) { const b = place(l.track, to, v.ghost); cv.circle(b[0], b[1], 8, UI.withAlpha(C.dim, 0.9)); }
         if (v.running) carDot(cv, place(l.track, to, v.s / l.track.len)); else if (v.car && !v.lost) carDot(cv, to(v.car));
         cv.text(length(U, l.track.len) + ', learned on your first lap', L + 22, T + h - 18, 22, C.soft, lit);
@@ -144,10 +146,10 @@ function pageLaps(cv, m, o) {
     const right = x + w - 26, ahead = isNum(v.delta) ? UI.glide('dllapd', v.delta) : null, level = ahead !== null && Math.abs(ahead) < 0.005, good = ahead !== null && ahead <= 0, dcol = level ? C.text : good ? C.green : C.amber;
     if (ahead !== null) {
         cv.text(gap(ahead, 2), right, T + 122 * k, Math.round(72 * k), dcol, { font: 'num', align: 'right', literal: true });
-        cv.text(level ? 'level with your best' : good ? 'ahead of your best' : 'behind your best', right, T + 156 * k, 18, C.dim, { align: 'right', literal: true });
+        cv.text(level ? 'level with your best' : good ? 'ahead of your best' : 'behind your best', right, T + 156 * k, S(18), C.dim, { align: 'right', literal: true });
     } else {
         const say = l.state === 'off' ? 'no session' : l.state === 'learn' ? 'learning the track' : !v.fresh ? 'no position' : v.far ? 'away from the track' : !v.running ? 'starts at the line' : 'no best lap yet';
-        cv.text(say, right, T + 156 * k, 18, C.dim, { align: 'right', literal: true });
+        cv.text(say, right, T + 156 * k, S(18), C.dim, { align: 'right', literal: true });
     }
     // a second behind (left) to a second ahead (right)
     const bx = x + 22, bw = w - 44, mid = bx + bw / 2, yb = T + 186 * k;
@@ -163,7 +165,7 @@ function pageLaps(cv, m, o) {
         // name, number, its line right under it, as every card (they stood at the card's foot, far from the name)
         const ny = Math.min(cy + ch - 56, cy + 100);
         cv.text(lapTime(q[1], 2), cx + 20, ny, 44, isNum(q[1]) ? C.text : C.dim, { font: 'num', literal: true });
-        UI.fitText(cv, q[2], cx + 20, ny + 32, 18, q[3] === C.dim && isNum(q[1]) ? C.sub : q[3], lit, cw - 30);
+        UI.fitText(cv, q[2], cx + 20, ny + 32, S(18), q[3] === C.dim && isNum(q[1]) ? C.sub : q[3], lit, cw - 30);
     });
 }
 
@@ -174,30 +176,30 @@ function pageTimes(cv, m, o) {
         const lo = Math.min.apply(null, B.v), hi = Math.max.apply(null, B.v), parts = [], K = 60;
         for (let i = 0; i < K; i++) parts.push([i / K, Math.min(1, (i + 1.15) / K), UI.mix(C.red, C.green, hi > lo ? (B.v[Math.round((i + 0.5) * N / K)] - lo) / (hi - lo) : 0.5)]);
         drawTrack(cv, l.track, fit(l.track.pts, L + 34, T + 70, lw - 68, h - 170), parts);
-        const sw = cv.textWidth('slow', 16, lit);
-        cv.text('slow', L + 22, T + h - 22, 16, C.red, lit); cv.text('fast', L + 42 + sw, T + h - 22, 16, C.green, lit);
-        cv.text(Math.round(U.speed(lo)) + ' to ' + Math.round(U.speed(hi)) + ' ' + U.speedU, L + lw - 22, T + h - 22, 18, C.text, { font: 'bold', align: 'right', literal: true });
+        const sw = cv.textWidth('slow', S(16), lit);
+        cv.text('slow', L + 22, T + h - 22, S(16), C.red, lit); cv.text('fast', L + 42 + sw, T + h - 22, S(16), C.green, lit);
+        cv.text(Math.round(U.speed(lo)) + ' to ' + Math.round(U.speed(hi)) + ' ' + U.speedU, L + lw - 22, T + h - 22, S(18), C.text, { font: 'bold', align: 'right', literal: true });
     } else lines(cv, 'Your fastest lap shows here, coloured by how fast you were at each place.', L + 22, T + 84, lw - 44);
     const n = l.laps.length;
     UI.card(cv, x, T, w, h, n ? 'Session, ' + n + (n === 1 ? ' lap' : ' laps') : 'Session', { info: I.lapList });
     if (l.state === 'off') UI.button(cv, x + 22, T + h - 58, 'Start a session', () => l.begin(false), { key: 'dllapstart2', filled: true });
     else UI.button(cv, x + 22, T + h - 58, 'New session', () => { m.ui.lapnew = true; }, { key: 'dllapnew' });
     if (!n) { lines(cv, l.state === 'off' ? 'No session yet.' : 'No whole lap yet.', x + 22, T + 84, w - 44); return; }
-    const X = [22, 0.168 * w, 0.427 * w, 0.608 * w, 0.789 * w], pitch = 38, rows = Math.max(3, Math.floor((h - 158) / pitch)), sec = l.bestSec(), same = (a, b) => Math.abs(a - b) < 1e-9;
-    ['Lap', 'Time', 'Sector 1', 'Sector 2', 'Sector 3'].forEach((q, i) => cv.text(q, x + X[i], T + 78, 16, C.dim, lit));
+    const X = [22, 0.168 * w, 0.427 * w, 0.608 * w, 0.789 * w], pitch = bk() ? 44 : 38, rows = Math.max(3, Math.floor((h - 158) / pitch)), sec = l.bestSec(), same = (a, b) => Math.abs(a - b) < 1e-9;
+    ['Lap', 'Time', 'Sector 1', 'Sector 2', 'Sector 3'].forEach((q, i) => cv.text(q, x + X[i], T + 78, S(16), C.dim, lit));
     // the newest laps; the best one first when it is not among them
     let list = l.laps.slice(-rows);
     if (list.every((q) => q.n !== B.n)) { const b = l.laps.filter((q) => q.n === B.n)[0]; if (b) list = [b].concat(list.slice(1)); }
     list.forEach((q, i) => {
         const y = T + 114 + i * pitch, best = q.n === B.n;
         cv.fillRect(x + 22, y - 27, w - 44, 1, C.hair);
-        cv.text(String(q.n), x + X[0], y, 20, best ? C.green : C.dim, lit);
+        cv.text(String(q.n), x + X[0], y, S(20), best ? C.green : C.dim, lit);
         cv.text(lapTime(q.time, 2), x + X[1], y, 24, best ? C.green : C.text, { font: 'bold', literal: true });
-        q.sec.forEach((s, j) => cv.text(s.toFixed(1), x + X[2 + j], y, 20, same(s, sec[j]) ? C.green : C.text, lit));
-        cv.text(best ? 'best' : behind(q.time, B.time), x + w - 24, y, 20, best ? C.green : C.dim, { align: 'right', literal: true });
+        q.sec.forEach((s, j) => cv.text(s.toFixed(1), x + X[2 + j], y, S(20), same(s, sec[j]) ? C.green : C.text, lit));
+        cv.text(best ? 'best' : behind(q.time, B.time), x + w - 24, y, S(20), best ? C.green : C.dim, { align: 'right', literal: true });
     });
     const could = l.couldBe();
-    if (could) cv.text('could be ' + lapTime(could, 2) + ' with your best sectors', x + w - 24, T + h - 30, 18, C.dim, { align: 'right', literal: true });
+    if (could) cv.text('could be ' + lapTime(could, 2) + ' with your best sectors', x + w - 24, T + h - 30, S(18), C.dim, { align: 'right', literal: true });
 }
 
 function newSession(m) {
@@ -223,7 +225,7 @@ function trackArt(cv, x, y, w, h, t) {
     const s = q(0), e = q(0.006), dx = e[0] - s[0], dy = e[1] - s[1], k = 13 / Math.sqrt(dx * dx + dy * dy);
     cv.line(s[0] - dy * k, s[1] + dx * k, s[0] + dy * k, s[1] - dx * k, 4, C.text);
     const g = q(u + off); cv.circle(g[0], g[1], 7, UI.withAlpha(C.dim, 0.9));
-    const c = q(u); cv.circle(c[0], c[1], 15, UI.withAlpha(C.accent, 0.25)); cv.circle(c[0], c[1], 8, C.accent);
+    const c = q(u); cv.circle(c[0], c[1], 15, UI.withAlpha(ACC(), 0.25)); cv.circle(c[0], c[1], 8, ACC());
     cv.text(lapTime(u * 96, 1, true), x + w / 2, y + h - 22, 34, C.text, { font: 'num', align: 'center', literal: true });
 }
 

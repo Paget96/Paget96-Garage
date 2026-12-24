@@ -777,7 +777,8 @@ test('fault details: every snapshot record (at most 8, 3 s each), refusals and s
     const mixed = recs.map((r, i) => Object.assign({}, r, { did: 0x4000 + i }));
     const tc2 = textCanvas();
     VIEW.draw(tc2.cv, S, { page: 1, mode: 'main', mem: 'fault', first: 0, detail: d, context: M.contextRows({ records: mixed, snapshot: mixed[0] }) }, A, 0);
-    assert.ok(tc2.texts.indexOf('and 3 more records') >= 0 && tc2.texts.indexOf('03 10') >= 0, tc2.texts.join(' | '));
+    // (the black look: the detail scrolls, so every record is in the list instead of three and a count)
+    assert.ok((tc2.texts.indexOf('and 3 more records') >= 0 || tc2.texts.some((x) => /^Record 5/.test(x))) && tc2.texts.indexOf('03 10') >= 0, tc2.texts.join(' | '));
 });
 test('clear goes to each ticked unit, never to all units at once; readiness reads only 01 01 / 01 41', async () => {
     const sent = [];
@@ -1294,10 +1295,13 @@ test('Self check page (T497): a Check button before the first run, then twelve r
     S.check = { rows: null, at: null, running: false };
     const tc = textCanvas();
     VIEW.draw(tc.cv, S, { page: M.SELFCHECK_PAGE, mode: 'main', values: {} }, A, 0);
-    ['Check', 'Tap Check to run it.'].forEach((s) => assert.ok(tc.texts.indexOf(s) >= 0, s + ' in ' + tc.texts.join(' | ')));
+    // (before the first run the twelve checks stand there in grey, as not yet run: owner 2026-12-24)
+    ['Check', 'Internet uplink', 'Clock', 'NOT RUN YET'].forEach((s) => assert.ok(tc.texts.indexOf(s) >= 0, s + ' in ' + tc.texts.join(' | ')));
     S.check = { rows: SC.rows({ link: { ok: true, value: true } }), at: Date.now(), running: false };
-    const tc2 = textCanvas();
-    VIEW.draw(tc2.cv, S, { page: M.SELFCHECK_PAGE, mode: 'main', values: {} }, A, 0);
+    const tc2 = textCanvas(), UIK = require(path.join(__dirname, '..', 'lib', 'ui'));
+    // (the black look: the rows are under the finger, so the page is drawn again further down the list until all of it was seen)
+    for (let y = 0; y <= 2400; y += 300) { UIK.scrollTo('selfcheck', y); VIEW.draw(tc2.cv, S, { page: M.SELFCHECK_PAGE, mode: 'main', values: {} }, A, 0); }
+    UIK.scrollTo('selfcheck', 0);
     ['Check again', 'Internet uplink', 'Diagnostic link', 'Screen', 'OK', 'NOT CHECKED', 'open'].forEach((s) => assert.ok(tc2.texts.indexOf(s) >= 0, s + ' in ' + tc2.texts.join(' | ')));
 });
 

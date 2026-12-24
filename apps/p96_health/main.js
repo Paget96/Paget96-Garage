@@ -689,7 +689,7 @@ mgu.run({
                 for (let i = 0; i < order.length; i++) {
                     const src = order[i], raw = src === 'cluster' ? await link.clusterOdometer() : await link.readOdometer();
                     const km = src === 'cluster' ? M.parseClusterOdometer(raw) : M.parseOdometer(raw);
-                    if (km != null) { P.odo = { km: km, at: Date.now(), counted: P.km, src: src }; odoState = null; odoRefused[src] = 0; save(); return; }
+                    if (km != null) { P.odo = { km: km, at: Date.now(), counted: P.km, src: src }; if (!P.odo0 || P.odo0.km > km) P.odo0 = { km: km, at: P.odo.at }; odoState = null; odoRefused[src] = 0; save(); return; }
                     if (refusal(raw)) odoRefused[src]++;
                 }
                 odoState = M.ODO_SOURCES.every((src) => odoRefused[src] >= M.ODO_REFUSED) ? 'unsupported' : 'error';
@@ -1380,7 +1380,7 @@ mgu.run({
             S.reading = reading;
             if (d) S.checkedText = 'checked 2 min ago';
             else S.checkedText = lastScanAt ? 'checked ' + (now - lastScanAt < 60000 ? 'just now' : Math.round((now - lastScanAt) / 60000) + ' min ago') : reading ? 'checking...' : 'not checked yet';
-            S.faultMsg = faultMsg; S.faultMsgColor = faultMsgColor; S.serviceMsg = serviceMsg; S.serviceMsgColor = serviceMsgColor;
+            S.faultMsg = faultMsg; S.faultMsgColor = faultMsgColor; S.serviceMsg = serviceMsg; S.serviceMsgColor = serviceMsgColor; S.kmYear = useDemo() ? null : M.kmPerYear(P.odo0, P.odo);
             S.savedText = savedText;
             S.check = { rows: check.rows, at: check.at, running: check.running };   // the head unit's own, demo or not
             S.tyreSets = M.tyreSetsOf(P.tyreSets);                        // your own, the same with the demo on (T231)
@@ -1484,6 +1484,7 @@ mgu.run({
         }
 
         const A = {
+            wheel: (w) => { V.wheel = w; A.tab(4); },
             tab: (i) => { V.page = i; V.detail = null; V.diagSel = null; V.diagSetup = false; if (i === M.RULES_PAGE && P.rulesUnseen) { P.rulesUnseen = 0; save(); } watchReadiness(); watchOdometer(); watchEngine(); watchCharging(); watchHeadUnit(); watchMdiff(); watchZf(); watchComfort(); watchFinder(); changed(); },
             hunterRun: () => { if (hunt.running) hunt.stop(); else { hunt.run(Steady.now()); finder.snaps = { on: [], off: [] }; } watchFinder(); changed(); },
             hunterMark: () => { hunt.mark(Steady.now()); changed(); },
@@ -1619,7 +1620,7 @@ mgu.run({
                 save(); changed();
             },
             addPart: () => {
-                const dlg = { label: 'Add a part', title: 'Pick what you plan to change', w: 1080, h: 460, pick: [] };
+                const dlg = Object.assign({ label: 'Add a part', title: 'Pick what you plan to change', pick: [], note: UI.look.black ? 'Picked parts show on the Service page and in the report you share with your mechanic.' : undefined, noteQuiet: true }, VIEW.popupSize('part', { w: 1080, h: 460 }));
                 dlg.body = VIEW.addPartBody(S, { dialog: dlg }, A);
                 dlg.buttons = [{ label: 'Cancel', run: closeDialog }, { label: 'Add', kind: 'primary', run: () => {
                     dlg.pick.forEach((p) => { if (P.parts.indexOf(p) < 0) P.parts.push(p); P.partsOff = P.partsOff.filter((x) => x !== p); });
@@ -1807,31 +1808,22 @@ mgu.run({
             const byEngine = o.key === 'oil' || o.key === 'plugs';
             const step = def.unit === 'km' ? 500 : 1, min = def.unit === 'km' ? 1000 : 1, max = def.unit === 'km' ? 200000 : 10;
             const u = def.unit === 'km' ? 'km' : 'y';
+            const slMin = def.unit === 'km' ? 1000 : 1, slMax = def.unit === 'km' ? 60000 : 10, slStep = def.unit === 'km' ? 1000 : 1;
             const get = (k, d) => { const v = settings.get(k); return v == null ? d : v; };
             const bump = (k, d, dir, lo) => { settings.set(k, Math.max(lo, Math.min(max, get(k, d) + dir * step)), 'user'); changed(); };
-            const dlg = { label: 'Service interval', title: o.name, h: 470,
-                body: (cv, x, y, w, h) => {
-                    UI.wrap(cv, byEngine ? 'The engine unit counts this one itself: it starts again when the car\'s ' + (o.key === 'oil' ? 'oil service' : 'spark plug item') + ' is reset.'
-                        : 'Mark it done when the work was done: Health counts the km (or years) again from today.', 17, 560).forEach((ln, i) => cv.text(ln, x, y + 4 + i * 28, 17, UI.C.soft, { literal: true }));
-                    // yours and the factory's, each changeable; past yours a reminder every 500 km until it is done
-                    cv.text('Your interval', x, y + 120, 18, UI.C.text, { font: 'bold', literal: true });
-                    UI.stepper(cv, x + 360, y + 114, get(def.setting, def.every), { decimals: 0, unit: u, key: 'iv|' + o.key,
-                        onMinus: () => bump(def.setting, def.every, -1, min), onPlus: () => bump(def.setting, def.every, 1, min) });
-                    cv.text('Factory interval', x, y + 190, 18, UI.C.text, { font: 'bold', literal: true });
-                    UI.stepper(cv, x + 360, y + 184, get(def.facSetting, def.fac), { decimals: 0, unit: u, key: 'fv|' + o.key, text: get(def.facSetting, def.fac) ? undefined : 'None',
-                        onMinus: () => bump(def.facSetting, def.fac, -1, 0), onPlus: () => bump(def.facSetting, def.fac, 1, 0) });
-                    cv.text(def.unit === 'km' ? 'Past your interval: a reminder every ' + M.distText(M.REMIND_KM, settings.get('units')) + ' until it is done.' : 'Past your interval: a reminder every month until it is done.',
-                        x, y + 250, 15, UI.C.dim, { literal: true });
-                    // what the maintenance log holds for it (T231)
-                    const before = M.doneLine(P.doneLog, o.key, settings.get('units'));
-                    if (before) UI.fitText(cv, before, x, y + 280, 15, UI.C.dim, { literal: true }, w);
-                    // the km Health counts, last seen: no speed for 90 s while the engine runs (I171, T231)
+            const dlg = { label: 'Service interval', title: o.name, h: UI.look.black ? 560 : 470, w: UI.look.black ? 1100 : undefined,
+                // (the words and the two sliders are drawn by the view, so the pictures show this very dialog)
+                body: VIEW.intervalBody(() => {
                     const now = Steady.now(), stale = useDemo() || def.unit !== 'km' ? null : M.kmStale(live.speedAt, now, engineStopped());
-                    if (stale != null) UI.fitText(cv, live.speedAt ? 'Km last counted at ' + UI.T.hhmm(live.speedAt) + ': no speed from the car since.' : 'No speed from the car yet: the km are not counted.',
-                        x, y + (before ? 304 : 280), 15, UI.C.amber, { literal: true }, w);
-                    // the car's odometer, with where it comes from (T269): Done today writes it into the log when it is fresh
-                    if (def.unit === 'km') { const o = odoLine(); UI.fitText(cv, o.text, x, y + 280 + (before ? 24 : 0) + (stale != null ? 24 : 0), 15, o.color === 'ok' ? UI.C.green : UI.C.dim, { literal: true }, w); }
-                },
+                    return { key: o.key, byEngine: byEngine, engineItem: o.key === 'oil' ? 'oil service' : 'spark plug item', unit: u, km: def.unit === 'km',
+                        yours: get(def.setting, def.every), factory: get(def.facSetting, def.fac), slMin: slMin, slMax: slMax, slStep: slStep,
+                        bumpYours: (dir) => bump(def.setting, def.every, dir, min), bumpFactory: (dir) => bump(def.facSetting, def.fac, dir, 0),
+                        setYours: (v) => { settings.set(def.setting, v, 'user'); changed(); }, setFactory: (v) => { settings.set(def.facSetting, v, 'user'); changed(); },
+                        remind: def.unit === 'km' ? 'Past your interval: a reminder every ' + M.distText(M.REMIND_KM, settings.get('units')) + ' until it is done.' : 'Past your interval: a reminder every month until it is done.',
+                        before: M.doneLine(P.doneLog, o.key, settings.get('units')),
+                        stale: stale == null ? null : live.speedAt ? 'Km last counted at ' + UI.T.hhmm(live.speedAt) + ': no speed from the car since.' : 'No speed from the car yet: the km are not counted.',
+                        odo: def.unit === 'km' ? odoLine() : null };
+                }),
                 buttons: byEngine ? [{ label: 'Close', kind: 'primary', run: closeDialog }] : [{ label: 'Close', run: closeDialog }, { label: 'Done today', kind: 'primary', run: () => {
                     // a km count that stopped while the engine runs is not written into the log (I171, T231)
                     const stale = useDemo() || def.unit !== 'km' ? null : M.kmStale(live.speedAt, Steady.now(), engineStopped());
@@ -1863,11 +1855,12 @@ mgu.run({
                 sel: () => tyreSel,
                 pick: (k) => { tyreSel = k; changed(); },
                 step: step,
+                set: (axle, f, v) => put(M.tyreSet(P.tyreSets, tyreSel, axle, f, v)),      // a slider's place (the black look)
                 onCar: (on) => { const t = M.tyreSetsOf(P.tyreSets); t.on = on ? tyreSel : null; put(t); },
             };
-            openDialog({ label: 'Tyre sets', title: 'Your tyre sets', h: 470,
+            openDialog(Object.assign({ label: 'Tyre sets', title: 'Your tyre sets' }, VIEW.popupSize('tyres', { h: 470 }), {
                 body: VIEW.tyreSetsBody(() => P.tyreSets, () => ({ units: settings.get('units'), [UN.PRESS_KEY]: settings.get(UN.PRESS_KEY) }), h),   // the Pressure choice too (T719)
-                buttons: [{ label: 'Close', kind: 'primary', run: closeDialog }] });
+                buttons: [{ label: 'Close', kind: 'primary', run: closeDialog }] }));
         }
 
         /*
@@ -1898,9 +1891,9 @@ mgu.run({
                 closeDialog();
             };
             const b = build().baseline;
-            openDialog({ label: 'Baseline', title: b ? 'Since your baseline of ' + M.dayMonthYear(b.t) : 'No baseline yet', w: 1080, h: 520,
+            openDialog(Object.assign({ label: 'Baseline', title: b ? 'Since your baseline of ' + M.dayMonthYear(b.t) : 'No baseline yet' }, VIEW.popupSize('baseline', { w: 1080, h: 520 }), {
                 body: VIEW.baselineBody(() => (S && S.baseline) || null),
-                buttons: [{ label: 'Close', run: closeDialog }, { label: b ? 'Set again now' : 'Set baseline now', kind: 'primary', run: set }] });
+                buttons: [{ label: 'Close', run: closeDialog }, { label: b ? 'Set again now' : 'Set baseline now', kind: 'primary', run: set }] }));
         }
 
         let modSel = null;
@@ -1915,9 +1908,9 @@ mgu.run({
                 changed();
             };
             const h = { sel: () => modSel, pick: (k) => { modSel = k; changed(); } };
-            openDialog({ label: 'Modifications', title: 'What you fitted or removed', w: 1080, h: 500,
+            openDialog(Object.assign({ label: 'Modifications', title: 'What you fitted or removed' }, VIEW.popupSize('mods', { w: 1080, h: 500 }), {
                 body: VIEW.modsBody(() => P.mods, () => settings.get('units'), h, odoLine),
-                buttons: [{ label: 'Close', run: closeDialog }, { label: 'Removed today', run: () => mark(false) }, { label: 'Fitted today', kind: 'primary', run: () => mark(true) }] });
+                buttons: [{ label: 'Close', run: closeDialog }, { label: 'Removed today', run: () => mark(false) }, { label: 'Fitted today', kind: 'primary', run: () => mark(true) }] }));
         }
 
         /* ---------- reminders (I11): once a day per item, when Health is opened; and the widget ---------- */
@@ -1985,7 +1978,7 @@ mgu.run({
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // only the pages this car has, as the page's own tab bar (a hidden page in the menu sent a tap back to Overview)
             const pages = M.pagesFor(S.caps, S);
-            if (cv.chrome) cv.chrome.tabs = UI.menu(pages.map((i) => VIEW.TABS[i]), pages.indexOf(V.page), V.mode);
+            if (cv.chrome) cv.chrome.tabs = UI.look.black ? UI.groupMenu(VIEW.groupsFor(S), V.page, V.mode, VIEW.menuOpt(S)) : UI.menu(pages.map((i) => VIEW.TABS[i]), pages.indexOf(V.page), V.mode);
             if (V.dialog) {
                 V.dialog.a = UI.anim('p96health|dialog', V.dialog.open ? 1 : 0, 200);
                 if (!V.dialog.open && V.dialog.a <= 0) V.dialog = null;
@@ -1997,7 +1990,9 @@ mgu.run({
         }
         if (ctx.onTab) ctx.onTab((i) => {
             if (!S) return;                    // the page is not drawn yet
-            const pages = M.pagesFor(S.caps, S), pick = UI.menuPick(pages, i);
+            const pages = M.pagesFor(S.caps, S);
+            // the black look's menu of groups gives the page itself
+            const gp = UI.look.black, p0 = UI.menuPick(gp ? null : pages, i), pick = gp && typeof p0 === 'number' ? pages.indexOf(p0) : p0;
             if (pick === 'more') changed(); else if (pick === 'help' || pick === 'settings') { V.mode = pick; changed(); } else if (pick >= 0 && pages[pick] != null) { V.mode = 'main'; A.tab(pages[pick]); }
         });
         ui.onClick('BTN_PAGE', () => { if (!S) return; const pages = M.pagesFor(S.caps, S); A.tab(pages[UI.nextTab(Math.max(0, pages.indexOf(V.page)), pages.length, 1)]); });

@@ -588,7 +588,8 @@ mgu.run({
             if (cv.chrome) {
                 // the header menu: every page, then How to use and Settings (owner 2026-11-26 20:41)
                 const pages = P.tabsFor(m);
-                cv.chrome.tabs = UI.menu(pages, pages.indexOf(m.ui.page), m.ui.view);
+                // (the black look: the menu of groups, a page's number its place in P.TABS)
+                cv.chrome.tabs = UI.look.black ? UI.groupMenu(P.groupsFor(m), P.TABS.indexOf(m.ui.page), m.ui.view, P.menuOpt(m)) : UI.menu(pages, pages.indexOf(m.ui.page), m.ui.view);
                 // xDrive switched off (xdrive.js): a red mark in the header on every page while it is
                 if (m.ui.xdOff) cv.chrome.tabs.badges = (cv.chrome.tabs.badges || []).concat([{ text: 'xDrive OFF', color: UI.C.red }]);
                 // the verdict of the pull that just ended (T780), on every page
@@ -604,7 +605,7 @@ mgu.run({
         };
         // a tab of the kit's header (tapped, or the iDrive knob turned onto it and pressed)
         ctx.onTab(safe('tab', (i) => {
-            const tabs = P.tabsFor(m), pick = UI.menuPick(tabs, i);
+            const tabs = P.tabsFor(m), gp = UI.look.black, p0 = UI.menuPick(gp ? null : tabs, i), pick = gp && typeof p0 === 'number' ? tabs.indexOf(P.TABS[p0]) : p0;
             if (pick === 'more') return;
             if (pick === 'help' || pick === 'settings') m.ui.view = pick;
             else if (pick >= 0 && pick < tabs.length) { m.ui.view = 'main'; m.ui.page = tabs[pick]; }

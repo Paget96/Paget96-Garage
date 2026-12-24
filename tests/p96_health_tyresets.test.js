@@ -47,6 +47,18 @@ t('the first step starts from the start value, then steps and stays in range', (
     ts = M.tyreStep(ts, 'nosuch', 'front', 'p', 1);
     assert.strictEqual(ts.sets.summer.front.p, 4);
 });
+t('a slider sets a field straight to a value: on its step, inside its range, nothing else touched', () => {
+    let ts = M.tyreSet(null, 'summer', 'front', 'p', 2.63);
+    assert.strictEqual(ts.sets.summer.front.p, 2.65, 'on the step of 0.05');
+    ts = M.tyreSet(ts, 'summer', 'front', 'p', 9);
+    assert.strictEqual(ts.sets.summer.front.p, 4, 'never over the range');
+    ts = M.tyreSet(ts, 'summer', 'rear', 'w', 100);
+    assert.strictEqual(ts.sets.summer.rear.w, 135, 'never under it');
+    ts = M.tyreSet(ts, 'summer', 'rear', 'r', NaN);
+    assert.strictEqual(ts.sets.summer.rear.r, null, 'no number changes nothing');
+    assert.strictEqual(ts.sets.winter.front.p, null, 'the other sets stay as they were');
+    assert.strictEqual(M.tyreSet(ts, 'nosuch', 'front', 'p', 2).sets.summer.front.p, 4);
+});
 t('a set reads as one line in the chosen units', () => {
     const raw = { on: 'summer', sets: { summer: { front: { p: 2.4, w: 225, a: 40, r: 19 }, rear: { p: 2.6, w: 255, a: 35, r: 19 } },
         winter: { front: { w: 225, a: 45, r: 18 }, rear: { w: 225, a: 45, r: 18 } } } };
@@ -62,6 +74,14 @@ t('the km count is behind only with the engine running and no speed for 90 s', (
     assert.strictEqual(M.kmStale(now - 90000, now, false), 90000);
     assert.strictEqual(M.kmStale(now - 3600000, now, true), null, 'engine off and standing: the km cannot have changed');
     assert.strictEqual(M.kmStale(0, now, false), now, 'never a speed while the engine runs');
+});
+
+t('the car\'s own km a year needs 60 days of odometer readings', () => {
+    const M2 = M, D = 86400000;
+    assert.strictEqual(M2.kmPerYear(null, { km: 5, at: 1 }), null);
+    assert.strictEqual(M2.kmPerYear({ km: 40000, at: 0 }, { km: 41000, at: 59 * D }), null);
+    assert.strictEqual(M2.kmPerYear({ km: 40000, at: 0 }, { km: 40000, at: 90 * D }), null);
+    assert.strictEqual(M2.kmPerYear({ km: 40000, at: 0 }, { km: 43000, at: 73 * D }), 15000);
 });
 
 console.log(n - failed + ' of ' + n + ' passed');

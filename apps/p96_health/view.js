@@ -31,6 +31,7 @@ const NetIp = require('./netip');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
 const PIN = need('./garage_pin', '../../lib/pin');
+const C3 = need('./garage_car3d', '../../lib/car3d');
 /** The driver's units from the settings values: Units, Power, Pressure, Torque and Mixture (T719, T245). A plain Units
  *  string (an older caller) still works. */
 const unitsOf = (v) => (v && typeof v === 'object' ? UNITS.fromSettings({ get: (k) => v[k] }) : UNITS.of(v));
@@ -38,7 +39,7 @@ const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging', 'Head unit', 'Self check', 'Gearbox', 'Comfort', 'Compare', 'Rules', 'Diagnose', 'Recorder'];
+const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Events', 'Charging', 'Head unit', 'Self check', 'Gearbox', 'Heating and comfort', 'Compare', 'Rules', 'Diagnose', 'Recorder'];
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
@@ -53,6 +54,33 @@ function info(key) {
         infos[key] = Object.assign({}, i, { draw: artFor(key, i) });
     }
     return infos[key];
+}
+
+/* ---------- the black look (owner 2026-12-23): Status and the tyre detail, the menu in eight groups ---------- */
+UI.setBlack(true);
+const ST = require('./status')({ UI: UI, M: M, C3: C3, col: col, unitsOf: unitsOf, info: info });
+const PG = require('./pages')({ UI: UI, M: M, C3: C3, col: col, unitsOf: unitsOf, info: info, serviceIcon: (n) => serviceIcon(n), warmChart: (cv, S, x, y, w, h) => warmChart(cv, S, x, y, w, h), mdiffCard: (cv, S, x, y, w, h) => mdiffCard(cv, S, x, y, w, h) });
+const P2 = require('./pages2')({ UI: UI, M: M, C3: C3, unitsOf: unitsOf, info: info, CHGV: CHGV, ZF: ZF });
+const PB = require('./popups')({ UI: UI, M: M, unitsOf: unitsOf });
+/** The room a popup with its own body asks for: the black look's (popups.js), else what the caller gives. */
+const popupSize = (name, other) => (UI.look.black ? PB.SIZE[name] : other);
+const FP = require('./faultspage')({ UI: UI, M: M, T: T, C3: C3, col: col, info: info, memsFor: (S) => memsFor(S) });
+/**
+ * The side menu's groups in the black look: every page of this car, each reached in two taps at most (a group of one page
+ * opens it; a group of several opens its list). How to use and Settings stand in More (UI.groupMenu's extraIn).
+ */
+const GROUPS = [['Status', 'home', [0]], ['Faults', 'alert', [1, 10, 18, 19]], ['Service', 'wrench', [3, 5]], ['Tyres and wheels', 'tyre', [4]],
+    ['Engine', 'engine', [8, 14, 9]], ['Battery', 'battery', [2, 11]], ['Drives', 'route', [6, 16]], ['More', 'list', [7, 12, 13, 17, 15]]];
+function groupsFor(S) {
+    const pages = M.pagesFor(S.caps || M.ALL_CAPS, S);
+    // (Fluids is the lower half of Service in the black look: one page with a scroll)
+    return GROUPS.map((g) => ({ name: g[0], icon: g[1], pages: g[2].filter((i) => pages.indexOf(i) >= 0 && !(UI.look.black && i === 5 && pages.indexOf(3) >= 0)).map((i) => [i, i === 0 ? 'Status' : TABS[i], UI.iconFor(TABS[i])]) }));
+}
+/** The menu's options: How to use and Settings inside More, and a dot on each group that has something to look at. */
+function menuOpt(S) {
+    const dots = {}, rank = { bad: 2, warm: 1 };
+    try { ST.findings(S).forEach((q) => { const g = GROUPS.filter((x) => x[2].indexOf(q.page) >= 0)[0]; if (g && rank[q.level] && !(rank[dots[g[0]]] >= rank[q.level])) dots[g[0]] = q.level; }); } catch (e) { /* no dots */ }
+    return { extraIn: 'More', dots: dots };
 }
 
 /* ---------- small parts ---------- */
@@ -84,13 +112,13 @@ function chev(cv, x, y, s, dir, c) {
 
 /* ---------- the page frame ---------- */
 
-function frame(cv, S, V, A) {
+function frame(cv, S, V, A, under) {
     UI.background(cv);
     const pages = M.pagesFor(S.caps, S);
     UI.tabs(cv, pages.map((i) => TABS[i]), pages.indexOf(V.page), { onSelect: (i) => A.tab(pages[i]) });
     UI.title(cv, 'HEALTH');
     const st = S.reading ? ['SCAN', 'info'] : S.live || S.demo ? ['LIVE', 'ok'] : ['WAIT', 'dim'];
-    UI.header(cv, { status: st[0], statusColor: st[1], demo: !!S.demo, onDemo: A.demoOff, onHelp: A.help, onSettings: A.settings });
+    UI.header(cv, { status: st[0], statusColor: st[1], demo: !!S.demo, onDemo: A.demoOff, onHelp: A.help, onSettings: A.settings, under: under });
 }
 
 /* ---------- Overview ---------- */
@@ -201,6 +229,7 @@ const MEMS = [['fault', 'Fault memory'], ['info', 'Info memory'], ['perm', 'Perm
 const memsFor = (S) => MEMS.filter((m) => M.has(S.caps, m[0] === 'perm' ? 'perm' : m[0] === 'info' ? 'info' : m[0] === 'ready' ? 'readiness' : 'faults'));
 
 function memTabs(cv, x, y, S, V, A) {
+    if (UI.look.black) return FP.memChooser(cv, x, y - 22, S, V, A);        // one calm chooser instead of a row of tabs
     const opts = memsFor(S).map((m) => [m[0], m[1] + (m[0] === 'history' || m[0] === 'ready' || m[0] === 'car' ? '' : ' (' + M.listOf(S.units, m[0]).length + ')')]);
     // segmented() is right aligned: its width is the labels' (bold 16) plus 40 each, plus 8
     const w = opts.reduce((a, o) => a + Math.ceil(cv.textWidth(o[1], 16, { font: 'bold' })) + 40, 8);
@@ -208,7 +237,17 @@ function memTabs(cv, x, y, S, V, A) {
 }
 
 function faults(cv, S, V, A, t) {
-    if (V.mem === 'history') return faultHistory(cv, S, V, A, t);
+    if (V.mem === 'history' && !UI.look.black) return faultHistory(cv, S, V, A, t);
+    if (UI.look.black) {
+        if (V.mem === 'history') return FP.historyPage(cv, S, V, A, t);
+        if (V.mem === 'car') return FP.carPage(cv, S, V, A, t);
+        // the black look: the car as the subject (faultspage.js); Readiness and the car from above keep their content, full width
+        if (V.mem !== 'ready' && V.mem !== 'car') return FP.faultsPage(cv, S, V, A, t);
+        if (V.mem === 'ready') return FP.readyPage(cv, S, V, A, t);
+        UI.card(cv, X0, TOP, X1 - X0, UI.hh(), '', { info: info(V.mem === 'ready' ? 'readiness' : 'onCar') });
+        memTabs(cv, X0 + 20, TOP + 34, S, V, A);
+        return V.mem === 'ready' ? readinessView(cv, S, V, A, t, X0, X1 - X0) : carView(cv, S, V, A, t, X0, X1 - X0);
+    }
     // by unit
     const lw = UI.pw(420);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'By unit', { info: info('byUnit') });
@@ -261,12 +300,13 @@ function faults(cv, S, V, A, t) {
     // the list scrolls with a finger, as the side menu (owner 2026-12-09 05:03)
     // each row as tall as its words need (two lines of a long fault name pushed onto the line under it, owner 2026-12-18)
     const ly = TOP + 76, lh = by - 34 - (FL.lines.length - 1) * FL.pitch - ly, hs = list.map((d) => faultRowH(cv, S, d, rw - 48));
-    const sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, hs.reduce((a, h) => a + h + 14, 0) - 14);
+    const rg = UI.look.black ? 8 : 14;              // open rows stand closer than boxes
+    const sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, hs.reduce((a, h) => a + h + rg, 0) - rg);
     sc.begin();
-    let yy = ly + 4 - sc.off;
+    let yy = ly + (UI.look.black ? 0 : 4) - sc.off;
     list.forEach((d, i) => {
         if (sc.shows(yy, hs[i])) faultRow(cv, S, d, rx + 20, yy, rw - 48, hs[i], A);
-        yy += hs[i] + 14;
+        yy += hs[i] + rg;
     });
     sc.end();
     if (!list.length) cv.text(S.units ? (V.mem === 'fault' ? 'No faults stored' : V.mem === 'info' ? 'Nothing in the info memory' : 'No permanent emission faults')
@@ -337,6 +377,7 @@ function faultRowParts(cv, S, d, w) {
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
         : M.statusWords(d.status, T.unitStatus(d.addr)).slice(0, 2).join(', ').toLowerCase();
     const fc = M.faultCost(d), pts = Math.round(fc.cost);
+    if (UI.look.black) w -= 44;                      // the state's sign stands left of the words
     const meta = UI.litText(M.unitName(d.addr)) + '   .   ' + how + '   .   ' + (state === 'info' ? 'no effect on the score' : pts ? '-' + pts + ' score' : 'no effect on the score');
     const tf = { font: 'bold', literal: true }, mf = { literal: true };
     // the words beside the state pill, the line under them beside "details, freeze frame"
@@ -348,13 +389,29 @@ function faultRowParts(cv, S, d, w) {
 /** How tall faultRow() draws d in width w: 124 for one line of words and one under them, more as they wrap. */
 function faultRowH(cv, S, d, w) {
     const p = faultRowParts(cv, S, d, w);
-    return 124 + (p.tl.lines.length - 1) * p.tl.pitch + (p.ml.lines.length - 1) * p.ml.pitch;
+    return (UI.look.black ? 106 : 124) + (p.tl.lines.length - 1) * p.tl.pitch + (p.ml.lines.length - 1) * p.ml.pitch;
 }
 
 /** One fault in the list: code, words, unit and how often, its state as a pill, and the way into its details. */
 function faultRow(cv, S, d, x, y, w, h, A) {
     const p = faultRowParts(cv, S, d, w), state = p.state;
     const c = state === 'active' ? 'bad' : state === 'info' ? 'info' : 'warm';
+    const word = { active: 'ACTIVE', stored: 'STORED', pending: 'PENDING', history: 'HISTORY', info: 'INFO', perm: 'PERMANENT' }[state];
+    if (UI.look.black) {
+        // an open row: the state's sign and its word in the state's colour, a fine line under the row, no box
+        const sc = state === 'info' ? C.blue : UI.stateInk(c), tx = x + 44, w2 = w - 44;
+        if (state === 'info') { cv.arc(x + 15, y + 52, 9.5, 11.5, 0, 360, sc); cv.circle(x + 15, y + 52, 3, sc); } else UI.stateSign(cv, c, x + 15, y + 52, 28);
+        cv.text(d.code, tx, y + 28, 16, UI.blackInk(0.82), { font: 'bold', spacing: 1, literal: true });
+        cv.text(UI.litText(word), x + w, y + 28, 16, sc, { font: 'bold', spacing: 2, align: 'right', literal: true });
+        UI.fitText(cv, p.title, tx, y + 61, 22, UI.blackInk(), p.tf, w2 - 200);
+        const my = y + 91 + (p.tl.lines.length - 1) * p.tl.pitch, dt = UI.litText('details, freeze frame  >').replace(/\s*>\s*$/, ''), dw = cv.textWidth('details, freeze frame  >', 15, { literal: true });
+        UI.fitText(cv, p.meta, tx, my, 16, UI.blackInk(0.82), p.mf, w2 - 60 - dw);
+        cv.text(dt, x + w - 22, y + h - 16, 15, UI.blackInk(0.82), { align: 'right', literal: true });
+        cv.stroke([[x + w - 10, y + h - 28], [x + w - 4, y + h - 21], [x + w - 10, y + h - 14]], 1.8, UI.blackInk(0.6));
+        cv.fillRect(x, y + h + 3, w, 1, UI.blackInk(0.12));
+        if (cv.target) cv.target(x, y, w, h, () => A.detail(d), 'fault|' + d.addr + '|' + d.code + '|' + d.mem, 18);
+        return;
+    }
     ctlFace(cv, x, y, w, h, 'ctl');
     // its state's colour (D14) as a faint rim, in the theme's shade
     cv.strokeRoundRect(x, y, w, h, 8, 1.5, UI.withAlpha(state === 'info' ? C.blue : state === 'active' ? C.red : C.amber, 0.4));
@@ -362,7 +419,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
     UI.fitText(cv, p.title, x + 20, y + 63, 22, C.text, p.tf, w - 200);
     const my = y + 93 + (p.tl.lines.length - 1) * p.tl.pitch, dw = cv.textWidth('details, freeze frame  >', 15, { literal: true });
     UI.fitText(cv, p.meta, x + 20, my, 16, C.dim, p.mf, w - 60 - dw);
-    pillRight(cv, x + w - 20, y + 14, { active: 'ACTIVE', stored: 'STORED', pending: 'PENDING', history: 'HISTORY', info: 'INFO', perm: 'PERMANENT' }[state], c, false);
+    pillRight(cv, x + w - 20, y + 14, word, c, false);
     cv.text('details, freeze frame  >', x + w - 20, y + h - 14, 15, C.orange, { align: 'right', literal: true });
     if (cv.target) cv.target(x, y, w, h, () => A.detail(d), 'fault|' + d.addr + '|' + d.code + '|' + d.mem, 18);
 }
@@ -530,7 +587,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     rows.forEach((m, i) => {
         const cx = mx + (i < per ? 0 : colW + 20), yy = TOP + 110 + (i % per) * rh;
         const c = m.complete ? 'ok' : 'warm';
-        ctlFace(cv, cx, yy, colW, rh - 8, 'field');
+        if (UI.look.black) cv.fillRect(cx + 4, yy + rh - 9, colW - 8, 1, UI.blackInk(0.12)); else ctlFace(cv, cx, yy, colW, rh - 8, 'field');
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
         // a name on two lines (a longer language) a step smaller and higher, the state under its last line (2026-12-18:
         // "evaporative system" in Russian lay on "not ready")
@@ -558,6 +615,35 @@ function readinessView(cv, S, V, A, t, rx, rw) {
  * until the user ticks it or presses All units, and the readiness warning only while it is ticked.
  * units: [{ addr, dtcs }] with faults; ticked: addresses; h: { tick(addr), all(), cancel(), run() }.
  */
+/**
+ * The body of "Service interval" (main.js askDone): what the count is, your interval and the factory's, each set with a
+ * slider in the black look (1 000 km steps to 60 000, years 1 to 10; a value set before, off these steps or beyond them,
+ * stays until the slider is moved), then the reminder, the log's last entry, a stopped km count and the odometer.
+ * get() -> { key, byEngine, engineItem, unit, km, yours, factory, slMin, slMax, slStep, bumpYours(dir), bumpFactory(dir),
+ * setYours(v), setFactory(v), remind, before, stale, odo: { text, color } }.
+ */
+function intervalBody(get) {
+    return (cv, x, y, w, h) => {
+        const p = get(), bk = UI.look.black, ts = bk ? 22 : 17, ls = bk ? 24 : 18, ns = bk ? 22 : 15, lp = bk ? 30 : 28;
+        const head = UI.wrap(cv, p.byEngine ? 'The engine unit counts this one itself: it starts again when the car\'s ' + p.engineItem + ' is reset.'
+            : 'Mark it done when the work was done: Health counts the km (or years) again from today.', ts, bk ? Math.min(w, 900) : 560);
+        head.forEach((ln, i) => cv.text(ln, x, y + 4 + i * lp, ts, bk ? UI.blackInk(0.82) : C.soft, { literal: true }));
+        const y1 = bk ? y + 4 + head.length * lp + 44 : y + 120, gap = bk ? 76 : 70, sx = x + (bk ? Math.min(w, 760) : 360);
+        // yours and the factory's, each changeable; past yours a reminder every 500 km until it is done
+        cv.text('Your interval', x, y1, ls, C.text, { font: 'bold', literal: true });
+        UI.stepper(cv, sx, y1 - 6, p.yours, { decimals: 0, unit: p.unit, key: 'iv|' + p.key, w: bk ? 460 : undefined, text: bk && p.km ? M.fmtThousands(p.yours) + ' ' + p.unit : undefined,
+            onMinus: () => p.bumpYours(-1), onPlus: () => p.bumpYours(1), min: p.slMin, max: p.slMax, step: p.slStep, onSet: p.setYours });
+        cv.text('Factory interval', x, y1 + gap, ls, C.text, { font: 'bold', literal: true });
+        UI.stepper(cv, sx, y1 + gap - 6, p.factory, { decimals: 0, unit: p.unit, key: 'fv|' + p.key, text: p.factory ? (bk && p.km ? M.fmtThousands(p.factory) + ' ' + p.unit : undefined) : 'None', w: bk ? 460 : undefined,
+            onMinus: () => p.bumpFactory(-1), onPlus: () => p.bumpFactory(1), min: 0, max: p.slMax, step: p.slStep, onSet: p.setFactory });
+        let yy = y1 + gap + (bk ? 62 : 60);
+        const line = (t, c) => { yy += (UI.fitText(cv, t, x, yy, ns, c, { literal: true }, w) || 1) * (bk ? 28 : 24) + (bk ? 2 : 0); };
+        line(p.remind, bk ? UI.blackInk(0.7) : C.dim);
+        if (p.before) line(p.before, bk ? UI.blackInk(0.7) : C.dim);
+        if (p.stale) line(p.stale, C.amber);
+        if (p.odo) line(p.odo.text, p.odo.color === 'ok' ? (bk ? UI.blackInk(0.86) : C.green) : bk ? UI.blackInk(0.7) : C.dim);
+    };
+}
 function clearDialog(units, ticked, h, mem) {
     const info = mem === 'info', m = info ? 'info' : 'fault', one = info ? ' note' : ' fault', many = info ? ' notes' : ' faults';
     const n = units.filter((u) => ticked.indexOf(u.addr) >= 0)
@@ -567,6 +653,8 @@ function clearDialog(units, ticked, h, mem) {
     const d = { label: info ? 'Clear info memory' : 'Clear fault memory', labelColor: 'bad', w: 1240, h: warning || info ? 480 : Math.max(380, Math.min(480, 300 + units.length * 46)), ticked: ticked, warning: warning,
         title: k ? 'Clear ' + n + (n === 1 ? one : many) + ' in ' + k + (k === 1 ? ' unit?' : ' units?') : 'Tick the units to clear',
         buttons: [{ label: 'Cancel', run: h.cancel }, k ? { label: 'Yes, clear', kind: 'bad', run: h.run } : { label: 'Yes, clear', kind: null, run: null }] };
+    const bkBody = PB.clearBody(units, ticked, h, { info: info, one: one, many: many, m: m, warning: warning });
+    if (UI.look.black) { Object.assign(d, PB.SIZE.clear); d.note = 'Only with the engine off and the ignition on. Never while driving.'; d.body = bkBody; return d; }
     d.body = (cv, x, y, w, hh) => {
         // left: the units
         const lw = UI.pw(470);
@@ -584,7 +672,7 @@ function clearDialog(units, ticked, h, mem) {
         units.forEach((u, i) => {
             const yy = y + 34 + i * 46 - sc.off, on = ticked.indexOf(u.addr) >= 0, eng = M.isEngine(u.addr);
             if (!sc.shows(yy, 40)) return;
-            ctlFace(cv, x, yy, lw, 40, 'ctl');
+            if (UI.look.black) cv.fillRect(x + 4, yy + 41, lw - 8, 1, UI.blackInk(0.12)); else ctlFace(cv, x, yy, lw, 40, 'ctl');
             checkBox(cv, x + 10, yy + 7, on);
             const nf = u.dtcs.filter((q) => q.mem === m).length;
             cv.text(M.unitName(u.addr), x + 48, yy + 27, 18, on ? C.text : C.dim, { font: on ? 'bold' : 'label', literal: true });
@@ -625,6 +713,7 @@ function clearDialog(units, ticked, h, mem) {
  * 26 more", so nobody could send them; his car 2026-12-23). list: model noWords(); done: OK.
  */
 function wordsDialog(list, done) {
+    if (UI.look.black) return Object.assign({ label: 'Describe faults', labelColor: 'warm', title: 'Words for some of them', body: PB.wordsBody(list), buttons: [{ label: 'OK', kind: 'primary', run: done }] }, PB.SIZE.words);
     return { label: 'Describe faults', labelColor: 'warm', w: 1240, h: 520, title: 'Words for some of them', body: (cv, x, y, w, hh) => {
         const nw = UI.pw(380), ls = { font: 'label', literal: true }, rows = [];
         list.forEach((u, i) => {
@@ -1007,7 +1096,9 @@ function serviceParts(cv, S, A, px, w3) {
 
 /** The body of the Add a part dialog: three columns of parts to pick. */
 function addPartBody(S, V, A) {
+    const bk = PB.addPartBody(S, V, A);
     return (cv, x, y, w, h) => {
+        if (UI.look.black) return bk(cv, x, y, w, h);
         const PARTS = M.partsFor(S.engine), groups = Object.keys(PARTS), cw = Math.floor((w - 40) / 3);
         groups.forEach((g, gi) => {
             const gx = x + gi * (cw + 20);
@@ -1028,7 +1119,9 @@ function addPartBody(S, V, A) {
  * get(): the stored log, units(): the Units setting, h: { sel(), pick(name) }, odo(): the odometer line (M.odoReading).
  */
 function modsBody(get, units, h, odo) {
-    return (cv, x, y, w) => {
+    const bk = PB.modsBody(get, units, h, odo);
+    return (cv, x, y, w, hh) => {
+        if (UI.look.black) return bk(cv, x, y, w, hh);
         const sel = h.sel(), cw = Math.floor((w - 60) / 4), log = Array.isArray(get()) ? get() : [];
         UI.tableHead(cv, 'Pick one', x, y + 12);
         M.MODS.forEach((m, i) => {
@@ -1138,8 +1231,12 @@ function carTemps(cv, S, cx, cy, k, u) {
  * car. get(): the stored record, units(): the Units setting, h: { sel(), pick(k), step(axle, field, dir), onCar(on) }.
  */
 function tyreSetsBody(get, units, h) {
-    const cols = [['p', 'Pressure', 200], ['w', 'Width, mm', 150], ['a', 'Profile, %', 140], ['r', 'Rim, inch', 140]];
-    return (cv, x, y, w) => {
+    const cols0 = [['p', 'Pressure', 200], ['w', 'Width, mm', 150], ['a', 'Profile, %', 140], ['r', 'Rim, inch', 140]];
+    const bk = PB.tyreSetsBody(get, units, h);
+    return (cv, x, y, w, hh) => {
+        if (UI.look.black) return bk(cv, x, y, w, hh);
+        // the black look sets them with sliders: the pressure, with the most steps, gets the longest line
+        const cols = UI.look.black ? cols0.map((c, i) => [c[0], c[1], [250, 170, 150, 150][i]]) : cols0;
         const ts = M.tyreSetsOf(get()), sel = h.sel(), s = ts.sets[sel], u = unitsOf(units()), R = x + w, right = [];
         let r0 = R;
         for (let i = cols.length - 1; i >= 0; i--) { right[i] = r0; r0 -= cols[i][2] + 12; }
@@ -1147,18 +1244,20 @@ function tyreSetsBody(get, units, h) {
         UI.segmented(cv, R, y + 22, M.TYRE_SETS, sel, h.pick, 'p96health|tyreset');
         cols.forEach((c, i) => cv.text(c[1], right[i] - c[2] / 2, y + 74, 15, C.dim, { align: 'center', literal: true }));
         M.TYRE_AXLES.forEach((ax, j) => {
-            const cy = y + 110 + j * 56, o = s[ax];
+            const bk = UI.look.black, cy = y + 110 + j * (bk ? 70 : 56), o = s[ax];
             cv.text(ax === 'front' ? 'Front axle' : 'Rear axle', x, cy + 7, 18, C.text, { font: 'bold', literal: true });
             cols.forEach((c, i) => {
                 const f = c[0], v = o[f];
                 const text = v == null ? '--' : f === 'p' ? u.press(v).toFixed(u.pressD) + ' ' + u.pressU : f === 'r' ? 'R' + v : String(v);
                 UI.stepper(cv, right[i], cy, null, { text: text, w: c[2], key: 'ts|' + ax + '|' + f,
-                    onMinus: () => h.step(ax, f, -1), onPlus: () => h.step(ax, f, 1) });
+                    onMinus: () => h.step(ax, f, -1), onPlus: () => h.step(ax, f, 1),
+                    min: M.TYRE_FIELDS[f].min, max: M.TYRE_FIELDS[f].max, step: M.TYRE_FIELDS[f].step, at: v == null ? M.TYRE_FIELDS[f].start : v, onSet: h.set ? (nv) => h.set(ax, f, nv) : null });
             });
         });
-        cv.text('On the car now', x, y + 222, 18, C.text, { font: 'bold', literal: true });
-        UI.toggle(cv, R, y + 216, ts.on === sel, h.onCar, 'p96health|tyreon');
-        UI.fitText(cv, 'Your own record for the season change, never sent to the car.', x, y + 268, 15, C.dim, { literal: true }, w - 240);
+        const dy = UI.look.black ? 28 : 0;          // (the sliders' rows stand further apart)
+        cv.text('On the car now', x, y + 222 + dy, 18, C.text, { font: 'bold', literal: true });
+        UI.toggle(cv, R, y + 216 + dy, ts.on === sel, h.onCar, 'p96health|tyreon');
+        UI.fitText(cv, 'Your own record for the season change, never sent to the car.', x, y + 268 + dy, 15, C.dim, { literal: true }, w - 240);
     };
 }
 
@@ -1192,13 +1291,18 @@ function fluids(cv, S, V, A, t) {
     const mh = md ? (warmCol ? 150 : UI.hh()) : 0;
     if (md) mdiffCard(cv, S, wx, TOP + UI.hh() - mh, X1 - wx, mh);
     if (!warmCol) return;
+    warmChart(cv, S, wx, TOP, X1 - wx, UI.hh() - (md ? mh + 14 : 0), md);
+}
+/** The warm-up of oil and coolant as a chart (Fluids; Service in the black look). */
+function warmChart(cv, S, wx, y, w, h, md) {
+    const fl = S.fluids || {}, cp = S.caps;
     const wu = S.warm || {}, n = Math.max(2, (wu.oil || []).length), mins = wu.minutes || 10, u = unitsOf(S.values);
     const xl = []; for (let k = 0; k <= 5; k++) xl.push(k === 5 ? Math.round(mins) + ' min' : String(Math.round(mins * k / 5)));
     const temps = (a) => (a && a.length > 1 ? a.map(u.temp) : new Array(n).fill(null));
     // a temperature the car stopped giving says why it is not drawn on (T420), beside the legend
     const nv = fl.noValue || {}, why = [['Oil', 'oilTemp', 'oil'], ['Coolant', 'coolantTemp', 'coolant']]
         .filter((r) => M.has(cp, r[1]) && fl[r[1]] == null && nv[r[2]]).map((r) => r[0] + ' --: ' + noValueText(nv[r[2]], S));
-    UI.chart(cv, wx, TOP, X1 - wx, UI.hh() - (md ? mh + 14 : 0), [
+    UI.chart(cv, wx, y, w, h, [
         M.has(cp, 'oilTemp') && { name: 'oil', color: 'ok', values: temps(wu.oil) },
         M.has(cp, 'coolantTemp') && { name: 'coolant', color: 'info', values: temps(wu.coolant) },
     ].filter(Boolean), Object.assign({ label: 'Warm-up, ' + (wu.when || 'today'), info: info('warmup'), min: u.imperial ? 32 : 0, max: u.imperial ? 248 : 120, yTicks: 6, yUnit: u.tempU, xLabels: xl, fill: false },
@@ -1247,6 +1351,7 @@ const CYL_FMT = {
 /** "The engine unit (DME) stopped answering", from lib/live.js unitName (T51). */
 function quietWords(name) { const s = String(name); return s.charAt(0).toUpperCase() + s.slice(1) + ' stopped answering'; }
 function engine(cv, S, V, A, t) {
+    const bk = UI.look.black, sm = bk ? 19 : 14, dimc = bk ? UI.blackInk(0.82) : C.dim, txc = bk ? UI.blackInk() : C.text;
     const cp = S.caps, p = S.engine || E.profile({}), ev = S.eng || {}, cyl = ev.cyl || {};
     // the standard monitors' counts of this drive (monitors.js); BMW's own live counter where the unit has none
     const byDrive = !!(cp && cp.misfireWay);
@@ -1271,15 +1376,32 @@ function engine(cv, S, V, A, t) {
             'If nothing comes, this engine unit does not give these values to Health.', 18, X1 - X0 - 48).forEach((ln, i) => cv.text(ln, X0 + 24, TOP + 132 + i * 26, 18, C.dim, { literal: true }));
         return;
     }
-    const lw = views.length ? (hasRight ? 1000 : X1 - X0) : 0, rx = X0 + (lw ? lw + 14 : 0), rw = X1 - rx;
+    const lw = views.length ? (hasRight ? (bk ? 930 : 1000) : X1 - X0) : 0, rx = X0 + (lw ? lw + 14 : 0), rw = X1 - rx;
     if (views.length) {
         // one value at a time, as a bar per cylinder (owner 2026-12-11: with more cylinders the bands of numbers were
         // crowded and the driver could not tell what he was looking at): a choice of the value at the top, one line of
         // what stands out, then the cylinders as the engine has them (bank by bank), the normal band shaded behind them
         const H = UI.hh(), kind = views.some((vw) => vw[0] === V.cyl) ? V.cyl : views[0][0], f = CYL_FMT[kind], vals = cyl[kind] || {};
+        const banks = E.cylinderBanks(p), nums = [].concat.apply([], banks.map((b) => b.cylinders)), n = Math.max(1, nums.length);
+        // the black look with the open engine bay in the pack: the engine itself is the page's subject, at the left, the
+        // bars beside it (up to six cylinders: more need the whole width for their bars)
+        const bay = bk && hasRight && n <= 6 && C3.hasSet('engine'), px = bay ? 478 : 0;
+        let eng = null;
+        if (bay) {
+            const sub = C3.subject('engine'), ex = X0 + 250, ey = TOP + H * 0.5 + 26, y0 = TOP + 62, y1 = TOP + H - 34, x1 = X0 + px - 6;
+            eng = C3.drawCar(cv, { x: ex - 700, y: ey - 400, w: 1400, h: 800 }, { yaw: sub.yaw, pitch: sub.pitch }, { set: sub.set, size: 'L', floor: false });
+            // it runs out of its picture: out into the black on every side (the page's own parts are drawn after it)
+            const xa = X0 - 46, BK = '#000000';
+            UI.blackFade(cv, x1 - 130, 132, 1, false, [TOP - 20, TOP + H + 40]);
+            cv.fillRect(x1, TOP - 20, 520, H + 60, BK);
+            UI.blackFade(cv, xa, 100, -1, false, [TOP - 20, TOP + H + 40]);
+            UI.blackFade(cv, y0 - 1, 80, -1, true, [xa, x1 + 2]);
+            cv.fillRect(xa, TOP - 20, x1 - xa, y0 - TOP + 20, BK);
+            UI.blackFade(cv, y1 - 70, 72, 1, true, [xa, x1 + 2]);
+            cv.fillRect(xa, y1, x1 - xa, TOP + H + 40 - y1, BK);
+        }
         UI.card(cv, X0, TOP, lw, H, 'Per cylinder', { info: info(f.info) });
         if (views.length > 1) UI.segmented(cv, X0 + lw - 64, TOP + 34, views, kind, A.cyl, 'cylview');
-        const banks = E.cylinderBanks(p), nums = [].concat.apply([], banks.map((b) => b.cylinders)), n = Math.max(1, nums.length);
         const rank = { dim: 0, ok: 1, warm: 2, bad: 3 }, worst = {}, why = {};
         // what is normal for this engine's misfire counters (I55): an estimate per family, none when the family is not known
         const norm = byDrive ? M.DRIVE_NORM : M.misfireNorm(p), normOf = (k) => (k === 'misfire' ? norm : null);
@@ -1297,7 +1419,8 @@ function engine(cv, S, V, A, t) {
             : !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
             : !odd.length ? 'All cylinders in step: none fires, turns or sparks differently from the others.'
             : odd.slice(0, 3).map((c) => 'Cylinder ' + c + ': ' + why[c].join(', ')).join('.   ') + '.';
-        UI.fitText(cv, say, X0 + 24, TOP + 84, 17, odd.length || S.engineQuiet ? C.amber : C.green, { font: 'bold', literal: true }, lw - 48);
+        if (bk) UI.statement(cv, X0 + 24, TOP + 52, lw - 48, { level: odd.length || S.engineQuiet ? 'warm' : 'ok', text: say, size: 24, literal: true });
+        else UI.fitText(cv, say, X0 + 24, TOP + 84, 17, odd.length || S.engineQuiet ? C.amber : C.green, { font: 'bold', literal: true }, lw - 48);
         // the chart: a gutter for the scale at the left, then a slot per cylinder, the banks apart
         const all = nums.map((c) => vals[c]).filter((v) => typeof v === 'number');
         const mean = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
@@ -1306,21 +1429,21 @@ function engine(cv, S, V, A, t) {
         const lo = kind === 'misfire' ? 0 : -Math.max(kind === 'rough' ? 6 : 8, Math.ceil(big * 1.15));
         const hi = kind === 'misfire' ? Math.max(byDrive ? 120 : 10, norm ? norm.max * 3 : 0, Math.ceil(big * 1.15)) : -lo;
         const band = kind === 'misfire' ? (norm ? [0, norm.max] : null) : kind === 'rough' ? [-2, 2] : [-3, 3];
-        const gx = X0 + 24, gw = 92, cx0 = gx + gw, cx1 = X0 + lw - 24, gapB = banks.length > 1 ? 44 : 0;
+        const gx = X0 + 24 + px, gw = bay ? 76 : 92, cx0 = gx + gw, cx1 = X0 + lw - 24, gapB = banks.length > 1 ? 44 : 0;
         const slot = (cx1 - cx0 - gapB) / n, cxOf = (i) => cx0 + i * slot + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + slot / 2;
-        const ct = TOP + 136, cb = TOP + H - 92, yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
+        const ct = TOP + (bk ? 176 : 136), cb = TOP + H - 92, yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
         if (band) cv.roundRect(cx0 - 8, yOf(band[1]), cx1 - cx0 + 16, Math.max(2, yOf(band[0]) - yOf(band[1])), 6, UI.withAlpha(C.green, 0.1));
         cv.fillRect(cx0 - 8, Math.round(base), cx1 - cx0 + 16, 1, UI.ink(70));
         // the scale: its top, its zero (or the others' average) and its bottom, each in the value's unit
         const fmt = (q) => (q > 0 && lo < 0 ? '+' : '') + q.toFixed(kind === 'misfire' ? 0 : 1);
-        cv.text(fmt(hi), gx, ct + 6, 14, C.dim, { font: 'num', literal: true });
-        cv.text(kind === 'ignition' ? 'average' : kind === 'rough' ? '0 even' : '0', gx, base + 5, 14, C.dim, { literal: true });
-        if (kind === 'ignition') cv.text(mean.toFixed(1) + ' °', gx, base + 23, 14, C.dim, { font: 'num', literal: true });
-        if (lo < 0) cv.text(fmt(lo), gx, cb + 6, 14, C.dim, { font: 'num', literal: true });
-        const bw = Math.min(54, slot * 0.56), vs = n > 8 ? 15 : 18;
+        cv.text(fmt(hi), gx, ct + 6, sm, dimc, { font: 'num', literal: true });
+        cv.text(kind === 'ignition' ? 'average' : kind === 'rough' ? '0 even' : '0', gx, base + 5, sm, dimc, { literal: true });
+        if (kind === 'ignition') cv.text(mean.toFixed(1) + ' °', gx, base + 25, sm, dimc, { font: 'num', literal: true });
+        if (lo < 0) cv.text(fmt(lo), gx, cb + 6, sm, dimc, { font: 'num', literal: true });
+        const bw = Math.min(54, slot * 0.56), vs = bk ? (n > 8 ? 19 : 22) : n > 8 ? 15 : 18;
         nums.forEach((c, i) => {
             const cx = cxOf(i), v = vals[c], q = shown(v), st = M.cylStatus(kind, v, vals, normOf(kind));
-            const col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? UI.withAlpha(C.green, 0.7) : C.dim;
+            const col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? (bk ? UI.blackInk(0.85) : UI.withAlpha(C.green, 0.7)) : C.dim;
             if (q != null) {
                 const h = UI.glide('hcyl|' + kind + '|' + c, yOf(q) - base, null, 10), y0 = Math.min(base, base + h), bh = Math.max(3, Math.abs(h));
                 UI.chartBar(cv, cx - bw / 2, h < 0 ? base - bh : y0, bw, bh, col);
@@ -1331,16 +1454,33 @@ function engine(cv, S, V, A, t) {
             cv.text(String(c), cx, cb + 40, vs, st === 'warm' || st === 'bad' ? (st === 'bad' ? C.red : C.amber) : C.text, { font: 'bold', align: 'center', literal: true });
             if (cv.target) cv.target(cx - slot / 2, ct - 20, slot, cb - ct + 70, () => A.cylPick && A.cylPick(c), 'cyl|' + c, 10);
         });
-        // the banks, named under their cylinders
+        // the cylinders lit on the engine's cover (the four grooves of the four-cylinder's cover, the front one cylinder 1):
+        // quiet in the ambient light when in step, in the state's colour with its number when one stands out
+        const ep = eng && eng.at ? eng.at('engine') : null;
+        if (ep && n === 4 && banks.length === 1) {
+            const q = eng.w / 1260, G4 = [[50, -10], [57, -18], [65, -26], [72, -35]];
+            let oddN = 0;
+            nums.forEach((c, i) => {
+                const st = worst[c], col = st === 'bad' ? C.red : st === 'warm' ? C.amber : UI.amb(), gx0 = ep.x + G4[i][0] * q, gy0 = ep.y + G4[i][1] * q, hx = 25 * q, hy = -3.4 * q;
+                const odd1 = st === 'warm' || st === 'bad';
+                cv.line(gx0 - hx, gy0 - hy, gx0 + hx, gy0 + hy, 6, UI.withAlpha(col, odd1 ? 0.3 : 0.16));
+                cv.line(gx0 - hx, gy0 - hy, gx0 + hx, gy0 + hy, odd1 ? 3 : 2, UI.withAlpha(col, odd1 ? 1 : 0.7));
+                if (odd1) {
+                    const lx = ep.x + 118 * q + oddN * 30, ly = ep.y - 84 * q; oddN++;
+                    cv.line(gx0 + hx + 3, gy0 + hy - 2, lx - 4, ly + 6, 1, UI.withAlpha(col, 0.8));
+                    cv.text(String(c), lx, ly + 4, 22, col, { font: 'bold', literal: true });
+                }
+            });
+        }
         if (banks.length > 1) banks.forEach((b, k) => {
             const i0 = nums.indexOf(b.cylinders[0]), i1 = nums.indexOf(b.cylinders[b.cylinders.length - 1]), a = cxOf(i0) - slot / 2 + 6, z = cxOf(i1) + slot / 2 - 6;
             cv.fillRect(a, cb + 52, z - a, 1, UI.ink(50));
-            cv.text('Bank ' + b.bank, (a + z) / 2, cb + 72, 14, C.dim, { align: 'center', literal: true });
+            cv.text('Bank ' + b.bank, (a + z) / 2, cb + 74, sm, dimc, { align: 'center', literal: true });
         });
         // what the value is, in words, and what the shaded band means
         const words = (kind === 'misfire' ? 'Misfires, ' + M.misfireNormWords(norm) : kind === 'rough' ? 'Rough running in ' + f.unitLong + ', within 2 is normal' : 'Ignition angle in ' + f.unitLong + ', bars against the average')
             + (band ? '. The shaded band is normal.' : '.');
-        UI.fitText(cv, words, X0 + 24, TOP + 112, 14, C.dim, { literal: true }, lw - 48);
+        if (bk) UI.fitText(cv, words, X0 + 24, TOP + H - 8, 19, dimc, { font: 'label', literal: true }, lw - 48); else UI.fitText(cv, words, X0 + 24, TOP + 112, 14, C.dim, { literal: true }, lw - 48);
     }
     if (railOnly) {
         UI.card(cv, rx, TOP, rw, UI.hh(), 'Fuel rail pressure', { info: info('rail') });
@@ -1351,6 +1491,12 @@ function engine(cv, S, V, A, t) {
         return;
     }
     if (!right.length) return;
+    if (bk) {
+        // the black look: the living values as one quiet column, no cards
+        const ph = Math.max(98, Math.min(128, Math.floor(UI.hh() / right.length)));
+        right.slice(0, Math.max(1, Math.floor(UI.hh() / 98))).forEach((c, i) => UI.valueGroup(cv, { head: c.short && UI.litText(c.label).length > 16 ? c.short : c.label, value: c.value == null ? '--' : c.value.toFixed(c.decimals), unit: c.unit, sub: c.sub, level: c.color === 'warm' || c.color === 'bad' ? c.color : null, info: info(c.info) }, rx + 16, TOP + 4 + i * ph, rw - 16, null, 'eng|' + c.info));
+        return;
+    }
     // two columns only where a card stays wide enough for its label and value
     const cols = right.length > 2 && rw >= 540 ? 2 : 1, rows = Math.ceil(right.length / cols), gap = 14;
     const cw = (rw - gap * (cols - 1)) / cols, ch = (UI.hh() - gap * (rows - 1)) / rows;
@@ -1561,7 +1707,7 @@ function history(cv, S, V, A, t) {
         cv.text(M.ago(c.t, S.at), rx + 48, yy + 13, 15, C.dim, { literal: true });
         UI.fitText(cv, c.text, rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
-    if (!ch.length) cv.text('Nothing yet: changes show here as they happen.', rx + 20, TOP + 80, 17, C.dim, { literal: true });
+    if (!ch.length) UI.fitText(cv, 'Nothing yet: changes show here as they happen.', rx + 20, TOP + 80, UI.look.black ? 19 : 17, C.dim, { literal: true }, rw - 40);
     const b = S.baseline, nb = b ? b.diff.length : 0;
     UI.textAction(cv, rx + 20, TOP + 300, 'go', !b ? 'Set a baseline' : nb ? 'Since your baseline: ' + nb + (nb === 1 ? ' difference' : ' differences') : 'Since your baseline: no difference', A.askBaseline, 'baseline');
     const first = wk.filter((v) => v != null)[0], last = wk.filter((v) => v != null).pop();
@@ -1577,7 +1723,9 @@ function history(cv, S, V, A, t) {
  * get(): { t, diff: [{ kind, text }] } or null.
  */
 function baselineBody(get) {
-    return (cv, x, y, w) => {
+    const bk = PB.baselineBody(get);
+    return (cv, x, y, w, hh) => {
+        if (UI.look.black) return bk(cv, x, y, w, hh);
         const b = get();
         if (!b) {
             UI.wrap(cv, 'A baseline is a snapshot of this car as it is now: the score, the faults of every unit, which units answer, the resting voltage and the car\'s service items. Later this shows only what differs from it.', 17, w)
@@ -1706,8 +1854,8 @@ function comfortPage(cv, S, V, A) {
     const tv = (t) => (t == null ? '--' : Math.round(U.temp(t)) + ' ' + U.tempU);
     // what Read asks, listed before the first request (I300), and the Read button
     const w1 = 420;
-    UI.card(cv, X0, TOP, w1, hh, 'What Read asks', { info: info('comfort') });
     const label = S.demo ? 'Demo' : c.busy ? 'Reading...' : c.on ? 'Read again' : 'Read', bw = Math.ceil(cv.textWidth(label, 18, { font: 'bold' })) + 48;
+    UI.card(cv, X0, TOP, w1, hh, 'What Read asks', { info: info('comfort'), keep: UI.look.black ? bw + 12 : 0 });
     const bx = X0 + w1 - 64 - bw, by = TOP + 14;   // left of the (i), never on it
     ctlFace(cv, bx, by, bw, 44, 'ctl');
     cv.text(label, bx + bw / 2, by + 29, 18, c.busy || S.demo ? C.dim : C.accent, { font: 'bold', align: 'center', literal: true });
@@ -1805,10 +1953,21 @@ function comparePage(cv, S, V, A) {
         ch.list.forEach((c) => {
             if (y > TOP + hh - 16) return;
             const at = (c.at >= 0 ? '+' : '') + (c.at / 1000).toFixed(1) + ' s';
-            UI.fitText(cv, c.key, X0 + 20, y, 14, C.text, { literal: true }, w1 - 330);
+            // (a long signal name has no space to wrap at: it goes on two lines at one of its dots, and the rows below move
+            //  down with it; it ran into its value)
+            const kw = w1 - 330, parts = [];
+            let rest = String(c.key);
+            while (cv.textWidth(rest, 14, { literal: true }) > kw && rest.indexOf('.') > 0) {
+                let cut = -1;
+                for (let k = rest.indexOf('.'); k >= 0; k = rest.indexOf('.', k + 1)) { if (cv.textWidth(rest.slice(0, k + 1), 14, { literal: true }) <= kw) cut = k; else break; }
+                if (cut < 0) break;
+                parts.push(rest.slice(0, cut + 1)); rest = rest.slice(cut + 1);
+            }
+            parts.push(rest);
+            parts.forEach((q, k) => UI.fitText(cv, q, X0 + 20, y + k * 18, 14, C.text, { literal: true }, kw));
             UI.fitText(cv, shortVal(c.from) + ' to ' + shortVal(c.to), X0 + w1 - 300, y, 14, C.amber, { literal: true }, 220);
             cv.text(at, X0 + w1 - 20, y, 13, C.dim, { align: 'right', literal: true });
-            y += 21;
+            y += 21 + (parts.length - 1) * 18;
         });
         if (ch.more && y <= TOP + hh - 16) cv.text('and ' + ch.more + ' more', X0 + 20, y, 13, C.dim, { literal: true });
     }
@@ -2129,22 +2288,35 @@ function recorderPage(cv, S, V, A) {
 const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, eventsPage, chargingPage, headUnit, selfCheckPage, gearboxPage, comfortPage, comparePage, rulesPage, diagPage, recorderPage];
 
 /** Records one frame of Health on cv. t: seconds (for the animations). */
+const P3 = require('./pages3')({ UI: UI, M: M, unitsOf: unitsOf, info: info, MF: MF, hexAddr: hexAddr, eventTitle: eventTitle, eventWords: eventWords, misfireAt: misfireAt });
+const P4 = require('./pages4')({ UI: UI, M: M, unitsOf: unitsOf, info: info, DG: DG, RC: RC, diagValue: diagValue, diagBucket: diagBucket, laneText: laneText, healthLine: healthLine, diagKey: diagKey, DIAG_WORD: DIAG_WORD, DIAG_COL: DIAG_COL });
+/** The QR code of a text, kept until the text changes. */
+function qrFor(text) {
+    if (qrCache.text !== text) { let q = null; try { q = QR.encode(Buffer.from(text, 'utf8'), { ecl: 'L' }); } catch (e) { q = null; } qrCache = { text: text, q: q }; }
+    return qrCache.q;
+}
+const P5 = require('./pages5')({ UI: UI, M: M, unitsOf: unitsOf, info: info, HU: HU, CF: CF, WR: WR, NetIp: NetIp, qrFor: qrFor, hexAddr: hexAddr, hexDid: hexDid, hex2: hex2, actions: P4.actions });
+const BLACK_PAGES = { 7: P5.sharePage, 12: P5.headUnitPage, 13: P5.selfCheckPage, 15: P5.comfortPage, 17: P5.rulesPage, 18: P4.diagPage, 19: P4.recorderPage, 2: P2.batteryPage, 6: P3.historyPage, 9: P2.driveCheckPage, 10: P3.eventsPage, 11: P2.chargingPage, 14: P2.gearboxPage, 16: P3.comparePage };
 function draw(cv, S, V, A, t) {
     setEngine(S.engine);
     if (V.mode === 'help') {
-        UI.howToUse(cv, helpTopics(), V.helpSel || 0, t, { title: 'HEALTH', onSelect: A.helpTopic, onBack: A.back, onSettings: A.settings });
+        UI.howToUse(cv, helpTopics(), V.helpSel || 0, t, { title: 'HEALTH', onSelect: A.helpTopic, onBack: A.back, onSettings: A.settings, demo: !!S.demo, onDemo: A.demoOff });
     } else if (V.mode === 'settings' && V.report && V.report.active()) {
         UI.reportPage(cv, V.report, t, { title: 'HEALTH', onHelp: () => { V.report.close(); A.help(); } });
     } else if (V.mode === 'settings') {
-        UI.settingsPage(cv, appRowsFor(S), V.values || {}, A.setting, { title: 'HEALTH', appLabel: 'Health', onBack: A.back, onHelp: A.help,
+        UI.settingsPage(cv, appRowsFor(S), V.values || {}, A.setting, { title: 'HEALTH', appLabel: 'Health', onBack: A.back, onHelp: A.help, demo: !!S.demo, onDemo: A.demoOff,
             onReport: V.report ? () => V.report.open() : null, onLog: V.report ? () => V.report.openLog() : null });
     } else {
         if (!S.caps) S.caps = M.ALL_CAPS;
         if (!S.cards) S.cards = overviewCards(S);
         if (M.pagesFor(S.caps, S).indexOf(V.page) < 0) V.page = 0;
         if (V.page === 1 && V.mem && !memsFor(S).some((m) => m[0] === V.mem)) V.mem = 'fault';
-        frame(cv, S, V, A);
-        PAGES[V.page || 0](cv, S, V, A, t);
+        const bk = UI.look.black;
+        // Fluids is the lower half of Service in the black look: opened there, the page stands at its levels
+        if (bk && V.page === 5 && M.pagesFor(S.caps, S).indexOf(3) >= 0) { V.page = 3; PG.serviceAtLevels(); }
+        frame(cv, S, V, A, bk && V.page === 4 ? (c) => ST.tyreCar(c, S, V, A, t) : bk && V.page === 1 && ['history', 'ready', 'car'].indexOf(V.mem) < 0 ? (c) => FP.faultsCar(c, S, V, A, t) : null);
+        // the black look has its own Status page and tyre detail (status.js); the Light theme keeps the pages as they were
+        (bk && !V.page ? ST.statusPage : bk && V.page === 4 ? ST.tyrePage : bk && V.page === 3 ? PG.servicePage : bk && BLACK_PAGES[V.page] ? BLACK_PAGES[V.page] : PAGES[V.page || 0])(cv, S, V, A, t);
     }
     if (V.dialog) UI.dialog(cv, V.dialog.d, t, { a: V.dialog.a == null ? 1 : V.dialog.a });
     UI.dialogHold(cv, 'hkey', S.keyPage ? S.keyPage.dialog(UI) : null, t);
@@ -2152,4 +2324,4 @@ function draw(cv, S, V, A, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, diagKey, healthLine, APP_ROWS, appRowsFor, overviewCards, addPartBody, modsBody, baselineBody, tyreSetsBody, clearDialog, clearedText, eventWords, wordsDialog, info, helpTopics, MEMS };
+module.exports = { popupSize, draw, TABS, groupsFor, menuOpt, statusData: ST.statusData, diagKey, healthLine, APP_ROWS, appRowsFor, overviewCards, addPartBody, modsBody, baselineBody, tyreSetsBody, intervalBody, clearDialog, clearedText, eventWords, wordsDialog, info, helpTopics, MEMS };

@@ -44,6 +44,8 @@ SIZES = {'L': 840, 'S': 420}       # frame width before the cut, in screen pixel
 SIZES_TALL = {'L': 420, 'S': 240}
 # from above across (the cabin, the car's state): one frame each, so bigger
 SIZES_TOP = {'L': 960, 'S': 560}
+# the large car and its close-ups (a wheel, the engine): few angles, so much bigger
+SIZES_BIG = {'hero': {'L': 1680, 'S': 840}, 'near': {'L': 1260, 'S': 630}}
 
 
 def load_set(d, elev=None):
@@ -88,7 +90,8 @@ def subfilter(a, clip=False, hard=False):
 
 
 def pack_set(meta, frames, d, size_name, blobs, off):
-    W = (SIZES_TALL if meta['h'] > meta['w'] else SIZES_TOP if frames[0][0]['elev'] >= 80 else SIZES)[size_name]
+    big = 'hero' if meta.get('name') == 'hero' else 'near' if meta.get('lens', 70) != 70 else None
+    W = SIZES_BIG[big][size_name] if big else (SIZES_TALL if meta['h'] > meta['w'] else SIZES_TOP if frames[0][0]['elev'] >= 80 else SIZES)[size_name]
     k = W / meta['w']
     H = round(meta['h'] * k)
     groups = meta.get('groups', [])
@@ -104,7 +107,7 @@ def pack_set(meta, frames, d, size_name, blobs, off):
     x0, y0, x1, y1 = box
     pad = 2 if frames[0][0]['elev'] >= 80 else 30   # room for the shadow's fade (below)
     x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, y1 + pad)
-    pxm = max(meta['w'], meta['h']) / (36 / 70 * 13.5) * k          # screen px per metre at the car (camera 70 mm, 13.5 m away)
+    pxm = max(meta['w'], meta['h']) / (36 / meta.get('lens', 70) * 13.5) * k   # screen px per metre at the car (camera 13.5 m away, 70 mm unless the set says so)
     out = {'w': x1 - x0, 'h': y1 - y0, 'cx': W / 2 - x0, 'cy': H / 2 - y0, 'pxm': round(pxm, 2), 'groups': groups, 'frames': []}
 
     def put(raw):

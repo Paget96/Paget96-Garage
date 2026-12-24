@@ -267,8 +267,10 @@ test('rowIn: a pressure row in psi, a volume and a price per volume in Imperial,
     near(p.store(p.row.steps[1]), 1.4, 'a stop comes back to its stored value');
 });
 
-test('Settings page: Boost scale and Fuel rail scale show and step in psi, and store bar', () => {
-    const UI = require(path.join(__dirname, '..', 'lib', 'ui'));
+[false, true].forEach((black) => test('Settings page' + (black ? ', black look' : '') + ': Boost scale and Fuel rail scale show and step in psi, and store bar', () => {
+    const UI = require(path.join(__dirname, '..', 'lib', 'ui')), was = UI.look.blackWant;
+    UI.setBlack(black);
+    try {
     const E = require(path.join(__dirname, '..', 'lib', 'engine'));
     const rows = [E.LIMIT_ROWS.boostMax, E.LIMIT_ROWS.railMax, U.ROW];
     const page = (values, got) => {
@@ -282,15 +284,25 @@ test('Settings page: Boost scale and Fuel rail scale show and step in psi, and s
     assert.ok(/5 080 psi/.test(s.words), 'Fuel rail scale in psi');
     assert.ok(!/1\.50 bar|350 bar/.test(s.words), 'no bar left');
     const plus = s.rec.targets.filter((q) => /set\|boostMax/.test(q.key || ''));
-    assert.ok(plus.length >= 2, 'the stepper has its buttons');
-    plus[plus.length - 1].run();
-    assert.strictEqual(got.length, 1);
-    assert.strictEqual(got[0][0], 'boostMax');
-    near(got[0][1], 1.5858, '+ on 22 psi gives 23 psi, stored in bar');
+    if (black) {
+        // the black look sets it on a slider: a target for each step, every one a whole psi stored in bar
+        assert.ok(plus.length > 10, 'the slider has a target for each step');
+        plus.forEach((q) => q.run());
+        assert.ok(got.length === plus.length && got.every((g) => g[0] === 'boostMax'), 'one value a step');
+        got.forEach((g, i) => { if (i) near(g[1] - got[i - 1][1], 0.0689, 'each step is 1 psi, stored in bar'); });
+        assert.ok(got.some((g) => Math.abs(g[1] - 1.5858) < 0.01), '23 psi is a step');
+    } else {
+        assert.ok(plus.length >= 2, 'the stepper has its buttons');
+        plus[plus.length - 1].run();
+        assert.strictEqual(got.length, 1);
+        assert.strictEqual(got[0][0], 'boostMax');
+        near(got[0][1], 1.5858, '+ on 22 psi gives 23 psi, stored in bar');
+    }
     got = [];
     s = page({ units: 'metric', boostMax: 1.5, railMax: 350 }, got);
     assert.ok(/1\.50 bar/.test(s.words) && /350 bar/.test(s.words), 'Metric as before');
-});
+    } finally { UI.setBlack(was); }
+}));
 
 test('Power (T221, T757): hp by default in any Units; Match speed gives hp with mph and kW with km/h; hp or kW holds', () => {
     assert.strictEqual(U.POWER_ROW.key, 'powerUnit');

@@ -65,4 +65,4 @@ function fadeBars(cv, x, y, w, h, f, o) {
     ltext(cv, wd ? (f.pct >= 0.5 ? '+' + f.pct.toFixed(0) + ' %. ' : '') + wd[0] : 'Fade needs ' + FADE_MIN + ' hard stops in a row.', x, y + h - 10, 16, wd ? { ok: C.green, warm: C.amber, bad: C.red }[wd[1]] : C.dim, wd ? 'bold' : null, w);
 }
 
-module.exports = { meterCard, qrCard, fadeBars };
+module.exports = { meterCard, qrCard, fadeBars, FADE_WORDS: WORDS, FADE_MIN: FADE_MIN };

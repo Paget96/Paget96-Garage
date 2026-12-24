@@ -18,6 +18,36 @@ The other standard pieces, drawn the same way:
 | **How to use** | **Settings** |
 | ![How to use](design/ui-demo-help.png) | ![Settings](design/ui-demo-settings.png) |
 
+## The menu (owner, 2026-12-23 22:42)
+
+Binding for every Garage app, wins over anything older below: the menu stands at the left, and every entry shows its
+name; icons alone do not say what is what. Never a menu, tab bar for the app's pages or dock at the top or the bottom:
+the car's own system bar already takes height from the content. No boxed cards round the values of the start page (he
+called them old fashioned); the car with its ring on the lit floor is the hero he likes.
+
+## Sliders, not arrows (owner, 2026-12-23 22:51: "bez onih strelica gore-dole, tu idu slajderi")
+
+Every Garage app: no up and down arrow buttons. A list or page that does not fit scrolls under the finger, with a slim
+bar at its side that can be dragged, and with the knob. (claude) A value in a range is set on a slider, by finger or
+knob; where one exact step matters, the slider keeps a small "-" and "+" at its ends. A slider that writes to the car
+sends only the proven command, within today's limits, once on release, never for the steps in between.
+To change when the new look is built: the settings page and the pick list in lib/ui.js (squareButton up, down), the
+paging in Datalog's pages.js, and the stepper() rows in Datalog, Exhaust, Health, Lights and all settings.
+
+## Black, and the light is the ambient light (owner, 2026-12-23 22:57: "to je ono must")
+
+The new look stands on black; its light (the floor under the car, glows, the chosen menu entry, sliders, lines) takes the
+colour of the car's ambient light and follows it when it changes. States keep green, amber and red, and are never told by
+colour alone. BMW OS X is only the mood now, no longer the template (owner, 22:50). The start page shows the data at
+once, round a large car whose lit places open that part (owner, 22:56).
+
+## One style for every app (owner, 2026-12-23 23:25: "sve app u ovom stilu")
+
+The style chosen on Health goes to every Garage app: a black page, the car (or the app's own subject) large on
+its lit floor, the lit places that open their part, values without boxes, the named menu at the left, sliders.
+The shared parts live in `lib/ui.js`; an app brings its own subject and data, never its own version of a part.
+No app loses a function or a setting it has today.
+
 ## OS X look (D30)
 
 Since 2026-12-01 every app follows BMW Operating System X as on the iX3 (the owner's mockup, made from frames of

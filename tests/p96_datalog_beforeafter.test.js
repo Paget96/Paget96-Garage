@@ -181,7 +181,25 @@ test('the Temps page draws the Before and after card; two taps on Mark a change 
     };
     const UI = require(path.join(ROOT, 'lib', 'ui'));
     let s = show();
-    assert(s.tags.length > 0, 'the demo draws its DEMO tags');
+    // (the black look has no cards: its one DEMO word stands at the side menu's foot, or top right without that menu)
+    assert(s.tags.length > 0, 'the demo draws its DEMO mark');
+    // demo data is always marked as demo: every page and view draws the word, with the side menu and without it
+    const marked = (what) => {
+        const r = new Recorder(1920, 720), text = r.text; let n = 0;
+        r.text = function (q) { if (String(q) === UI.DEMO_MARK) n++; return text.apply(this, arguments); };
+        P.draw(r, m, 1);
+        assert(n > 0, what + ' shows demo data without the DEMO mark');
+    };
+    const VIEWS = [['Runs', { runsView: 'brakes' }], ['Runs', { runsView: 'rolling' }], ['Temps', { tempsView: 'ba' }], ['Bottleneck', { bnView: 'pull' }], ['Fuel mix', { fuelView: 'stations' }]];
+    [false, true].forEach((railOn) => {
+        UI.useRail(railOn);
+        P.tabsFor(m).forEach((pg) => { m.ui.page = pg; marked(pg + (railOn ? ', side menu' : '')); });
+        VIEWS.forEach(([pg, o]) => { m.ui.page = pg; Object.assign(m.ui, o); marked(pg + ' ' + JSON.stringify(o)); Object.keys(o).forEach((k) => { m.ui[k] = null; }); });
+        ['settings', 'help'].forEach((v) => { m.ui.view = v; marked(v + (railOn ? ', side menu' : '')); });
+        m.ui.view = 'main';
+    });
+    UI.useRail(false);
+    m.ui.page = 'Temps';
     const go = s.r.targets.filter((q) => q.key === 'p96button|dltempsview')[0];
     assert(go, 'the Before and after button: ' + s.r.targets.map((q) => q.key).join(' '));
     go.run();

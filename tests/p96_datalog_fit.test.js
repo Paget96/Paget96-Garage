@@ -40,16 +40,21 @@ function draw(units, page, W, H) {
     };
     UI.card = function (cv, x, y, w, h) { cards.push({ x, y, w, h }); return card.apply(this, arguments); };
     try { P.draw(r, m, 1); } finally { UI.card = card; }
-    return { texts, cards };
+    return { texts, cards, targets: r.targets.length };
 }
 
-const bad = [], seen = { texts: 0, cards: 0, all: '' };
+// the whole pass twice: the black look (the dark theme) and the old look with its cards (the light theme shows it)
+function pass(black) {
+UI.setBlack(black);
+const bad = [], seen = { texts: 0, cards: 0, targets: 0, pages: 0, thin: [], all: '' }, look = black ? 'black look' : 'old look';
 ['metric', 'imperial'].forEach((units) => P.TABS.concat(['Compare', 'Runs, brakes', 'Runs, rolling', 'Pull check', 'Stations']).forEach((page) => SIZES.forEach(([W, H]) => {
-    const { texts, cards } = draw(units, page, W, H), slack = 2;
-    seen.texts += texts.length; seen.cards += cards.length;
+    const { texts, cards, targets } = draw(units, page, W, H), slack = 2;
+    seen.texts += texts.length; seen.cards += cards.length; seen.targets += targets; seen.pages++;
+    // a page that drew next to nothing was not measured
+    if (texts.length < 8) seen.thin.push(page + ' ' + W + 'x' + H + ': ' + texts.length);
     if (units === 'imperial') seen.all += texts.map((q) => q.s).join(' ') + ' ';
     texts.forEach((q) => {
-        const where = units + ' ' + page + ' ' + W + 'x' + H + ': "' + q.s + '"';
+        const where = look + ' ' + units + ' ' + page + ' ' + W + 'x' + H + ': "' + q.s + '"';
         if (q.x0 < -slack || q.x1 > W + slack) { bad.push(where + ' leaves the screen (' + Math.round(q.x0) + ' to ' + Math.round(q.x1) + ')'); return; }
         // the smallest card the text's start sits in
         const home = cards.filter((c) => q.x0 + 1 >= c.x && q.x0 + 1 <= c.x + c.w && q.y >= c.y && q.y <= c.y + c.h)
@@ -57,9 +62,19 @@ const bad = [], seen = { texts: 0, cards: 0, all: '' };
         if (home && (q.x1 > home.x + home.w + slack)) bad.push(where + ' runs out of its card by ' + Math.round(q.x1 - home.x - home.w) + ' px');
     });
 })));
-// the test sees what it checks: texts in cards, the imperial units and the wide values
-assert(seen.texts > 1000 && seen.cards > 100, JSON.stringify({ texts: seen.texts, cards: seen.cards }));
-['psi', 'lb-ft', '°F', 'mph', '7999'].forEach((s) => assert(seen.all.indexOf(s) >= 0, 'drawn: ' + s));
-console.log(bad.length ? bad.join('\n') : 'ok   every Datalog text fits its card and the screen, metric and imperial, widest values (T218)');
-assert.strictEqual(bad.length, 0, bad.length + ' texts do not fit');
+// the test sees what it checks: the imperial units and the wide values, and
+// old look: texts in cards (the floor as it always was); black look: it has next to no cards, so its own floor is the
+// texts, the targets and that every page drew its words
+if (black) {
+    assert(seen.texts > BLACK_TEXTS && seen.targets > BLACK_TARGETS, look + ': ' + JSON.stringify({ texts: seen.texts, targets: seen.targets }));
+    assert.strictEqual(seen.thin.length, 0, look + ', pages that drew next to nothing: ' + seen.thin.join(', '));
+} else assert(seen.texts > 1000 && seen.cards > 100, look + ': ' + JSON.stringify({ texts: seen.texts, cards: seen.cards }));
+['psi', 'lb-ft', '°F', 'mph', '7999'].forEach((s) => assert(seen.all.indexOf(s) >= 0, look + ' drawn: ' + s));
+console.log(bad.length ? bad.join('\n') : 'ok   ' + look + ': every Datalog text fits its card and the screen, metric and imperial, widest values (T218), ' + seen.pages + ' pages, ' + seen.texts + ' texts');
+assert.strictEqual(bad.length, 0, look + ': ' + bad.length + ' texts do not fit');
+}
+const BLACK_TEXTS = 3000, BLACK_TARGETS = 800;
+pass(true);
+pass(false);
+UI.setBlack(true);
 process.exit(0);   // the model's timers would keep node running

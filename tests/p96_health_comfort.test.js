@@ -101,9 +101,12 @@ t('page: listed only with the diagnostic link; nothing asked before Read; the de
         return () => 0;
     } });
     const S = { demo: true, caps: M.ALL_CAPS, comfort: CF.demo(), values: {}, cards: [], score: {} };
-    VIEW.draw(cv, S, { page: M.COMFORT_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0);
-    ['Seat module, left 0x6D', '22 D714', 'Left seat', 'Steering wheel', '84 210 km', 'ADVERTISED', 'Level 2', 'Off'].forEach((w) => assert.ok(texts.indexOf(w) >= 0, w + ' in ' + texts.join(' | ')));
-    assert.strictEqual(VIEW.TABS[M.COMFORT_PAGE], 'Comfort');
+    // (the black look: every list is under the finger, so the page is drawn again further down its lists until all of it was seen)
+    const UIK = require(path.join(__dirname, '..', 'lib', 'ui'));
+    const everyScroll = (keys, draw) => { draw(); for (let y = 300; y <= 2400; y += 300) { keys.forEach((k) => UIK.scrollTo(k, y)); draw(); } keys.forEach((k) => UIK.scrollTo(k, 0)); };
+    everyScroll(['cf|heat', 'cf|dpf', 'cf|plan'], () => VIEW.draw(cv, S, { page: M.COMFORT_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0));
+    ['Seat module, left 0x6D', '22 D714', 'Steering wheel', '84 210 km', 'ADVERTISED', 'Left seat: Level 2', 'Right seat: Off'].forEach((w) => assert.ok(texts.indexOf(w) >= 0, w + ' in ' + texts.join(' | ')));
+    assert.strictEqual(VIEW.TABS[M.COMFORT_PAGE], 'Heating and comfort');
 });
 
 t('a seat module that refuses is unknown, not missing (T729, F268)', () => {
@@ -122,7 +125,8 @@ t('a seat module that refuses is unknown, not missing (T729, F268)', () => {
     } });
     const S = { demo: false, caps: M.ALL_CAPS, comfort: s, values: {}, cards: [], score: {} };
     VIEW.draw(cv, S, { page: M.COMFORT_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0);
-    assert.ok(texts.some((x) => /refused \(code 25\), not proof it is missing/.test(x)), texts.join(' | '));
+    // (the black look keeps the words' size and puts a long line on two: the words are looked for across the lines)
+    assert.ok(/refused \(code 25\), not proof it is missing/.test(texts.join(' ')), texts.join(' | '));
     assert.ok(texts.indexOf('no answer from its unit') >= 0, 'the silent right seat says no answer');
 });
 

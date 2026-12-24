@@ -152,7 +152,7 @@ if (process.env.GARAGE_FRAME !== 'off') {
     // every page draws its background first: the menu lists the tool's pages with the one shown lit
     const background = UI.background;
     UI.background = function () {
-        if (CF.tabs) { const t = CF.tabs(); if (t) { if (t[3] === 'groups') UI.groupMenu(t[0], t[1], t[2]); else UI.menu(t[0], t[1], t[2]); } }
+        if (CF.tabs) { const t = CF.tabs(); if (t) { if (t[3] === 'groups') UI.groupMenu(t[0], t[1], t[2], t[4]); else UI.menu(t[0], t[1], t[2]); } }
         return background.apply(this, arguments);
     };
 }

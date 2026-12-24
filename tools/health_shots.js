@@ -48,12 +48,16 @@ let ipLong = false;      // Share with three networks, for its one picture
 let diagOwn = null;      // Diagnose with a Freeze in it, for its one picture
 let KEYS = null;         // the wheel key's rows and its page, for their pictures
 let pinLock = null;      // the PIN lock's pad, for its one picture
+let DEV = false;
+let checkDone = null;    // a finished self check, for its one picture
 function state() {
     const S = M.derive(Object.assign({}, demo, { at: clock, demo: true, live: false, engine: CAR || E.demoCar('b48'), eng: DEMO.engineValues(clock, CAR || E.demoCar('b48')), dc: DEMO.driveCheck(clock, CAR || E.demoCar('b48')), misfires: DEMO.misfires(clock, CAR || E.demoCar('b48')), events: DEMO.events(clock, CAR || E.demoCar('b48')) }), Object.assign({}, UI.DISPLAY_DEFAULTS,
         { batteryWarn: 12.4, tyreWarn: 0.1, nightly: 'on', units: 'metric', intervals: 'strict' }), (c, a) => (T.known(c, a, true) ? T.faultShort(c, true, a) : ''));
     S.checkedText = 'checked 2 min ago';
     S.downBecause = 'the rear left tyre and the stored charge air fault.';
     S.lock = pinLock;
+    S.comfort = require(path.join(APP, 'comfort')).demo();      // as the app does with Demo data on
+    if (checkDone) S.check = checkDone;
     if (ipLong) {
         S.ip = [['wlan_bridge', '172.16.222.97', '255.255.255.224', 27], ['vlan77', '160.48.199.225', '255.255.255.224', 27], ['vlan73', '160.48.199.99', '255.255.255.224', 27]].map((q) => ({ name: q[0], address: q[1], mask: q[2], bits: q[3] }));
         S.ipSeen = [{ name: 'wlan_bridge', address: '172.16.222.105' }, { name: 'vlan77', address: '160.48.199.226' }, { name: 'vlan73', address: '160.48.199.16' }];
@@ -61,6 +65,8 @@ function state() {
         S.report = at.slice(0, 3).concat(['801C7D', 'CD043D', 'CD0468', 'CD0BFF', 'CD1410', 'CD990B'].map((c) => '  ' + c + ' Fault words of this code (gateway), seen 11 times.'), ['  and 8 more.'], at.slice(-6)).join('\n');
     }
     if (diagOwn) S.diag = diagOwn;
+    // Compare is the developer page: listed only with Settings, Developer page on (it showed Status here until 2026-12-24)
+    if (DEV) { S.dev = true; S.hunter = require(path.join(APP, 'hunter')).demo(clock); }
     Object.assign(S, KEYS);
     S.tyreSets = TYRE_SETS;   // the driver's own sets (main.js puts them in with the demo on too)
     return S;
@@ -75,7 +81,7 @@ const V = { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: n
 // Settings, Send a report: the flow as the app makes it (lib/report.js), on the app's own app.json
 V.report = new (require('../lib/report').Flow)(() => ({ spec: require('../apps/p96_health/app.json'), get: () => undefined }));
 // the side menu in the car frame (tools/carframe.js preloaded): the pages, the one shown
-if (global.CF) global.CF.tabs = () => [VIEW.TABS, V.page, V.mode];
+if (global.CF) global.CF.tabs = () => (UI.look.black ? [VIEW.groupsFor(state()), V.page, V.mode, 'groups', VIEW.menuOpt(state())] : [VIEW.TABS, V.page, V.mode]);
 const noop = () => {};
 const A = new Proxy({}, { get: (o, k) => (k === 'pick' ? (p) => { const d = V.dialog.d; const i = d.pick.indexOf(p); if (i >= 0) d.pick.splice(i, 1); else d.pick.push(p); } : noop) });
 
@@ -129,7 +135,17 @@ if (CAR) {
 } else if (!filmDir) {
     // pages
     const infos = (rec) => { if (!rec.targets.some((q) => /^p96info/.test(q.key))) throw new Error('no (i) on the page'); };
-    VIEW.TABS.forEach((tab, i) => shot(tab.toLowerCase().replace(/ /g, '-'), () => { V.page = i; }, infos));
+    VIEW.TABS.forEach((tab, i) => shot(tab.toLowerCase().replace(/ /g, '-'), () => { V.page = i; DEV = tab === 'Compare'; }, infos));
+    DEV = false;
+    shot('self-check-done', () => {
+        V.page = VIEW.TABS.indexOf('Self check');
+        const row = (name, state, text) => ({ key: name, name: name, state: state, text: text });
+        checkDone = { at: clock, rows: [row('Head unit', 'ok', 'MGU, iDrive 7, software 11/2025.50'), row('Free memory', 'ok', '1.2 GB of 3.7 GB'), row('Storage', 'warm', '212 MB free: the log is trimmed to make room'),
+            row('Car link', 'ok', '412 fields answer'), row('Diagnostic link', 'ok', 'the engine unit answered in 38 ms'), row('Clock', 'ok', 'set by the car'),
+            row('Internet', 'bad', 'no answer from our pages: the car has no connection now'), row('Update check', 'not', 'needs the internet'), row('News', 'not', 'needs the internet'),
+            row('Language', 'ok', 'follows the car'), row('Settings file', 'ok', 'read and written'), row('Other Paget96 apps', 'ok', '4 running')] };
+    });
+    checkDone = null;
     shot('faults-info', () => { V.page = 1; V.mem = 'info'; });
     shot('faults-permanent', () => { V.page = 1; V.mem = 'perm'; });
     shot('faults-history', () => { V.page = 1; V.mem = 'history'; });
@@ -153,11 +169,11 @@ if (CAR) {
     diagOwn = null;
     shot('diagnose-test', () => { V.page = M.DIAG_PAGE; V.diagSetup = true; });
     // the clear dialog: its two buttons, "All but the engine" and one tick per unit stay pressable
-    shot('clear', () => { V.page = 1; dlg(clearDlg()); }, onlyDialogButtons(2 + 1 + clearUnits.length));
+    shot('clear', () => { V.page = 1; dlg(clearDlg()); }, onlyDialogButtons(clearUnits.length ? 2 + 1 + clearUnits.length : 2));
     // the PIN lock over the confirmation it was asked from (T264)
     { const { Pin } = require('../lib/pin'); pinLock = new Pin({ now: () => 0, load: () => ({ salt: 'a', hash: 'b' }), save() {} }); pinLock.ask('open'); pinLock.key('1'); pinLock.key('2');
         shot('clear-pin', () => { V.page = 1; dlg(clearDlg()); }); pinLock = null; }
-    shot('clear-engine', () => { V.page = 1; dlg(clearDlg(clearUnits.map((u) => u.addr))); }, onlyDialogButtons(2 + 1 + clearUnits.length));
+    shot('clear-engine', () => { V.page = 1; dlg(clearDlg(clearUnits.map((u) => u.addr))); }, onlyDialogButtons(clearUnits.length ? 2 + 1 + clearUnits.length : 2));
     shot('cleared', () => {
         V.page = 1;
         dlg({ label: 'Fault memory cleared', labelColor: 'warm', h: 420, title: 'Cleared 2 of 2 units', text: VIEW.clearedText([0x12], [], true),
@@ -165,10 +181,19 @@ if (CAR) {
     }, onlyDialogButtons(2));
     shot('service-add', () => {
         V.page = 3;
-        const d = { label: 'Add a part', title: 'Pick what you plan to change', w: 1080, h: 460, pick: ['Air filter', 'Cabin filter'] };
+        const d = Object.assign({ label: 'Add a part', title: 'Pick what you plan to change', pick: ['Air filter', 'Cabin filter'], note: UI.look.black ? 'Picked parts show on the Service page and in the report you share with your mechanic.' : undefined, noteQuiet: true }, VIEW.popupSize('part', { w: 1080, h: 460 }));
         d.body = VIEW.addPartBody(state(), { dialog: d }, A);
         d.buttons = [{ label: 'Cancel', run: noop }, { label: 'Add 2', kind: 'primary', run: noop }];
         dlg(d);
+    });
+    // Service, a tap on one of your intervals: the dialog as the app opens it (main.js askDone), with its two sliders
+    shot('service-interval', () => {
+        V.page = 3;
+        dlg({ label: 'Service interval', title: 'Engine oil', h: UI.look.black ? 560 : 470, w: UI.look.black ? 1100 : undefined,
+            body: VIEW.intervalBody(() => ({ key: 'oil', byEngine: false, unit: 'km', km: true, yours: 10000, factory: 30000, slMin: 1000, slMax: 60000, slStep: 1000,
+                bumpYours: noop, bumpFactory: noop, setYours: noop, setFactory: noop, remind: 'Past your interval: a reminder every 500 km until it is done.',
+                before: 'Done before: 12 Mar 2026 at 41 000 km on the odometer', stale: null, odo: { text: 'Odometer 48 150 km, from the car', color: 'ok' } })),
+            buttons: [{ label: 'Close', run: noop }, { label: 'Done today', kind: 'primary', run: noop }] });
     });
     shot('service-reset', () => {
         V.page = 3;
@@ -179,9 +204,22 @@ if (CAR) {
     // Tyres, Your tyre sets: the dialog as the app opens it (main.js askTyreSets), the set on the car picked
     shot('tyre-sets', () => {
         V.page = 4;
-        const h = { sel: () => TYRE_SETS.on, pick: noop, step: noop, onCar: noop };
-        dlg({ label: 'Tyre sets', title: 'Your tyre sets', h: 470, body: VIEW.tyreSetsBody(() => TYRE_SETS, () => 'metric', h),
-            buttons: [{ label: 'Close', kind: 'primary', run: noop }] });
+        const h = { sel: () => TYRE_SETS.on, pick: noop, step: noop, set: noop, onCar: noop };
+        dlg(Object.assign({ label: 'Tyre sets', title: 'Your tyre sets' }, VIEW.popupSize('tyres', { h: 470 }), { body: VIEW.tyreSetsBody(() => TYRE_SETS, () => 'metric', h),
+            buttons: [{ label: 'Close', kind: 'primary', run: noop }] }));
+    });
+    // Service, Modifications and History, Baseline: the dialogs as the app opens them (main.js askMods, askBaseline)
+    shot('mods', () => {
+        V.page = 3;
+        const log = [{ name: 'Exhaust', on: true, t: Date.UTC(2026, 4, 3), odo: 41250 }, { name: 'Intake', on: true, t: Date.UTC(2026, 7, 19), odo: 45900 }];
+        dlg(Object.assign({ label: 'Modifications', title: 'What you fitted or removed' }, VIEW.popupSize('mods', { w: 1080, h: 500 }), { body: VIEW.modsBody(() => log, () => 'metric', { sel: () => 'Intake', pick: noop }, () => ({ text: 'Odometer 48 150 km, from the car', color: 'ok' })),
+            buttons: [{ label: 'Close', run: noop }, { label: 'Removed today', run: noop }, { label: 'Fitted today', kind: 'primary', run: noop }] }));
+    });
+    shot('baseline', () => {
+        V.page = 6;
+        const diff = [{ kind: 'bad', text: 'New fault in Body (BDC): 030208 Tailgate lock, signal implausible' }, { kind: 'warm', text: 'Resting voltage 12.31 V, was 12.62 V' }, { kind: 'warm', text: 'Score 82, was 86' }, { kind: 'ok', text: 'Gone: 140102 in Engine (DME)' }];
+        dlg(Object.assign({ label: 'Baseline', title: 'Since your baseline of 24 Nov 2026' }, VIEW.popupSize('baseline', { w: 1080, h: 520 }), { body: VIEW.baselineBody(() => ({ t: 0, diff: diff })),
+            buttons: [{ label: 'Close', run: noop }, { label: 'Set again now', kind: 'primary', run: noop }] }));
     });
     shot('reminder', () => {
         dlg({ label: 'Reminder', labelColor: 'warm', h: 330, title: '2 things coming up',
@@ -204,10 +242,14 @@ if (CAR) {
     }, onlyDialogButtons(1));
     shot('help', () => { V.mode = 'help'; });
     shot('settings', () => { V.mode = 'settings'; });
+    // the sections every app shares: All apps, Display, Statistics, What's new, About
+    ['All apps', 'Display', 'Statistics', 'What\'s new', 'About'].forEach((n) => shot('settings-' + n.toLowerCase().replace(/[^a-z]+/g, '-'), () => { UI.settingsShow(n); V.mode = 'settings'; }));
     const keyRows = (n, o) => shot('settings-key' + n, () => { UI.settingsShow('Recorder by a wheel key'); V.mode = 'settings'; KEYS = o; });
     keyRows('', { keyList: true, keyName: 'Wheel key 12-4' }); keyRows('-nolist', { keyList: false }); keyRows('-taken', { keyTaken: 'Exhaust' });
     const nolist = new (require('../lib/keypage').KeyPage)({ hold: { supported: false, ready: () => true, watch() {} }, app: 'p96_health', key: () => null, save() {}, now: () => 0, other: /^ *other: '(.*)' }\);/m.exec(fs.readFileSync(path.join(APP, 'main.js'), 'utf8'))[1].replace(/\\'/g, '\'') });
     nolist.open('try'); keyRows('-page', { keyList: false, keyPage: nolist }); KEYS = null;
+    // every topic of How to use, for a look at all of them (SHOTS_HELP_ALL=1)
+    if (process.env.SHOTS_HELP_ALL) VIEW.helpTopics().forEach((tp, i) => shot('help-' + (i + 1), () => { V.mode = 'help'; V.helpSel = i; }));
     shot('help-recorder', () => { V.mode = 'help'; V.helpSel = T.TOPICS.findIndex((tp) => tp.title === 'Recorder'); });
     shot('recorder-kept', () => { V.page = M.RECORDER_PAGE; V.dialog = { open: true, a: 1, d: { label: 'Recorder', title: 'Last minutes kept', text: 'What changed in the last 10 minutes, and the 2 minutes from now, is on the Recorder page.', h: 330, labelColor: 'ok', buttons: [{ label: 'OK', kind: 'primary', run: noop }] } }; });
     // every info popup, from the page its card is on

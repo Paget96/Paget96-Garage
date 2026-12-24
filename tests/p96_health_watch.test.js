@@ -96,7 +96,10 @@ t('page: the demo draws the rules and what fired', () => {
         return () => 0;
     } });
     const S = { demo: true, caps: M.ALL_CAPS, watch: WR.demo(Date.now()), values: {}, cards: [], score: {} };
-    VIEW.draw(cv, S, { page: M.RULES_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0);
+    // (the black look: every list is under the finger, so the page is drawn again further down its lists until all of it was seen)
+    const UIK = require(path.join(__dirname, '..', 'lib', 'ui'));
+    const everyScroll = (keys, draw) => { draw(); for (let y = 300; y <= 2400; y += 300) { keys.forEach((k) => UIK.scrollTo(k, y)); draw(); } keys.forEach((k) => UIK.scrollTo(k, 0)); };
+    everyScroll(['rules', 'rules|fired'], () => VIEW.draw(cv, S, { page: M.RULES_PAGE, mode: 'main', values: {} }, new Proxy({}, { get: () => () => {} }), 0));
     ['Engine oil', '120 °C', 'for 5 s', 'WATCHING', 'FIRED', 'OFF'].forEach((w) => assert.ok(texts.indexOf(w) >= 0, w + ' in ' + texts.join(' | ')));
     assert.ok(texts.some((x) => /^Outside below 3 °C: 2 °C$/.test(x)), texts.join(' | '));
     assert.strictEqual(VIEW.TABS[M.RULES_PAGE], 'Rules');

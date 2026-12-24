@@ -62,7 +62,8 @@ function start(cv, x, y, w, h, t) {
         cv.circle(dx, dy, 7, C.orange);
         cv.text('lowest 10.4 V', dx + 14, dy + 22, 15, C.orange, { font: 'bold', literal: true });
     }
-    ['resting', 'cranking', 'charging'].forEach((s, i) => cv.text(s, px + pw * [0.12, 0.3, 0.75][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
+    // (resting ends where cranking starts: in a narrow picture the two words, centred, ran into each other)
+    ['resting', 'cranking', 'charging'].forEach((s, i) => cv.text(s, px + pw * [0.21, 0.25, 0.75][i], py + ph + 24, 13, K.DIM, { align: ['right', 'left', 'center'][i], literal: true }));
 }
 
 /** The score ring filling to its value, with the six checks lighting up under it. */

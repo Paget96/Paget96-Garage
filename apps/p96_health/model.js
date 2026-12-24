@@ -718,6 +718,18 @@ function parseClusterOdometer(u) {
 function odoOrder(last) { return ODO_SOURCES.indexOf(last) > 0 ? [last].concat(ODO_SOURCES.filter((s) => s !== last)) : ODO_SOURCES.slice(); }
 const ODO_FROM = { cluster: 'from the cluster', engine: 'from the engine unit' };
 /**
+ * The car's own km a year, from its odometer (owner's order 2026-12-24): first: the first reading Health ever kept
+ * { km, at }, last: the newest { km, at }. Only with at least KM_YEAR_MIN_DAYS between them and a distance that grew;
+ * else null, and a thing due by date stands on the Service road at KM_YEAR_GUESS a year, which the page then says.
+ */
+const KM_YEAR_GUESS = 15000, KM_YEAR_MIN_DAYS = 60;
+function kmPerYear(first, last) {
+    if (!first || !last || typeof first.km !== 'number' || typeof last.km !== 'number' || typeof first.at !== 'number' || typeof last.at !== 'number') return null;
+    const days = (last.at - first.at) / DAY, km = last.km - first.km;
+    if (!(days >= KM_YEAR_MIN_DAYS) || !(km > 0)) return null;
+    return Math.round(km / days * 365 / 100) * 100;
+}
+/**
  * What the Service page says about the odometer, with its source and quality (I201): never a made-up value.
  * odo: { km, at, counted } (the car's reading, when, Health's own km count at that moment) or null; counted: Health's
  * km count now; state: 'unsupported' after the refusals, 'error' after a read that failed, else null.
@@ -857,6 +869,14 @@ function tyreStep(ts, set, axle, field, dir) {
     const out = tyreSetsOf(ts), d = TYRE_FIELDS[field], o = out.sets[set] && out.sets[set][axle];
     if (!o || !d) return out;
     const v = o[field] == null ? d.start : Math.round((o[field] + dir * d.step) * 100) / 100;
+    o[field] = Math.max(d.min, Math.min(d.max, v));
+    return out;
+}
+/** One field set to a value (a slider): kept inside the field's range and on its step. */
+function tyreSet(ts, set, axle, field, value) {
+    const out = tyreSetsOf(ts), d = TYRE_FIELDS[field], o = out.sets[set] && out.sets[set][axle];
+    if (!o || !d || typeof value !== 'number' || !isFinite(value)) return out;
+    const v = Math.round((d.min + Math.round((value - d.min) / d.step) * d.step) * 100) / 100;
     o[field] = Math.max(d.min, Math.min(d.max, v));
     return out;
 }
@@ -1578,8 +1598,8 @@ module.exports = {
     ccListed, ccStayed, ccSays, CC_STAYS_MS, vinOf, vinPick,
     faultCost, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE, HEADUNIT_PAGE, SELFCHECK_PAGE, ZF_PAGE, COMFORT_PAGE, HUNTER_PAGE, RULES_PAGE, DIAG_PAGE, RECORDER_PAGE,
-    DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
-    kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSizeText, tyreSetText,
+    DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, kmPerYear, KM_YEAR_GUESS, KM_YEAR_MIN_DAYS, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
+    kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSet, tyreSizeText, tyreSetText,
     fkey, addScan, oldReports, scanSummary, clearResult, clearLines, clearStop, IGN_ON, scanLine, carStateWord, clearedWhat, noWords, codeLines, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,

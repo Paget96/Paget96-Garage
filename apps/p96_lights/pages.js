@@ -21,6 +21,8 @@ function ui() {
     catch (e) { return require('../../lib/ui'); }
 }
 const UI = ui();
+// the black look (owner 2026-12-23: every app in this style); the Light theme keeps the pages as they were
+UI.setBlack(true);
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const PIN = (function () { try { return require('./garage_pin'); } catch (e) { return require('../../lib/pin'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
@@ -258,7 +260,7 @@ function gateLine(v, what) {
 /** Where the turnable car is drawn on the Ambient page (main.js takes a finger there). */
 // centred in the card as wide as it is drawn (UI.pw), not in a fixed 640: the car stood right of the middle
 // (owner, 2026-12-01 19:15); the turn buttons are gone, a finger turns it, so it takes their height too
-function viewBox() { const lw = UI.pw(640); return { x: L + 40, y: T + 70, w: lw - 80, h: UI.hh() - 130 }; }
+function viewBox() { if (UI.look.black) return BLACK.viewBox(); const lw = UI.pw(640); return { x: L + 40, y: T + 70, w: lw - 80, h: UI.hh() - 130 }; }
 
 /**
  * The cabin shows the car's own colour, none of ours: picked so (scene.own), or nothing of ours is on. The scene kept for
@@ -281,9 +283,12 @@ function cabinLit(v, t) {
     return out;
 }
 
-function pageAmbient(cv, v, st, t, act) {
-    const lw = UI.pw(640), s = (v.ambient && v.ambient.scene) || {}, up = s.upper || { rgb: COLOURS[4][1], bright: 70 };
-    UI.card(cv, L, T, lw, UI.hh(), 'Ambient light', { info: INFO.ambient });
+/**
+ * What the cabin shows now, for the car on the Ambient page (both looks draw from it): the lights (the car's own list,
+ * else BMW's set), each one's colour (colourOf), the roof, and each rendered group's light (lit: { group: rgba }).
+ */
+function ambientState(v, t) {
+    const s = (v.ambient && v.ambient.scene) || {}, up = s.upper || { rgb: COLOURS[4][1], bright: 70 };
     // the cabin seen through, every ambient light at its place in the colour it shows, turnable (owner, 2026-11-27
     // 00:40: rotate the car and see where which colour is): the car's own lights when it listed them, else BMW's set
     const shown = v.ambient && v.ambient.lights && v.ambient.lights.length ? v.ambient.lights : LIN.sample();
@@ -303,17 +308,26 @@ function pageAmbient(cv, v, st, t, act) {
         }
         return { rgb: up.rgb, bright: up.bright };
     };
-    const view = v.view || { pitch: 0, roll: 0 };
     // a roof light the body controller lists takes any colour; else the roof shows the car's own menu (roof.js)
     const roofReal = shown.some((l) => l && l.loc != null && regionOf(l) === 'roof'), rf = v.roof || null;
     const roofShows = rf && v.armed && !roofReal ? (rf.slot && rf.colours && rf.colours[rf.slot - 1]) || (theirs && v.carMenu && v.carMenu.floor) || null : undefined;
+    const lit = {}, groupOf = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars', roof: 'roof' };
+    Object.keys(groupOf).forEach((rg) => {
+        const c = rg === 'roof' && roofShows !== undefined ? (roofShows ? { rgb: roofShows, bright: 60 } : null) : colourOf({ name: REGION_NAME[rg] });
+        if (c && c.rgb && c.bright >= 5) lit[groupOf[rg]] = c.rgb.concat([Math.min(1.6, c.bright / 60)]);
+    });
+    return { s: s, up: up, shown: shown, rc: rc, theirs: theirs, colourOf: colourOf, roofReal: roofReal, rf: rf, roofShows: roofShows, lit: lit };
+}
+
+function pageAmbient(cv, v, st, t, act) {
+    const lw = UI.pw(640), A = ambientState(v, t), s = A.s, up = A.up;
+    UI.card(cv, L, T, lw, UI.hh(), 'Ambient light', { info: INFO.ambient });
+    const shown = A.shown, rc = A.rc, theirs = A.theirs, colourOf = A.colourOf;
+    const view = v.view || { pitch: 0, roll: 0 };
+    const roofReal = A.roofReal, rf = A.rf;
     if (car3d().hasSet && car3d().hasSet('cabin')) {
         // the rendered cabin from above (the same G20 as everywhere), each region's light in its colour (OS X b-29)
-        const lit = {}, groupOf = { dash: 'dash', frontDoors: 'frontDoors', rearDoors: 'rearDoors', pockets: 'pockets', handles: 'handles', console: 'console', seats: 'seatBacks', pillars: 'bPillars', roof: 'roof' };
-        Object.keys(groupOf).forEach((rg) => {
-            const c = rg === 'roof' && roofShows !== undefined ? (roofShows ? { rgb: roofShows, bright: 60 } : null) : colourOf({ name: REGION_NAME[rg] });
-            if (c && c.rgb && c.bright >= 5) lit[groupOf[rg]] = c.rgb.concat([Math.min(1.6, c.bright / 60)]);
-        });
+        const lit = A.lit;
         // with the slanted cabin renders: from above at the rear left, turning round and up and down by finger
         // (owner 2026-12-01 23:20); without them the picture from straight above, turned in its plane
         // a little closer than the box (owner 2026-12-02 01:42: "malo zumiras"): the shadow round it fades out anyway
@@ -867,7 +881,7 @@ function stripMarks(cv, f, lights, rc) {
 }
 function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
 /** Where the car turns on the Outside page (main.js takes a finger there). */
-function outBox() { return { x: L, y: T + 40, w: UI.pw(820), h: UI.hh() - 100 }; }
+function outBox() { if (UI.look.black) return { x: 0, y: 0, w: 0, h: 0 }; return { x: L, y: T + 40, w: UI.pw(820), h: UI.hh() - 100 }; }
 /**
  * Outside, as the car's own exterior lighting page (OS X reference b-27, b-31): the car in 3D on its lit floor, turned
  * by a finger, showing what the chosen settings do (the daytime lights, the tail with them, the rear fogs, the tap
@@ -1269,20 +1283,29 @@ function head(cv, st, act) {
     if (UI.railOn && UI.railOn(cv)) UI.setRailShown(1);
 }
 
-function draw(cv, v, st, t, act) {
+/* the pages of the black look (black.js): the same values and the same actions, drawn anew */
+const BLACK = require('./black')({ UI: UI, PF: PF, PR: PR, LK: LK, CVW: CVW, INFO: INFO, COLOURS: COLOURS, EFFECTS: EFFECTS, SPEEDS: SPEEDS, MODE_COLOURS: MODE_COLOURS, MODE_ROWS: MODE_ROWS, OUTSIDE: OUTSIDE,
+    LAMP_COL: LAMP_COL, GROUP_REGION: GROUP_REGION, REGION_Y: REGION_Y, car3d: car3d, ambientState: ambientState, gateLine: gateLine, plainErr: plainErr, cabinLit: cabinLit, cabinFrame: cabinFrame,
+    cabinView: cabinView, cabinSpin: cabinSpin, stripMarks: stripMarks, regionsOf: regionsOf, withStrips: withStrips, chipOwn: chipOwn, membersOf: membersOf, modeRows: modeRows, modeRgb: modeRgb,
+    colourName: colourName, hsv: hsv, same: same, vivid: vivid, menuDot: menuDot, qr: qrLib, coding: () => require('./coding') });
+
+function draw(cv0, v, st, t, act) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (st.page === 'help' || st.page === 'settings') ? UI.bigType(cv0) : cv0;
     if (st.page === 'help') {
-        UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
+        UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings, demo: !!st.demo, onDemo: act.demoOff });
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
     } else if (st.page === 'coding') {
         head(cv, st, act);
-        pageCoding(cv, v, st, t, act);
+        if (bk) BLACK.coding(cv, v, st, t, act); else pageCoding(cv, v, st, t, act);
     } else if (st.page === 'settings') {
         UI.settingsPage(cv, rowsNow(v, st.settings), st.settings, act.set, { car: true, title: TITLE, appLabel: 'Lights', onBack: act.back, onHelp: act.help,
-            onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
+            demo: !!st.demo, onDemo: act.demoOff, onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
-        PAGES[st.tab || 0](cv, v, st, t, act);
+        (bk ? BLACK.PAGES : PAGES)[st.tab || 0](cv, v, st, t, act);
     }
     // Saved looks' name keyboard or its Delete question over the Ambient page; null once closed, so it fades out
     UI.dialogHold(cv, 'lklooks', st.page === 'main' && (st.tab || 0) === 0 && v && v.looks && v.looks.open ? looksDialog(v, act) : null, t);
@@ -1296,5 +1319,5 @@ const OWN_KEYS = APP_ROWS.filter((r) => r !== UNITS.ROW && r !== PIN.ROW).map((r
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { carColours, cabinLit, OWN_KEYS, GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, modeRgb, modeRows, pickStrip, withStrips, stripKeys, cabinFrame, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
+module.exports = { blackView: BLACK.VIEW, ambientState, carColours, cabinLit, OWN_KEYS, GROUPS, membersOf, inRegion, ownOf, MODE_COLOURS, modeRgb, modeRows, pickStrip, withStrips, stripKeys, cabinFrame, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
     cabinRange: () => { const e = [30, 45, 60, 75].filter((x) => car3d().hasSet && car3d().hasSet('cab' + x)); return e.length ? [e[0], e[e.length - 1]] : [45, 45]; }, QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

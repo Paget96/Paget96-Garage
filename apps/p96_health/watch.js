@@ -92,6 +92,15 @@ function edit(rules, i, what) {
     else if (what === 'lower') r.thr = d.steps[Math.max(0, k - 1)];
     else if (what === 'higher') r.thr = d.steps[Math.min(d.steps.length - 1, k + 1)];
     else if (what === 'hold') r.hold = HOLDS[(HOLDS.indexOf(r.hold) + 1) % HOLDS.length];
+    // set outright (a slider or a list, the black look): { thr } to the nearest step, { hold } one of HOLDS, { value } a key
+    else if (what && typeof what === 'object' && isNum(what.thr)) r.thr = snap(d.steps, what.thr);
+    else if (what && typeof what === 'object' && HOLDS.indexOf(what.hold) >= 0) r.hold = what.hold;
+    else if (what && typeof what === 'object' && what.value !== r.value && VALUES.some((x) => x.key === what.value)) {
+        const nv = byKey(what.value), dd = DEFAULTS.find((x) => x.value === nv.key);
+        r.value = nv.key;
+        r.thr = snap(nv.steps, dd ? dd.thr : nv.steps[Math.floor(nv.steps.length / 2)]);
+        if (dd) r.cmp = dd.cmp;
+    }
     else if (what === 'value') {
         const nv = VALUES[(VALUES.indexOf(d) + 1) % VALUES.length], dd = DEFAULTS.find((x) => x.value === nv.key);
         r.value = nv.key;

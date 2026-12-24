@@ -15,6 +15,8 @@ function lib() {
     catch (e) { return require('../../lib/ui'); }
 }
 const UI = lib();
+// the black look (owner 2026-12-23: every app in this style), for this app only; the Light theme keeps the pages as they were
+UI.setBlack(true);
 const C = UI.C;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
@@ -209,6 +211,18 @@ function pairText(cv, name, value, x, y, w, ns, vs, vfont) {
     UI.fitText(cv, name, x, y, ns, C.dim, { font: 'label', literal: true, up: 8 }, free());
 }
 
+/* ---------- the black look's side menu: groups of pages (UI.groupMenu), a page's number is its place in TABS ---------- */
+
+const GROUPS = [['Now', 'gauge', ['Now']], ['Gauges', 'cockpit', ['Cockpit', 'Warm-up', 'Boost', 'Temps', 'Tyres']], ['Runs', 'run', ['Runs', 'Dyno', 'Shifts', 'Correction']],
+    ['Track', 'laps', ['Laps', 'Lap times', 'Drift', 'Steering']], ['Car', 'engine', ['Bottleneck', 'Engine', 'Efficiency', 'Fuel mix', 'xDrive', 'Incline']], ['More', 'list', ['Log', 'Clips']]];
+/** The groups this car gets: only its own pages (tabsFor); a group left without a page is not listed (More always is: How to use and Settings stand in it). */
+function groupsFor(m) {
+    const tabs = tabsFor(m);
+    return GROUPS.map((g) => ({ name: g[0], icon: g[1], pages: g[2].filter((n) => tabs.indexOf(n) >= 0).map((n) => [TABS.indexOf(n), n, UI.iconFor(n)]) })).filter((g) => g.pages.length || g.name === 'More');
+}
+/** The menu's options: How to use and Settings inside More; a dot on Now while a warning of the driver's own is on. */
+function menuOpt(m) { return { extraIn: 'More', dots: warnOn(m) ? { Now: 'warm' } : {} }; }
+
 /* ---------- the frame around every page ---------- */
 
 function head(cv, m) {
@@ -262,27 +276,9 @@ function oldMark(m) {
     const old = !m.isDemo() && m.oldKeys ? m.oldKeys : {};
     return (c) => (c[0] && old[c[0]] ? Object.assign({ old: true }, c[1]) : c[1]);
 }
-function pageNow(cv, m, t) {
-    const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Steady.now();
-    const target = m.boostTarget(), boost = m.has('boost'), ring = boost || m.has('speed');
-    // the ring with room for its scale labels on both sides, so it touches neither the menu nor the cards
-    const RP = 48, rr = Math.min(150, Math.round(UI.hh() * 0.3)), RING = { r: rr, cx: L + RP + rr - 22, right: L + 2 * (RP + rr) };   // the ring the same distance from the menu's line as from the cards (owner 2026-12-01 23:20)
-    if (!boost && ring) {
-        // no boost to show (an electric car, a car without the engine unit's values): the speed ring in its place
-        UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, { value: U.speed(v.speed), min: 0, max: U.speed(250), decimals: 0, unit: U.speedU, label: 'Speed', color: 'accent',
-            scale: { step: U.imp ? 50 : 50, decimals: 0 }, info: INFO.run });
-    }
-    if (boost) {
-        UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, {
-            value: U.press(v.boost), min: U.press(-1) < 0 ? U.press(-1) : -1, max: U.press(m.boostTop()), decimals: U.pressD,
-            // the app's colour while boost is where the car means it to be (its own full boost is normal, not red);
-            // amber only past the target by more than 0.1 bar, an overboost (owner 2026-12-02 00:17)
-            unit: U.pressU + ', target ' + fix(U.press(target), U.pressD), label: 'Boost', color: isNum(v.boost) && isNum(target) && v.boost > target + 0.1 ? 'amber' : 'accent',
-            scale: U.imp ? { step: 10, decimals: 0 } : { step: 0.5, decimals: 1 }, target: U.press(target), info: INFO.boost,
-        });
-    }
-    // the boost ring opens the Boost page
-    if (boost && cv.target && tabsFor(m).indexOf('Boost') >= 0) cv.target(RING.cx - rr, T + Math.round(UI.hh() / 2) - rr, 2 * rr, 2 * rr, () => { m.ui.page = 'Boost'; }, 'go|boost', rr);
+/** The Now page's values, the ones this car reports, in their order: the driver's warnings and the cool-down first. */
+function nowCards(m, U, now) {
+    const v = m.v, h = m.h1, log = m.log();
     const outsideGap = isNum(v.intake) && isNum(v.outside) ? v.intake - v.outside : null;
     const chargeGap = isNum(v.charge) && isNum(v.intake) ? v.charge - v.intake : null;
     const rw = runWords(m, now), last = log.last, running = log.state === 'run';
@@ -323,6 +319,30 @@ function pageNow(cv, m, t) {
         cards.unshift(cool.done ? { label: 'Turbo cool-down', value: 'OK', unit: '', sub: 'fine to switch off', color: 'ok', info: INFO.coolDown }
             : { label: 'Turbo cool-down', value: cool.left, decimals: 0, unit: 's', sub: 'keep idling, then switch off', color: 'amber', info: INFO.coolDown });
     }
+    return cards;
+}
+function pageNow(cv, m, t) {
+    const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Steady.now();
+    const target = m.boostTarget(), boost = m.has('boost'), ring = boost || m.has('speed');
+    // the ring with room for its scale labels on both sides, so it touches neither the menu nor the cards
+    const RP = 48, rr = Math.min(150, Math.round(UI.hh() * 0.3)), RING = { r: rr, cx: L + RP + rr - 22, right: L + 2 * (RP + rr) };   // the ring the same distance from the menu's line as from the cards (owner 2026-12-01 23:20)
+    if (!boost && ring) {
+        // no boost to show (an electric car, a car without the engine unit's values): the speed ring in its place
+        UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, { value: U.speed(v.speed), min: 0, max: U.speed(250), decimals: 0, unit: U.speedU, label: 'Speed', color: 'accent',
+            scale: { step: U.imp ? 50 : 50, decimals: 0 }, info: INFO.run });
+    }
+    if (boost) {
+        UI.ring(cv, RING.cx, T + Math.round(UI.hh() / 2), RING.r, {
+            value: U.press(v.boost), min: U.press(-1) < 0 ? U.press(-1) : -1, max: U.press(m.boostTop()), decimals: U.pressD,
+            // the app's colour while boost is where the car means it to be (its own full boost is normal, not red);
+            // amber only past the target by more than 0.1 bar, an overboost (owner 2026-12-02 00:17)
+            unit: U.pressU + ', target ' + fix(U.press(target), U.pressD), label: 'Boost', color: isNum(v.boost) && isNum(target) && v.boost > target + 0.1 ? 'amber' : 'accent',
+            scale: U.imp ? { step: 10, decimals: 0 } : { step: 0.5, decimals: 1 }, target: U.press(target), info: INFO.boost,
+        });
+    }
+    // the boost ring opens the Boost page
+    if (boost && cv.target && tabsFor(m).indexOf('Boost') >= 0) cv.target(RING.cx - rr, T + Math.round(UI.hh() / 2) - rr, 2 * rr, 2 * rr, () => { m.ui.page = 'Boost'; }, 'go|boost', rr);
+    const cards = nowCards(m, U, now);
     // with the boost ring: 3 x 2 cards beside it; without: 4 x 2 over the whole width
     // (three cards or fewer: one row, each the full height, so the page is not half empty)
     // (four cards beside the ring: two by two, so none is left alone on a row)
@@ -395,6 +415,8 @@ function tileSpec(m, key) {
     return g;
 }
 /** One tile of a set, whole in its place (x, y, w, h); opts.edit: no taps through to other pages. */
+/* the black look: the ambient light in the accent's place, and no type under 22 */
+const ACC = () => (UI.look.black ? UI.amb() : C.accent), CS = (n) => (UI.look.black ? Math.max(22, n) : n);
 function cockpitTile(cv, m, key, x, y, w, h, opts) {
     opts = opts || {};
     const v = m.v, U = units(m);
@@ -422,7 +444,7 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
             const hub = drawn.at && drawn.at(k), left = i % 2 === 0, wy = hub ? hub.y : y + h * (i < 2 ? 0.25 : 0.7), tx = left ? x + 18 : x + w - 18;
             cv.text(ws ? String(Math.round(UI.glide('dlckw|' + k, U.speed(ws[k])))) : '--', tx, wy + 8, big, spin(k) ? C.amber : C.strong, { font: 'bold', align: left ? 'left' : 'right', literal: true });
         });
-        cv.text(ws ? U.speedU + ', each wheel' : m.has('wheels') ? 'wheel speeds' : 'wheel speeds, drive straight a while', x + w / 2, y + h - 12, 14, C.dim, { font: 'label', align: 'center', literal: true });
+        cv.text(ws ? U.speedU + ', each wheel' : m.has('wheels') ? 'wheel speeds' : 'wheel speeds, drive straight a while', x + w / 2, y + h - 12, CS(14), C.dim, { font: 'label', align: 'center', literal: true });
         if (en.a < 1) cv.alpha(1);
         return;
     }
@@ -439,11 +461,11 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
             const hub = drawn.at && drawn.at(q[0]), k = q[0], sx = q[1], wy = hub ? hub.y : cy + q[2] * dy, tx = sx < 0 ? x + 18 : x + w - 18, al = sx < 0 ? 'left' : 'right';
             const pv = isNum(ty.p[k]) ? UI.glide('dlck|' + k, U.press(ty.p[k])) : null;
             const s = isNum(pv) ? pv.toFixed(Math.min(1, U.pressD)) : '--';
-            const sw = cv.textWidth(s, big, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, 16, { font: 'bold', literal: true });
+            const sw = cv.textWidth(s, big, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, CS(16), { font: 'bold', literal: true });
             const vx = sx < 0 ? tx : tx - sw - uw - 3;
             cv.text(s, vx, wy + q[2] * 22, big, C.strong, { font: 'bold', literal: true });
-            cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, 16, C.strong, { font: 'bold', literal: true });
-            if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, 16, C.soft, { font: 'bold', align: al, literal: true });
+            cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, CS(16), C.strong, { font: 'bold', literal: true });
+            if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, CS(16), C.soft, { font: 'bold', align: al, literal: true });
             const lx0 = sx < 0 ? x + 18 : (hub ? hub.x + 8 : cx + w * 0.08), lx1 = sx < 0 ? (hub ? hub.x - 8 : cx - w * 0.08) : x + w - 18;
             cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, withA(C.strong, 0.82));
         });
@@ -460,36 +482,37 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
         // braking on top (Settings, G meter, T554): the dot goes up on a brake, as the weight goes to the front wheels
         const up = m.setting('gTop') === 'brake' ? -1 : 1;
         const gl = (isNum(v.gLong) ? v.gLong : 0) * up, gt = isNum(v.gLat) ? v.gLat : 0, gc = { x: gx + gw / 2, y: gy + rh * 0.42 }, gr = Math.min(rh * 0.3, 60, gw * 0.16);
-        for (let k = 3; k >= 1; k--) cv.arc(gc.x, gc.y, gr * k / 3 - 0.75, gr * k / 3 + 0.75, 0, 360, withA(C.accent, 0.18 + 0.12 * (3 - k)));
-        cv.line(gc.x - gr - 12, gc.y, gc.x + gr + 12, gc.y, 1.5, withA(C.accent, 0.4));
-        cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(C.accent, 0.4));
-        [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, C.accent));
+        for (let k = 3; k >= 1; k--) cv.arc(gc.x, gc.y, gr * k / 3 - 0.75, gr * k / 3 + 0.75, 0, 360, withA(ACC(), 0.18 + 0.12 * (3 - k)));
+        cv.line(gc.x - gr - 12, gc.y, gc.x + gr + 12, gc.y, 1.5, withA(ACC(), 0.4));
+        cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(ACC(), 0.4));
+        [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, ACC()));
         const dx = gc.x + UI.glide('dlck|gx', Math.max(-1, Math.min(1, gt))) * gr, dyy = gc.y - UI.glide('dlck|gy', Math.max(-1, Math.min(1, gl))) * gr;
         // where the dot was in the last second and a half
-        (m.gTrail || []).forEach((q, i, a) => { if (i % 2 === 0) cv.circle(gc.x + Math.max(-1, Math.min(1, q[0])) * gr, gc.y - Math.max(-1, Math.min(1, q[1] * up)) * gr, 2.5, withA(C.accent, Math.round(40 * (i + 1) / a.length) / 100)); });
-        for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(C.accent, 0.12));
-        cv.circle(dx, dyy, 6, UI.mix(C.accent, '#ffffff', 0.5));
+        (m.gTrail || []).forEach((q, i, a) => { if (i % 2 === 0) cv.circle(gc.x + Math.max(-1, Math.min(1, q[0])) * gr, gc.y - Math.max(-1, Math.min(1, q[1] * up)) * gr, 2.5, withA(ACC(), Math.round(40 * (i + 1) / a.length) / 100)); });
+        for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(ACC(), 0.12));
+        cv.circle(dx, dyy, 6, UI.mix(ACC(), '#ffffff', 0.5));
         const gtxt = (val, cap, sx) => {
-            cv.text(isNum(val) ? Math.abs(val).toFixed(2) : '--', sx, gc.y - 2, 22, C.strong, { font: 'bold', align: 'center', literal: true });
-            cv.text(cap, sx, gc.y + 20, 15, C.soft, { font: 'label', align: 'center', literal: true });
+            cv.text(isNum(val) ? Math.abs(val).toFixed(2) : '--', sx, gc.y - (UI.look.black ? 12 : 2), 22, C.strong, { font: 'bold', align: 'center', literal: true });
+            cv.text(cap, sx, gc.y + (UI.look.black ? 13 : 20), CS(15), C.soft, { font: 'label', align: 'center', literal: true });
         };
         gtxt(v.gLong, 'long', gx + gw * 0.15); gtxt(v.gLat, 'lat', gx + gw * 0.85);
         // the peak hold (T356): the most of each since the last tap on the tile, which clears it
-        const pk = m.gPeak || {}, ptxt = (val, sx) => { if (isNum(val)) cv.text('max ' + val.toFixed(2), sx, gc.y + 40, 13, C.dim, { font: 'label', align: 'center', literal: true }); };
+        const pk = m.gPeak || {}, ptxt = (val, sx) => { if (isNum(val)) cv.text('max ' + val.toFixed(2), sx, gc.y + (UI.look.black ? 39 : 40), CS(13), C.dim, { font: 'label', align: 'center', literal: true }); };
         if (rh >= 150) { ptxt(pk.long, gx + gw * 0.15); ptxt(pk.lat, gx + gw * 0.85); }
         if (!opts.edit && cv.target && m.gPeakReset) cv.target(x, y, w, h, () => m.gPeakReset(), 'ck|gpeak', 6);
         const total = isNum(v.gLong) && isNum(v.gLat) ? Math.hypot(v.gLong, v.gLat) : null;
         const ts = isNum(total) ? total.toFixed(2) : '--', tw = cv.textWidth(ts, 32, { font: 'bold', literal: true });
         cv.text(ts, gc.x - (tw + 16) / 2, gy + rh * 0.86, 32, C.strong, { font: 'bold', literal: true });
-        cv.text('G', gc.x - (tw + 16) / 2 + tw + 3, gy + rh * 0.86, 18, C.strong, { font: 'bold', literal: true });
-        if (isNum(pk.total) && rh >= 150 && gw >= 260) cv.text('max ' + pk.total.toFixed(2), gx + gw - 14, gy + rh * 0.86, 13, C.dim, { font: 'label', align: 'right', literal: true });
+        cv.text('G', gc.x - (tw + 16) / 2 + tw + 3, gy + rh * 0.86, CS(18), C.strong, { font: 'bold', literal: true });
+        // (the black look: the total's own most right beside it, so it is not read as a second "max" of the sideways g)
+        if (isNum(pk.total) && rh >= 150 && gw >= 260) { if (UI.look.black) { if (pk.total.toFixed(2) !== (isNum(pk.lat) ? pk.lat.toFixed(2) : '') && pk.total.toFixed(2) !== (isNum(pk.long) ? pk.long.toFixed(2) : '')) cv.text('max ' + pk.total.toFixed(2), gc.x + (tw + 16) / 2 + 20, gy + rh * 0.86, 22, UI.blackInk(0.82), { font: 'label', literal: true }); } else cv.text('max ' + pk.total.toFixed(2), gx + gw - 14, gy + rh * 0.86, 13, C.dim, { font: 'label', align: 'right', literal: true }); }
         if (gen.a < 1) cv.alpha(1);
         return;
     }
     const g = tileSpec(m, key);
     const bar = (key === 'rpm' || key === 'boost') && h >= 140 && m.has(key) ? key : null;
     // a tile with a bar: its caption moves up 10 px to make room (a blank caption keeps the value where every tile has it)
-    UI.tile(cv, x, y, w, h, Object.assign({}, g, { key: 'ck|' + key, go: g.go ? go(g.go) : null }, bar ? { caption: ' ' } : {}));
+    UI.tile(cv, x, y, w, h, Object.assign({}, g, { key: 'ck|' + key, go: g.go ? go(g.go) : null }, bar ? { caption: ' ', captionUp: UI.look.black ? 8 : 0 } : {}));
     if (bar) tileBar(cv, m, bar, x, y, w, h, g.caption);
 }
 /**
@@ -504,7 +527,7 @@ function tileBar(cv, m, key, x, y, w, h, caption) {
     const en = UI.enter(x, y), v = m.v, U = units(m);
     y += en.dy;
     if (en.a < 1) cv.alpha(en.a);
-    cv.text(caption, x + w / 2, y + h - 22, 14, C.dim, { font: 'label', align: 'center', literal: true });
+    cv.text(caption, x + w / 2, y + h - (UI.look.black ? 26 : 22), CS(14), C.dim, { font: 'label', align: 'center', literal: true });
     const bx = x + 20, bw = w - 40, by = y + h - 14, bh = 6;
     const live = key === 'rpm' ? v.rpm : v.boost;
     let top, red = null, band = null, mark = null;
@@ -536,16 +559,16 @@ function tileBar(cv, m, key, x, y, w, h, caption) {
     // the word for the last upshift, held 3 s (T282): SPOT ON, EARLY, LATE, COLD REV or LIMITER, top left; it wins
     // over the PEAK number when a narrow tile has no room for both
     const up = key === 'rpm' && m.upshift ? m.upshift() : null, F16 = { font: 'bold', literal: true };
-    const upW = up ? cv.textWidth(up.word, 16, F16) : 0;
+    const upW = up ? cv.textWidth(up.word, CS(16), F16) : 0;
     // the car's own shift arrow (T398) where the upshift word sits, while there is no word
     const sh = key === 'rpm' && !up && m.shift ? m.shift() : null;
-    if (sh) cv.text(sh === 'up' ? 'SHIFT UP' : 'SHIFT DOWN', x + 16, y + 30, 16, sh === 'up' ? C.green : C.amber, F16);
-    if (up) cv.text(up.word, x + 16, y + 30, 16, UPSHIFT_COL[up.word] || C.strong, F16);
+    if (sh) cv.text(sh === 'up' ? 'SHIFT UP' : 'SHIFT DOWN', x + 16, y + 30, CS(16), sh === 'up' ? C.green : C.amber, F16);
+    if (up) cv.text(up.word, x + 16, y + 30, CS(16), UPSHIFT_COL[up.word] || C.strong, F16);
     if (isNum(pk)) {
         cv.roundRect(fx(pk) - 1.5, by - 6, 3, bh + 12, 1.5, C.strong);
         const s = 'PEAK ' + (key === 'rpm' ? rpmText(pk) : U.press(pk).toFixed(U.pressD) + ' ' + U.pressU);
-        const leftW = up ? upW : sh ? cv.textWidth(sh === 'up' ? 'SHIFT UP' : 'SHIFT DOWN', 16, F16) : 0;
-        if (!leftW || leftW + cv.textWidth(s, 16, F16) + 48 <= w) cv.text(s, x + w - 16, y + 30, 16, C.strong, { font: 'bold', align: 'right', literal: true });
+        const leftW = up ? upW : sh ? cv.textWidth(sh === 'up' ? 'SHIFT UP' : 'SHIFT DOWN', CS(16), F16) : 0;
+        if (!leftW || leftW + cv.textWidth(s, CS(16), F16) + 48 <= w) cv.text(s, x + w - 16, y + 30, CS(16), C.strong, { font: 'bold', align: 'right', literal: true });
     }
     if (en.a < 1) cv.alpha(1);
 }
@@ -565,10 +588,10 @@ function pageCockpit(cv, m, t) {
     const aw = Math.ceil(cv.textWidth('Arrange', 17, { font: 'bold' })) + 44;
     let x = L + 8;
     names.forEach((n, i) => {
-        const plus = n === '+' && i === S.list.length, size = plus ? 28 : 21, w = plus ? 44 : Math.ceil(cv.textWidth(n, size, { font: 'label', literal: true })) + 36;
+        const plus = n === '+' && i === S.list.length, size = plus ? 28 : CS(21), w = plus ? 44 : Math.ceil(cv.textWidth(n, size, { font: 'label', literal: true })) + 36;
         if (x + w > R - aw - 20) return;
         const on = !plus && i === S.sel, cx = x + w / 2;
-        cv.text(n, cx, ty + (plus ? 32 : 28), size, on ? C.accent : C.soft, { font: plus ? 'light' : 'label', align: 'center', literal: true });
+        cv.text(n, cx, ty + (plus ? 32 : 28), size, on ? ACC() : C.soft, { font: plus ? 'light' : 'label', align: 'center', literal: true });
         if (on) UI.glowLine(cv, cx, ty + 40, 32);
         const run = plus ? () => { const k = S.add(); if (k >= 0) m.ui.cedit = k; } : () => S.select(i);
         CK.tabs.push({ x: x, y: ty, w: w, h: th, i: plus ? -1 : i });
@@ -576,8 +599,14 @@ function pageCockpit(cv, m, t) {
         x += w + 10;
     });
     // Arrange: the same as holding a name, for the knob and for anyone who does not know to hold
-    UI.button(cv, R - aw, ty, 'Arrange', () => { m.ui.carr = true; }, { key: 'ckarrange' });
-    cv.text('Hold a set to arrange it', R - aw - 16, ty + 28, 16, C.dim, { font: 'label', align: 'right', literal: true });
+    if (UI.look.black) {
+        // (the black look: a quiet capsule; the hint beside it where the sets' names leave it room)
+        const qw = UI.quietAction(cv, R, ty, 'Arrange', () => { m.ui.carr = true; }, 'ckarrange'), hint = UI.litText('Hold a set to arrange it');
+        if (x + cv.textWidth(hint, 22, { font: 'label', literal: true }) + 30 < R - qw) cv.text(hint, R - qw - 16, ty + 29, 22, UI.blackInk(0.6), { font: 'label', align: 'right', literal: true });
+    } else {
+        UI.button(cv, R - aw, ty, 'Arrange', () => { m.ui.carr = true; }, { key: 'ckarrange' });
+        cv.text('Hold a set to arrange it', R - aw - 16, ty + 28, 16, C.dim, { font: 'label', align: 'right', literal: true });
+    }
     // the tiles
     const top = ty + th + 12, hh = T + H - top, cols = CKS.COLS, rows = CKS.ROWS;
     const w = Math.floor((CW - (cols - 1) * gap) / cols), rh = Math.floor((hh - (rows - 1) * gap) / rows);
@@ -2603,13 +2632,21 @@ function pageCapture(cv, m) {
 const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Laps: pageLaps, 'Lap times': pageLapTimes, Drift: pageDrift, Steering: pageSteering, Dyno: pageDyno, Shifts: pageShifts, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, xDrive: pageXdrive, Incline: pageIncline, Boost: pageBoost, Temps: pageTemps, Efficiency: (cv, m) => EP.pageEconomy(cv, m, { U: units(m), info: INFO }), 'Fuel mix': pageFuel, Engine: pageEngine, Log: pageLog, Compare: pageCompare, Clips: pageClips };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
-function draw(cv, m, t) {
+/* the pages of the black look (black.js): the same values and the same taps, drawn anew; a page it has not yet falls back to PAGES */
+const OWN_BLACK = { Cockpit: 1, Laps: 1, 'Lap times': 1, Drift: 1 };
+const BLACK = require('./black')({ UI: UI, M: M, Steady: Steady, INFO: INFO, units: units, tabsFor: tabsFor, nowCards: nowCards, runWords: runWords, warmJump: warmJump, etaWords: etaWords, trend: trend, tyreColour: tyreColour, inclineNow: (m, t) => inclineNow(m, t), xdNow: (m) => xdNow(m), ART: ART, IN: IN, XV: XV, XVM: XVM, XD: XD, rpmText: (x) => rpmText(x), sheet: sheet, hpOf: hpOf, ORD: (g) => ORD(g), dayName: dayName, clock: clock, signed: signed, DR: DR, MP: MP, BR: BR, RL: RL, oldMark: oldMark, brakesText: (m) => brakesText(m), MT: MT, Clip: Clip, CLIP_WHY: CLIP_WHY, heldRpm: heldRpm, C3: car3d, BN_STATE: BN_STATE, BN_LIVE: BN_LIVE, bnValue: bnValue, PC_WORD: PC_WORD, DME: DME, ENGINE_ROWS: ENGINE_ROWS, LINK_TINT: LINK_TINT, engineValue: engineValue, engineWhy: engineWhy,
+    oldEngine: (cv, m, t) => pageEngine(cv, m, t), ECO_BAND: require('./economy').BAND, GAL: GAL, fuelInputs: fuelInputs, FM: FM, ethanolNow: ethanolNow, mhdLine: mhdLine, FUEL_IN: FUEL_IN, FILL_WORDS: FILL_WORDS, APP_ROWS: APP_ROWS, UNITS: UNITS,
+    fix: fix, secs: secs, signed: signed, thin: thin, column: column, traceOver: traceOver, runLabels: runLabels, coolingWords: coolingWords, wastegateSamples: (m) => wastegateSamples(m), splitRows: splitRows,
+    WARM_NAME: WARM_NAME, HOLDS: HOLDS, SLW: SLW, DR: DR, MP: MP, old: () => PAGES });
+function draw(cv0, m, t) {
     const ui = m.ui;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = UI.look.black && (ui.view === 'help' || ui.view === 'settings') ? UI.bigType(cv0) : cv0;
     ART.setEngine(m.car());
     if (ui.view === 'help') {
         const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : tp.needs === 'economy' ? tabsFor(m).indexOf('Efficiency') >= 0 : tp.needs === 'xdrive' ? tabsFor(m).indexOf('xDrive') >= 0 : tp.needs === 'incline' ? tabsFor(m).indexOf('Incline') >= 0 : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
         if (ui.topic >= topics.length) ui.topic = 0;
-        UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; },
+        UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; }, demo: m.isDemo() && !m.ui.xdOff, onDemo: () => { if (m.settings && m.settings.set) m.settings.set('demo', 'off', 'user'); },
             onBack: () => { ui.view = 'main'; }, onSettings: () => { ui.view = 'settings'; } });
     } else if (ui.view === 'settings' && m.report && m.report.active()) {
         UI.reportPage(cv, m.report, t, { title: NAME, onHelp: () => { m.report.close(); ui.view = 'help'; } });
@@ -2631,7 +2668,7 @@ function draw(cv, m, t) {
             if (k === XD.SETTING && val === true && m.setting(k) !== true) { ui.xwarn = true; return; }
             if (k === DS.SETTING && val === true && m.setting(k) !== true) { ui.dwarn = true; return; }
             if (m.settings) m.settings.set(k, val);
-        }, { car: true, title: NAME, appLabel: 'Datalog',
+        }, { car: true, title: NAME, appLabel: 'Datalog', demo: m.isDemo() && !m.ui.xdOff, onDemo: () => { if (m.settings && m.settings.set) m.settings.set('demo', 'off', 'user'); },
             onBack: () => { ui.view = 'main'; }, onHelp: () => { ui.view = 'help'; }, onReport: m.report ? () => m.report.open() : null, onLog: m.report ? () => m.report.openLog() : null });
         UI.dialogHold(cv, 'dlxdrive', ui.xwarn ? xdriveWarning(m) : null, t);
         UI.dialogHold(cv, 'dldsc', ui.dwarn ? dscWarning(m) : null, t);
@@ -2639,11 +2676,13 @@ function draw(cv, m, t) {
         UI.dialogHold(cv, 'dlkey', m.keyPage ? m.keyPage.dialog(UI) : null, t);
     } else {
         head(cv, m);
-        PAGES[ui.page](cv, m, t);
+        // the black look: its own page where there is one, else the older page with no type under 22
+        // (Cockpit, the laps and Drift draw their own black look)
+        if (UI.look.black && BLACK[ui.page]) BLACK[ui.page](cv, m, t); else PAGES[ui.page](UI.look.black && !OWN_BLACK[ui.page] ? UI.bigType(cv) : cv, m, t);
         UI.dialogHold(cv, 'dldsc', ui.dwarn ? dscWarning(m) : null, t);
         UI.dialogHold(cv, 'dlxdfire', ui.xmsg ? xdriveMessage(m) : null, t);
     }
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords, warnOn, tileSpec, heldRpm, engineLinkState, engineOff, OPEN_MS };
+module.exports = { draw, TABS, tabsFor, groupsFor, menuOpt, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords, warnOn, tileSpec, heldRpm, engineLinkState, engineOff, OPEN_MS };
