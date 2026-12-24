@@ -377,10 +377,10 @@ module.exports = function (X) {
             }
             if (ab) {
                 // A (the white line of the curves) and B (the ambient one): a ring, filled when this run is it
-                [['A', 'cmpA', 'cmpB', ink()], ['B', 'cmpB', 'cmpA', UI.amb(1, true)]].forEach((k, n) => {
+                [['A', 'cmpA', 'cmpB', ink()], ['B', 'cmpB', 'cmpA', UI.ambPale()]].forEach((k, n) => {
                     const bx = x + w - 76 + n * 52, on = ui[k[1]] === q.at;
                     if (on) cv.circle(bx, ry + 26, 20, k[3]); else cv.arc(bx, ry + 26, 18.5, 20, 0, 360, k[3]);
-                    cv.text(k[0], bx, ry + 34, 22, on ? '#000000' : k[3], { font: 'bold', align: 'center', literal: true });
+                    cv.text(k[0], bx, ry + 34, 22, on ? (UI.look.day ? '#ffffff' : '#000000') : k[3], { font: 'bold', align: 'center', literal: true });
                     if (cv.target) cv.target(bx - 26, ry, 52, RH, () => { ui[k[1]] = on ? null : q.at; if (!on && ui[k[2]] === q.at) ui[k[2]] = null; }, 'dlab|' + k[0] + '|' + q.at, 22);
                 });
             }
@@ -546,7 +546,12 @@ module.exports = function (X) {
             text(cv, brk ? w + ' braked' : wk ? w + ' weak' : w, tx, wy + 36, 22, brk ? UI.stateInk('bad') : ink(SOFT), { align: al });
         });
         // the car's own torque split (T121), only when the car sends it valid: the share at each axle
-        const mid = (s2, y, c) => text(cv, s2, cx, y, 24, c || ink(), { font: 'bold', align: 'center' });
+        // (these stand on the car's picture: a quiet plate of the page's own ground under each, so they read on the paint)
+        const mid = (s2, y, c) => {
+            const tw = cv.textWidth(UI.litText(s2), 24, { font: 'bold', literal: true });
+            cv.roundRect(cx - tw / 2 - 12, y - 25, tw + 24, 34, 17, UI.withAlpha(UI.look.day ? [255, 255, 255] : [6, 9, 16], UI.look.day ? 0.88 : 0.78));
+            text(cv, s2, cx, y, 24, c || ink(), { font: 'bold', align: 'center' });
+        };
         if (rs !== null) { mid(Math.round(100 - rs) + ' %', fy - 16 * k); mid(Math.round(rs) + ' %', ry + 34 * k); }
         // no split from the car: the transfer case's front axle torque (T318), in Nm only; an open clutch sends it all to the rear
         if (fnm !== null) {
@@ -673,7 +678,7 @@ module.exports = function (X) {
             { head: 'Peak torque', value: sh ? String(Math.round(tq(sh.peakTorque.v))) : '--', unit: tqU, sub: sh ? U.otherTorque(sh.peakTorque.v) + ' at ' + X.rpmText(sh.peakTorque.rpm) + ' rpm' : 'from the engine unit', info: INFO.peakTorque, size: 44 }];
         // (the two peaks scroll where the room is low)
         const PH = peaks.map((g) => 30 + 44 + 14 + linesOf(cv, g.sub, 22, rw - 8).lines.length * 28 + 18);
-        lane(cv, 'dldyno|peaks', x, y + 10, rw, B - y - 10, peaks.map((g, i) => ({ h: PH[i], draw: (yy) => { UI.bigValue(cv, g, x, yy + 6, rw, 0, flip, 'dldyno|' + i); } })));
+        lane(cv, 'dldyno|peaks', x, y + 2, rw, B - y - 2, peaks.map((g, i) => ({ h: PH[i] + (i ? 0 : 8), draw: (yy) => { UI.bigValue(cv, g, x, yy + (i ? 6 : 14), rw, 0, flip, 'dldyno|' + i); } })));
     }
 
     /* ---------- Shifts: the upshifts as one table, kickdown, oil bands and the pull per gear in a lane beside it ---------- */
@@ -978,7 +983,7 @@ module.exports = function (X) {
         // A is the white line and B the ambient one, here and in the curves
         const when = (q, cw) => { const s2 = X.dayName(q.at, now).replace('Today', 'today') + ' ' + X.clock(q.at); return cv.textWidth(UI.litText(s2), 22, { font: 'label', literal: true }) <= cw ? s2 : X.clock(q.at); };
         cv.roundRect(L + cA - 62, T0 + 49, 26, 4, 2, ink()); cv.roundRect(L + cB - 62, T0 + 49, 26, 3, 1.5, UI.amb());
-        cells(cv, [{ t: 'A', at: cA, right: true, font: 'bold' }, { t: 'B', at: cB, right: true, font: 'bold', c: UI.amb(1, true) }, { t: 'B - A', at: cD, right: true, font: 'bold', c: ink(SOFT) }], L, T0 + 30);
+        cells(cv, [{ t: 'A', at: cA, right: true, font: 'bold' }, { t: 'B', at: cB, right: true, font: 'bold', c: UI.ambPale() }, { t: 'B - A', at: cD, right: true, font: 'bold', c: ink(SOFT) }], L, T0 + 30);
         cells(cv, [{ t: when(a, cA - 20), at: cA, right: true, c: ink(SOFT) }, { t: when(b, cB - cA - 16), at: cB, right: true, c: ink(SOFT) }], L, T0 + 60);
         const fa = M.finalKey(a.length), fb = M.finalKey(b.length), hasCorr = m.has('intake') && m.has('kPa');
         const rows = [[U.dist(a.length) + ' time', a.result[fa], b.result[fb], 1]];
@@ -1024,7 +1029,7 @@ module.exports = function (X) {
         const raw = isNum(a.result[fa]) && isNum(b.result[fb]) ? b.result[fb] - a.result[fa] : null, corr = hasCorr && rows[1][1] != null && rows[1][2] != null ? rows[1][2] - rows[1][1] : null, air = isNum(raw) && isNum(corr) ? raw - corr : null;
         const words = !isNum(air) ? 'no air data for one of the runs' : 'the air explains ' + X.signed(air, 2) + ' s of ' + X.signed(raw, 2) + ' s';
         lane(cv, 'dlcmp|air', ax, y2 + 44, aw, h2 - 46, lines.map((q) => PT.cells(cv, ax, aw, [{ t: q[0], at: 0, c: ink(SOFT), w: aw * 0.4 }, { t: q[1], at: Math.round(aw * 0.62), right: true, font: 'bold' },
-            { t: q[2] + (q[3] ? ' ' + q[3] : ''), at: aw, right: true, font: 'bold', c: UI.amb(1, true) }])).concat([PT.text(cv, ax, aw, words, ink())]));
+            { t: q[2] + (q[3] ? ' ' + q[3] : ''), at: aw, right: true, font: 'bold', c: UI.ambPale() }])).concat([PT.text(cv, ax, aw, words, ink())]));
     }
 
     /* ---------- Clips: the last minute saved on a hard event, as a list, and its replay ---------- */
@@ -1269,7 +1274,7 @@ module.exports = function (X) {
         if (e.best) {
             const rg = Math.round(U.speed(e.best.v)) + ' to ' + Math.round(U.speed(e.best.v + BAND)) + ' ' + U.speedU;
             const RL = UI.fitLines(cv, rg, 52, { font: UI.thin(cv, rg, 52), literal: true }, lw);
-            parts.push({ h: RL.lines.length * RL.pitch + 14, draw: (y) => UI.fitText(cv, rg, L - 2, y + 52, 52, UI.amb(1, true), { font: UI.thin(cv, rg, 52), literal: true }, lw) });
+            parts.push({ h: RL.lines.length * RL.pitch + 14, draw: (y) => UI.fitText(cv, rg, L - 2, y + 52, 52, UI.ambPale(), { font: UI.thin(cv, rg, 52), literal: true }, lw) });
             parts.push(PT.text(cv, L, lw, show(e.best.per100) + ' ' + unit + (e.best.gear ? ', best in gear ' + e.best.gear : ''), ink(), 'bold'));
             parts.push(PT.text(cv, L, lw, ECO.SCOPE[e.scope], ink(SOFT)));
             const v = m.v.speed, b = isNum(v) ? e.bands.filter((q) => v >= q.v && v < q.v + BAND)[0] : null;
@@ -1303,7 +1308,7 @@ module.exports = function (X) {
                 const cx = x + i * pitch + pitch / 2, bh = Math.max(4, UI.glide('dleco|' + b.v, vals[i] / top) * room2), on = e.best && b.v === e.best.v, here = isNum(m.v.speed) && m.v.speed >= b.v && m.v.speed < b.v + BAND;
                 if (on) cv.roundRect(cx - 8, base - bh, 16, bh, 8, UI.amb(0.25));
                 cv.roundRect(cx - 3, base - bh, 6, bh, 3, on ? UI.amb(1, true) : ink(here ? 0.95 : 0.4));
-                cv.text(show(b.per100), cx, base - bh - 10, 22, on ? UI.amb(1, true) : ink(here ? 1 : SOFT), { font: on || here ? 'bold' : 'label', align: 'center', literal: true });
+                cv.text(show(b.per100), cx, base - bh - 10, 22, on ? UI.ambPale() : ink(here ? 1 : SOFT), { font: on || here ? 'bold' : 'label', align: 'center', literal: true });
                 cv.text(String(Math.round(U.speed(b.v))), cx, base + 28, 22, ink(here ? 1 : SOFT), { font: here ? 'bold' : 'label', align: 'center', literal: true });
                 if (b.gear) cv.text('G' + b.gear, cx, base + 56, 22, ink(0.5), { align: 'center', literal: true });
             });
@@ -1355,7 +1360,7 @@ module.exports = function (X) {
         parts.push(PT.text(cv, L, lw, inp.to < 100 ? 'To have E' + Math.round(inp.target) + ' with the tank at ' + inp.to + ' %' : 'To fill up to E' + Math.round(inp.target), ink(SOFT)));
         if (res.reach === 'full') parts.push(PT.text(cv, L, lw, inp.to < 100 ? 'Nothing to add for that level.' : 'The tank is full.', ink(), 'bold'));
         else {
-            parts.push({ h: 48, draw: (y) => { text(cv, 'E85', L, y + 34, 24, UI.amb(1, true), { font: 'bold' }); text(cv, vol(res.e85), L + lw, y + 34, 30, UI.amb(1, true), { font: 'bold', align: 'right' }); cv.fillRect(L, y + 47, lw, 1, ink(0.12)); } });
+            parts.push({ h: 48, draw: (y) => { text(cv, 'E85', L, y + 34, 24, UI.ambPale(), { font: 'bold' }); text(cv, vol(res.e85), L + lw, y + 34, 30, UI.ambPale(), { font: 'bold', align: 'right' }); cv.fillRect(L, y + 47, lw, 1, ink(0.12)); } });
             parts.push({ h: 48, draw: (y) => { text(cv, 'Petrol', L, y + 34, 24, ink(), { font: 'bold' }); text(cv, vol(res.petrol), L + lw, y + 34, 30, ink(), { font: 'bold', align: 'right' }); cv.fillRect(L, y + 47, lw, 1, ink(0.12)); } });
         }
         const note = res.reach === 'low' ? 'Already over the target: petrol only gets closest.' : res.reach === 'high' ? 'E85 only cannot reach the target.' : '';
@@ -1382,7 +1387,7 @@ module.exports = function (X) {
         const one = (q, cx, y0) => {
             const vt = q.fixed ? q.fixed : q.value + ' ' + q.unit, vw = vwOf(q), y = y0 + ex;
             fit(cv, q.name, cx, y0 + 30, 22, ink(SOFT), cw - vw - 14);
-            text(cv, vt, cx + cw - vw, y0 + 30, 22, q.fixed ? UI.amb(1, true) : ink(), { font: 'bold' });
+            text(cv, vt, cx + cw - vw, y0 + 30, 22, q.fixed ? UI.ambPale() : ink(), { font: 'bold' });
             if (!q.fixed) UI.slide(cv, cx + 8, y + 62, cw - 16, q.value, { min: q.min, max: q.max, step: q.step, key: q.key, onChange: q.on });
         };
         const RH = RH0 + ex;
@@ -1410,7 +1415,7 @@ module.exports = function (X) {
                 fit(cv, nm, L, y + 36, 22, ink(), lw - rw, { font: 'bold' });
                 fit(cv, sub, L, y + 36 + NL.lines.length * NL.pitch, 22, ink(SOFT), lw - rw);
                 const et = '+/- ' + Math.max(1, Math.round(q.err)) + ' %', ew = text(cv, et, L + lw, y + 44, 22, ink(0.6), { align: 'right' });
-                text(cv, 'E' + Math.round(q.avg), L + lw - ew - 18, y + 48, 36, UI.amb(1, true), { font: 'bold', align: 'right' });
+                text(cv, 'E' + Math.round(q.avg), L + lw - ew - 18, y + 48, 36, UI.ambPale(), { font: 'bold', align: 'right' });
                 cv.fillRect(L, y + h - 1, lw, 1, ink(0.12));
                 if (cv.target) cv.target(L - 6, y, lw + 12, h, () => { X.fuelInputs(m); m.ui.fuel.e85 = Math.max(50, Math.min(100, Math.round(q.avg))); m.ui.fuelView = null; }, 'dlstation|' + q.id, 16);
             } };

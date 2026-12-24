@@ -100,14 +100,14 @@ module.exports = function (X) {
                 UI.floorPool(cv, ex + 10, ey + bh * 0.4, Math.min(420, bh * 1.2), Math.min(70, bh * 0.2), UI.amb(0.8), 0.7);
                 const car = C3.drawCar(cv, { x: ex - 450, y: y - 4, w: 900, h: bh }, { yaw: sub.yaw, pitch: sub.pitch }, { set: sub.set, size: bh >= 400 ? 'L' : 'S', floor: false });
                 const hw = car.w / 2, hh = car.h / 2;
-                UI.blackFade(cv, ex + hw - 110, 112, 1, false, [ey - hh - 4, ey + hh + 4]);
-                UI.blackFade(cv, ey - hh - 2, 70, -1, true, [ex - hw - 4, ex + hw + 4]);
-                UI.blackFade(cv, ey + hh - 40, 42, 1, true, [ex - hw - 4, ex + hw + 4]);
-                UI.blackFade(cv, ex - hw - 2, 60, -1, false, [ey - hh - 4, ey + hh + 4]);
+                UI.blackFade(cv, ex + hw - 110, 112, 1, false, [ey - hh - 4, ey + hh + 4], true);
+                UI.blackFade(cv, ey - hh - 2, 70, -1, true, [ex - hw - 4, ex + hw + 4], true);
+                UI.blackFade(cv, ey + hh - 40, 42, 1, true, [ex - hw - 4, ex + hw + 4], true);
+                UI.blackFade(cv, ex - hw - 2, 60, -1, false, [ey - hh - 4, ey + hh + 4], true);
                 const sp = car.at('engine');
                 if (sp) UI.spotRing(cv, sp.x, sp.y, car.w * 0.085, car.w * 0.05, first.level === 'bad' || first.level === 'warm' ? first.level : 'ok');
             } else if (C3) {
-                const car = C3.drawCar(cv, { x: X0 - 130, y: y - 50, w: 800, h: carH + 110 }, { yaw: C3.subject('side').yaw, pitch: 70 }, { set: 'hero', fit: true, maxFit: Math.min(1.05, carH / 178) / (C3.hasSet('hero') ? 2 : 1), floor: UI.amb(0.8), spread: [0.9, 1], lift: 4 });
+                const car = C3.drawCar(cv, { x: X0 - 130, y: y - 50, w: 800, h: carH + 110 }, { yaw: C3.subject('side').yaw, pitch: 70 }, Object.assign({ set: 'hero', fit: true, maxFit: Math.min(1.05, carH / 178) / (C3.hasSet('hero') ? 2 : 1), lift: 4 }, UI.carFloor({ floor: UI.amb(0.8), spread: [0.9, 1] })));
                 const sp = first && first.spot && car.w ? (first.spot === 'bonnet' ? car.at('bonnet') : C3.wheelFace(car, first.spot, 0.08)) : null;
                 if (sp) UI.spotRing(cv, sp.x, sp.y, first.spot === 'bonnet' ? 16 : car.w * 0.036, first.spot === 'bonnet' ? 16 : car.w * 0.05, first.level === 'bad' || first.level === 'warm' ? first.level : 'ok');
             }
@@ -123,9 +123,10 @@ module.exports = function (X) {
                 if (first.big[1]) cv.text(UI.litText(first.big[1]), sx + bw + 10, y + 80 + bs * 0.86, 24, ink(0.82), { font: 'label', literal: true });
                 const under = [first.sub ? UI.litText(first.sub) : '', UI.litText(first.src === 'car' ? 'the car counts it' : 'your interval')].filter(Boolean).join('  \u00b7  ');
                 UI.fitText(cv, under, sx, y + 80 + bs * 0.86 + 34, 22, ink(0.82), { font: 'label', literal: true }, Math.min(sw, 420));
-                if (cv.target) cv.target(sx - 8, y + 6, Math.min(sw, 560), 180, first.open, 'svc|next', 12);
                 // the two that follow, quieter, in the room beside it: name, what is left, the same shape as on the road
-                const tx = sx + 440, then = onRoad.filter((q) => q !== first).slice(0, 2);
+                const tx = sx + 440, then = onRoad.filter((q) => q !== first).slice(0, 2), beside = then.length && X1 - tx >= 260 && !S.serviceMsg;
+                // (its press area ends before theirs)
+                if (cv.target) cv.target(sx - 8, y + 6, beside ? tx - 14 - (sx - 8) : Math.min(sw, 560), 180, first.open, 'svc|next', 12);
                 if (then.length && X1 - tx >= 260 && !S.serviceMsg) {
                     cv.text(UI.litText('Then').toUpperCase(), tx, y + 26, 22, ink(0.82), { font: 'label', spacing: 2, literal: true });
                     then.forEach((q, i) => {

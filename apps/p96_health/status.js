@@ -155,8 +155,18 @@ module.exports = function (X) {
     function statusPage(cv, S, V, A, t) {
         const D = statusData(S), u = unitsOf(S.values), r = room(), T0 = r.T0, B = r.B, L = r.L, R = r.R;
         const bandH = BAND_H, leftW = LEFT_W;
-        // the car, large, on its floor of ambient light; its lit places open that part
-        const car = C3.drawCar(cv, carBox(), HERO, { set: 'hero', fit: true, maxFit: carFit(), floor: UI.amb(0.85), spread: [0.95, 1.05], lift: 6 });
+        // the lit scene (UI.look.scene): what holds the page's parts apart
+        const AB = UI.look.black && UI.look.scene, day = !!UI.look.day, bandTop = B - bandH - (AB ? 14 : 12);
+        // the car, large, on its floor: the ambient light by night; by day a true shadow where it touches the floor,
+        // and the ambient colour as a faint light around it
+        if (AB && day) UI.floorPool(cv, (carBox().x + carBox().w / 2), bandTop - 60, 420, 96, UI.amb(0.85), 0.75);
+        const car = C3.drawCar(cv, carBox(), HERO, Object.assign({ set: 'hero', fit: true, maxFit: carFit(), lift: 6 }, UI.carFloor({ floor: UI.amb(0.85), spread: [0.95, 1.05] })));
+        // (laid over the car's shadow, so that the figures stand on clean ground)
+        if (AB) {
+            // b: the figures on one continuous band; the lane of words stands on the scene, a fine divider beside it (no band where the car has given no figure yet)
+            if (D.groups && D.groups.length) UI.sceneBand(cv, L - 16, bandTop, R - L + 32, B - bandTop + 6);
+            UI.fineDivider(cv, L + leftW + 26, T0 + 4, 0, bandTop - T0 - 26);
+        }
         const wrx = car.w * wrxOf(HERO.yaw), wry = car.w * WRY, seen = {}, sizeOf = (w) => C3.wheelSize(car, w) || { rx: wrx * wheelK(w), ry: wry * wheelK(w) };
         D.todo.forEach((q) => {
             const p = spotAt(car, q.spot);
@@ -173,7 +183,11 @@ module.exports = function (X) {
             const maxY = B - bandH - 46, rx = Math.min(R - 190, at.RL ? at.RL.x + wrx + 34 : R - 190);
             if (at.RL && by.RL) { wheelTag(cv, by.RL, rx, at.RL.y - 8, u, A, false, R - rx); cv.fillRect(at.RL.x + wrx + 6, at.RL.y - 20, rx - at.RL.x - wrx - 14, 1, ink(0.45)); }
             if (at.RL && by.RR) wheelTag(cv, by.RR, rx, Math.max(T0 + 34, at.RL.y - car.h * 0.36), u, A, false, R - rx);
-            if (at.FL && by.FL) wheelTag(cv, by.FL, at.FL.x + wrx + 22, Math.min(maxY - (by.FL.under != null ? 26 : 0), at.FL.y + wry * 0.75), u, A);
+            if (at.FL && by.FL) {
+                // (a tag held up by the values below it moves out from under the sill; by day it also clears the car's shadow)
+                const yWant = at.FL.y + wry * 0.75, yT = Math.min(maxY - (by.FL.under != null ? 26 : 0), yWant);
+                wheelTag(cv, by.FL, at.FL.x + wrx + (AB && day ? 170 : 22) + (AB ? Math.min(60, (yWant - yT) * 1.4) : 0), yT, u, A);
+            }
             // (the far side's two wheels stand in the top corners, front at the left as the car's nose is)
             if (by.FR) wheelTag(cv, by.FR, L + leftW + 30, T0 + 34, u, A, false, 230);
         }
@@ -190,7 +204,7 @@ module.exports = function (X) {
             // (before the first score: "Score --", so what the score is can still be read from its (i))
             const sw = cv.text(D.score ? UI.litText('Score') + ' ' + D.score.value + ' ' + UI.litText('of 100') : UI.litText('Score') + ' --', L, y, 22, ink(SOFT), { font: 'label', literal: true });
             UI.infoIcon(cv, L + sw + 22, y - 6);
-            UI.infoTarget(cv, L - 6, y - 26, sw + 50, 38, info('score'));
+            UI.infoTarget(cv, L - 6, y - 29, sw + 50, 44, info('score'));
             y += 27;
         }
         if (D.todo.length) {
@@ -215,7 +229,7 @@ module.exports = function (X) {
                     sign(cv, q.level, L + 13, yy + 26, 26);
                     UI.fitText(cv, q.title, L + 40, yy + 34, 22, ink(), { font: 'bold' }, tw);
                     if (o.b) UI.fitText(cv, q.step, L + 40, yy + 34 + o.a.lines.length * o.a.pitch - 1, 22, stateCol(q.level), { font: 'label' }, tw);
-                    if (cv.target) cv.target(L - 6, yy + 6, leftW, o.h - 8, () => (isWheel(q.spot) ? A.wheel(q.spot) : A.tab(q.page)), 'hs|todo|' + q.key, 10);
+                    if (cv.target) cv.target(L - 6, yy + 2, leftW, o.h, () => (isWheel(q.spot) ? A.wheel(q.spot) : A.tab(q.page)), 'hs|todo|' + q.key, 10);
                 }
                 yy += o.h;
             });
@@ -223,7 +237,9 @@ module.exports = function (X) {
         }
         // the living figures: one quiet row under a fine line of the ambient light
         if (!D.groups.length) return;
-        UI.valueRow(cv, D.groups, L, B - bandH + 8, R - L, (g) => (A.tab && g.page != null ? () => A.tab(g.page) : null), 'hs|g|');
+        const tap = (g) => (A.tab && g.page != null ? () => A.tab(g.page) : null);
+        if (AB) UI.valueRow(cv, D.groups, L + 6, B - bandH + 8, R - L - 12, tap, 'hs|g|', { line: false, dividers: bandH - 24 });
+        else UI.valueRow(cv, D.groups, L, B - bandH + 8, R - L, tap, 'hs|g|');
     }
 
     /* ---------- the tyre detail ---------- */
@@ -250,11 +266,11 @@ module.exports = function (X) {
         // (the wheel's own render: nearly side-on, the wheel in the picture's middle and about 400 px across. It stands at
         // the middle of the room left of the figures, pixel for pixel; the car runs out of the picture, so its edges fade)
         const close = C3.hasSet('wheel' + sel), sub = close ? C3.subject('wheel' + sel) : null, wx = L + (cx - L) * 0.47 - 20, wy = T0 + (B - T0) * 0.5;
-        if (close) UI.floorPool(cv, wx, wy + 150 * e, 330, 60, UI.amb(0.9), 0.75 * e);
+        if (close && !UI.look.day) UI.floorPool(cv, wx, wy + 150 * e, 330, 60, UI.amb(0.9), 0.75 * e);
         const car = close
             ? C3.drawCar(cv, { x: wx - 700, y: wy - 400, w: 1400, h: 800 }, { yaw: sub.yaw, pitch: sub.pitch }, { set: sub.set, size: 'L', floor: false })
-            : C3.drawCar(cv, carBox(), view, { set: 'hero', fit: true, maxFit: carFit(), lift: 6, floor: rest ? UI.amb(0.9) : false, floorA: fa, floorOn: sel, spread: [0.3, 0.62],
-                cam: { z: 1 + CAM_Z * e, on: sel, x: L + (cx - L) * CAM_X, y: T0 + (B - T0) * 0.58, e: e } });
+            : C3.drawCar(cv, carBox(), view, Object.assign({ set: 'hero', fit: true, maxFit: carFit(), lift: 6 }, UI.carFloor({ floor: rest ? UI.amb(0.9) : false, floorA: fa, floorOn: sel, spread: [0.3, 0.62] }), {
+                cam: { z: 1 + CAM_Z * e, on: sel, x: L + (cx - L) * CAM_X, y: T0 + (B - T0) * 0.58, e: e } }));
         const h2 = wheelAt(car, sel);
         if (h2) {
             const ws = C3.wheelSize(car, sel), rx = ws ? ws.rx : car.w * wrxOf(HERO.yaw) * wheelK(sel) * RING_K, ry = ws ? ws.ry : car.w * WRY * wheelK(sel) * RING_K;
@@ -265,13 +281,21 @@ module.exports = function (X) {
         }
         // the car fades into the black: under the figures at its right, and under the top line (the page has no frame)
         UI.blackFade(cv, cx - 190, 160, 1);
-        cv.fillRect(cx - 30, -300, 2000, 1500, '#000000');
+        UI.blackCover(cv, cx - 30, -300, 2000, 1500);
         UI.blackFade(cv, T0 - 8, 54, -1, true);
         if (close) {
             // the close-up is cut by the picture's own edges: out into the black at the menu's side and at the foot too
             UI.blackFade(cv, L - 30, 150, -1);
-            cv.fillRect(-300, -300, L - 30 + 300, 1500, '#000000');
-            UI.blackFade(cv, B - 50, 62, 1, true);
+            UI.blackCover(cv, -300, -300, L - 30 + 300, 1500);
+            // (by day the render's dark ground under the car would stand on the light page as smoke: the page begins right
+            // under the tyre, and what stays dark is the shadow under the car, a small one where the tyre stands)
+            if (UI.look.day && h2) {
+                const ws2 = C3.wheelSize(car, sel), wrx2 = ws2 ? ws2.rx : 110, fy = Math.min(B - 44, h2.y + (ws2 ? ws2.ry : 150) * 0.94);
+                UI.blackFade(cv, fy, 30, 1, true); UI.blackCover(cv, L - 30, fy + 29, cx - L + 40, B + 60 - fy);
+                // the light floor's own small shadow, where the tyre stands on it
+                UI.floorPool(cv, h2.x + wrx2 * 0.1, fy + 9, wrx2 * 1.7, 17, [18, 24, 34], 0.6, true);
+            }
+            else UI.blackFade(cv, B - 50, 62, 1, true);
         }
     }
     function tyrePage(cv, S, V, A, t) {
@@ -312,12 +336,12 @@ module.exports = function (X) {
             const lc = warm ? C.amber : ink();
             cv.fillRect(cx, y + 10, 26, 4, lc);
             let lx = cx + 34 + cv.text(UI.litText(q.name), cx + 34, y + 18, 22, ink(SOFT), { font: 'label', literal: true }) + 22;
-            cv.fillRect(lx, y + 11, 26, 2, UI.amb());
+            cv.fillRect(lx, y + 11, 26, 2, UI.levelInk());
             lx += 34 + cv.text('the other three', lx + 34, y + 18, 22, ink(SOFT), { font: 'label' }) + 22;
             if (lx + cv.textWidth(UI.litText('cold') + ', ' + u.pressU, 22, { font: 'label', literal: true }) <= cx + midW) cv.text(UI.litText('cold') + ', ' + u.pressU, lx, y + 18, 22, ink(SOFT), { font: 'label', literal: true });
             for (let v = Math.ceil(lo / step - 1e-9) * step; v < hi; v += step) { cv.fillRect(ch.x, Math.round(yy(v)), ch.w, 1, ink(0.2)); cv.text(v.toFixed(2), ch.x - 10, yy(v) + 7, 22, ink(SOFT), { font: 'label', align: 'right', literal: true }); }
             const line = (vals, c, lw) => cv.stroke(vals.map((v, i) => [ch.x + ch.w * i / (vals.length - 1), yy(v)]), lw, c);
-            M.WHEELS.filter((w) => w !== sel).forEach((w) => { const s = ser(w); if (s.length > 1) line(s, UI.amb().concat([120]), 1.4); });
+            M.WHEELS.filter((w) => w !== sel).forEach((w) => { const s = ser(w); if (s.length > 1) line(s, UI.levelInk().slice(0, 3).concat([120]), 1.4); });
             line(me, lc, 3.4);
             cv.circle(ch.x + ch.w, yy(me[me.length - 1]), 5.5, lc);
             cv.text('4 weeks ago', ch.x, B - 8, 22, ink(SOFT), { font: 'label' });

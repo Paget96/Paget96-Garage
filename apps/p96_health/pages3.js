@@ -119,7 +119,7 @@ module.exports = function (X) {
         if (!s2.shows(y, 62 + gh + 34)) { s2.end(); return; }
         UI.ambLine(cv, x2, y + 4, w2);
         const third = e.kind === 'knock' || (b[0] && b[0].knock != null) ? ['knock', 'Knock, \u00b0 back', 0, 6, C.amber] : b[0] && b[0].lambda != null ? ['lambda', 'Lambda', 0.85, 1.15, C.amber] : null;
-        const lines = [['rpm', 'Revs', 0, 7000, ink()], ['load', 'Load', 0, 100, UI.amb(1, true)]].concat(third ? [third] : []);
+        const lines = [['rpm', 'Revs', 0, 7000, ink()], ['load', 'Load', 0, 100, UI.ambRed() ? ink(0.6) : UI.amb(1, true)]].concat(third ? [third] : []);
         // the legend, at the right of the head when it has the room, else under it
         const hw = caps(cv, x2, y + 36, 'What led to it, the 20 s before'), lg = lines.map((ln) => UI.litText(ln[1])), lgW = lg.reduce((n, q) => n + cv.textWidth(q, 22, L22) + 54, 0);
         let lx = x2 + w2 - lgW + 20;

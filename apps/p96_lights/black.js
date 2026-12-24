@@ -45,6 +45,13 @@ module.exports = function (X) {
     /* ---------- the colour: a run of colours and a run to white ---------- */
 
     const tone = (h, white) => X.hsv(h).map((c) => Math.round(c + (255 - c) * white));
+    /** A colour as a dot. By day a pale one gets a fine rim, or white would be lost on the light page. */
+    function dot(cv, cx, cy, r, rgb, a) {
+        cv.circle(cx, cy, r, rgb.slice(0, 3).concat([a == null ? 255 : a]));
+        if (UI.look.day && Math.min(rgb[0], rgb[1], rgb[2]) > 170) cv.arc(cx, cy, r - 1.2, r, 0, 360, ink(0.45));
+    }
+    /** The ink of what is on now (a mode, a unit being read): the ambient colour's readable shade, plain ink under a red ambient, where red would read as a fault. */
+    const NOW = () => (UI.ambRed() ? ink() : UI.ambPale());
     function hueOf(rgb) {
         const mx = Math.max(rgb[0], rgb[1], rgb[2]), mn = Math.min(rgb[0], rgb[1], rgb[2]), d = mx - mn;
         if (d < 10) return null;
@@ -96,7 +103,7 @@ module.exports = function (X) {
             // (seen from outside through the glass the cabin's lines are thin: lit stronger, so the colour reads at a glance)
             const strong = {};
             Object.keys(lit).forEach((g) => { strong[g] = lit[g].slice(0, 3).concat([lit[g][3] * 3]); });
-            heroCar(cv, L + cw / 2, T0 + (B - T0) * 0.52, cw * 0.98, 'front', { lit: strong, floor: first ? first.slice(0, 3) : UI.amb(0.85) });
+            heroCar(cv, L + cw / 2, T0 + (B - T0) * 0.52, cw * 0.98, 'front', { lit: strong, floor: first ? first.slice(0, 3) : null });
         }
         caps(cv, L, T0 + 22, 'Ambient light', INFO.ambient);
         let ty = T0 + 56;
@@ -127,7 +134,7 @@ module.exports = function (X) {
             const F = linesOf(cv, q[1], 22, rwid - 30, on ? 'bold' : 'label'), h = Math.max(44, F.lines.length * F.pitch + 16);
             return { h: h, draw: (y) => {
                 if (on) chosen(cv, x1, y, h);
-                if (own) cv.circle(x1 + 12, y + h / 2, 6, own.rgb.concat([255])); else cv.arc(x1 + 12, y + h / 2, 4.5, 6, 0, 360, ink(0.3));
+                if (own) dot(cv, x1 + 12, y + h / 2, 6, own.rgb); else cv.arc(x1 + 12, y + h / 2, 4.5, 6, 0, 360, ink(0.3));
                 fit(cv, q[1], x1 + 30, y + h / 2 + 8 - (F.lines.length - 1) * F.pitch / 2, 22, on ? ink() : ink(SOFT), rwid - 30, { font: on ? 'bold' : 'label' });
                 if (cv.target) cv.target(x1 - 6, y, rwid + 6, h, () => (menu ? act.roofOpen(true) : act.region(q[0])), 'lreg|' + q[0], 12);
             } };
@@ -146,33 +153,38 @@ module.exports = function (X) {
         const hueNow = PICK.hue, whiteNow = cur ? Math.round(whiteOf(cur) * 20) * 5 : 0;
         const write = (h, wt) => { PICK.hue = h; PICK.seen = null; act.customPick(tone(h, wt / 100)); };
         let held = null;
+        const one = w2 / COLOURS.length * (cv.__zk > 0 ? cv.__zk : 1) >= 48, DOT = one ? { per: COLOURS.length, rows: 1, pitch: 54 } : { per: Math.ceil(COLOURS.length / 2), rows: 2, pitch: 48 };
+        // two rows of colours take 40 more: the rows under them stand a little closer, so that a fade's speed and the brightness stay in sight
+        const TIGHT = DOT.rows > 1 ? 4 : 0;
         const parts = [
-            { h: 36, draw: (y) => {
+            { h: 36 - TIGHT, draw: (y) => {
                 caps(cv, x2, y + 24, 'Colour');
                 const nm = s.own && reg === 'all' ? 'Car\'s own' : named ? X.colourName(named[0]) : cur ? 'Custom' : null;
                 if (nm) text(cv, nm, x2 + w2, y + 26, 22, ink(), { align: 'right' });
             } },
-            { h: 58, draw: (y) => {
-                const dw = w2 / COLOURS.length, rr = Math.min(19, dw / 2 - 7);
+            // the colours: in one row where each then has 48 px of the screen to press, else in two (owner's rule: 76 px
+            // where there is room, never under 48; eight in one row of this column had 43)
+            { h: DOT.rows * DOT.pitch + (DOT.rows > 1 ? 2 : 4), draw: (y) => {
+                const dw = w2 / DOT.per, rr = Math.min(DOT.rows > 1 ? 17 : 19, dw / 2 - 7);
                 COLOURS.forEach((c, i) => {
-                    const cx = x2 + dw * (i + 0.5), cy = y + 29, sel = !s.own && !!cur && X.same(cur, c[1]);
-                    cv.circle(cx, cy, rr, c[1].concat([255]));
+                    const cx = x2 + dw * (i % DOT.per + 0.5), cy = y + (DOT.rows > 1 ? 25 : 29) + Math.floor(i / DOT.per) * DOT.pitch, sel = !s.own && !!cur && X.same(cur, c[1]);
+                    dot(cv, cx, cy, rr, c[1]);
                     if (sel) cv.arc(cx, cy, rr + 4, rr + 6.5, 0, 360, ink());
-                    if (cv.target) cv.target(cx - dw / 2, y + 1, dw, 56, () => act.colour(c[1]), 'lcol|' + i, 12);
+                    if (cv.target) cv.target(cx - dw / 2, cy - DOT.pitch / 2, dw, DOT.pitch, () => act.colour(c[1]), 'lcol|' + i, 12);
                 });
             } },
-            { h: 54, draw: (y) => {
+            { h: 54 - 2 * TIGHT, draw: (y) => { y -= TIGHT;
                 const q = UI.slide(cv, x2 + 18, y + 27, w2 - 36, hueNow, { min: 0, max: 355, step: 5, key: 'lhue', track: hueTrack, knob: (h) => tone(h, whiteNow / 100).concat([255]), onChange: (h) => write(h, whiteNow) });
                 if (q.value !== hueNow) held = tone(q.value, whiteNow / 100);
             } },
-            { h: 54, draw: (y) => {
+            { h: 54 - 2 * TIGHT, draw: (y) => { y -= TIGHT;
                 const q = UI.slide(cv, x2 + 18, y + 27, w2 - 36, whiteNow, { min: 0, max: 100, step: 5, key: 'lwhite', track: whiteTrack(hueNow), knob: (wv) => tone(hueNow, wv / 100).concat([255]), onChange: (wv) => write(hueNow, wv) });
                 if (q.value !== whiteNow) held = tone(hueNow, q.value / 100);
             } },
         ];
         // the effect: its names side by side where they fit, else the one chosen, which opens the list
         const effects = v.power ? X.EFFECTS : X.EFFECTS.filter((e) => e[0] !== 'power'), kind = s.kind || 'solid';
-        parts.push({ h: 54, draw: (y) => {
+        parts.push({ h: 54 - TIGHT, draw: (y) => { y -= TIGHT / 2;
             const lw = tw(cv, 'Effect'), fw = UI.fieldWidth(cv, effects);
             text(cv, 'Effect', x2, y + 34, 22, ink(SOFT));
             if (fw <= w2 - lw - 16) UI.segmented(cv, x2 + w2, y + 27, effects, kind, act.effect, 'leffect');
@@ -182,13 +194,13 @@ module.exports = function (X) {
             }
         } });
         if (fadeCs) {
-            parts.push({ h: 32, draw: (y) => { text(cv, 'Fade through', x2, y + 27, 22, ink(SOFT)); } });
+            parts.push({ h: 32 - TIGHT, draw: (y) => { y -= TIGHT; text(cv, 'Fade through', x2, y + 27, 22, ink(SOFT)); } });
             parts.push({ h: 50, draw: (y) => {
                 const n = Math.min(LK.FADE_MAX, fadeCs.length + 1), rr = 15, step = Math.max(40, Math.min(52, w2 / n));
                 for (let i = 0; i < n; i++) {
                     const cx = x2 + step * (i + 0.5), cy = y + 24;
                     if (i < fadeCs.length) {
-                        cv.circle(cx, cy, rr, fadeCs[i].concat([255]));
+                        dot(cv, cx, cy, rr, fadeCs[i]);
                         if (i === fsel) cv.arc(cx, cy, rr + 3.5, rr + 6, 0, 360, ink());
                     } else {
                         cv.arc(cx, cy, rr - 1.5, rr, 0, 360, ink(SOFT));
@@ -197,7 +209,7 @@ module.exports = function (X) {
                     if (cv.target) cv.target(cx - step / 2, y, step, 48, () => act.fadeSlot(i), 'lfade|' + i, rr);
                 }
             } });
-            parts.push({ h: 54, draw: (y) => {
+            parts.push({ h: 54 - TIGHT, draw: (y) => { y -= TIGHT / 2;
                 const lw = tw(cv, 'Speed'), sp = s.speed || 2;
                 text(cv, 'Speed', x2, y + 34, 22, ink(SOFT));
                 if (UI.fieldWidth(cv, X.SPEEDS) <= w2 - lw - 16) UI.segmented(cv, x2 + w2, y + 27, X.SPEEDS, sp, act.fadeSpeed, 'lspeed');
@@ -208,7 +220,7 @@ module.exports = function (X) {
             } });
         }
         const bNow = (regOwn || up).bright;
-        parts.push({ h: 34, draw: (y) => { text(cv, 'Brightness', x2, y + 28, 22, ink(SOFT)); text(cv, (PICK.bright != null ? PICK.bright : bNow) + ' %', x2 + w2, y + 28, 22, ink(), { align: 'right', font: 'bold' }); } });
+        parts.push({ h: 34 - TIGHT, draw: (y) => { y -= TIGHT; text(cv, 'Brightness', x2, y + 28, 22, ink(SOFT)); text(cv, (PICK.bright != null ? PICK.bright : bNow) + ' %', x2 + w2, y + 28, 22, ink(), { align: 'right', font: 'bold' }); } });
         parts.push({ h: 48, draw: (y) => {
             const q = UI.slide(cv, x2 + 18, y + 22, w2 - 36, bNow, { min: 10, max: 100, step: 10, key: 'lbright', onChange: (nv) => act.bright(nv - bNow) });
             PICK.bright = q.value !== bNow ? q.value : null;
@@ -266,7 +278,7 @@ module.exports = function (X) {
                 const nx = cx + (on ? 36 : 8), room2 = cwid - (on ? 36 : 8) - cs.length * 24 - 14 - ew, nw2 = Math.min(room2, tw(cv, String(lk.name), 'bold'));
                 fit(cv, String(lk.name), nx, y + 34, 22, ink(), room2, { font: 'bold' });
                 if (show) text(cv, eff, nx + nw2 + 12, y + 34, 22, ink(0.6));
-                cs.forEach((c, q) => cv.circle(cx + cwid - 12 - (cs.length - 1 - q) * 24, y + 27, 9, c.concat([255])));
+                cs.forEach((c, q) => dot(cv, cx + cwid - 12 - (cs.length - 1 - q) * 24, y + 27, 9, c));
             }
             rule(cv, cx, y + RH - 1, cwid);
             if (cv.target) cv.target(cx - 2, y, cwid + 4, RH, () => act.looksPick(i), 'llook|' + i, 12);
@@ -295,16 +307,16 @@ module.exports = function (X) {
         }
         const list = (v.looks && v.looks.list) || [], lookW = act.modeLook && list.some(Boolean) ? 190 : 0, nw = Math.min(230, Math.round(w * 0.3));
         // as tall as the room allows, never under 50: five modes still stand in sight together
-        const RH = Math.max(50, Math.min(66, Math.floor((B - 54 - (T0 + 34) - 62) / Math.max(1, rows.length))));
+        const RH = Math.max(50, Math.min(66, Math.floor((B - 54 - (T0 + 42) - 62) / Math.max(1, rows.length))));
         rows.forEach((r) => {
             parts.push({ h: RH, draw: (y) => {
                 const own = !!m[r[0]], rgb = X.modeRgb(m, r[0]), now = v.mode === r[0], li = lookW ? LK.lookOf(m, r[0], list) : -1, under = now ? 'now' : own ? null : 'Same as Sport';
                 const dw = (w - nw - (lookW ? lookW + 12 : 0)) / COLOURS.length, rr = Math.min(15, dw / 2 - 5), cy = y + RH / 2;
-                fit(cv, r[1], x, y + RH / 2 + (under ? -4 : 8), 22, now ? UI.amb(1) : ink(), nw - 10, { font: 'bold' });
-                if (under) fit(cv, under, x, y + RH / 2 + 19, 22, now ? UI.amb(1) : ink(0.6), nw - 10);
+                fit(cv, r[1], x, y + RH / 2 + (under ? -4 : 8), 22, now ? NOW() : ink(), nw - 10, { font: 'bold' });
+                if (under) fit(cv, under, x, y + RH / 2 + 19, 22, now ? NOW() : ink(0.6), nw - 10);
                 COLOURS.forEach((c, j) => {
                     const cx = x + nw + dw * (j + 0.5), on = li < 0 && X.same(rgb, c[1]);
-                    cv.circle(cx, cy, rr, c[1].concat([m.on && li < 0 ? 255 : 120]));
+                    dot(cv, cx, cy, rr, c[1], m.on && li < 0 ? 255 : 120);
                     if (on) cv.arc(cx, cy, rr + 4, rr + 6.5, 0, 360, own ? ink() : ink(0.5));
                     if (cv.target) cv.target(cx - dw / 2, y + 1, dw, RH - 2, () => act.modeColour(r[0], c[1]), 'lmode|' + r[0] + '|' + j, 12);
                 });
@@ -317,7 +329,7 @@ module.exports = function (X) {
                 rule(cv, x, y + RH - 1, w);
             } });
         });
-        lane(cv, 'lmodeslane', x, T0 + 34, w, B - 54 - (T0 + 34), parts);
+        lane(cv, 'lmodeslane', x, T0 + 42, w, B - 54 - (T0 + 42), parts);   // (8 lower: the switch's press area ends above the first row's)
         const dw2 = action(cv, x, B - 44, 'Done', () => act.modesOpen(false), 'p96button|lmodesdone', { loud: false });
         // the cross fade beside Done, always in sight
         if (act.modesCross) {
@@ -570,7 +582,7 @@ module.exports = function (X) {
             pr.units.forEach((u) => {
                 const F = linesOf(cv, u.says, 22, lw - nameW);
                 parts.push({ h: F.lines.length * F.pitch + 8, draw: (y) => {
-                    fit(cv, u.name, L, y + 26, 22, u.on ? UI.amb(1) : ink(0.6), nameW - 12, { font: u.on ? 'bold' : 'label' });
+                    fit(cv, u.name, L, y + 26, 22, u.on ? NOW() : ink(0.6), nameW - 12, { font: u.on ? 'bold' : 'label' });
                     fit(cv, u.says, L + nameW, y + 26, 22, u.on ? ink() : ink(0.6), lw - nameW);
                 } });
             });

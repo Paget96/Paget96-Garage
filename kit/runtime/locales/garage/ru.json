@@ -6887,5 +6887,7 @@
   "Yesterday, {0}  Hard brake": "Вчера, {0}  Торможение",
   "Cabin from above": "Салон сверху",
   "The whole car": "Вся машина",
-  "Turn the car": "Повернуть машину"
+  "Turn the car": "Повернуть машину",
+  "The Drift page gets buttons for DSC on, DTC and DSC off, as the car's own DSC button. With DTC the car lets the wheels slip more; with DSC off nothing catches a slide. Use them only on a closed course.": "На странице «Дрифт» появляются кнопки DSC вкл, DTC и DSC выкл, как у собственной кнопки DSC машины. При DTC машина позволяет колёсам больше буксовать; при DSC выкл занос ничто не ловит. Только на закрытой площадке.",
+  "DTC and DSC off work only while the car stands still, DSC on always. Every new start of the car begins with DSC on.": "DTC и DSC выкл работают только пока машина стоит, DSC вкл всегда. Каждый новый запуск машины начинается с DSC вкл."
 }

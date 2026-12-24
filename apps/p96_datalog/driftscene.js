@@ -25,6 +25,8 @@ const UI = lib(), C = UI.C, RAD = Math.PI / 180;
 const DC = require('./driftcar');
 const L = require('./driftlight');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// the black look: the scene's accent is the car's ambient colour (neutral under a red ambient)
+const ACC = () => (UI.look.black ? UI.levelInk() : C.accent);
 const REAR_Y = -1.32, TRACK = 0.76, RING = 3.35, MARK_S = 6, MARKS = 150, PUFFS = 72, TRAIL_N = 64;
 // without the pack the car's picture is the one every app has; its camera stands lower, the scene keeps this one
 const CAM = { elev: 27, dist: 9, target: 0.62, pxm: 112, w: 840, h: 560 };
@@ -234,7 +236,14 @@ class Scene {
     }
     /** The light from under the car: three soft pools along its length, in the accent, towards the angle's colour in a slide. */
     _under(cv, P, f, o) {
-        const b = Math.abs(this.beta), col = b > 12 ? UI.mix(C.accent, o.colour(b), clamp((b - 12) / 20, 0, 0.6)) : C.accent;
+        const b = Math.abs(this.beta), col = b > 12 ? UI.mix(ACC(), o.colour(b), clamp((b - 12) / 20, 0, 0.6)) : ACC();
+        if (UI.look.black && UI.look.theme === 'light') {
+            // by day the floor is light: a thin wash of the colour round the car and a small shadow where it stands
+            const m = this.at(0, 0), pm = P(m[0], m[1]);
+            if (pm) L.glow(cv, pm[0], pm[1], 3.4 * f / pm[2], 2.3 * f / pm[2], UI.mix(col, '#ffffff', 0.5), 0.3);
+            [-1.1, 0.9].forEach((y) => { const a = this.at(0, y), p = P(a[0], a[1]); if (p) L.glow(cv, p[0], p[1], 1.3 * f / p[2], 0.72 * f / p[2], [26, 32, 44], 0.42); });
+            return;
+        }
         [-1.45, 0, 1.45].forEach((y) => {
             const a = this.at(0, y), p = P(a[0], a[1]);
             if (p) L.glow(cv, p[0], p[1], 2.5 * f / p[2], 1.35 * f / p[2], L.deep(col), 0.7);
@@ -258,8 +267,9 @@ class Scene {
     }
     /** The tail lamps on the ground behind the car, much brighter while it brakes. */
     _tail(cv, P, f) {
-        const a = this.at(0, -2.75), p = P(a[0], a[1]);
-        if (p) L.glow(cv, p[0], p[1], 1.9 * f / p[2], 0.8 * f / p[2], [255, 26, 20], 0.2 + 0.7 * this.brake);
+        // (the black look: kept close to the tail, so that it does not run under the DSC buttons while the car only rolls)
+        const bk = !!UI.look.black, a = this.at(0, bk ? -2.5 : -2.75), p = P(a[0], a[1]), k = bk ? 0.55 + 0.45 * this.brake : 1;
+        if (p) L.glow(cv, p[0], p[1], 1.9 * k * f / p[2], 0.8 * k * f / p[2], [255, 26, 20], (bk ? 0.14 : 0.2) + 0.7 * this.brake);
     }
     /** The angle on the ground: a scale round the car with 0 where it goes, filled up to its nose. */
     _fan(cv, P, o) {
@@ -310,7 +320,7 @@ class Scene {
         // the nose: a white needle on the ring with its own light
         const n0 = g(this.psi, RING - 0.42), n1 = g(this.psi, RING + 0.52), n2 = g(this.psi, RING), nk = Math.min(seen(n0), seen(n1));
         if (nk > 0.05) {
-            if (n2) L.glow(cv, n2[0], n2[1], 46, 30, ab > 3 ? col : C.accent, 0.8 * nk);
+            if (n2) L.glow(cv, n2[0], n2[1], 46, 30, ab > 3 ? col : ACC(), 0.8 * nk);
             cv.line(n0[0], n0[1], n1[0], n1[1], 4.5, UI.withAlpha(C.text, nk));
         }
         // the way the car goes: solid arrows that run with it, the furthest the faintest
@@ -319,7 +329,7 @@ class Scene {
             const pt = (s, fw) => P(this.x - Math.sin(a) * (r + fw) + Math.cos(a) * s, this.y + Math.cos(a) * (r + fw) + Math.sin(a) * s);
             const q = [pt(-0.42, -0.1), pt(0, 0.34), pt(0.42, -0.1), pt(0.42, 0.12), pt(0, 0.56), pt(-0.42, 0.12)];
             const see = Math.min.apply(null, q.map(seen));
-            if (see > 0.05) { cv.fill([q[0], q[1], q[4], q[5]], UI.withAlpha(C.accent, 0.95 * k * see), true); cv.fill([q[1], q[2], q[3], q[4]], UI.withAlpha(C.accent, 0.95 * k * see), true); }
+            if (see > 0.05) { cv.fill([q[0], q[1], q[4], q[5]], UI.withAlpha(ACC(), 0.95 * k * see), true); cv.fill([q[1], q[2], q[3], q[4]], UI.withAlpha(ACC(), 0.95 * k * see), true); }
         }
     }
     /*

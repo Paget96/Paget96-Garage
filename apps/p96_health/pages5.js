@@ -91,7 +91,7 @@ module.exports = function (X) {
             pcs.forEach((p, i) => {
                 const bx = L + i * (bw + g), ps = HU.cpuState(p);
                 cv.roundRect(bx, py, bw, 26, 2, ink(0.14));
-                if (p != null && p > 0) { const fh = Math.max(2, 26 * p / 100); cv.roundRect(bx, py + 26 - fh, bw, fh, 2, ps === 'bad' || ps === 'warm' ? UI.stateInk(ps) : UI.amb()); }
+                if (p != null && p > 0) { const fh = Math.max(2, 26 * p / 100); cv.roundRect(bx, py + 26 - fh, bw, fh, 2, ps === 'bad' || ps === 'warm' ? UI.stateInk(ps) : UI.levelInk()); }
             });
         }
         // the processor's last minutes as a line, with what it is (it stood beside the hours the unit has run, unnamed)
@@ -132,7 +132,7 @@ module.exports = function (X) {
             if (sc.shows(y, q.h)) {
                 const my = y + q.h / 2 - 2, bx = x3 + nw + 14, bw = w3 - nw - 14 - cpuW - mbW - 16;
                 put(cv, q.t, x3, y + 2, nw);
-                if (bw > 24) { cv.roundRect(bx, my - 2, bw, 5, 2.5, ink(0.16)); cv.roundRect(bx, my - 2, Math.max(5, bw * Math.max(0.01, q.a.mb / top)), 5, 2.5, q.a.ours ? UI.amb(1, true) : ink(0.6)); }
+                if (bw > 24) { cv.roundRect(bx, my - 2, bw, 5, 2.5, ink(0.16)); cv.roundRect(bx, my - 2, Math.max(5, bw * Math.max(0.01, q.a.mb / top)), 5, 2.5, q.a.ours ? (UI.ambRed() ? ink() : UI.amb(1, true)) : ink(0.6)); }
                 cv.text(String(Math.round(q.a.mb)), x3 + w3 - cpuW - 8, my + 9, 22, ink(), { font: 'label', align: 'right', literal: true });
                 cv.text(q.a.cpu === null ? '--' : Math.round(q.a.cpu) + ' %', x3 + w3 - 4, my + 9, 22, q.a.cpu !== null && q.a.cpu >= HU.HOT ? UI.stateInk('warm') : ink(SOFT), { font: 'label', align: 'right', literal: true });
             }

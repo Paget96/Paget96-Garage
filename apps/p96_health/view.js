@@ -57,7 +57,7 @@ function info(key) {
 }
 
 /* ---------- the black look (owner 2026-12-23): Status and the tyre detail, the menu in eight groups ---------- */
-UI.setBlack(true);
+UI.setBlack(true, true);     // the lit scene: its day version follows the Theme setting
 const ST = require('./status')({ UI: UI, M: M, C3: C3, col: col, unitsOf: unitsOf, info: info });
 const PG = require('./pages')({ UI: UI, M: M, C3: C3, col: col, unitsOf: unitsOf, info: info, serviceIcon: (n) => serviceIcon(n), warmChart: (cv, S, x, y, w, h) => warmChart(cv, S, x, y, w, h), mdiffCard: (cv, S, x, y, w, h) => mdiffCard(cv, S, x, y, w, h) });
 const P2 = require('./pages2')({ UI: UI, M: M, C3: C3, unitsOf: unitsOf, info: info, CHGV: CHGV, ZF: ZF });
@@ -347,12 +347,14 @@ function carView(cv, S, V, A, t, rx, rw) {
             if (cv.target) cv.target(sd === 'l' ? x - w - 8 : x - 8, y - 18, w + 16, 34, open(m.addr), 'carlab|' + m.addr, 10);
         });
     });
+    const spots = [];
     cm.marks.forEach((m) => {
         const p = at(m), c = col(m.color);
         cv.circle(p.x, p.y, m.label ? 9 : 7, '#0b0f16');
         cv.circle(p.x, p.y, m.label ? 7 : 5, c);
-        if (cv.target && S.units) cv.target(p.x - 16, p.y - 16, 32, 32, open(m.addr), 'cardot|' + m.addr, 16);
+        if (S.units) spots.push({ x: p.x, y: p.y, run: open(m.addr), key: 'cardot|' + m.addr });
     });
+    UI.pressSpots(cv, spots);
     // what is not on the picture: more labels than fit, units without a place
     const notes = [];
     if (cm.more) notes.push('+ ' + cm.more + ' more with faults: see the list on the left');
@@ -1393,14 +1395,16 @@ function engine(cv, S, V, A, t) {
             const sub = C3.subject('engine'), ex = X0 + 250, ey = TOP + H * 0.5 + 26, y0 = TOP + 62, y1 = TOP + H - 34, x1 = X0 + px - 6;
             eng = C3.drawCar(cv, { x: ex - 700, y: ey - 400, w: 1400, h: 800 }, { yaw: sub.yaw, pitch: sub.pitch }, { set: sub.set, size: 'L', floor: false });
             // it runs out of its picture: out into the black on every side (the page's own parts are drawn after it)
-            const xa = X0 - 46, BK = '#000000';
-            UI.blackFade(cv, x1 - 130, 132, 1, false, [TOP - 20, TOP + H + 40]);
-            cv.fillRect(x1, TOP - 20, 520, H + 60, BK);
-            UI.blackFade(cv, xa, 100, -1, false, [TOP - 20, TOP + H + 40]);
-            UI.blackFade(cv, y0 - 1, 80, -1, true, [xa, x1 + 2]);
-            cv.fillRect(xa, TOP - 20, x1 - xa, y0 - TOP + 20, BK);
-            UI.blackFade(cv, y1 - 70, 72, 1, true, [xa, x1 + 2]);
-            cv.fillRect(xa, y1, x1 - xa, TOP + H + 40 - y1, BK);
+            const xa = X0 - 46;
+            UI.blackFade(cv, x1 - 130, 132, 1, false, [TOP - 20, TOP + H + 40], true);
+            UI.blackCover(cv, x1, TOP - 20, 520, H + 60);
+            UI.blackFade(cv, xa, 100, -1, false, [TOP - 20, TOP + H + 40], true);
+            UI.blackFade(cv, y0 - 1, 80, -1, true, [xa, x1 + 2], true);
+            UI.blackCover(cv, xa, TOP - 20, x1 - xa, y0 - TOP + 20);
+            UI.blackFade(cv, y1 - 70, 72, 1, true, [xa, x1 + 2], true);
+            UI.blackCover(cv, xa, y1, x1 - xa, TOP + H + 40 - y1);
+            // (the lit scene: the bumper's corner and its shadow reach past the page's left edge, below the menu's two entries)
+            if (UI.look.scene) { UI.blackFade(cv, xa - 120, 70, 1, false, [ey - 30, TOP + H + 40]); UI.blackCover(cv, xa - 51, ey - 30, 52, TOP + H + 70 - ey); }
         }
         UI.card(cv, X0, TOP, lw, H, 'Per cylinder', { info: info(f.info) });
         if (views.length > 1) UI.segmented(cv, X0 + lw - 64, TOP + 34, views, kind, A.cyl, 'cylview');
@@ -1463,13 +1467,15 @@ function engine(cv, S, V, A, t) {
             const q = eng.w / 1260, G4 = [[50, -10], [57, -18], [65, -26], [72, -35]];
             let oddN = 0;
             nums.forEach((c, i) => {
-                const st = worst[c], col = st === 'bad' ? C.red : st === 'warm' ? C.amber : UI.amb(), gx0 = ep.x + G4[i][0] * q, gy0 = ep.y + G4[i][1] * q, hx = 25 * q, hy = -3.4 * q;
+                // (the engine is dark by day too: its marks keep the bright inks of the night there)
+                const st = worst[c], dayBay = UI.look.day, col = st === 'bad' ? (dayBay ? [255, 120, 120] : C.red) : st === 'warm' ? (dayBay ? [255, 200, 110] : C.amber) : UI.amb(), gx0 = ep.x + G4[i][0] * q, gy0 = ep.y + G4[i][1] * q, hx = 25 * q, hy = -3.4 * q;
                 const odd1 = st === 'warm' || st === 'bad';
                 cv.line(gx0 - hx, gy0 - hy, gx0 + hx, gy0 + hy, 6, UI.withAlpha(col, odd1 ? 0.3 : 0.16));
                 cv.line(gx0 - hx, gy0 - hy, gx0 + hx, gy0 + hy, odd1 ? 3 : 2, UI.withAlpha(col, odd1 ? 1 : 0.7));
                 if (odd1) {
                     const lx = ep.x + 118 * q + oddN * 30, ly = ep.y - 84 * q; oddN++;
                     cv.line(gx0 + hx + 3, gy0 + hy - 2, lx - 4, ly + 6, 1, UI.withAlpha(col, 0.8));
+                    if (dayBay) cv.circle(lx, ly - 1, 14, UI.withAlpha([14, 18, 26], 0.72));   // by day the number keeps its dark ground where the photo fades
                     cv.text(String(c), lx, ly + 4, 22, col, { font: 'bold', literal: true });
                 }
             });

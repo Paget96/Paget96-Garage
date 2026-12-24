@@ -145,11 +145,32 @@ const speed = (kmh) => {
     if (!speedPoll) { speedPoll = setInterval(send, 2000); speedPoll.unref(); }
 };
 async function frame() { lastCv = null; for (const end = Date.now() + 5000; !lastCv && Date.now() < end;) { await sleep(20); await renderFn(); } return lastCv; }
+const LISTS = ['lmodeslane', 'lreglane', 'lmorelane', 'lctllane', 'p96set|LIGHTS|Lights'], UIS = require(path.join(dir, 'garage_ui.js'));
 async function tap(key) {
     let cv, t; const end = Date.now() + 5000;
-    do { cv = await frame(); t = cv.targets.filter((q) => (key instanceof RegExp ? key.test(q.key) : q.key === key))[0]; } while (!t && Date.now() < end);
+    const here = async () => { cv = await frame(); t = cv.targets.filter((q) => (key instanceof RegExp ? key.test(q.key) : q.key === key))[0]; };
+    do { await here(); } while (!t && Date.now() < end);
+    // out of sight in a list a finger scrolls (no buttons page it): brought in as a finger would, and what is there is pressed
+    for (let y = 60; !t && y <= 2400; y += 60) { LISTS.forEach((k) => UIS.scrollTo(k, y)); await here(); }
     assert.ok(t, 'no target ' + key + ' (' + cv.targets.map((q) => q.key).join(',') + ')');
     t.run();
+    LISTS.forEach((k) => UIS.scrollTo(k, 0));
+}
+/** The effect number n (P.EFFECTS): its name where they stand side by side, else out of the list the chosen one opens. */
+async function effect(n) {
+    const cv = await frame();
+    if (cv.targets.some((q) => q.key === 'p96seg|leffect|' + n)) return tap('p96seg|leffect|' + n);
+    await tap('p96seg|leffect'); await tap('p96pick|' + n);
+}
+/** Whether the effect number n is offered, looked up the same way; the list is closed again. */
+async function offered(n) {
+    let cv = await frame();
+    if (cv.targets.some((q) => q.key === 'p96seg|leffect|0')) return cv.targets.some((q) => q.key === 'p96seg|leffect|' + n);
+    await tap('p96seg|leffect'); cv = await frame();
+    assert.ok(cv.targets.some((q) => q.key === 'p96pick|0'), 'the list of effects is open');
+    const has = cv.targets.some((q) => q.key === 'p96pick|' + n);
+    await tap('p96pick|0');
+    return has;
 }
 /*
  * Waits end as soon as fn() holds; the limit only decides how long a failing run takes. A drive mode counts after 3 s, then
@@ -439,12 +460,12 @@ const ok = (s) => console.log('ok   ' + s);
     }
 
     // Fade: from the colour on to the next one of the list and back, written as it goes
-    await tap('p96seg|leffect|4');
+    await effect(4);
     const near = (c, rgb) => !!c && c.rgb.every((v, i) => Math.abs(v - rgb[i]) < 40);
     const nextCol = P.COLOURS[(P.COLOURS.findIndex((q) => q[1].join() === M.comfort.join()) + 1) % P.COLOURS.length][1];
     await until('the cabin fades to the next colour', () => vals().every((c) => near(c, nextCol)), 60000);
     await until('and back', () => vals().every((c) => near(c, M.comfort)), 90000);
-    await tap('p96seg|leffect|0');
+    await effect(0);
     ok('Fade goes through its colours on the car');
 
     // a drive mode wearing a saved look (I393): the look's colours come with the mode, the next mode has its own again
@@ -464,19 +485,19 @@ const ok = (s) => console.log('ok   ' + s);
     const engine = (nm, rpm) => { watchers['de.bmw.infotainment.drivingexcitement.FES'].statusActualValueTorque2({ actualValueTorqueCrankshaft: (nm + 1023.5) / 0.5 });
         watchers['de.bmw.infotainment.vehicle.CDS'].statusEngineSpeed2({ actualValueRPMEngineCrankshaft: rpm / 0.25 }); };
     await frame();
-    assert.ok(!lastCv.targets.some((q) => q.key === 'p96seg|leffect|5'), 'no Power effect on a car that sent no torque');
-    engine(0, 800); await frame(); await tap('p96seg|leffect|5');
+    assert.ok(!await offered(5), 'no Power effect on a car that sent no torque');
+    engine(0, 800); await frame(); await effect(5);
     await until('dim while rolling', () => vals().every((c) => c && c.bright <= 25), 60000);
     { const pull = setInterval(() => engine(400, 5000), 500);
         try { await until('bright and red at full power', () => vals().every((c) => c && c.bright >= 55 && c.rgb[0] >= 250 && c.rgb[2] === 0), 60000); } finally { clearInterval(pull); } }
-    await tap('p96seg|leffect|0');
+    await effect(0);
     await until('solid again', () => vals().every((c) => is(c, M.comfort)), 60000);
     ok('the Power effect follows the engine');
 
     // the PIN lock (lib/pin.js): off by default; on and locked, a colour waits for the PIN, Night does not
     {
         const pin = async (d) => { for (const k of d.split('')) await tap('p96pin|' + k); };
-        await tap('p96settings'); await sleep(600); await tap('p96setdown'); await tap('p96setdown'); await tap('p96seg|set|pinLock|1');
+        await tap('p96settings'); await sleep(600); await tap('p96seg|set|pinLock|1');
         await pin('1234'); await tap('p96dlg|1'); await pin('1234'); await tap('p96dlg|1');
         await sleep(400); await tap('p96settings');
         visible('MAIN', false); await sleep(100); visible('MAIN', true); await sleep(600);

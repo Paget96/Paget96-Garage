@@ -21,11 +21,14 @@ const out3 = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
 const lit = { literal: true };
 // the black look: no type under 22, wider sides for it
 const bk = () => !!UI.look.black, Z = (n) => (bk() ? Math.max(22, n) : n);
+// the black look: the page's accent is the car's ambient colour (neutral under a red ambient, where red is the top of a slide)
+const ACC = () => (bk() ? UI.levelInk() : C.accent);
+const SUB = () => (bk() ? UI.blackInk(0.82) : C.sub);
 
 /** The angle's colour, the same on the ground, the marks and the numbers: the accent, orange round 32, red from 55. */
 const HOT = '#ffab1f', TOP = '#ff3b2f';
 function colour(a) {
-    return a < 16 ? C.accent : a < 24 ? UI.mix(C.accent, HOT, (a - 16) / 8) : a < 36 ? HOT : a < 55 ? UI.mix(HOT, TOP, (a - 36) / 19) : TOP;
+    return a < 16 ? ACC() : a < 24 ? UI.mix(ACC(), HOT, (a - 16) / 8) : a < 36 ? HOT : a < 55 ? UI.mix(HOT, TOP, (a - 36) / 19) : TOP;
 }
 const thousands = (n) => String(Math.round(n)).replace(/(\d)(?=(\d{3})+$)/g, '$1 ');
 
@@ -44,7 +47,7 @@ function events(s, now) {
         if (e.n <= live.seen) return;
         live.seen = e.n;
         if (e.kind === 'start') { live.end = null; live.toasts = []; live.shown = 0; }
-        if (e.kind === 'bonus') { live.toasts.unshift({ t: now, text: e.text, points: e.points }); live.toasts.length = Math.min(4, live.toasts.length); live.scene.pulse(C.accent); }
+        if (e.kind === 'bonus') { live.toasts.unshift({ t: now, text: e.text, points: e.points }); live.toasts.length = Math.min(4, live.toasts.length); live.scene.pulse(ACC()); }
         if (e.kind === 'step') { live.pop = now; live.scene.pulse(HOT); }
         if (e.kind === 'end' || e.kind === 'spin') live.end = { t: now, e: e };
     });
@@ -54,7 +57,7 @@ function events(s, now) {
 
 /** The multiplier: its number in a ring that fills up to the next step, with its own light. */
 function multRing(cv, cx, cy, mult, fill, hot) {
-    const u = clamp(hot, 0, 1), r = 28 + 7 * u, col = mult >= 4 ? TOP : mult >= 2 ? HOT : C.accent;
+    const u = clamp(hot, 0, 1), r = 28 + 7 * u, col = mult >= 4 ? TOP : mult >= 2 ? HOT : ACC();
     L.glow(cv, cx, cy, r * 2.1, r * 2.1, col, 0.4 + 0.5 * u);
     cv.circle(cx, cy, r + 1, UI.look.theme === 'light' ? [255, 255, 255, 235] : [5, 12, 26, 235]);
     cv.arc(cx, cy, r - 4, r, 0, 360, UI.withAlpha(C.text, 0.14));
@@ -79,8 +82,8 @@ function bar(cv, x, y, w, part, col) {
 function meter(cv, x, y, w, name, value, unit, part, col, d) {
     const t = isNum(value) ? value.toFixed(d || 0) : '--';
     const vw = cv.text(t + unit, x + w, y, Z(20), C.strong, { font: 'bold', align: 'right', literal: true });
-    UI.fitText(cv, name, x, y, Z(15), C.sub, { font: 'label', literal: true, up: 8 }, w - vw - 10);
-    bar(cv, x, y + 10, w, part, col || C.accent);
+    UI.fitText(cv, name, x, y, Z(15), SUB(), { font: 'label', literal: true, up: 8 }, w - vw - 10);
+    bar(cv, x, y + 10, w, part, col || ACC());
 }
 /** Half a dial round the number: 0 in the middle, 90 at each end, the best slide's angle marked both ways. */
 function dial(cv, cx, cy, r, angle, best, col) {
@@ -158,19 +161,19 @@ function sides(cv, o, d, best, B) {
     const nw = cv.textWidth(tx, 70, { font: 'num', literal: true });
     cv.text(tx, x + pad, T + 104, 70, C.strong, { font: 'num', literal: true });
     cv.text(U.speedU, x + pad + nw + 8, T + 104, Z(18), C.soft, lit);
-    bar(cv, x + pad, T + 120, iw, d ? d.kmh / 140 : 0, C.accent);
+    bar(cv, x + pad, T + 120, iw, d ? d.kmh / 140 : 0, ACC());
     const ry = T + 160, rs = Math.min(bk() ? 60 : 48, (H - 260) / 3);
     meter(cv, x + pad, ry, iw, 'Front tyres slip', d ? d.front : null, '°', d ? d.front / 60 : 0, colour(d ? d.front * 1.6 : 0));
     meter(cv, x + pad, ry + rs, iw, 'Rear tyres slip', d ? d.rear : null, '°', d ? d.rear / 60 : 0, col);
     const sy = ry + 2 * rs, n = 12, bw = (iw - (n - 1) * 4) / n, on = d ? Math.round(d.steady * n) : 0;
-    cv.text('Held steady', x + pad, sy, Z(15), C.sub, { font: 'label', literal: true });
-    if (on) L.glow(cv, x + pad + on * (bw + 4) / 2, sy + 15, on * (bw + 4) * 0.62, 18, C.accent, 0.35);
-    for (let i = 0; i < n; i++) cv.roundRect(x + pad + i * (bw + 4), sy + 9, bw, 12, 2, i < on ? UI.mix(C.accent, C.green, i / n) : UI.withAlpha(C.text, 0.12));
+    cv.text('Held steady', x + pad, sy, Z(15), SUB(), { font: 'label', literal: true });
+    if (on) L.glow(cv, x + pad + on * (bw + 4) / 2, sy + 15, on * (bw + 4) * 0.62, 18, ACC(), 0.35);
+    for (let i = 0; i < n; i++) cv.roundRect(x + pad + i * (bw + 4), sy + 9, bw, 12, 2, i < on ? UI.mix(ACC(), C.green, i / n) : UI.withAlpha(C.text, 0.12));
     return { x: x + pad, w: iw, y: sy + 46, bottom: T + H };
 }
 /** The points, the multiplier and what is coming in, over the car. */
 function score(cv, cx, y, points, mult, fill, pop, toasts, now, right) {
-    const tx = thousands(points), size = 66 + 8 * pop, w = cv.textWidth(tx, size, { font: 'num', literal: true }), col = mult >= 4 ? TOP : mult >= 2 ? HOT : C.accent, lw = Math.max(150, w / 2 + 50);
+    const tx = thousands(points), size = 66 + 8 * pop, w = cv.textWidth(tx, size, { font: 'num', literal: true }), col = mult >= 4 ? TOP : mult >= 2 ? HOT : ACC(), lw = Math.max(150, w / 2 + 50);
     cv.text(tx, cx, y + 50, size, C.text, { font: 'num', align: 'center', literal: true });
     multRing(cv, cx + w / 2 + 48, y + 27, mult, fill, pop);
     cv.text('points', cx - w / 2 - 14, y + 48, Z(16), C.soft, { font: 'label', align: 'right', literal: true });
@@ -194,7 +197,7 @@ function result(cv, cx, y, e, U, u) {
     const q = e.slide, spin = e.kind === 'spin', g = S.gradeOf(e.points), a = Math.min(1, u * 12) * clamp((1 - u) * 8, 0, 1), k = out3(u * 9), w = 470, h = 136, x = cx - w / 2, yy = y + (1 - k) * -24;
     cv.alpha(a);
     cv.roundRect(x, yy, w, h, 16, UI.look.theme === 'light' ? [255, 255, 255, 225] : [6, 16, 34, 205]);
-    cv.strokeRoundRect(x, yy, w, h, 16, 1.5, UI.withAlpha(spin ? C.red : C.accent, 0.6));
+    cv.strokeRoundRect(x, yy, w, h, 16, 1.5, UI.withAlpha(spin ? C.red : ACC(), 0.6));
     cv.text(spin ? 'Spin' : q.record ? 'New best: ' + g.name.toLowerCase() : g.name, cx, yy + 34, 23, spin ? C.red : q.record ? C.green : C.text, { font: 'bold', align: 'center', literal: true });
     if (spin) cv.text('No points for this one.', cx, yy + 72, Z(18), C.soft, { font: 'label', align: 'center', literal: true });
     else {
@@ -208,8 +211,8 @@ function result(cv, cx, y, e, U, u) {
     cv.alpha(1);
 }
 
-const boxOf = () => { const T = UI.CONTENT_TOP, H = UI.hh(), L = UI.MARGIN, R = UI.W - UI.MARGIN; return { T: T, H: H, L: L, R: R, side: UI.pw(bk() ? 350 : 290), cx: (L + R) / 2, cy: T + H * 0.53 }; };
-const stage = (B) => ({ left: B.L + B.side - 40, right: B.R - B.side + 40, top: B.T - 6, bottom: B.T + B.H, paint: car3d().paint(), colour: colour });
+const boxOf = () => { const T = UI.CONTENT_TOP, H = UI.hh(), L = UI.MARGIN, R = UI.W - UI.MARGIN; return { T: T, H: H, L: L, R: R, side: UI.pw(bk() ? 350 : 290), cx: (L + R) / 2, cy: T + H * (bk() ? 0.5 : 0.53) }; };
+const stage = (B) => ({ left: B.L + B.side - 40, right: B.R - B.side + 40, top: B.T - 6, bottom: B.T + B.H, paint: bk() && UI.look.theme === 'light' ? car3d().paint().concat(['day']) : car3d().paint(), colour: colour });
 
 /* ---------- DSC and DTC (stability.js) ---------- */
 
@@ -254,7 +257,7 @@ function pageLive(cv, m, o) {
     // the best slide and the way to all of them
     const best = s.best;
     if (at.bottom - at.y > 96) {
-        cv.text('Best', at.x, at.y + 6, Z(15), C.sub, { font: 'label', literal: true });
+        cv.text('Best', at.x, at.y + 6, Z(15), SUB(), { font: 'label', literal: true });
         cv.text(best ? thousands(best.points) : '--', at.x + at.w, at.y + 6, 22, best ? C.green : C.dim, { font: 'bold', align: 'right', literal: true });
     }
     UI.button(cv, at.x, at.bottom - 62, 'Slides', () => { m.ui.drift = 'list'; }, { key: 'dldslides' });
@@ -267,7 +270,7 @@ function pageLive(cv, m, o) {
 function pageList(cv, m, o) {
     const B = boxOf(), s = m.slide(), U = o.U, w = B.R - B.L, best = s.best;
     UI.card(cv, B.L, B.T, w, B.H, 'Slides and their points', { info: o.info.slides });
-    const cols = [0.02, 0.13, 0.25, 0.34, 0.43, 0.6, 0.73].map((c) => B.L + Math.round(c * w)), top = B.T + 74, pitch = 50, n = Math.max(1, Math.floor((B.H - 130) / pitch));
+    const cols = [0.02, 0.13, 0.25, 0.34, 0.43, 0.6, 0.73].map((c) => B.L + Math.round(c * w)), top = B.T + 90, pitch = 50, n = Math.max(1, Math.floor((B.H - 146) / pitch));      // (the first row's Play clear of the card's information button)
     const rows = (best ? [best] : []).concat(s.list.slice().reverse().filter((q) => q !== best)).slice(0, n);
     if (!rows.length) cv.text('No slide yet.', B.L + 22, top + 10, Z(18), C.dim, { font: 'label', literal: true });
     rows.forEach((q, i) => {

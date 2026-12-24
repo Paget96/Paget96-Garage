@@ -104,7 +104,7 @@ const shots = [];
 function shot(name, setup, check) {
     if (ONLY && !ONLY.test(name)) { setup(); return null; }
     Object.assign(V, { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: null, histSel: 0, dialog: null, helpSel: 0, diagSel: null, diagSetup: false });
-    UI.closeInfo(); settle(400);
+    UI.closeInfo(); UI.look.pick = null; UI.look.pickBar = null; settle(400);
     setup();
     settle(name === 'help' ? 2600 : 1600);
     clock += 60000 - ((clock - t0) % 60000) + 59200;
@@ -153,6 +153,8 @@ if (CAR) {
     shot('faults-readiness', () => { V.page = 1; V.mem = 'ready'; });
     // Faults, Car: every unit that answered the scan where it sits in the car
     shot('faults-car', () => { V.page = 1; V.mem = 'car'; });
+    // a crowded spot on the car: one press, then the short list of the units there
+    shot('faults-car-spot', () => { V.page = 1; V.mem = 'car'; const r = settle(400), q = r.targets.find((x) => /^crowd\|/.test(x.key)); if (q) (q.fn || q.run || q.act)(); });
     shot('fault-details', () => { V.page = 1; V.detail = M.listOf(S0.units, 'fault')[0]; });
     // words on two lines (his car 2026-12-23), a raw freeze frame, and a note without words
     const DME8 = require('../faults/60.json');

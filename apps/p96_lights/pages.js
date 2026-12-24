@@ -22,7 +22,7 @@ function ui() {
 }
 const UI = ui();
 // the black look (owner 2026-12-23: every app in this style); the Light theme keeps the pages as they were
-UI.setBlack(true);
+UI.setBlack(true, true);   // day and night both in this look (Theme setting, as Health and Datalog)
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const PIN = (function () { try { return require('./garage_pin'); } catch (e) { return require('../../lib/pin'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();

@@ -18,7 +18,7 @@ const REC = require(path.join(RT, 'record'));
 
 let owner = REC.Recorder.prototype;
 while (owner && !Object.prototype.hasOwnProperty.call(owner, 'text')) owner = Object.getPrototypeOf(owner);
-const baseText = owner.text, baseAlpha = owner.alpha, baseWords = owner.words;
+const baseText = owner.text, baseAlpha = owner.alpha, baseWords = owner.words, baseBlit = owner.blit;
 owner.alpha = function (a) { this.__a = a; return baseAlpha.call(this, a); };
 owner.text = function (str, x, y, size, c, opts) {
     const r = baseText.call(this, str, x, y, size, c, opts);
@@ -31,23 +31,34 @@ owner.text = function (str, x, y, size, c, opts) {
     } catch (e) { /* measuring is best effort */ }
     return r;
 };
-owner.words = function () { global.__contrastRec = this; return baseWords.call(this); };
+// a layer's texts count where the layer is put, as in tools/fits.js (a scrolling list is a layer: its texts were never judged)
+let made = null;
+const setLayer = REC.layerById.set.bind(REC.layerById);
+owner.words = function () { global.__contrastRec = made = this; return baseWords.call(this); };
+REC.layerById.set = (id, L) => { L.__cr = made; return setLayer(id, L); };
+owner.blit = function (L, x, y) {
+    const r = L && L.__cr, al = this.__a == null ? 1 : this.__a;
+    if (r && r.__tx) r.__tx.forEach((t) => (this.__tx || (this.__tx = [])).push(Object.assign({}, t, { x: t.x + x, y: t.y + y, a: t.a * al })));
+    return baseBlit.apply(this, arguments);
+};
 function hex(c) { const n = parseInt(c.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255, c.length > 7 ? parseInt(c.slice(7, 9), 16) : 255]; }
 const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
 const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-let pending = [];
+let pending = [], judged = 0;
 const basePlay = REC.play;
 REC.play = (words, cv) => {
     const rec = global.__contrastRec;     // the page's recorder (the frame around it records its own while it plays)
     const out = basePlay(words, cv);
     if (!cv || !cv.d || !rec || !rec.__tx) return out;
-    const ox = cv.carFrame ? cv.w - 1600 : 0, oy = cv.carFrame ? -18 : 0;
+    // where tools/carframe.js puts the page on the screen: scaled and moved. (It was a fixed 320 and -18 here, from when the
+    // page was drawn 1:1 in the corner, and from then on this looked beside the text and passed what cannot be read.)
+    const g = cv.carFrame && global.CF && global.CF.geom ? global.CF.geom() : { S: 1, OX: 0, OY: 0 };
     rec.__tx.forEach((t) => {
         if (t.a < 0.6) return;
-        const X0 = Math.max(0, Math.floor(t.x + ox)), X1 = Math.min(cv.w - 1, Math.ceil(t.x + t.w + ox));
-        const Y0 = Math.max(0, Math.floor(t.y + oy - t.size * 0.8)), Y1 = Math.min(cv.h - 1, Math.ceil(t.y + oy + t.size * 0.25));
+        const X0 = Math.max(0, Math.floor(t.x * g.S + g.OX)), X1 = Math.min(cv.w - 1, Math.ceil((t.x + t.w) * g.S + g.OX));
+        const Y0 = Math.max(0, Math.floor((t.y - t.size * 0.8) * g.S + g.OY)), Y1 = Math.min(cv.h - 1, Math.ceil((t.y + t.size * 0.25) * g.S + g.OY));
         if (X1 <= X0 || Y1 <= Y0) return;
         // what is under the text: the pixels of the box least like the text's own colour, by their median
         const px = [];
@@ -59,6 +70,9 @@ REC.play = (words, cv) => {
         const far = px.slice(0, Math.max(1, Math.floor(px.length * 0.5))).map((q) => q[1]);
         const med = [0, 1, 2].map((k) => far.map((p) => p[k]).sort((a, b) => a - b)[far.length >> 1]);
         const fg = [0, 1, 2].map((k) => t.col[k] * t.a + med[k] * (1 - t.a));
+        // a text whose colour is nowhere in its place lies under a popup: it is not there to be read
+        if (!px.some((q) => Math.abs(q[1][0] - fg[0]) + Math.abs(q[1][1] - fg[1]) + Math.abs(q[1][2] - fg[2]) < 90)) return;
+        judged++;
         const r = ratio(fg, med), large = t.size >= 24 || (t.bold && t.size >= 18.66), need = large ? 3 : 4.5;
         if (r < need) pending.push({ r, need, s: t.s, size: t.size, fg: fg.map(Math.round), bg: med });
     });
@@ -79,6 +93,6 @@ fs.writeFileSync = function (f, d) {
     return baseWrite.apply(this, arguments);
 };
 process.on('exit', () => {
-    process.stderr.write('CONTRAST total ' + all.length + ' failing text(s)\n');
+    process.stderr.write('CONTRAST total ' + all.length + ' failing text(s), ' + judged + ' judged\n');
     if (all.length && !process.exitCode) process.exitCode = 3;
 });

@@ -384,6 +384,7 @@ function xdriveArt(cv, x, y, w, h, t) {
  * The car tilted by deg on its ground line, centred at cx, cy (the ground under the wheels), k its scale. view 'side':
  * nose to the right, + nose up; 'rear': seen from behind, + the right side down.
  */
+function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
 function tiltCar(cv, cx, cy, k, deg, view) {
     const a = (typeof deg === 'number' && isFinite(deg) ? (view === 'rear' ? -deg : deg) : 0) * Math.PI / 180;
     const ca = Math.cos(a), sa = Math.sin(a);
@@ -394,11 +395,17 @@ function tiltCar(cv, cx, cy, k, deg, view) {
     // a saloon's own outline, drawn here (2026-12-23; no maker's picture or badge): every part a convex shape, so the
     // tilt is only a turn of its points. Paint in the theme's accent, glass and tyres dark, the edges a light line.
     const NIGHT = [6, 14, 28], paint = UI.withAlpha(C.accent, 0.92), glass = UI.withAlpha(NIGHT, 0.78), rim = UI.withAlpha(C.text, 0.7), dark = UI.withAlpha(NIGHT, 1);
+    // (the car pack's picture from behind looks down on the car a little: its shadow lies under it, so it stands higher)
+    let real = false; try { real = car3d().hasSet('side'); } catch (e) { real = false; }
+    if (real && view === 'rear') cy -= 26 * k;
     // the level ground, faint, and the slope the car stands on
     const gl = view === 'rear' ? 110 : 170;
     cv.line(cx - (gl + 10) * k, cy, cx + (gl + 10) * k, cy, 2, UI.withAlpha(C.soft, 0.35));
     const g0 = P(-gl, 0), g1 = P(gl, 0);
     cv.line(g0[0], g0[1], g1[0], g1[1], 3, C.line);
+    // the car itself, from the pictures the car pack has already (its side set: side-on and from behind), turned as
+    // the slope is; only without the pack the outline drawn below
+    try { const C3 = car3d(), ok = typeof deg === 'number' && isFinite(deg) ? deg : 0; if (C3.tiltedCar && C3.tiltedCar(cv, cx, cy, 270 * k, view === 'rear' ? 0 : 270, view === 'rear' ? ok : -ok)) return; } catch (e) { /* the outline */ }
     if (view === 'rear') {
         // from behind, at the side view's scale (a saloon 1.83 m wide and 1.44 m high: about 1.3 to 1): the body low and
         // wide with its shoulders, a cabin clearly narrower than them, a shallow window, flat lamps that end in a short

@@ -68,8 +68,8 @@ module.exports = function (X) {
         const dk = V.detail ? keyOf(V.detail) : null;
         if (camKey !== dk) { camKey = dk; if (dk) UI.animSet('hf|cam', 0); }
         const p = UI.anim('hf|cam', dk ? 1 : 0, 520), e = p * p * (3 - 2 * p);
-        const car = C3.drawCar(cv, { x: cx - 600, y: cy - 290, w: 1200, h: 580 }, view, { set: 'hero', fit: true, maxFit: carFit(), floor: UI.amb(0.85), spread: [0.95, 1.05], lift: 6,
-            cam: e > 0.001 ? { z: 1 + 0.26 * e, on: camOn(pl), x: cx - 40, y: cy + 20, e: e } : null });
+        const car = C3.drawCar(cv, { x: cx - 600, y: cy - 290, w: 1200, h: 580 }, view, Object.assign({ set: 'hero', fit: true, maxFit: carFit(), lift: 6 }, UI.carFloor({ floor: UI.amb(0.85), spread: [0.95, 1.05] }), {
+            cam: e > 0.001 ? { z: 1 + 0.26 * e, on: camOn(pl), x: cx - 40, y: cy + 20, e: e } : null }));
         // every unit that holds something in this list: a small light at its place; the chosen one a ring and its name
         const seen = {};
         list.forEach((d) => {
@@ -102,7 +102,7 @@ module.exports = function (X) {
         }
         // the car fades into the black under the lane of words (the page has no frame)
         UI.blackFade(cv, r.L + LW - 30, 150, -1);
-        cv.fillRect(r.L - 20, r.T0 - 40, LW - 9, 1500, '#000000');
+        UI.blackCover(cv, r.L - 20, r.T0 - 40, LW - 9, 1500);
         return car;
     }
     const pick = (S, V) => {
@@ -262,7 +262,7 @@ module.exports = function (X) {
                 UI.fitText(cv, tr.label, L, y + 22, 22, ink(SOFT), lf, w);
                 cv.text(String(tr.hi), L + w, top + 14, 22, ink(SOFT), { font: 'label', align: 'right', literal: true });
                 if (span) cv.text(String(tr.lo), L + w, top + h + 4, 22, ink(SOFT), { font: 'label', align: 'right', literal: true });
-                cv.stroke(tr.values.map((v, i) => [px(i), py(v)]), 2.5, UI.amb());
+                cv.stroke(tr.values.map((v, i) => [px(i), py(v)]), 2.5, UI.levelInk());
                 tr.values.forEach((v, i) => { cv.circle(px(i), py(v), 5, ink()); cv.text(String(tr.records[i]), px(i), top + h + 22, 22, ink(SOFT), { font: 'label', align: 'center', literal: true }); });
             });
         } else if (snap && snap.rows && snap.rows.length) {
@@ -370,7 +370,7 @@ module.exports = function (X) {
                     const nx = k + 1 < f.events.length ? f.events[k + 1].t : now, there = e.kind === 'first' || e.kind === 'again';
                     if (there || k + 1 < f.events.length) { const x1 = xAt(e.t), x2 = xAt(nx); if (x2 - x1 > 2) cv.roundRect(x1, bY - 4, x2 - x1, 8, 4, UI.withAlpha(UI.stateInk(there ? 'warm' : 'ok'), 0.75)); }
                 });
-                f.events.forEach((e) => { const ex = xAt(e.t); cv.circle(ex, bY, 10, '#000000'); cv.circle(ex, bY, 7, kindInk(e.kind)); });
+                f.events.forEach((e) => { const ex = xAt(e.t); cv.circle(ex, bY, 10, UI.blackBg(ex, bY)); cv.circle(ex, bY, 7, kindInk(e.kind)); });
                 if (cv.target) cv.target(L - 6, y + 2, lw + 4, q.h - 8, () => A.histSel(i), 'hist|' + i, 14);
             }
             y += q.h;
@@ -424,12 +424,15 @@ module.exports = function (X) {
                 if (cv.target) cv.target(sd === 'l' ? x - w - 8 : x - 8, y - 20, w + 16, 40, open(m.addr), 'carlab|' + m.addr, 10);
             });
         });
+        const spots = [];
         cm.marks.forEach((m) => {
             const p = at(m);
-            cv.circle(p.x, p.y, m.label ? 10 : 8, '#000000');
+            cv.circle(p.x, p.y, m.label ? 10 : 8, UI.blackBg(p.x, p.y));
             cv.circle(p.x, p.y, m.label ? 7 : 5, dotOf(m.color));
-            if (cv.target && S.units) cv.target(p.x - 18, p.y - 18, 36, 36, open(m.addr), 'cardot|' + m.addr, 16);
+            if (S.units) spots.push({ x: p.x, y: p.y, run: open(m.addr), key: 'cardot|' + m.addr, m: m });
         });
+        // units that sit too near each other on the car to be pressed one by one: one press there, then a short list of them
+        UI.pressSpots(cv, spots, { crowd: (l) => UI.choose('By unit', M.byUnit(S.units).filter((r) => l.some((q) => q.m.addr === r.addr)).map((r) => [String(r.addr), UI.litText(r.name) + '   \u00b7   ' + UI.litText(r.text)]), V.unit == null ? '' : String(V.unit), (v) => open(Number(v))()) });
         // the key, then what is not on the picture: more labels than fit, units without a place
         let y = T0 + 6;
         (S.units ? [] : [['dim', 'not scanned yet']]).concat([['ok', 'no faults'], ['warm', 'stored'], ['bad', 'active']]).forEach((q) => { cv.circle(L + 10, y + 16, 7, dotOf(q[0])); cv.text(UI.litText(q[1]), L + 30, y + 24, 22, ink(SOFT), L22); y += 34; });

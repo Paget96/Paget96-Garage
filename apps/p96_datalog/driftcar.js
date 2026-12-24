@@ -76,6 +76,15 @@ function* body(f, paint) {
             px[i] = Math.min(255, px[i] + v * 0.95); px[i + 1] = Math.min(255, px[i + 1] + v * 0.1); px[i + 2] = Math.min(255, px[i + 2] + v * 0.08);
         }
     }
+    // by day (the paint's fourth entry says so) the picture's own wide shadow thins to a small one where the car stands:
+    // on a light floor the night's shadow was a dark smoke round the car and over the buttons under it
+    if (paint[3] === 'day') {
+        for (let i = 0, n = 0; i < px.length; i += 4) {
+            const al = px[i + 3];
+            if (al && al < 250 && px[i] < 60 && px[i + 1] < 60 && px[i + 2] < 60) { const k = Math.pow(al / 255, 1.6) * 0.8; px[i] *= k; px[i + 1] *= k; px[i + 2] *= k; px[i + 3] = al * k; }
+            if ((++n & 0xffff) === 0) yield;
+        }
+    }
     return px;
 }
 function paintPiece(px, m, j0, j1, paint) {

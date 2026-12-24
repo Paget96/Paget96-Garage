@@ -35,7 +35,7 @@ module.exports = function (X) {
         // (the picture is wider than the car in it, about 0.6 of it at these angles: the box is the picture's, the car's
         // width is what is asked for; a pack without the large set shows its older one at twice the scale)
         const sub = C3.subject(view), k = cv.__zk || 1, fitK = carW / 0.6 * k / 840 / (C3.hasSet('hero') ? 2 : 1);
-        const car = C3.drawCar(cv, { x: cx - 600, y: cy - 290, w: 1200, h: 580 }, { yaw: sub.yaw, pitch: sub.pitch }, { set: 'hero', fit: true, maxFit: fitK, floor: UI.amb(0.85), spread: [0.95, 1.05], lift: 6 });
+        const car = C3.drawCar(cv, { x: cx - 600, y: cy - 290, w: 1200, h: 580 }, { yaw: sub.yaw, pitch: sub.pitch }, Object.assign({ set: 'hero', fit: true, maxFit: fitK, lift: 6 }, UI.carFloor({ floor: UI.amb(0.85), spread: [0.95, 1.05] })));
         return car && car.w ? car : null;
     }
     /** A place between the four wheels (u 0 front axle .. 1 rear axle, v 0 left .. 1 right), lifted from the road to the body. */
@@ -153,7 +153,7 @@ module.exports = function (X) {
         if (bandH) {
             // the oil's whole life in the unit's own temperature bands
             const by = T0 + 40 + sh + 6, n = z.bands.length, gp = 3, bw = (w3 - gp * (n - 1)) / n, top = Math.max(1, Math.max.apply(null, z.bands.map((q) => q.share)));
-            z.bands.forEach((q, i) => { const h = Math.max(1, 40 * q.share / top); cv.roundRect(x3 + i * (bw + gp), by + 40 - h, bw, h, 1.5, i >= 15 ? C.amber : i >= 12 ? C.orange : UI.amb()); });
+            z.bands.forEach((q, i) => { const h = Math.max(1, 40 * q.share / top); cv.roundRect(x3 + i * (bw + gp), by + 40 - h, bw, h, 1.5, i >= 15 ? C.amber : i >= 12 ? C.orange : UI.levelInk()); });
             UI.fitText(cv, 'Its oil over its life, by temperature: -40 C on the left, over 160 C on the right', x3, by + 64, 22, ink(SOFT), { font: 'label' }, w3);
         }
         const y4 = T0 + 40 + sh + bandH + 10;
@@ -194,6 +194,7 @@ module.exports = function (X) {
         // seat, the electrics at the dash, the radiator behind the grille, the running gear at the near front wheel
         const AT = car ? { engine: car.at('engine') || car.at('bonnet') || between(car, 0.02, 0.5, 0.075), fuel: between(car, 0.8, 0.3, 0.075), electric: between(car, 0.36, 0.45, 0.1),
             cooling: between(car, -0.26, 0.5, 0.045), mechanics: car.at('FL') } : {};
+        const dcSpots = [];
         groups.forEach((g, i) => {
             const st = g.rows.map((c) => c.state), worst = st.indexOf('out') >= 0 ? 'out' : st.indexOf('watch') >= 0 ? 'watch' : st.indexOf('ok') >= 0 ? 'ok' : 'nodata';
             const n = st.filter((q) => q === worst).length, lv = worst === 'out' ? 'bad' : worst === 'watch' ? 'warm' : worst === 'ok' ? 'ok' : 'dim';
@@ -202,16 +203,17 @@ module.exports = function (X) {
             if (p) {
                 // the group on the car: its own icon in a dark disc; a ring in the state's colour round what is out of step
                 const c = hotG ? UI.stateInk(lv) : ink(lv === 'dim' ? 0.5 : 0.95);
-                cv.circle(p.x, p.y, 17, UI.withAlpha('#000000', 0.72));
+                cv.circle(p.x, p.y, 17, UI.withAlpha(UI.look.day ? '#ffffff' : '#000000', UI.look.day ? 0.86 : 0.72));
                 if (hotG) UI.spotRing(cv, p.x, p.y, 19, 19, lv); else cv.arc(p.x, p.y, 17, 18.3, 0, 360, UI.withAlpha(c, 0.55));
                 UI.drawIcon(cv, DC_ICON[g.id], p.x, p.y, 20, c, c);
-                if (cv.target) cv.target(p.x - 22, p.y - 22, 44, 44, open, 'dc|spot|' + g.id, 22);
+                dcSpots.push({ x: p.x, y: p.y, run: open, key: 'dc|spot|' + g.id, r: 22 });
             }
             UI.openRow(cv, x2, T0 + 40 + i * rh, w2, rh, { sign: car ? null : lv === 'ok' || lv === 'dim' ? null : lv, icon: DC_ICON[g.id], title: g.name, bold: true,
                 // (with the car: the row keeps the icon its place on the car has, in the state's colour, the state's sign at its corner)
-                glyph: car && hotG ? (c2, gx, gy) => { UI.drawIcon(c2, DC_ICON[g.id], gx, gy, 28, UI.stateInk(lv), UI.stateInk(lv)); c2.circle(gx + 13, gy - 12, 9, '#000000'); UI.stateSign(c2, lv, gx + 13, gy - 12, 15); } : null,
+                glyph: car && hotG ? (c2, gx, gy) => { UI.drawIcon(c2, DC_ICON[g.id], gx, gy, 28, UI.stateInk(lv), UI.stateInk(lv)); c2.circle(gx + 13, gy - 12, 9, UI.blackBg(gx + 13, gy - 12)); UI.stateSign(c2, lv, gx + 13, gy - 12, 15); } : null,
                 sub: worst === 'ok' ? (g.rows.length === 1 ? '1 check in step' : st.filter((q) => q === 'ok').length + ' checks in step') : n + ' ' + DC_WORD[worst], subLevel: lv, key: 'dc|g|' + g.id, onPress: open });
         });
+        UI.pressSpots(cv, dcSpots);
     }
 
     return { batteryPage, chargingPage, gearboxPage, driveCheckPage };

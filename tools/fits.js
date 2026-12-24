@@ -15,6 +15,13 @@ if (require.main === module) { process.stderr.write('fits.js is loaded before a 
 const fs = require('fs');
 const path = require('path');
 const REC = require(path.join(__dirname, '..', 'kit', 'runtime', 'record'));
+const FONTS = require(path.join(__dirname, '..', 'kit', 'runtime', 'fonts'));
+/** The first character the font has nothing for, not even a plain stand-in: the car draws '?' there. */
+function missing(str, size, font) {
+    const f = FONTS.get(font || 'label', size, str);
+    if (f) for (const ch of str) { const cp = ch.codePointAt(0); if (cp !== 63 && cp > 32 && FONTS.code(f, cp) === 63) return ch; }
+    return null;
+}
 let owner = REC.Recorder.prototype;
 while (owner && !Object.prototype.hasOwnProperty.call(owner, 'text')) owner = Object.getPrototypeOf(owner);
 const baseText = owner.text, baseAlpha = owner.alpha, baseWords = owner.words, baseCard = owner.card;
@@ -23,7 +30,7 @@ owner.alpha = function (a) { this.__fa = a; return baseAlpha.call(this, a); };
 owner.text = function (str, x, y, size, c, o) {
     const r = baseText.apply(this, arguments), w = this.textWidth(str, size, o), al = (o || {}).align;
     const ca = Array.isArray(c) && c[3] != null ? c[3] / 255 : 1;
-    if (String(str).trim() && w > 0 && (this.__fa == null ? 1 : this.__fa) * ca >= 0.6) (this.__ft || (this.__ft = [])).push({ s: String(str), x: al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y: y - size * 0.72, w: w, h: size * 0.76, size: size, n: (this.__fc || []).length });
+    if (String(str).trim() && w > 0 && (this.__fa == null ? 1 : this.__fa) * ca >= 0.6) (this.__ft || (this.__ft = [])).push({ s: String(str), x: al === 'center' ? x - w / 2 : al === 'right' ? x - w : x, y: y - size * 0.72, w: w, h: size * 0.76, size: size, miss: missing(String(str), size, (o || {}).font), n: (this.__fc || []).length });
     return r;
 };
 owner.card = function (x, y, w, h) { (this.__fc || (this.__fc = [])).push({ x: x, y: y, w: w, h: h }); return baseCard.apply(this, arguments); };
@@ -50,6 +57,7 @@ fs.writeFileSync = function (f) {
         T.forEach((a, i) => {
             const q = '"' + a.s.slice(0, 50) + '"';
             if (a.size < 19.9) say('small ' + a.size.toFixed(1) + ' ' + q);
+            if (a.miss) say('no letter ' + JSON.stringify(a.miss) + ' in the font, drawn as ? in ' + q);
             if (a.x > 0 && a.x + a.w > 1601) say('off the screen ' + q);
             const cx = a.x + Math.min(a.w / 2, 20), cy = a.y + a.h / 2;
             const box = (last.__fc || []).slice(0, a.n).filter((c) => cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h).pop();
@@ -57,6 +65,18 @@ fs.writeFileSync = function (f) {
             for (let j = i + 1; j < T.length; j++) {
                 const b = T[j], ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
                 if (ox > 2 && oy > 2 && !(last.__fc || []).slice(a.n, b.n).some((c) => c.w > 300 && c.h > 200 && cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h)) say('over each other ' + Math.round(ox) + 'x' + Math.round(oy) + ' ' + q + ' "' + b.s.slice(0, 50) + '"');
+            }
+        });
+        // what a finger presses: big enough, and not half on another one's place. A target inside another (a switch in its
+        // row) is meant; so are two that only touch
+        const P = (last.targets || []).filter((q) => q.w > 0 && q.h > 0 && !(q.w >= 1500 && q.h >= 400));
+        // a slider is a row of thin strips, one per step: the finger presses the row, not a strip
+        const strip = (a) => P.filter((b) => b !== a && Math.abs(b.y - a.y) < 1 && Math.abs(b.h - a.h) < 1 && Math.abs(b.w - a.w) < 3 && Math.abs(Math.abs(b.x - a.x) - a.w) < 3).length > 0 && a.w < 40;
+        P.forEach((a, i) => {
+            if (Math.min(a.w, a.h) < 48 && !strip(a)) say('small to press ' + Math.round(a.w) + 'x' + Math.round(a.h) + ' ' + a.key + ' at ' + Math.round(a.x) + ',' + Math.round(a.y));
+            for (let j = i + 1; j < P.length; j++) {
+                const b = P[j], ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+                if (ox > 6 && oy > 6 && ox < Math.min(a.w, b.w) - 6 && oy < Math.min(a.h, b.h) - 6) say('presses over each other ' + Math.round(ox) + 'x' + Math.round(oy) + ' ' + a.key + ' ' + b.key);
             }
         });
     }

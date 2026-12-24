@@ -16,7 +16,7 @@ function lib() {
 }
 const UI = lib();
 // the black look (owner 2026-12-23: every app in this style), for this app only; the Light theme keeps the pages as they were
-UI.setBlack(true);
+UI.setBlack(true, true);
 const C = UI.C;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
@@ -416,7 +416,7 @@ function tileSpec(m, key) {
 }
 /** One tile of a set, whole in its place (x, y, w, h); opts.edit: no taps through to other pages. */
 /* the black look: the ambient light in the accent's place, and no type under 22 */
-const ACC = () => (UI.look.black ? UI.amb() : C.accent), CS = (n) => (UI.look.black ? Math.max(22, n) : n);
+const ACC = () => (UI.look.black ? (UI.ambRed() ? UI.blackInk() : UI.amb()) : C.accent), CS = (n) => (UI.look.black ? Math.max(22, n) : n);
 function cockpitTile(cv, m, key, x, y, w, h, opts) {
     opts = opts || {};
     const v = m.v, U = units(m);
@@ -454,18 +454,43 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
         y += en.dy;
         if (en.a < 1) cv.alpha(en.a);
         UI.tileFace(cv, x, y, w, h);
-        const box = { x: x + w * 0.26, y: y + 24, w: w * 0.48, h: h - 48 };
+        // (the values must never touch the car, owner 2026-12-24: the car takes the room the values leave it. First with
+        // each unit beside its value; where that leaves the car under four fifths of its size, the unit goes under the
+        // value and the temperature outside it. A tile too narrow even for that (the editor's small picture of the set)
+        // shows the car pale behind the values.)
+        const cx = x + w / 2, cy = y + h / 2, dy = h * 0.27, big = Math.max(20, Math.min(30, w / 9)), us = CS(16), BF = { font: 'bold', literal: true };
+        const uw = cv.textWidth(U.pressU, us, BF), hasT = m.has('tyreTemp');
+        const txt = {}, tmp = {};
+        M.WHEELS.forEach((k) => {
+            const pv = isNum(ty.p[k]) ? UI.glide('dlck|' + k, U.press(ty.p[k])) : null;
+            txt[k] = isNum(pv) ? pv.toFixed(Math.min(1, U.pressD)) : '--';
+            tmp[k] = hasT ? (isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--') : '';
+        });
+        const swMax = Math.max.apply(null, M.WHEELS.map((k) => cv.textWidth(txt[k], big, BF))), twMax = hasT ? Math.max.apply(null, M.WHEELS.map((k) => cv.textWidth(tmp[k], us, BF))) : 0;
+        const natW = Math.min(w * 0.48, (h - 48) * 0.46), roomFor = (side) => w - 2 * (18 + side + 12);
+        const stack = roomFor(Math.max(swMax + uw + 3, twMax)) < natW * 0.8, carW = Math.min(w * 0.48, roomFor(stack ? Math.max(swMax, uw, twMax) : Math.max(swMax + uw + 3, twMax)));
+        const pale = carW < 44, box = pale ? { x: x + w * 0.26, y: y + 24, w: w * 0.48, h: h - 48 } : { x: cx - carW / 2, y: y + 24, w: carW, h: h - 48 };
+        if (pale && cv.alpha) cv.alpha(0.2 * en.a);
         const drawn = car3d().drawCar(cv, box, { yaw: 0, pitch: 0 }, { up: true, floor: false, fit: true });
-        const cx = x + w / 2, cy = y + h / 2, dy = h * 0.27, big = Math.max(20, Math.min(30, w / 9));
+        if (pale && cv.alpha) cv.alpha(en.a);
+        const hF = drawn.at && drawn.at('FL'), hR = drawn.at && drawn.at('RL'), span = hF && hR ? hR.y - hF.y : 2 * dy;
         [['FL', -1, -1], ['FR', 1, -1], ['RL', -1, 1], ['RR', 1, 1]].forEach((q) => {
             const hub = drawn.at && drawn.at(q[0]), k = q[0], sx = q[1], wy = hub ? hub.y : cy + q[2] * dy, tx = sx < 0 ? x + 18 : x + w - 18, al = sx < 0 ? 'left' : 'right';
-            const pv = isNum(ty.p[k]) ? UI.glide('dlck|' + k, U.press(ty.p[k])) : null;
-            const s = isNum(pv) ? pv.toFixed(Math.min(1, U.pressD)) : '--';
-            const sw = cv.textWidth(s, big, { font: 'bold', literal: true }), uw = cv.textWidth(U.pressU, CS(16), { font: 'bold', literal: true });
-            const vx = sx < 0 ? tx : tx - sw - uw - 3;
-            cv.text(s, vx, wy + q[2] * 22, big, C.strong, { font: 'bold', literal: true });
-            cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, CS(16), C.strong, { font: 'bold', literal: true });
-            if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, CS(16), C.soft, { font: 'bold', align: al, literal: true });
+            const s = txt[k], sw = cv.textWidth(s, big, BF), ly = wy + (q[2] < 0 ? 8 : -10);
+            let ty3 = wy - q[2] * 34;                       // the temperature: between the axles, on the line's other side
+            if (stack) {
+                // from the axle's line outward: the unit under the value (front: value over unit over the line)
+                const vy = q[2] < 0 ? ly - 8 - us : ly + 8 + big * 0.74, uy = q[2] < 0 ? ly - 7 : vy + us;
+                cv.text(s, sx < 0 ? tx : tx - sw, vy, big, C.strong, BF);
+                cv.text(U.pressU, sx < 0 ? tx : tx - uw, uy, us, C.strong, BF);
+                // axles too near each other for two temperatures between them: those go outward too
+                if (span < 96) ty3 = q[2] < 0 ? vy - big * 0.78 - 4 : uy + us + 2;
+            } else {
+                const vx = sx < 0 ? tx : tx - sw - uw - 3;
+                cv.text(s, vx, wy + q[2] * 22, big, C.strong, BF);
+                cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, us, C.strong, BF);
+            }
+            if (hasT) cv.text(tmp[k], tx, ty3, us, C.soft, { font: 'bold', align: al, literal: true });
             const lx0 = sx < 0 ? x + 18 : (hub ? hub.x + 8 : cx + w * 0.08), lx1 = sx < 0 ? (hub ? hub.x - 8 : cx - w * 0.08) : x + w - 18;
             cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, withA(C.strong, 0.82));
         });
@@ -626,7 +651,10 @@ function cockpitEditor(cv, m, t, S) {
     if (UI.setUp) UI.setUp(() => { m.ui.cedit = null; CK.drag = null; }, 'Tiles of ' + set.name);
     CK.tabs = []; CK.grid = []; CK.pal = [];
     // left: the set as it will look, a little smaller; free places outlined
-    const lw = Math.floor(CW * 0.6), hint = 46, cols = CKS.COLS, rows = CKS.ROWS;
+    // (the list of tiles at the right: a row there is pressed, so it is never lower than 34; when two columns of
+    // them would be lower, the list gets three and the picture of the set gives it the room)
+    const pcol = Math.floor((H - 40) / Math.ceil(CKS.TILES.length / 2)) < 34 ? 3 : 2;
+    const lw = Math.floor(CW * (pcol === 3 ? 0.44 : 0.6)), hint = 46, cols = CKS.COLS, rows = CKS.ROWS;
     const w = Math.floor((lw - (cols - 1) * gap) / cols), rh = Math.floor((H - hint - (rows - 1) * gap) / rows);
     CK.gridBox = { x: L, y: T, w: lw, h: rows * rh + (rows - 1) * gap };
     const used = Array.from({ length: rows }, () => new Array(cols).fill(false)), places = CKS.layout(set.tiles);
@@ -654,7 +682,7 @@ function cockpitEditor(cv, m, t, S) {
             : 'Drag a tile onto the cockpit, or tap it. Drag a tile to move it; x takes it away.',
         L, T + H - 14, 17, C.soft, { font: 'label', literal: true }, lw);
     // right: every tile, two columns; the ones in the set ticked, the ones with no room left dimmed
-    const px = L + lw + 24, pw = R - px, pcol = 2, ih = Math.floor((H - 40) / Math.ceil(CKS.TILES.length / pcol)), cw = Math.floor((pw - 10) / pcol);
+    const px = L + lw + 24, pw = R - px, ih = Math.floor((H - 40) / Math.ceil(CKS.TILES.length / pcol)), cw = Math.floor((pw - 10) / pcol);
     CK.palBox = { x: px, y: T, w: pw, h: H };
     cv.text('Tiles', px, T + 22, 18, C.sub, { font: 'label', literal: true });
     cv.text(set.tiles.length + ' in this set', px + pw, T + 22, 16, C.dim, { font: 'label', align: 'right', literal: true });

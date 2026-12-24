@@ -97,6 +97,13 @@ view('clips-replay', () => {
 view('fuel-stations', () => { m.ui.page = 'Fuel mix'; m.ui.fuelView = 'stations'; }, () => { m.ui.fuelView = null; });
 view('bottleneck-pull', () => { m.ui.page = 'Bottleneck'; m.ui.bnView = 'pull'; }, () => { m.ui.bnView = null; });
 view('engine-facts', () => { m.ui.page = 'Engine'; m.ui.engFacts = true; }, () => { m.ui.engFacts = false; });
+// what opens over a page: the Cockpit's dialogs, the warnings before a setting that writes, a QR
+view('cockpit-arrange', () => { m.ui.page = 'Cockpit'; m.ui.carr = true; }, () => { m.ui.carr = false; });
+view('cockpit-rename', () => { m.ui.page = 'Cockpit'; m.ui.cname = { i: 0, text: 'Set 1' }; }, () => { m.ui.cname = null; });
+view('cockpit-edit', () => { m.ui.page = 'Cockpit'; m.ui.cedit = 0; }, () => { m.ui.cedit = null; });
+view('runs-brakes-qr', () => { m.ui.page = 'Runs'; m.ui.runsView = 'brakes'; m.ui.brakesQr = true; }, () => { m.ui.runsView = null; m.ui.brakesQr = false; });
+view('xdrive-warning', () => { m.ui.view = 'settings'; m.ui.xwarn = true; }, () => { m.ui.xwarn = false; });
+view('dsc-warning', () => { m.ui.view = 'settings'; m.ui.dwarn = true; }, () => { m.ui.dwarn = false; });
 shot('settings', () => { m.ui.view = 'settings'; });
 shot('help', () => { m.ui.view = 'help'; m.ui.topic = 0; }, 2600);
 m.ui.view = 'main';
