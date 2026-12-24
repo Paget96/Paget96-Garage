@@ -123,6 +123,17 @@ t('the odometer line says its source and quality, never a made-up value', () => 
     assert.ok(/48.212 km, from the cluster$/.test(M.odoReading({ km: 48212, at: now - 1000, counted: 0, src: 'cluster' }, 0, null, now, 'metric').text));
     assert.ok(/48.212 km, from the engine unit$/.test(M.odoReading({ km: 48212, at: now - 1000, counted: 0, src: 'engine' }, 0, null, now, 'metric').text));
 });
+t('km a year: from the first and the newest odometer reading, only over 60 days and a distance that grew', () => {
+    const D = 86400000, a = { km: 40000, at: T0 };
+    assert.strictEqual(M.kmPerYear(a, { km: 43000, at: T0 + 59 * D }), null, 'too soon');
+    assert.strictEqual(M.kmPerYear(a, { km: 43000, at: T0 + 73 * D }), 15000);
+    assert.strictEqual(M.kmPerYear(a, { km: 40000, at: T0 + 90 * D }), null, 'it did not move');
+    assert.strictEqual(M.kmPerYear(a, { km: 100, at: T0 + 90 * D }), null, 'it went back');
+    [[null, a], [a, null], [{ km: 'x', at: T0 }, a], [a, a]].forEach((q) => assert.strictEqual(M.kmPerYear(q[0], q[1]), null));
+    assert.ok(/^You drive about 15.000 km a year, by the car's odometer\.$/.test(M.yearLine(15000, 'metric')), M.yearLine(15000, 'metric'));
+    assert.ok(/9.3\d\d mi a year/.test(M.yearLine(15000, 'imperial')), M.yearLine(15000, 'imperial'));
+    assert.strictEqual(M.yearLine(null, 'metric'), null);
+});
 t('the cluster odometer, 22 D122, and the order the sources are asked in (I313, T380)', () => {
     assert.strictEqual(M.parseClusterOdometer([0x62, 0xD1, 0x22, 0x00, 0x00, 0xBC, 0x54]), 48212);
     assert.strictEqual(M.parseClusterOdometer([0x62, 0xD1, 0x22, 0x00, 0xFF, 0xFF, 0xFF]), null, 'FFFFFF is no value');

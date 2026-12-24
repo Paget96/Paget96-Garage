@@ -689,7 +689,7 @@ mgu.run({
                 for (let i = 0; i < order.length; i++) {
                     const src = order[i], raw = src === 'cluster' ? await link.clusterOdometer() : await link.readOdometer();
                     const km = src === 'cluster' ? M.parseClusterOdometer(raw) : M.parseOdometer(raw);
-                    if (km != null) { P.odo = { km: km, at: Date.now(), counted: P.km, src: src }; odoState = null; odoRefused[src] = 0; save(); return; }
+                    if (km != null) { P.odo = { km: km, at: Date.now(), counted: P.km, src: src }; if (!P.odo0 || P.odo0.km > km) P.odo0 = { km: km, at: P.odo.at }; odoState = null; odoRefused[src] = 0; save(); return; }
                     if (refusal(raw)) odoRefused[src]++;
                 }
                 odoState = M.ODO_SOURCES.every((src) => odoRefused[src] >= M.ODO_REFUSED) ? 'unsupported' : 'error';
@@ -1809,28 +1809,31 @@ mgu.run({
             const u = def.unit === 'km' ? 'km' : 'y';
             const get = (k, d) => { const v = settings.get(k); return v == null ? d : v; };
             const bump = (k, d, dir, lo) => { settings.set(k, Math.max(lo, Math.min(max, get(k, d) + dir * step)), 'user'); changed(); };
+            // your own km a year, once the odometer was read over 60 days (M.kmPerYear)
+            const year = def.unit === 'km' ? M.yearLine(useDemo() ? 14500 : M.kmPerYear(P.odo0, P.odo), settings.get('units')) : null;
             const dlg = { label: 'Service interval', title: o.name, h: 470,
                 body: (cv, x, y, w, h) => {
                     UI.wrap(cv, byEngine ? 'The engine unit counts this one itself: it starts again when the car\'s ' + (o.key === 'oil' ? 'oil service' : 'spark plug item') + ' is reset.'
                         : 'Mark it done when the work was done: Health counts the km (or years) again from today.', 17, 560).forEach((ln, i) => cv.text(ln, x, y + 4 + i * 28, 17, UI.C.soft, { literal: true }));
                     // yours and the factory's, each changeable; past yours a reminder every 500 km until it is done
-                    cv.text('Your interval', x, y + 120, 18, UI.C.text, { font: 'bold', literal: true });
-                    UI.stepper(cv, x + 360, y + 114, get(def.setting, def.every), { decimals: 0, unit: u, key: 'iv|' + o.key,
+                    cv.text('Your interval', x, y + 82, 18, UI.C.text, { font: 'bold', literal: true });
+                    UI.stepper(cv, x + 360, y + 76, get(def.setting, def.every), { decimals: 0, unit: u, key: 'iv|' + o.key,
                         onMinus: () => bump(def.setting, def.every, -1, min), onPlus: () => bump(def.setting, def.every, 1, min) });
-                    cv.text('Factory interval', x, y + 190, 18, UI.C.text, { font: 'bold', literal: true });
-                    UI.stepper(cv, x + 360, y + 184, get(def.facSetting, def.fac), { decimals: 0, unit: u, key: 'fv|' + o.key, text: get(def.facSetting, def.fac) ? undefined : 'None',
+                    if (year) UI.fitText(cv, year, x + 384, y + 82, 15, UI.C.dim, { literal: true }, w - 384);
+                    cv.text('Factory interval', x, y + 148, 18, UI.C.text, { font: 'bold', literal: true });
+                    UI.stepper(cv, x + 360, y + 142, get(def.facSetting, def.fac), { decimals: 0, unit: u, key: 'fv|' + o.key, text: get(def.facSetting, def.fac) ? undefined : 'None',
                         onMinus: () => bump(def.facSetting, def.fac, -1, 0), onPlus: () => bump(def.facSetting, def.fac, 1, 0) });
                     cv.text(def.unit === 'km' ? 'Past your interval: a reminder every ' + M.distText(M.REMIND_KM, settings.get('units')) + ' until it is done.' : 'Past your interval: a reminder every month until it is done.',
-                        x, y + 250, 15, UI.C.dim, { literal: true });
+                        x, y + 204, 15, UI.C.dim, { literal: true });
                     // what the maintenance log holds for it (T231)
                     const before = M.doneLine(P.doneLog, o.key, settings.get('units'));
-                    if (before) UI.fitText(cv, before, x, y + 280, 15, UI.C.dim, { literal: true }, w);
+                    if (before) UI.fitText(cv, before, x, y + 228, 15, UI.C.dim, { literal: true }, w);
                     // the km Health counts, last seen: no speed for 90 s while the engine runs (I171, T231)
                     const now = Steady.now(), stale = useDemo() || def.unit !== 'km' ? null : M.kmStale(live.speedAt, now, engineStopped());
                     if (stale != null) UI.fitText(cv, live.speedAt ? 'Km last counted at ' + UI.T.hhmm(live.speedAt) + ': no speed from the car since.' : 'No speed from the car yet: the km are not counted.',
-                        x, y + (before ? 304 : 280), 15, UI.C.amber, { literal: true }, w);
+                        x, y + (before ? 250 : 228), 15, UI.C.amber, { literal: true }, w);
                     // the car's odometer, with where it comes from (T269): Done today writes it into the log when it is fresh
-                    if (def.unit === 'km') { const o = odoLine(); UI.fitText(cv, o.text, x, y + 280 + (before ? 24 : 0) + (stale != null ? 24 : 0), 15, o.color === 'ok' ? UI.C.green : UI.C.dim, { literal: true }, w); }
+                    if (def.unit === 'km') { const o = odoLine(); UI.fitText(cv, o.text, x, y + 228 + (before ? 22 : 0) + (stale != null ? 22 : 0), 15, o.color === 'ok' ? UI.C.green : UI.C.dim, { literal: true }, w); }
                 },
                 buttons: byEngine ? [{ label: 'Close', kind: 'primary', run: closeDialog }] : [{ label: 'Close', run: closeDialog }, { label: 'Done today', kind: 'primary', run: () => {
                     // a km count that stopped while the engine runs is not written into the log (I171, T231)
