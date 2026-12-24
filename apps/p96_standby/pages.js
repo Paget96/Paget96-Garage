@@ -65,7 +65,7 @@ const APP_ROWS = [
     { key: 'menuDelay', label: 'Hide the menu after', hint: 'On the Clock page; a tap brings it back', type: 'choice', default: 10,
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
-    { key: 'parkNote', label: 'Parking note', hint: 'A Parked here card on Glance after each drive', type: 'bool', default: true },
+    { key: 'parkNote', label: 'Parking note', hint: 'Parked here on Glance after each drive', type: 'bool', default: true },
     // the internet: off until it is turned on (T793, D76)
     { key: 'weather', label: 'Weather page', hint: 'Where you are or a place you pick, from Open-Meteo, over your phone\'s internet', type: 'bool', default: false },
     // only on a car the Electric app speaks for (I43)
@@ -131,7 +131,7 @@ const INFO = {
         text: 'The distance of each of the last six months, the number of drives and the time at the wheel this month. The consumption comes from the tank, once at least 5 litres were used: with less, a litre up or down would make any figure.' },
     parked: { label: 'Parked here', title: 'Where did I leave the car?', draw: A.doorsArt,
         text: 'After a drive, write where you parked: the level, the spot, the street. Up to 100 characters, typed on the screen. The note is kept with the time and the distance of the drive before it, on this head unit only, and nothing is sent.\n\n' +
-            'The card comes once the car has really driven and then stands with the ignition off, or has stood for 3 minutes; never while it is only parked with the climate on. The next drive ends the note.' },
+            'The entry comes once the car has really driven and then stands with the ignition off, or has stood for 3 minutes; never while it is only parked with the climate on. The next drive ends the note.' },
     valet: { label: 'Valet log', title: 'What happened while you were away', draw: A.valetArt,
         text: 'Before you hand the car to a valet or a garage, tap Valet on and choose a 4 digit PIN. While it is on, Standby notes the top speed, the top engine speed, the distance driven, and every time a limit was passed: with its peak and how long it lasted.\n\n' +
             'Back at the car, tap Valet off and type the PIN: the log shows and the valet log is off. Five wrong PINs, then a minute\'s wait. The limits are in Settings and are taken when it goes on.',
@@ -486,7 +486,7 @@ function pageGlance(cv, v, st, act) {
     if (!cards.length) {
         UI.card(cv, L, T, CW, UI.hh());
         cv.text('Waiting for the car', UI.W / 2, T + 190, 30, C.dim, { font: 'bold', align: 'center', literal: true });
-        cv.text('Cards appear as the car sends their values.', UI.W / 2, T + 228, 16, C.dim, { align: 'center', literal: true });
+        cv.text('Values appear as the car sends them.', UI.W / 2, T + 228, 16, C.dim, { align: 'center', literal: true });
         return;
     }
     // two rows that always fill the page: the upper row takes the odd card, and each row's cards share its whole width,
@@ -931,7 +931,7 @@ const TOPICS = [
     { title: 'Seconds', draw: A.colonArt,
         text: 'Small seconds beside the time, a colon that blinks, or neither. With the colon only its colour changes; the hours and the minutes keep their places.' },
     { title: 'Glance', draw: A.iceArt,
-        text: 'The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate, or the cabin temperature in the colour of what the climate does where your car sends it. A card shows only when your car reports its value.' },
+        text: 'The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate, or the cabin temperature in the colour of what the climate does where your car sends it. A value shows only when your car reports it.' },
     { title: 'Charging', draw: A.batteryArt,
         text: 'On a plug-in hybrid or an electric car with the Paget96 Garage app Electric installed, Standby has a Charging page: the battery\'s charge in large figures, the power, when the charge target is reached, and the charge and range added since it began.\n\n' +
             'While the car charges the page takes the clock\'s place by itself, and the clock comes back when it is done. Settings, Charging page by itself turns that off. Not tried on a car yet.' },
@@ -940,10 +940,10 @@ const TOPICS = [
     { title: 'Trips', draw: TP.art,
         text: 'A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.' },
     { title: 'Where I parked', draw: A.doorsArt,
-        text: 'After a drive, Glance shows a Parked here card. Tap Write and type the level or the spot on the screen\'s keyboard. Back at the car, the Clock shows the note above the time until you drive off.\n\n' +
-            'Kept on this head unit only, nothing is sent. Settings, Parking note turns the card off.' },
+        text: 'After a drive, Glance shows Parked here. Tap Write and type the level or the spot on the screen\'s keyboard. Back at the car, the Clock shows the note above the time until you drive off.\n\n' +
+            'Kept on this head unit only, nothing is sent. Settings, Parking note turns it off.' },
     { title: 'Valet log', draw: A.valetArt,
-        text: 'Before you hand the car to a valet or a garage, open the Valet tab, tap Valet on and choose a 4 digit PIN. While it is on, Standby notes the top speed, the top engine speed, the distance driven, and every time a limit was passed: with its peak and how long it lasted.\n\n' +
+        text: 'Before you hand the car to a valet or a garage, open Valet, tap Valet on and choose a 4 digit PIN. While it is on, Standby notes the top speed, the top engine speed, the distance driven, and every time a limit was passed: with its peak and how long it lasted.\n\n' +
             'Back at the car, tap Valet off and type the PIN: the log shows and the valet log is off. Five wrong PINs, then a minute\'s wait. The limits (45 km/h, 3500 rpm and 500 m by default) are in Settings and are taken when it goes on. The PIN is kept only as a salted hash, the log stays on this head unit and no position is read.' },
     { title: 'Wheel heating button', draw: A.heatArt,
         text: 'On a car that has steering wheel heating, Settings, When Standby opens can switch it: put Standby on one of the car\'s favourite buttons, and one press opens Standby and switches the heating on and off (or only on). Made for a heated wheel without its own switch.\n\n' +
@@ -959,7 +959,7 @@ const TOPICS = [
             'It comes from Open-Meteo.com through the MGU Store\'s Internet uplink and your phone, only while the page is open. Where you are is sent to about a kilometre; with a place picked, only that place. Without internet the last forecast stays, with its time.' },
     { title: 'Read only', draw: A.doorsArt,
         text: 'Standby only reads, except the wheel heating above, which is off until you set it. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.\n\n' +
-            'The Valet tab notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.' },
+            'Valet notes the speed, the engine speed and the distance while the car is with a valet, behind a PIN of yours, on this head unit only.' },
     UI.DEMO_TOPIC,
 ];
 

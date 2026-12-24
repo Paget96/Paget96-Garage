@@ -3,19 +3,18 @@
 'use strict';
 /**
  * Draws the Paget96 Garage UI reference pages with lib/ui.js, through the same path the head unit's
- * software fallback uses (record.js Recorder played into canvas.js), so the library can be checked
- * against the reference pictures:
+ * software fallback uses (record.js Recorder played into canvas.js), so the library's older parts can be checked
+ * (the look of the apps' own pages is in their *_shots.js tools):
  *
- *   docs/design/ui-demo.png           the main page: tabs, header, ring with scale and target, stat cards
- *   docs/design/ui-demo-chart.png     stat strips with their range and a chart card with axes and a legend
- *   docs/design/ui-demo-popup.png     the info popup a card opens
- *   docs/design/ui-demo-help.png      the How to use page
- *   docs/design/ui-demo-settings.png  the Settings page with the Display block
+ *   <out-dir>/ui-demo.png           the main page: tabs, header, ring with scale and target, stat cards
+ *   <out-dir>/ui-demo-chart.png     stat strips with their range and a chart card with axes and a legend
+ *   <out-dir>/ui-demo-popup.png     the info popup a card opens
+ *   <out-dir>/ui-demo-help.png      the How to use page
+ *   <out-dir>/ui-demo-settings.png  the Settings page with the Display block
  *
  * It also times a frame recording of the main page, the part the GPU path pays every frame.
  *
  *   node tools/ui_demo.js             draws and checks every page, writes nothing (the check before a commit)
- *   node tools/ui_demo.js --write     also writes the pictures into docs/design
  *   node tools/ui_demo.js <out-dir>   also writes the pictures into out-dir
  */
 const fs = require('fs');
@@ -178,7 +177,7 @@ function render(draw, name, t) {
 
 // a plain run leaves docs/design alone, so a check run never leaves changed pictures behind
 const arg = process.argv[2];
-const dir = arg === '--write' ? path.join(__dirname, '..', 'docs', 'design') : arg || null;
+const dir = arg || null;
 render(mainPage, 'ui-demo.png');
 render(chartPage, 'ui-demo-chart.png');
 const pRec = render(popupPage, 'ui-demo-popup.png', 0.3);
@@ -194,4 +193,4 @@ mainPage(rec);
 const N = 200, t0 = process.hrtime();
 for (let i = 0; i < N; i++) { rec.reset(); mainPage(rec); }
 const dt = process.hrtime(t0), ms = (dt[0] * 1e3 + dt[1] / 1e6) / N;
-console.log('%s: 5 pages drawn; the main page records in %s ms (%d words, %d targets)', dir || 'not written (--write for docs/design)',ms.toFixed(3), rec.words().length, rec.targets.length);
+console.log('%s: 5 pages drawn; the main page records in %s ms (%d words, %d targets)', dir || 'not written (give a folder to see them)',ms.toFixed(3), rec.words().length, rec.targets.length);

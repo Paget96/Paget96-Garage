@@ -94,6 +94,12 @@ function showArt(cv, x, y, w, h, t) {
     const gh = h, gw = Math.min(w - sw - 24, gh * 2);
     const g = wide ? { x: x + sw + 24 + (w - sw - 24 - gw) / 2, y: y, w: gw, h: gh } : glass(x, y + 44, w, h - 44), cw = (sw - 24) / 3, cy = wide ? y + h / 2 - 40 : y + 4;
     ['Off', 'Test', 'On'].forEach((s, i) => {
+        // the black look: the three words as the page's own choice, a line under the one chosen
+        if (UI.look.black) {
+            cv.text(s, x + i * (cw + 12) + cw / 2, cy + 24, 17, UI.blackInk(i === k ? 1 : 0.82), { font: i === k ? 'bold' : 'label', align: 'center', literal: true });
+            if (i === k) cv.fillRect(x + i * (cw + 12) + cw / 2 - 18, cy + 33, 36, 3, UI.amb());
+            return;
+        }
         cv.roundRect(x + i * (cw + 12), cy, cw, 36, 9, UI.withAlpha(i === k ? C.accent : C.text, i === k ? 0.2 : 0.07));
         cv.text(s, x + i * (cw + 12) + cw / 2, cy + 24, 17, i === k ? C.accent : C.soft, { font: 'bold', align: 'center', literal: true });
     });
@@ -204,9 +210,16 @@ const clusterKeepArt = (cv, x, y, w, h, t) => clusterArt(cv, x, y, w, h, t, 'kee
 function keyArt(cv, x, y, w, h, t) {
     const p = t % 6, held = p > 1 && p < 3, on = Math.floor(t / 6) % 2 === 0 ? p < 3 : p >= 3, g = glass(x, y + 70, w, h - 70), cx = x + w / 2, cy = y + 38;
     PV.draw(cv, g.x, g.y, g.w, g.h, on ? frame(t, 'drive') : { layout: 'minimal' }, on ? PLACE : NONE);
-    cv.roundRect(cx - 60, cy - 22, 120, 44, 12, UI.withAlpha(held ? C.accent : C.text, held ? 0.35 : 0.1));
-    cv.roundRect(cx - 60, cy + 28, 120, 6, 3, UI.withAlpha(C.text, 0.12));
-    if (held) cv.roundRect(cx - 60, cy + 28, Math.max(6, 60 * (p - 1)), 6, 3, C.accent);
+    if (UI.look.black) {
+        // the black look: the key as a fine outline, the two seconds as a fine line filling under it
+        cv.strokeRoundRect(cx - 60, cy - 22, 120, 44, 12, 1.5, UI.blackInk(held ? 0.8 : 0.32));
+        cv.roundRect(cx - 60, cy + 30, 120, 3, 1.5, UI.blackInk(0.16));
+        if (held) cv.roundRect(cx - 60, cy + 30, Math.max(6, 60 * (p - 1)), 3, 1.5, UI.amb());
+    } else {
+        cv.roundRect(cx - 60, cy - 22, 120, 44, 12, UI.withAlpha(held ? C.accent : C.text, held ? 0.35 : 0.1));
+        cv.roundRect(cx - 60, cy + 28, 120, 6, 3, UI.withAlpha(C.text, 0.12));
+        if (held) cv.roundRect(cx - 60, cy + 28, Math.max(6, 60 * (p - 1)), 6, 3, C.accent);
+    }
     cv.text(held ? 'hold' : 'key', cx, cy + 7, 18, held ? C.text : C.soft, { font: 'bold', align: 'center', literal: true });
     say(cv, held ? 'hold for 2 seconds' : p < 1 ? 'the car stands' : on ? 'the HUD is on' : 'the HUD is off', x + w / 2, y + h - 14);
 }

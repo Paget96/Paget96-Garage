@@ -22,14 +22,14 @@ Conditions only reads. It is new and has not been tried on a car yet.
 | Now | ![](../../docs/media/p96_roadconditions/now.png) |
 | Ice risk | ![](../../docs/media/p96_roadconditions/ice.png) |
 | Side wind | ![](../../docs/media/p96_roadconditions/wind.png) |
-| Card info | ![](../../docs/media/p96_roadconditions/popup.png) |
+| Info popup | ![](../../docs/media/p96_roadconditions/popup.png) |
 | How to use | ![](../../docs/media/p96_roadconditions/help.png) |
 | Settings | ![](../../docs/media/p96_roadconditions/settings.png) |
 
 ## Pages
 
 - **Now:** one word, the most important first: ICE RISK, GUSTY, GETTING COLD or NO WARNING, and WAITING until the car
-  has sent the outside temperature. Beside it the ice and the side wind cards.
+  has sent the outside temperature. Beside it the ice and the side wind.
 - **Ice risk:** the outside temperature against the ice band, and its last 30 minutes. ICE RISK shows at the ice line
   and below (3 °C unless you change it), in red at 0 °C and below. GETTING COLD shows up to 3 °C above the line when
   the temperature has fallen 1 °C or more; it needs 10 minutes of readings.
@@ -95,7 +95,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.webp" width="400" alt="Demo data"></td>
-<td><b>7. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>7. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the word DEMO stands in amber at the foot of the menu on the left. Tap it (or press the knob on it) and the car's own values are back at once.<br><br><b>Demo Off and no answer from the car yet: the values stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.webp" width="400" alt="Send a report"></td>

@@ -1437,7 +1437,7 @@ function engine(cv, S, V, A, t) {
         const band = kind === 'misfire' ? (norm ? [0, norm.max] : null) : kind === 'rough' ? [-2, 2] : [-3, 3];
         const gx = X0 + 24 + px, gw = bay ? 76 : 92, cx0 = gx + gw, cx1 = X0 + lw - 24, gapB = banks.length > 1 ? 44 : 0;
         const slot = (cx1 - cx0 - gapB) / n, cxOf = (i) => cx0 + i * slot + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + slot / 2;
-        const ct = TOP + (bk ? 176 : 136), cb = TOP + H - 92, yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
+        const ct = TOP + (bk ? 176 : 136), cb = TOP + H - 92 - (bk && banks.length > 1 ? 26 : 0), yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
         if (band) cv.roundRect(cx0 - 8, yOf(band[1]), cx1 - cx0 + 16, Math.max(2, yOf(band[0]) - yOf(band[1])), 6, UI.withAlpha(C.green, 0.1));
         cv.fillRect(cx0 - 8, Math.round(base), cx1 - cx0 + 16, 1, UI.ink(70));
         // the scale: its top, its zero (or the others' average) and its bottom, each in the value's unit

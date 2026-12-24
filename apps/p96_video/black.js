@@ -16,6 +16,8 @@ module.exports = function (X) {
     const tw = (cv, s, size, font) => Math.ceil(cv.textWidth(UI.litText(String(s)), size || 22, { font: font || 'label', literal: true }));
     const rawW = (cv, s, size) => Math.ceil(cv.textWidth(String(s), size || 22, { font: 'label', literal: true, raw: true }));
     const RAW = { raw: true };
+    // a favourite's star on a picture: the night's yellow by day too
+    const STAR = '#ffc83d';
     function head(cv, x, y, title, inf) {
         const w = caps(cv, x, y + 34, title);
         if (inf) { UI.infoIcon(cv, x + w + 22, y + 28); UI.infoTarget(cv, x + w, y + 2, 48, 48, inf); }
@@ -33,10 +35,11 @@ module.exports = function (X) {
         if (l.live) X.badge(cv, x + w - 8, y + h - 32, 'LIVE', true);
         else if (l.dur) X.badge(cv, x + w - 8, y + h - 32, M.fmtTime(l.dur));
         if (!l.live && l.dur && l.pos) {
-            cv.fillRect(x, y + h - 4, w, 4, UI.withAlpha('#ffffff', 0.3));
-            cv.fillRect(x, y + h - 4, Math.max(4, w * M.clamp(l.pos / l.dur, 0, 1)), 4, UI.amb(1, true));
+            // (on a picture the night's inks by day too: a picture is dark whatever the page is)
+            cv.fillRect(x, y + h - 5, w, 5, UI.withAlpha('#000000', 0.45));
+            cv.fillRect(x, y + h - 5, Math.max(5, w * M.clamp(l.pos / l.dur, 0, 1)), 5, '#ffffff');
         }
-        if (l.fav) X.star(cv, x + 24, y + 24, 11, C.amber);
+        if (l.fav) X.star(cv, x + 24, y + 24, 12, STAR);
     }
     /** The whole name and the source of a link, w wide: { n, f, h }. */
     function words(cv, l, w) {
@@ -263,7 +266,7 @@ module.exports = function (X) {
         const foot = B - T0 < 400 ? 112 : 126, ph = Math.round(Math.max(120, Math.min(300, B - top - foot - 16))), pw = Math.round(ph * 16 / 9);
         X.picture(cv, L, top + 6, pw, ph, l, S);
         if (!parked) cv.fillRect(L, top + 6, pw, ph, UI.withAlpha('#000000', 0.45));
-        if (l.fav) X.star(cv, L + 24, top + 30, 11, C.amber);
+        if (l.fav) X.star(cv, L + 24, top + 30, 12, STAR);
         const tx = L + pw + 36, twd = R - tx, say = X.says(S, l);
         // the name, where it is from, what the page says and the actions, one under the other; a long language takes more lines
         const acts = [[l.yt ? 'Back to YouTube' : 'Back to my links', () => act.close(), 'vback', false]];

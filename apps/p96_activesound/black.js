@@ -167,5 +167,7 @@ module.exports = function (X) {
         }));
     }
 
-    return [pageSound, pageEngines, pageSetup];
+    const pages = [pageSound, pageEngines, pageSetup];
+    pages.power = power;      // the switch as the page draws it, for How to use and the info popup
+    return pages;
 };

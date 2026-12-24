@@ -53,8 +53,8 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 
 ## The look and the feel
 
-- **BMW's newest look on iDrive 7 and 8**: a deep page with a drifting aurora, thin lines instead of boxes, a side menu, light
-  that glows where you are ([more about it](#bmw-operating-system-x-on-your-idrive-7)).
+- **One lit room**: your car large on a lit floor, the values open beside it with fine lines between them, a menu with names at
+  the left, light by day and dark by night ([more about it](#the-look)).
 - **It takes the colour of your cabin, live.** The page, titles and accents follow the ambient light, also when a drive mode changes
   it. Green, amber and red never change, because they mean something. No ambient light? Nine colours to pick from.
 - **A real 3D car you turn with a finger**, in your own car's paint code. **New:** it keeps every angle it has drawn, so turning it
@@ -62,7 +62,7 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 - **Up to 60 fps, and nothing at all while nothing moves.** Values glide, colours fade, pages come in; nothing jumps.
 - **Drawn by [our own GPU renderer](BUILDING.md#our-renderer)**, made to step back for BMW's own popups and warnings.
 - **Read from the driver's seat**: one scale of large text in every app, big touch areas, the iDrive controller everywhere.
-- **Every card explains itself**: an (i) with what it shows, what is normal and a moving drawing, and How to use with an
+- **Every value explains itself**: an (i) with what it shows, what is normal and a moving drawing, and How to use with an
   animation for every topic.
 - **Laid out for each screen**: 1920 x 720 on iDrive 7 and 2880 x 960 on iDrive 8, edge to edge.
 - **English and Russian**, changed once for all the apps.
@@ -97,45 +97,46 @@ and no special wheel needed: any wheel key your car lists, and any other button 
 > yet. On a head unit no one has tried
 > yet, send a report from the app's Settings: that is how support for it gets fixed.
 
-## BMW Operating System X on your iDrive 7
+## The look
 
-**Our idea: bring the feel of BMW's newest system to the cars we already drive.** BMW Operating System X (BMW OS X,
-the Neue Klasse interface of the new iX3 and its Panoramic iDrive) only comes in the newest cars. Paget96 Garage
-brings its look to iDrive 7 (MGU) cars, G20, G22, G30, G05 and the rest: the deep blue page with its slowly
-drifting aurora light and fine specks, the cyan selection fading out to the right, the side menu with its back
-arrow at the top, flat tiles, thin lines instead of frames, Light, Dark and Sunrise / sunset themes, the accent
-following your ambient light, and a real 3D G20 you turn with a finger, painted in your car's paint code (Settings,
-Display) or the theme's colour, its lamps lit one by one as the app needs them. The apps work on every car with
-iDrive 7 or 8; the 3D car is a G20, and models of other cars are welcome as a pull request. Every page of every app, drawn by our own GPU renderer at 60 fps. A design
-of our own after BMW's, not BMW software: see the [Disclaimer](../README.md#disclaimer).
+**Your car is the page.** It stands large on a lit floor, in your own paint code, and turns under your finger. What the app is
+about lights up on it: the unit with a fault, the wheel with a low tyre, the lamps of a show, the tail pipes of an open flap.
+
+- **No boxes.** The values lie open beside and under the car, parted by fine lines and by room.
+- **Your cabin's colour.** The light on the floor, the chosen menu entry and the sliders take the colour of your ambient light and
+  follow it when it changes. Green, amber and red stay what they are, each with its own sign.
+- **Day and night.** A light page by day and a dark one by night: by itself at sunrise and sunset, or as you set it in Settings.
+- **Sliders and your finger.** Lists scroll under the finger, values are set on a slider. No rows of small arrows.
+
+| By day | By night |
+|---|---|
+| ![Health by day](media/theme-day.png) | ![Health by night](media/theme-night.png) |
+
+It started as our idea of bringing the feel of BMW's newest system, Operating System X, to iDrive 7, and has become a design of
+its own. It works on every car with iDrive 7 or 8; the 3D car is a G20, and models of other cars are welcome as a pull request.
+Not BMW software: see the [Disclaimer](../README.md#disclaimer).
 
 ## How every app works
 
 Every Paget96 Garage app follows the same rules, so once you know one, you know them all.
 
-- **One look, the car's own.** Every app looks like BMW's newest system (Operating System X, as on the iX3;
-  bringing it to iDrive 7 was our idea, see [BMW Operating System X on your iDrive 7](#bmw-operating-system-x-on-your-idrive-7)):
-  a deep blue page lit softly from above with a drifting aurora, values sitting straight on it with thin lines between them instead
-  of framed cards, a menu on the left with an icon and a name for each page (the one you are on in light blue),
-  choices as a dark field with the chosen one underlined and glowing, sliders with ticks and a square plus,
-  lists as slightly lighter tiles, a large faint word behind a page, thin type and small corners. The menu
-  also holds How to use and Settings.
+- **One look.** The same menu at the left with an icon and a name for each page, the same headings, lists, sliders,
+  switches and charts at the same sizes ([The look](#the-look)). The menu also holds How to use and Settings.
 - **One app per topic.** No thirty small apps: each app holds everything about its topic.
-- **Every card explains itself.** Tap a card with an (i) for what it shows, where the value comes from
+- **Every value explains itself.** Tap an (i) for what the part shows, where the value comes from
   and what is normal, with a picture or an animation.
 - **Every chart has its values.** Axes with numbers and units; rings show their scale.
 - **Smooth, and light on the head unit.** 60 fps while you touch or the page moves, 30 for live values, nothing
   drawn while nothing changes; values glide, nothing jumps. Frame rate (Auto, 15, 30 or 60) and renderer can be
   changed in Settings.
-- **Only what your car has.** A card, page or button appears only when your car reports that value or
+- **Only what your car has.** A value, page or button appears only when your car reports that value or
   has that function.
 - **Every engine.** Three to eight cylinders, one or two turbos, a V8 with two engine units, diesels, plug-in
   hybrids and electric cars: each app finds the engine from the car's own answers (cylinder count, engine units,
   fuel) and lays its pages out for it, never for one car. Each app's "Works with" says what differs.
 - **Real data unless you choose demo.** Demo data in Settings is Off or On, and Off by default: the app shows
-  only what your car sends, or WAIT and empty cards until it answers. Nothing turns the demo on by itself. While
-  it is on, an amber DEMO pill sits where LIVE does and every card says DEMO; tap the pill (or press the knob on
-  it) and the car's own values are back at once. Demo car picks which engine the samples show.
+  only what your car sends, or WAIT and empty values until it answers. Nothing turns the demo on by itself. While
+  it is on, DEMO stands in amber at the foot of the menu; tap it (or press the knob on it) and the car's own values are back at once. Demo car picks which engine the samples show.
 - **Colours mean something.** Green is fine, amber look at it soon, red now. The accent follows your
   front ambient light, but data colours never change.
 - **Read first.** The apps mostly read what the car already reports. What they can change, only by your own tap or a rule or switch

@@ -281,7 +281,7 @@ function chargeCard(cv, S, x, y, w, h) {
 function pageRange(cv, S) {
     const x0 = L(), x1 = Rr(), y0 = T(), H = UI.hh(), lw = Math.round((x1 - x0) * 0.3);
     if (S.kind === 'unknown') {
-        empty(cv, x0, y0, x1 - x0, H, 'This car', 'Looking for the car\'s battery', 'Electric asks the battery unit once the car is awake. Cards appear as it answers.', INFO.charge);
+        empty(cv, x0, y0, x1 - x0, H, 'This car', 'Looking for the car\'s battery', 'Electric asks the battery unit once the car is awake. Values appear as it answers.', INFO.charge);
         return;
     }
     chargeCard(cv, S, x0, y0, lw, H);
@@ -638,7 +638,7 @@ const TOPICS = [
     { title: 'Cells and health', draw: A.cellsArt,
         text: 'Every cell\'s voltage and the spread between the lowest and highest, the cells\' temperatures, and the health month by month.' },
     { title: 'Read only, and the car sleeps', draw: A.flowArt,
-        text: 'Electric only reads, with one exception you turn on yourself: a plug-in hybrid\'s driving mode (next page). When the car is locked and left, or parked for 3 minutes with the app unused for 10, it asks nothing, so the car can sleep. A charge done meanwhile shows at the next start.' },
+        text: 'Electric only reads, with one exception you turn on yourself: a plug-in hybrid\'s driving mode (the next topic). When the car is locked and left, or parked for 3 minutes with the app unused for 10, it asks nothing, so the car can sleep. A charge done meanwhile shows at the next start.' },
     { title: 'The mode, switched for you', draw: A.modeArt,
         text: 'For a plug-in hybrid, in Settings, both off until you turn them on.\n\nBattery Control at every start: the car always starts in Hybrid; a few seconds after it is ready to drive, Battery Control comes on with the charge target from the car\'s own menu.\n\nSport at a low charge: when the charge is down to your level, the Sport mode you chose comes on, so the engine does the work and the rest stays for later.\n\nEach acts once per drive. A mode you pick yourself is left alone.' },
     { title: 'Thanks', draw: A.packArt,

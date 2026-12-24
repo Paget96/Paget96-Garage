@@ -537,6 +537,13 @@ function kindsArt(cv, x, y, w, h, t) {
     const k = Math.floor(t / 1.5) % 5, items = [['MP4', C.green], ['m3u8', C.green], ['m3u', C.green], ['YouTube', C.green], ['Netflix', C.red]];
     items.forEach((q, i) => {
         const bx = x + 30 + i * ((w - 60) / 5), on = i === k;
+        // the black look: the kinds as plain words, the one in turn with a short line in its state's colour
+        if (UI.look.black) {
+            const bw = (w - 60) / 5 - 12, lv = q[1] === C.red ? 'bad' : 'ok';
+            cv.text(q[0], bx + bw / 2, y + h / 2 + 8, 18, on ? UI.stateInk(lv) : UI.blackInk(0.82), { font: on ? 'bold' : 'label', align: 'center', literal: true });
+            if (on) cv.fillRect(bx + bw / 2 - 16, y + h / 2 + 22, 32, 3, UI.stateInk(lv));
+            return;
+        }
         cv.roundRect(bx, y + h / 2 - 40, (w - 60) / 5 - 12, 80, 12, UI.withAlpha(q[1], on ? 0.5 : 0.18));
         cv.text(q[0], bx + ((w - 60) / 5 - 12) / 2, y + h / 2 + 8, 18, C.text, mid);
     });
@@ -576,13 +583,13 @@ const INFO = {
 const TOPICS = [
     { title: 'Your links', draw: resumeArt,
         text: 'Video keeps your links in the car: a video file, a live stream, a whole list or YouTube. Each one has its name, its folder and a star for your favourites, and it continues where you stopped.\n\n' +
-            'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some. Settings, When a video ends plays the next one or the same one again.\n\n' +
+            'My links shows them with their pictures; the filters on top show Live streams, your folders and Favourites once there are some. Settings, When a video ends plays the next one or the same one again.\n\n' +
             'With a USB stick in, the filter USB stick shows the video files on it (MP4, MKV, WebM, MOV, TS, AVI). They stay on the stick and also continue where you stopped.' },
     { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text + '\n\nWithout a phone: Type the link opens a keyboard on the screen, for a finger or the iDrive controller. ' +
         'The line under the address says what it is before you save it.' },
     { title: 'What plays', draw: kindsArt, text: INFO.kinds.text + '\n\nYouTube can stop working for a while when YouTube changes something, until the app is updated.' },
     { title: 'YouTube', draw: kindsArt,
-        text: 'The YouTube page searches YouTube without signing in: tap Search, type what to look for, and the videos found show as tiles. Tap one to play it, ' +
+        text: 'The YouTube page searches YouTube without signing in: tap Search, type what to look for, and the videos found show with their pictures. Tap one to play it, ' +
             'and Save to my links keeps it with your links. A search is not kept.\n\n' +
             'YouTube links play the same way; a playlist or a channel starts with its first video. Videos that need a sign in do not play. ' +
             'When YouTube changes something, it can stop working for a while, until Video is updated.' },
@@ -597,7 +604,7 @@ const TOPICS = [
         text: 'Links play over the car\'s internet: its own, your Wi-Fi or a phone\'s hotspot. Without it nothing from a link can play; videos on a USB stick need no internet.\n\n' +
             'The app sends nothing about you anywhere: the links stay in the car.' },
     // the shared topic without its Demo car line: the demo links are the same for every car
-    Object.assign({}, UI.DEMO_TOPIC, { text: UI.DEMO_TOPIC.text.replace(/ Demo car, in Settings[^.]*\./, '') }),
+    UI.demoTopic({ car: false }),
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
@@ -628,6 +635,8 @@ function tabsWidth(cv) { return TABS.reduce((s, x) => s + Math.ceil(cv.textWidth
 // the black look (lib/ui.js setBlack): its pages are in black.js, by day on the light page. The picture over the whole
 // screen (pageFull) is the same in every look
 UI.setBlack(true, true);
+// its pages are pictures with white words on them: a dialog dims them the dark way by day too
+UI.setPictureVeil(true);
 const BLACK = require('./black')({ UI, M, QR, INFO, picture, playMark, star, badge, spinner, transport, playing, shows, says, foundAt, typedSays, tailFit, KEYS, PIECES, PER_PAGE, FOUND_PAGE });
 function draw(cv0, S, V, t, act) {
     const bk = UI.look.black;

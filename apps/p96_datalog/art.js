@@ -89,7 +89,7 @@ function airPath(focus) {
         // the sensors
         const pulse = 0.5 + 0.5 * Math.sin(t * 6.28);
         const sensors = [
-            ['outside', x0 - 30, y + 46, C.blue, 'mirror sensor'],
+            ['outside', x0 - 30, y + 82, C.blue, 'mirror sensor'],
             ['intake', at(0.2), cy - 40, C.green, 'intake'],
             ['charge', at(0.66), cy - 40, C.amber, 'charge air'],
         ];
@@ -98,10 +98,10 @@ function airPath(focus) {
             if (on) cv.circle(s[1], s[2], 12 + 9 * pulse, [255, 255, 255, Math.round(25 + 50 * (1 - pulse))]);
             if (s[0] !== 'outside') cv.line(s[1], s[2] + 12, s[1], cy - 12, 3, s[3]);
             cv.circle(s[1], s[2], on ? 9 : 7, s[3]);
-            lbl(cv, s[4], s[1], s[2] - 20, s[3], 14, on);
+            lbl(cv, s[4], s[1], s[2] - 20 - (s[0] === 'outside' ? 28 : 0), s[3], 14, on);   // (its two lines clear of the housing)
         });
         // the mirror: a little housing at the top left, the outside air around it
-        cv.strokeRoundRect(x0 - 60, y + 30, 40, 30, 10, 2.5, K.GREY);
+        cv.strokeRoundRect(x0 - 60, y + 66, 40, 30, 10, 2.5, K.GREY);
         names(cv, [[0.1, 'filter'], [0.33, twinTurbo() ? 'two turbos' : 'turbo'], [0.56, 'intercooler'], [0.75, 'throttle'], [0.93, 'engine']].map((p) => [p[1], at(p[0]), C.dim]), cy + 72, 13);
         lbl(cv, 'air in', x0 - 30, cy + 5, C.blue, 13);
     };
@@ -209,7 +209,7 @@ function wastegateArt(cv, x, y, w, h, t) {
     const share = wg / 100 * 0.75, flow = boost > 0 || (ph > 1.5 && ph < 6.8) ? 1 : 0.35;
 
     // the path: engine, pipe, turbine, pipe out; the bypass over the turbine with the flap at its foot
-    const py = y + 132, ex = x + 120, out = x + w - 26, tx = x + w * 0.56, tr = 42;
+    const py = y + 132, ex = x + 120, out = x + w - 26, tx = x + w * 0.59, tr = 42;
     const bx0 = tx - 104, bx1 = tx + 104, by = y + 54;
     cv.strokeRoundRect(x + 24, py - 52, 96, 104, 16, 3, K.GREY);
     cylDots(cv, x + 72, py + 4, 96, 104);
@@ -238,7 +238,7 @@ function wastegateArt(cv, x, y, w, h, t) {
     const fy = py - 15, fx = bx0 - 12, a = (wg / 100) * 75 * Math.PI / 180;
     cv.line(fx, fy, fx + 26 * Math.cos(a), fy - 26 * Math.sin(a), 7, C.green);
     cv.circle(fx, fy, 5, C.text);
-    lbl(cv, 'wastegate flap', bx0 - 8, py + 30, C.green, 13, true);
+    lbl(cv, 'wastegate flap', (ex + tx - tr) / 2 + 1, py + 30, C.green, 13, true);   // between the engine and the turbine
     lbl(cv, 'past the turbine', (bx0 + bx1) / 2, by - 20, C.dim, 13);
     lbl(cv, 'to the exhaust', out - 50, py + 30, C.dim, 13);
 
@@ -307,7 +307,12 @@ function splitsArt(cv, x, y, w, h, t) {
 /* ---------- standard air against the air today ---------- */
 
 function correctionArt(cv, x, y, w, h, t) {
-    const bw = (w - 60) / 2, bh = h - 150, by = y + 50;
+    // (a translation too long for one line is wrapped by the page: the two lines under the boxes then start higher, and
+    // the boxes end higher by as much, so nothing meets)
+    const fx = 'factor x 1.0065: the time is shown as if the air were standard', fn = UI.fitLines ? UI.fitLines(cv, fx, 15, { font: 'bold' }, w * 0.85).lines.length : 1;
+    const ln2 = UI.fitLines ? UI.fitLines(cv, 'thinner air = less oxygen = less power', 14, {}, w * 0.85).lines.length : 1;
+    const more = (fn - 1) * 19 + (ln2 - 1) * 18;
+    const bw = (w - 60) / 2, bh = h - 150 - more, by = y + 50;
     const boxes = [['standard air', '25 °C  99 kPa', 1.0, C.dim], ['your air now', '21 °C  97.9 kPa', 0.95, C.blue]];
     boxes.forEach((b, i) => {
         const bx = x + 20 + i * (bw + 20);
@@ -323,7 +328,7 @@ function correctionArt(cv, x, y, w, h, t) {
         }
     });
     const f = 0.5 + 0.5 * Math.sin(t * 1.2);
-    lbl(cv, 'factor x 1.0065: the time is shown as if the air were standard', x + w / 2, y + h - 34, C.amber, 15, true);
+    lbl(cv, fx, x + w / 2, y + h - 34 - (fn - 1) * 19 - (ln2 - 1) * 18, C.amber, 15, true);
     lbl(cv, 'thinner air = less oxygen = less power', x + w / 2, y + h - 12, f > 0.5 ? C.text : C.dim, 14);
 }
 

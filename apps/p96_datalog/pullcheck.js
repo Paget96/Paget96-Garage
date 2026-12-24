@@ -88,7 +88,7 @@ function ready(o) {
     if (low) add('tyre', 'Lowest tyre, ' + low.k, low.p, 'press', low.f < TYRE[1] ? 'wait' : low.f < TYRE[0] ? 'note' : 'ok', low.f < TYRE[1] ? 'too low, fill it first' : low.f < TYRE[0] ? 'a little low' : 'at its target');
     if (o.last && o.last.state && o.now - o.last.end < LAST_MS && o.now >= o.last.end) {
         const s = o.last.state;
-        add('last', 'Last pull', null, 'text', s === 'stop' ? 'wait' : s === 'watch' ? 'note' : 'ok', s === 'stop' ? 'STOP: find out why first' : s === 'watch' ? 'WATCH, see the card' : 'OK');
+        add('last', 'Last pull', null, 'text', s === 'stop' ? 'wait' : s === 'watch' ? 'note' : 'ok', s === 'stop' ? 'STOP: find out why first' : s === 'watch' ? 'WATCH, see the pull' : 'OK');
     }
     const wait = rows.filter((r) => r.state === 'wait')[0] || null;
     const known = isNum(v.oil) || isNum(v.coolant);

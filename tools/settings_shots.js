@@ -20,6 +20,7 @@ const out = /\.png$/.test(process.argv[2] || '') ? process.argv[2] : path.join(_
 const set = { theme: arg('theme', 'dark'), followAmbient: true, appColour: arg('colour', 'blue'), units: 'metric', carPaintCode: 'x' };
 const timers = [global.setInterval, global.setTimeout];
 global.setInterval = global.setTimeout = () => 0;
+UI.setBlack(true, true);
 UI.attach({ settings: { get: (k) => set[k], set() {}, onChange() {} }, log: { info() {}, warn() {} }, spec: { id: 'x', signals: {} } });
 global.setInterval = timers[0]; global.setTimeout = timers[1];
 UI.settingsShow(UI.SHARED_SECTION);

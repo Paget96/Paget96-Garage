@@ -116,7 +116,7 @@ module.exports = function (X) {
         const k = cols(0.44), T0 = k.T0, B = k.B, L = k.L, lw = k.lw;
         if (S.kind === 'unknown') {
             top(cv, L, T0, 'This car', INFO.charge);
-            waiting(cv, L, T0 + 30, k.R - L, B - T0 - 30, 'Looking for the car\'s battery', 'Electric asks the battery unit once the car is awake. Cards appear as it answers.');
+            waiting(cv, L, T0 + 30, k.R - L, B - T0 - 30, 'Looking for the car\'s battery', 'Electric asks the battery unit once the car is awake. Values appear as it answers.');
             return;
         }
         if (!S.has('soc')) { top(cv, L, T0, 'Charge', INFO.charge); waiting(cv, L, T0 + 30, lw, B - T0 - 30, 'reading'); }

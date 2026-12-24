@@ -13,10 +13,9 @@ Issues and pull requests are welcome here, for the apps and for the kit alike. A
 2. **Keep the shared settings.** Every app, a new one too, has Theme, Follow ambient lighting, Colour and Units in Settings, All
    apps, from `lib/ui.js`, and adds only the settings its own pages need (`tests/ambient.test.js` fails without them).
    See [docs/DESIGN.md](docs/DESIGN.md#settings-every-app-shares).
-3. **Follow the concept.** Everything looks like BMW's newest system, Operating System X, as the rest of Paget96
-   Garage does (see [BMW Operating System X on your iDrive 7](docs/EVERY_APP.md#bmw-operating-system-x-on-your-idrive-7) and
-   [How every app works](docs/EVERY_APP.md#how-every-app-works)): the same menu, tiles, colours, glow and motion, the shared parts of
-   `lib/` reused, never a look of its own.
+3. **Follow the concept.** Everything looks like the rest of Paget96 Garage (see [The look](docs/EVERY_APP.md#the-look),
+   [How every app works](docs/EVERY_APP.md#how-every-app-works) and the rules in [Design](docs/DESIGN.md)): the same menu, lists,
+   sliders, colours, light and motion, by day and by night, the shared parts of `lib/` reused, never a look of its own.
 4. **Show what changed, as a picture, a GIF or a video.** Every change you can see comes with it, whichever shows the
    change best: a screenshot for a still screen (each changed screen, before and after, in the dark and the light
    theme), a GIF or a short video for anything that moves, animates or reacts to touch.

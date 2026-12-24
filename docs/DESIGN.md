@@ -1,148 +1,74 @@
 # Design: the Paget96 Garage look
 
-Every Paget96 Garage app looks like this (owner, 2026-11-26 16:54 to 16:56: layout B, top tabs; later the same
-day: scrolling tabs, the two buttons top right, round ends everywhere). The rule: "Every app interface
-must be modern, never as plain as the upstream iDrive apps."
+Every Paget96 Garage app looks like this since 24 December 2026 (the owner chose it from two trial looks that day and said yes
+to the finished pages). Where a rule further down names a card, a tile or a tab bar, this part wins.
 
-Reference, drawn as the target: ![Reference](design/ui-B-final.png)
-(the first version without scrolling tabs and buttons: [ui-B-toptabs.png](design/ui-B-toptabs.png))
-
-The same page drawn by `lib/ui.js` (`node tools/ui_demo.js --write`, the head unit's software path):
-![lib/ui.js](design/ui-demo.png)
-
-The other standard pieces, drawn the same way:
-
-| Chart axes and card charts | Info popup |
+| By day | By night |
 |---|---|
-| ![Charts](design/ui-demo-chart.png) | ![Info popup](design/ui-demo-popup.png) |
-| **How to use** | **Settings** |
-| ![How to use](design/ui-demo-help.png) | ![Settings](design/ui-demo-settings.png) |
+| ![Health by day](media/theme-day.png) | ![Health by night](media/theme-night.png) |
+
+## The look
+
+- **One lit room.** `setBlack(true, true)` turns it on in an app (`UI.setBlack` in its pages file). One soft light behind the page,
+  never plain black by night and really light by day (`sceneTones()`).
+- **The app's subject is the page.** The car, large on its lit floor (`floorPool()`), with the places that have something to say
+  lit on it (`spotRing()`), each one opening its part. An app without a car shows its own subject at that size.
+- **One continuous band** (`sceneBand()`) carries the data. Parts stand apart by room, a heading (`sectionHead()`) and a hairline
+  (`fineDivider()`), never by a box. No page full of cards, and no page where the parts run into each other.
+- **Much data at once.** The start page shows the values, not one sentence and a car. Every number has its name and its unit.
+- **Day and night.** Both versions of every page. The Theme setting picks: Light, Dark, or Sunrise / sunset (the car's own day
+  and night, else the sun). `GARAGE_THEME=light` and `GARAGE_THEME=dark` draw a preview tool in one of them.
+- **The light is the ambient light.** The floor, the chosen menu entry, sliders and lines take `amb()`, the car's ambient colour,
+  and follow it. States keep green, amber and red (`stateInk()`), and always have a sign too (`stateSign()`), never colour alone.
+- **No function gets lost.** A redesign shows everything the page showed before it.
 
 ## The menu (owner, 2026-12-23 22:42)
 
-Binding for every Garage app, wins over anything older below: the menu stands at the left, and every entry shows its
-name; icons alone do not say what is what. Never a menu, tab bar for the app's pages or dock at the top or the bottom:
-the car's own system bar already takes height from the content. No boxed cards round the values of the start page (he
-called them old fashioned); the car with its ring on the lit floor is the hero he likes.
+The menu stands at the left, and every entry shows its name; icons alone do not say what is what. The < stands at the screen's
+left edge. Never a menu, tab bar for the app's pages or dock at the top or the bottom: the car's own system bar already takes
+height from the content. A page's own views are a choice in its heading (`chooseField()` or a short row of words).
 
 ## Sliders, not arrows (owner, 2026-12-23 22:51: "bez onih strelica gore-dole, tu idu slajderi")
 
-Every Garage app: no up and down arrow buttons. A list or page that does not fit scrolls under the finger, with a slim
-bar at its side that can be dragged, and with the knob. (claude) A value in a range is set on a slider, by finger or
-knob; where one exact step matters, the slider keeps a small "-" and "+" at its ends. A slider that writes to the car
-sends only the proven command, within today's limits, once on release, never for the steps in between.
-To change when the new look is built: the settings page and the pick list in lib/ui.js (squareButton up, down), the
-paging in Datalog's pages.js, and the stepper() rows in Datalog, Exhaust, Health, Lights and all settings.
+No up and down arrow buttons. A list or page that does not fit scrolls under the finger, with a slim bar at its side that can be
+dragged, and with the knob (`scroller()`). A value in a range is set on a slider (`slide()`), by finger or knob. A slider that
+writes to the car sends only the proven command, within the app's limits, once on release, never for the steps in between.
 
-## Black, and the light is the ambient light (owner, 2026-12-23 22:57: "to je ono must")
+## The parts
 
-The new look stands on black; its light (the floor under the car, glows, the chosen menu entry, sliders, lines) takes the
-colour of the car's ambient light and follows it when it changes. States keep green, amber and red, and are never told by
-colour alone. BMW OS X is only the mood now, no longer the template (owner, 22:50). The start page shows the data at
-once, round a large car whose lit places open that part (owner, 22:56).
-
-## One style for every app (owner, 2026-12-23 23:25: "sve app u ovom stilu")
-
-The style chosen on Health goes to every Garage app: a black page, the car (or the app's own subject) large on
-its lit floor, the lit places that open their part, values without boxes, the named menu at the left, sliders.
 The shared parts live in `lib/ui.js`; an app brings its own subject and data, never its own version of a part.
-No app loses a function or a setting it has today.
 
-## OS X look (D30)
+| Call | Draws |
+|---|---|
+| `sectionHead(cv, x, y, w, label, info)` | a part's name in small capitals with its (i) |
+| `statement(cv, x, y, w, o)` | the page's one statement: the state's sign, the words large, a quiet line under them |
+| `openRow(cv, x, y, w, h, o)` | an open list row on a hairline: icon or sign, name, line, value, word or level; the whole row is the place to tap |
+| `sayList(cv, x, y, w, h, items)` | what the app has to say, each with its sign |
+| `bigValue(cv, g, x, y, w, h, onTap, key)`, `figure()` | a living value to read at a glance; a number with its unit |
+| `fineGauge()`, `fineLevel()`, `fineSpark()` | a fine arc with a target mark, a small level, a small curve |
+| `fineChart()`, `fineLines()`, `fineBars()`, `fineRuns()` | charts on fine lines, with their numbers and units |
+| `slide(cv, x, cy, w, value, o)` | the slider |
+| `chooseField()`, `choose()` | one calm chooser and the list it opens over the page |
+| `quietAction(cv, right, y, label, onPress, key, loud)` | an action as words in a fine capsule |
+| `bigType(cv, min)` | the same canvas with no type under `min` (22), for a part drawn before this look |
 
-Since 2026-12-01 every app follows BMW Operating System X as on the iX3 (the owner's mockup, made from frames of
-the car's own screens). The look lives in `lib/ui.js`, so every app gets it; the rules:
+## Rules that outlived the look before
 
-- **Flat on the background.** `background()` is a deep blue gradient lit softly from above, darker at the edges.
-  `card()`, `stat()`, `chart()`, `dualChart()` and `cylinders()` draw no framed tile any more: their label and (i)
-  sit on the page, and a thin line (`C.line`) in the gap parts a card from the one left of it or above it
-  (`edges()`). `setFlat(false)` gives the faint tile back for a page that needs it. `glass()` is a tile a little
-  lighter than the page with small corners and no frame.
-- **Icons in two colours.** `drawIcon()` draws the shape in the text colour (white on the dark page) and the part that says
-  what it is about in `C.icon`: blue by default, turned with the page when it follows the ambient light or a chosen colour.
+The apps followed BMW Operating System X from 2026-12-01 to 2026-12-24; its mood stayed, its tiles, tabs, aurora and boxed
+controls did not. The old drawing code is still in `lib/ui.js` for parts that have not needed a change. What still binds:
+
+- **Icons in two colours.** `drawIcon()` draws the shape in the text colour and the part that says what it is about in `C.icon`.
   Where the colour is a verdict, pass it twice. Never three dots for a missing icon: a new page gets its own drawing and its
   name in `ICON_OF` (`tests/icons.test.js` fails without it; `node tools/icon_sheet.js` draws them all).
-- **The side menu.** Every entry has an icon and a name (`drawIcon()`, the name picks the icon for apps that pass
-  only names); the chosen one is light blue (`C.accent`, `#6fb3ff`) on a faint band that fades to the right
-  (`listBand()`), with a thin line between the menu and the page.
-- **Tabs.** `tabs()` and `textTabs()` draw plain words; the chosen one is light blue with `glowLine()` under it:
-  a short accent line and a soft ellipse of light, which slides to a new tab.
-- **Choices.** `optionField(cv, x, cy, options, value, onChange, o)` is the car's choice: a dark field
-  (`C.field`, corners 3 px) of words, each with a thin line under it, the chosen one white with the glowing line.
-  `segmented()` (Settings rows) draws the same, right aligned.
-- **Sliders.** `slider(cv, x, cy, w, value, o)`: a thin "-", a thin line with ticks, a white knob with a glow, a
-  "+" in a small square with a thin edge, the value in the accent. `stepper()` has the same "-" and square "+".
-- **Lists.** `rowTile(cv, x, y, w, h, o)`: a slightly lighter tile (corners 4 px), an icon square on the left,
-  the title and a grey line under it, a switch and a square button with a chevron on the right; `outline` for
-  an "Add" tile. `squareButton()` is that button alone (also up and down for paging).
-- **Values.** `valueBlock()` and `values()`: the name in grey with an icon, the number large in the thin font, the
-  unit small and grey, thin lines between the values. `thin()` picks the thin font only where its atlas has
-  every letter at that size.
-- **The word behind.** `watermark(cv, word, x, y, size)`: the page's state in large faint capitals behind it.
-- **Type and corners.** Labels in the regular font, numbers thin, corners 3 to 6 px; buttons have a thin edge.
-- **Settings.** A list of sections on the left (`sectionList()`): the app's own rows (one section, or one per
-  `row.group`), All apps (the shared settings), Display, Demo, Time, What's new and About (the maker, Send a report, the app's log); the chosen section's
-  rows on the right, flat, paged with up and down when they do not fit. `settingsShow(name)` opens a section.
-- **Popups and dialogs** fit what the screen shows (a zoomed app is narrower), in the page's blue with a thin
-  edge and small corners.
-- **Sport.** `setSport(true)` tints the page red and the chrome's accent light red, as the car does in Sport.
-  Data colours never change (D14).
-- **No climate bar.** The bottom of the screen is the app's. The car's status strip at the top stays as it is
-  for now (T41).
-
-## OS X, identical (owner, 2026-12-01 19:51: "sve identicno, boje, glow, animacije, koncept ceo")
-
-From 52 photos of the car's own screens (kept privately in Paget96/Company, projects/garage/design/osx-reference,
-with a table of what each shows). Where this section and the one above differ, this one wins.
-
-- **Page.** A saturated blue: lighter top left (about #0c5596), deep at the bottom (#052244), a soft light band
-  from the top right, and a fine perforated texture (a dot grid at low alpha) over all of it.
-- **Text.** Titles and values white; every second line, explanation and value word in mint cyan (`C.sub`,
-  about #4fd8d0), never grey. The chosen item (list row, tab, segment, tile) is light cyan (`C.accent`).
-- **Tiles.** Bright translucent blue (`C.row`), corners 4 px, no frame, a little lighter at the top. Icon plain
-  white on the left, title white, second line mint, and on the right a plain `>` (opens a page), an outward
-  arrow (opens elsewhere) or an `i`. A tile that is on (a toggle tile, the active function) is lighter with cyan
-  text. Two columns of wide tiles, section headings in mint above groups.
-- **Side list.** Icon + name rows parted by thin lines; the chosen row cyan with a short cyan bar at its left;
-  a thin scroll line at the list's right edge. The app's `<` and name above it.
-- **Tabs.** Words across the top; the chosen one cyan with a glowing underline that slides.
-- **Segment rows.** Joined boxes on one dark strip (ECO / COMFORT / SPORT; OFF / AUTO / lamp), each word with a
-  thin line under it, the chosen one white with the glowing line. Icon segments the same.
-- **Controls.** Pill toggles (cyan track and white knob when on, an outline when off); radio circles (a filled
-  dot when chosen); sliders as a thin line with a white knob between boxed `-` and `+`, the value right in mint;
-  dropdown rows (title white, value mint below, a small triangle right).
-- **Popups.** The page behind blurred and dimmed; a flat lighter blue panel (`C.panel`), title top left, rows
-  parted by thin lines, the close `x` outside the panel at its top left, a book icon for help at the top right.
-  A smaller dialog (time picker, confirm) sits over a popup; its main button filled cyan, the other plain.
-- **Buttons.** Main action filled light cyan with white text; others a tile blue box with white text.
-- **Big words.** A page state in huge white bold (READY) with a mint line under it; a mode word as a huge faint
-  watermark behind the page (COMFORT).
-- **3D models.** Real shaded models, never line drawings: the car (front, rear, side, top view, cabin), seats,
-  the cockpit. They stand on a glowing floor ellipse, lit cyan from below, and every one turns with a finger.
+- **3D models.** Real shaded models, never line drawings, and every one turns with a finger.
 - **Nothing is made inside a frame.** A picture of the car is unpacked and put together in short pieces between frames
   (`bake` in `lib/car3d.js`) and sent ahead (`upload` in `lib/render.js`); until it is there the nearest one is drawn. An app
   keeps at most 60 pictures at the renderer. A part that only fades is one picture drawn with `UI.faded`, never one picture a
   step. Measure with `node tools/bench_car3d.js` and `node tools/bench_drift.js` before and after a change.
-- **Status.** Good states in green icons (Check-Control OK), warnings amber, the lamp icons in the left strip
-  green when on.
-- **Motion.** Selections slide (bands, underlines), popups grow from 96 % with a fade, the car slides in over
-  half the page with a slanted edge for a warning, values count to their new number.
-
-## Layout (1600 x 520)
-
-| Part | Where | Look |
-|---|---|---|
-| Background | whole page | vertical gradient (16,18,22) to (6,7,9) |
-| App name | top left, x 28, caps centred at y 42 | bold 24, orange, soft orange glow |
-| Clock | under the name, x 28, centred at y 70 (owner, 18:26) | bold 17, dim, in 12 or 24 h as iDrive is set (24 h until the car says); each digit in a fixed slot, so a new minute moves nothing (`title()` draws it, `clock()` alone) |
-| Tabs | glass bar x 270 to 1170, y 12, 56 high | pills; the selected one filled orange with a glow and dark text, the others dim. Many tabs scroll sideways: the ends fade out, round-ended arrows (left, right) show where there is more, position dots sit under the bar, the selected tab glides into view, and the iDrive knob goes through all tabs |
-| Status pill | glass pill 130 x 44, left of the two buttons (x 1250) | a dot and LIVE (green), WAIT (grey) or, while Demo data is On, DEMO (amber, an amber ring; tapping it turns the demo off and the pill glides back to LIVE) |
-| How to use, Settings | round glass buttons, r 30, flush right at the title's margin (28 px): Settings centred at x 1542, How to use at 1462; the Settings button's right edge is the content cards' right edge | "?" and a gear in the accent colour, no labels under them; on its own page a button is lit (filled, dark glyph). Both pages are mandatory in every app |
-| Hero ring | left column, centre (200, 300), r 150 | dark track, orange arc with glow over 270 degrees, the number large in the middle, a unit line, an uppercase label below. Only where an app has one main number |
-| Cards | right of the ring, 3 x 2, 386 x 200, 14 px apart | glass: white 6 % fill, 10 % outline, radius 22; uppercase dim label, big condensed number, small unit, a coloured one-line status, a sparkline on the right |
-
-Status colours: green (70,210,130) ok, amber (255,186,70) warming, orange (255,128,40) accent, dim
-(140,148,160) neutral, red bad, blue info. Text (236,240,245).
+- **Settings** is a list of sections in the menu's place: the app's own rows (one section, or one per `row.group`), All apps
+  (the shared settings), Display, Demo, Time, What's new, Statistics and About. `settingsShow(name)` opens a section.
+- **Popups and dialogs** fit what the screen shows (a zoomed app is narrower): a quiet panel with a hairline and a soft shadow.
+- **No climate bar.** The bottom of the screen is the app's. The car's status strip at the top stays as it is for now (T41).
 
 ## lib/ui.js
 
@@ -295,16 +221,15 @@ would be a dead control, so the (i) is drawn exactly when there is something to 
 
 ## How to use
 
-`howToUse(cv, topics, sel, t, { title, onSelect, onBack, onSettings })` draws the whole page: a back pill
-"How to use" in place of the tabs, the ? button lit, the topics on the left (numbered, the selected one
-slides), the topic's illustration in the middle (`topic.draw(cv, x, y, w, h, t)`, animated) and its text
-on the right, with a note in amber and, at the bottom, the credit line "Paget96 Garage by Danijel Markov
-(Paget96)" that every copy keeps (NOTICE). `topics = [{ title, text, note, draw }]`.
+`howToUse(cv, topics, sel, t, { title, onSelect, onBack, onSettings })` draws the whole page: the topics in the
+menu's place (numbered, the chosen one in the light), the topic's picture free on the left half (`topic.draw(cv, x, y, w, h, t)`,
+animated; over the words when it is a strip, `wide`) and its words on the right in a list a finger scrolls, the note after them in
+bold. `topics = [{ title, text, note, draw, black: { text, note, draw } }]`; `black` holds what differs from the older drawing.
 
 ## Settings
 
 `settingsPage(cv, appRows, values, onChange, { title, appLabel, appIcon, sections, onBack, onHelp, onReport, onLog })`
-draws the whole page as a list of sections and the chosen section's rows ("OS X look" above). With `onReport` a
+draws the whole page as a list of sections and the chosen section's rows. With `onReport` a
 "Send a report" button sits in About; it opens
 `reportPage(cv, flow, t, opts)` (a `lib/report.js` Flow): what will be sent, line by line, then the QR code
 (`lib/qr.js`, dark on white, whole pixels, quiet zone of 4 modules). Every app adds `UI.REPORT_TOPIC` to its

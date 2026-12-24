@@ -159,7 +159,7 @@ const INFO = {
         note: 'An estimate. A rutted road or a tired driver also shows as corrections.' },
     windChart: { label: 'The last 30 minutes', title: 'When it was gusty', draw: windChartArt,
         text: 'Each point is 10 seconds of straight driving above 80 km/h. Curves, town and slower driving are left out, so they show as gaps.\n\n' +
-            'The blue line is breezy, the amber line gusty. On the left card: how many minutes counted, how many were gusty, and the strongest.' },
+            'The blue line is breezy, the amber line gusty. On the left: how many minutes counted, how many were gusty, and the strongest.' },
 };
 
 /* ---------- the parts ---------- */
@@ -348,7 +348,7 @@ const TOPICS = [
         text: 'Road Conditions only reads what the car sends anyway: the outside temperature, the speed, the steering angle, the sideways acceleration and day or night. It asks no control unit anything and changes nothing in the car.\n\n' +
             'It starts with the car and keeps the last 30 minutes in memory, so the charts are there when you open it. They are not saved: after a restart they begin again.' },
     // the shared topic without its Demo car line: the demo here is the same for every engine
-    Object.assign({}, UI.DEMO_TOPIC, { text: UI.DEMO_TOPIC.text.replace(/ Demo car, in Settings[^.]*\./, '') }),
+    UI.demoTopic({ car: false }),
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 

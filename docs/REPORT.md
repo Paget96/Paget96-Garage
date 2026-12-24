@@ -73,7 +73,7 @@ renderer the button is not there. Not tried on a car yet: which of the car's Wi-
   `perf-<time>.cpuprofile` and a memory report `perf-<time>.json` into the app's `data` folder (the last three of each
   are kept). Open the `.cpuprofile` in Chrome DevTools (Performance). Nothing records until the signal asks; a second
   signal while one records is ignored.
-- **The hidden support sheet.** Tap the tab that is already open five times within 3 seconds: a page with the car's
+- **The hidden support sheet.** Tap the menu entry that is already open five times within 3 seconds: a page with the car's
   last raw replies and their age, the renderer's state and the app's info, made to be photographed. A VIN on it is
   masked. It only reads; nothing is sent to the car.
 

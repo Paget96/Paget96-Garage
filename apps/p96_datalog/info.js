@@ -20,7 +20,7 @@ const INFO = {
         label: 'Engine', title: 'What the engine unit answers, value by value', draw: A.logArt,
         text: 'Every value Datalog asks the engine unit for: its identifier, the value and the bytes that came back, so a number that looks wrong can be checked.\n\n' +
             'A value without bytes says why: still reading, no answer, busy, refused (with the unit\'s code), left out of the answer, or not on this car. FF FF is the unit\'s code for no value: with the engine off, lambda and the wastegate duty have none. OBD 0B and the like: read the standard OBD way.\n\n' +
-            'The chip: LIVE while the unit answers, NO ANSWER when it went quiet, WAITING before the first read, NO LINK when the read only link did not open, DEMO when nothing is read.',
+            'The state word: LIVE while the unit answers, NO ANSWER when it went quiet, WAITING before the first read, NO LINK when the read only link did not open, DEMO when nothing is read.',
         note: 'Read only. Kept on screen only: nothing of it is saved or sent.',
     },
     capture: {
@@ -375,7 +375,7 @@ const INFO = {
             'pistons. The engine unit counts every one it saw since it was new. A number that grows is a reason to stop and ' +
             'check the fuel, the oil and the map.\n\nThe bars are each cylinder\'s knock sensor against the level the engine ' +
             'unit judges it by: amber once it reaches it.',
-        note: 'Only an engine unit that gives the counter shows this card. Not checked on a car of ours yet.',
+        note: 'Only an engine unit that gives the counter shows this. Not checked on a car of ours yet.',
     },
     temps: {
         label: 'Temperatures', title: 'Is the car ready, or too hot?', draw: THERMO('oil'),
@@ -496,12 +496,12 @@ const INFO = {
         note: 'A tune or a change shows up here as brighter squares in the same gear.' },
     myWarnings: { label: 'My warnings', title: 'Your own limits on the values', draw: A.boostArt,
         text: 'In Settings, My warnings, set a limit on engine oil, coolant, gearbox oil, charge air, boost or the lowest tyre. ' +
-            'When the value stays past it for a second, its card leads the Now page and the header says WARNING on every page.\n\n' +
-            'Tap the card to mute it: it stays quiet until the value is back inside the limit, then it arms again. It ends by itself ' +
+            'When the value stays past it for a second, it leads the Now page and the header says WARNING on every page.\n\n' +
+            'Tap it to mute it: it stays quiet until the value is back inside the limit, then it arms again. It ends by itself ' +
             'once the value is back by a small margin (3 degrees, 0.05 bar), so it does not flicker at the limit.',
         note: 'Never set off by a value the car stopped sending. Only a mark on the screen: nothing is sent to the car.' },
     coolDown: { label: 'Turbo cool-down', title: 'Let the turbo cool before you switch off', draw: A.boostArt,
-        text: 'After hard driving (boost over 1 bar or the engine over 5000 rpm for a few seconds), this card counts 90 s from ' +
+        text: 'After hard driving (boost over 1 bar or the engine over 5000 rpm for a few seconds), Datalog counts 90 s from ' +
             'the last hard moment while the car stands with the engine running. Driving gently home counts too, so often there is ' +
             'nothing left to wait for when you stop.',
         note: 'Only a hint: Datalog never switches the engine off and sends nothing to the car. The 90 s is a rule of thumb, not tested on every car.' },
@@ -538,7 +538,7 @@ const INFO = {
             'With the car\'s weight set (Settings, Dyno), a second curve comes from how the car moves: the change of the wheel speed ' +
             'times the weight with the spinning parts of the gear, plus the road\'s grade from the cruise before the pull, rolling and ' +
             'the air drag of the body at the outside air\'s density. That is the power at the wheels; the drivetrain loss added back ' +
-            'gives the engine figure. Tap the card to switch the sheet. Where the two part, the engine unit\'s own figure is off.',
+            'gives the engine figure. Tap it to switch the sheet. Where the two part, the engine unit\'s own figure is off.',
         note: 'Compare pulls in the same gear on similar days. The weight with driver and fuel matters most: 50 kg is some 3 %.' },
     peakTorque: { label: 'Peak torque', title: 'The most twisting force', draw: A.dynoArt,
         text: 'The engine unit\'s own torque figure (what it works out from air, fuel and ignition), at the clutch, corrected to standard air.',

@@ -174,6 +174,10 @@ function sides(cv, o, d, best, B) {
 /** The points, the multiplier and what is coming in, over the car. */
 function score(cv, cx, y, points, mult, fill, pop, toasts, now, right) {
     const tx = thousands(points), size = 66 + 8 * pop, w = cv.textWidth(tx, size, { font: 'num', literal: true }), col = mult >= 4 ? TOP : mult >= 2 ? HOT : ACC(), lw = Math.max(150, w / 2 + 50);
+    const tw = (q) => cv.textWidth(q.text, Z(18), { font: 'label', literal: true }) + cv.textWidth('+' + thousands(q.points), Z(18), { font: 'bold', literal: true }) + 36;
+    // what comes in stands at the right: the points move aside for a long name, so it never lies over the ring
+    const come = toasts.filter((q) => now - q.t < 2200), over = come.length ? Math.max(0, cx + w / 2 + 48 + 44 - (right - Math.max.apply(null, come.map(tw)))) : 0;
+    cx -= UI.glide('drift|score', over, null, 10);
     cv.text(tx, cx, y + 50, size, C.text, { font: 'num', align: 'center', literal: true });
     multRing(cv, cx + w / 2 + 48, y + 27, mult, fill, pop);
     cv.text('points', cx - w / 2 - 14, y + 48, Z(16), C.soft, { font: 'label', align: 'right', literal: true });

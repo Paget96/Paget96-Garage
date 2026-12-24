@@ -70,13 +70,27 @@ function start(cv, x, y, w, h, t) {
 function score(cv, x, y, w, h, t) {
     const p = ease(Math.min(1, loop(t, 6) * 2)), v = Math.round(80 * p);
     const cx = x + w / 2, cy = y + h / 2 - 40, r = 100;
+    if (UI.look.black) {
+        // the black look has no ring: the score as the page says it, a large light number, and a fine level line
+        const num = String(v), nw = cv.textWidth(num, 96, { font: 'light', literal: true }), lw = Math.min(w - 100, 280), lx = cx - lw / 2;
+        cv.text(num, lx, cy + 30, 96, UI.blackInk(), { font: 'light', literal: true });
+        cv.text('of 100', lx + nw + 10, cy + 30, 17, UI.blackInk(0.82), { font: 'label', literal: true });
+        cv.roundRect(lx, cy + 56, lw, 4, 2, UI.blackInk(0.22));
+        if (p > 0.01) cv.roundRect(lx, cy + 56, lw * v / 100, 4, 2, UI.stateInk('ok'));
+    } else {
     cv.arc(cx, cy, r - 7, r + 7, -135, 135, C.track, { round: true });
     if (p > 0.01) cv.arc(cx, cy, r - 7, r + 7, -135, -135 + 270 * v / 100, C.green, { round: true });
     cv.text(String(v), cx, cy + 22, 64, C.text, { font: 'num', align: 'center', literal: true });
     cv.text('of 100', cx, cy + 50, 16, K.DIM, { align: 'center', literal: true });
+    }
     const checks = [['Faults', C.amber], ['12 V', C.green], ['Oil', C.green], ['Service', C.green], ['Tyres', C.amber], ['Check Control', UI.tint('#33496d')]];
     checks.forEach((c, i) => {
         const on = p > (i + 1) / 7, cx2 = x + 50 + (i % 3) * (w - 80) / 3, cy2 = y + h - 76 + Math.floor(i / 3) * 36;
+        if (UI.look.black) {
+            cv.circle(cx2, cy2, 6, on ? UI.stateInk(c[1] === C.amber ? 'warm' : c[1] === C.green ? 'ok' : '') : UI.blackInk(0.3));
+            cv.text(c[0], cx2 + 16, cy2 + 6, 15, UI.blackInk(on ? 1 : 0.7), { literal: true });
+            return;
+        }
         cv.circle(cx2, cy2, 8, on ? c[1] : UI.tint('#2a3f63'));
         cv.text(c[0], cx2 + 18, cy2 + 6, 15, on ? C.text : K.DIM, { literal: true });
     });
@@ -85,8 +99,9 @@ function score(cv, x, y, w, h, t) {
 /** A scan: the head unit asks every unit at once, the answers come back, two units hold a fault. */
 function faults(cv, x, y, w, h, t) {
     const hx = x + 90, hy = y + h / 2;
-    cv.roundRect(hx - 50, hy - 34, 100, 68, 14, UI.tint('#2a3f63'));
-    cv.text('Health', hx, hy + 6, 16, C.text, { font: 'bold', align: 'center', literal: true });
+    const bk = UI.look.black;
+    if (!bk) cv.roundRect(hx - 50, hy - 34, 100, 68, 14, UI.tint('#2a3f63'));
+    cv.text('Health', hx, hy + 6, 16, bk ? UI.blackInk() : C.text, { font: 'bold', align: 'center', literal: true });
     const units = [['DME', 1], ['BDC', 1], ['EGS', 0], ['DSC', 0], ['ACSM', 0], ['FLE', 0]];
     const p = loop(t, 4);
     units.forEach((u, i) => {
@@ -97,10 +112,12 @@ function faults(cv, x, y, w, h, t) {
         const q = Math.min(1, p / 0.4), a = Math.max(0, Math.min(1, (p - 0.45 - i * 0.05) / 0.3));
         if (q < 1) cv.circle(hx + 50 + (ux - 54 - hx - 50) * q, hy + (uy - hy) * q, 5, C.blue);
         if (a > 0 && a < 1) cv.circle(ux - 54 - (ux - 54 - hx - 50) * a, uy - (uy - hy) * a, 5, u[1] ? C.amber : C.green);
+        // (the black look: the units' names alone, in the colour of their answer, no pills)
+        if (bk) { cv.text(u[0], ux - 40, uy + 6, 15, back ? UI.stateInk(u[1] ? 'warm' : 'ok') : UI.blackInk(0.7), { font: 'label', literal: true }); return; }
         cv.roundRect(ux - 54, uy - 20, 108, 40, 20, back ? (u[1] ? '#4a3a1e' : '#1e3a2a') : '#24272e');
         cv.text(u[0], ux, uy + 6, 15, back ? (u[1] ? C.amber : C.green) : K.DIM, { font: 'bold', align: 'center', literal: true });
     });
-    cv.text(p > 0.8 ? '2 units hold a fault' : 'asking every unit', hx, hy + 70, 15, p > 0.8 ? C.amber : K.DIM, { align: 'center', literal: true });
+    cv.text(p > 0.8 ? '2 units hold a fault' : 'asking every unit', hx, hy + 70, 15, bk ? (p > 0.8 ? UI.stateInk('warm') : UI.blackInk(0.82)) : p > 0.8 ? C.amber : K.DIM, { align: 'center', literal: true });
 }
 
 /** A car from above with four tyres; the rear left one slowly loses air. */
@@ -221,7 +238,18 @@ function ready(cv, x, y, w, h, t) {
         // its word beside the name, or under it where a longer language has no room for both (all six the same)
         const wide = (s2, z, o) => cv.textWidth(UI.litText(s2), z, o);
         const under = room >= 230 && mons.some((q) => 40 + wide(q[0], 15, { literal: true }) + 12 + wide('NOT READY', 13, { font: 'bold', literal: true }) + 16 > room);
-        const ph = under ? 58 : 42, my = y + (under ? 112 : 120) + row * (ph + 12);
+        // (in a low picture the three rows move closer, so the last stays clear of the two lines of words under them)
+        const ph = under ? 58 : 42, top0 = under ? 112 : 120, gap = Math.max(-6, Math.min(12, (h - 58 - top0 - 3 * ph) / 2)), my = y + top0 + row * (ph + gap);
+        if (UI.look.black) {
+            // no boxes: a dot in the state's colour, the name, and its word
+            const sc2 = UI.stateInk(on ? 'ok' : 'warm');
+            cv.circle(mx + 12, my + ph / 2, 6, sc2);
+            UI.fitText(cv, m[0], mx + 30, my + (under ? 24 : 27), 15, UI.blackInk(), { literal: true, up: 8 }, room - 38);
+            if (room < 230) return;
+            if (under) cv.text(word, mx + 30, my + 46, 13, sc2, { font: 'bold', literal: true });
+            else cv.text(word, mx + room - 6, my + 27, 13, sc2, { font: 'bold', align: 'right', literal: true });
+            return;
+        }
         cv.roundRect(mx, my, room, ph, 14, on ? '#1e3a2a' : '#2a2620');
         cv.circle(mx + 22, my + ph / 2, 7, on ? C.green : C.amber);
         UI.fitText(cv, m[0], mx + 40, my + (under ? 24 : 27), 15, on || room >= 230 ? C.text : C.amber, { literal: true, up: 8 }, room - 48);
@@ -243,12 +271,17 @@ function headunit(cv, x, y, w, h, t) {
         UI.curve(cv, [[cx + q * a, cy - a], [cx + q * a, cy - b]], 4, pc); UI.curve(cv, [[cx + q * a, cy + a], [cx + q * a, cy + b]], 4, pc);
         UI.curve(cv, [[cx - a, cy + q * a], [cx - b, cy + q * a]], 4, pc); UI.curve(cv, [[cx + a, cy + q * a], [cx + b, cy + q * a]], 4, pc);
     });
-    cv.roundRect(cx - a, cy - a, s, s, 18, C.blue);
-    cv.roundRect(cx - a + 2, cy - a + 2, s - 4, s - 4, 16, UI.tint('#22365a'));
-    UI.drawIcon(cv, 'chip', cx, cy, s * 0.5, C.text, C.orange);
+    if (UI.look.black) { cv.strokeRoundRect(cx - a, cy - a, s, s, 18, 1.5, UI.blackInk(0.5)); UI.drawIcon(cv, 'chip', cx, cy, s * 0.5, UI.blackInk(), UI.stateInk('warm')); }
+    else {
+        cv.roundRect(cx - a, cy - a, s, s, 18, C.blue);
+        cv.roundRect(cx - a + 2, cy - a + 2, s - 4, s - 4, 16, UI.tint('#22365a'));
+        UI.drawIcon(cv, 'chip', cx, cy, s * 0.5, C.text, C.orange);
+    }
     const bx = x + w * 0.56, bw = w * 0.36, n = 6, rh = Math.min(26, h * 0.085);
     for (let i = 0; i < n; i++) {
         const k = Math.max(0, Math.min(1, full * n - i)), yy = cy + s * 0.6 - (i + 1) * (rh + 7);
+        // (the black look: each block of memory a fine line, filling in the state's colour)
+        if (UI.look.black) { cv.roundRect(bx, yy + rh / 2 - 2, bw, 4, 2, UI.blackInk(0.16)); if (k > 0.04) cv.roundRect(bx, yy + rh / 2 - 2, Math.max(14, bw * k), 4, 2, UI.stateInk(full > 0.82 ? 'bad' : full > 0.66 ? 'warm' : 'ok')); continue; }
         cv.roundRect(bx, yy, bw, rh, 7, K.GRID);
         if (k > 0.04) cv.roundRect(bx, yy, Math.max(14, bw * k), rh, 7, c);
     }

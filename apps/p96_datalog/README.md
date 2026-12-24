@@ -19,7 +19,7 @@ come (a guess from how fast the oils warmed in the last two minutes), with a bar
 warm it shows the redline in green until the next cold start. With no car or no engine temperature yet it shows no
 number, and on a car without an engine it says so. A tap opens Datalog on its Warm-up page (not tried on a car yet).
 
-Datalog shows only what your car reports: a page, card, chart line or setting appears once your car has sent that
+Datalog shows only what your car reports: a page, value, chart line or setting appears once your car has sent that
 value (remembered for this car). Demo data shows everything a car of the chosen Demo car has.
 
 ![Datalog working](../../docs/media/p96_datalog/datalog.webp)
@@ -73,8 +73,8 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 |---|---|
 | Now: boost, the air, the run, oil and gearbox | ![](../../docs/media/p96_datalog/now.png) |
 | Warm-up: the safe rpm while the oils warm, how long until full revs, what to do meanwhile | ![](../../docs/media/p96_datalog/warm-up.png) |
-| Cockpit: sets of tiles you arrange yourself (tyres, altitude, pedal, steering, g, boost) | ![](../../docs/media/p96_datalog/cockpit.png) |
-| Cockpit: the tiles for each wheel's speed, the slip angle and the power at the engine | ![](../../docs/media/p96_datalog/cockpit-drift.png) |
+| Cockpit: sets of values you arrange yourself (tyres, altitude, pedal, steering, g, boost) | ![](../../docs/media/p96_datalog/cockpit.png) |
+| Cockpit: the values for each wheel's speed, the slip angle and the power at the engine | ![](../../docs/media/p96_datalog/cockpit-drift.png) |
 | Runs: the last run and every run today | ![](../../docs/media/p96_datalog/runs.png) |
 | Runs: the start lights, waiting for green | ![](../../docs/media/p96_datalog/start-lights.png) |
 | Runs: off the lights, you and the car apart | ![](../../docs/media/p96_datalog/start-lights-done.png) |
@@ -102,8 +102,8 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Settings | ![](../../docs/media/p96_datalog/settings.png) |
 
 **My warnings.** In Settings, My warnings, set a limit on engine oil, coolant, gearbox oil, charge air or boost (over)
-or the lowest tyre (under); each is Off until set. A value past its limit for a second puts its card first on the Now page
-and WARNING in the header on every page. A tap on the card mutes it until the value is back inside the limit; it ends
+or the lowest tyre (under); each is Off until set. A value past its limit for a second puts it first on the Now page
+and WARNING in the header on every page. A tap on it mutes it until the value is back inside the limit; it ends
 once the value is back by 3 degrees or 0.05 bar. Never on a value the car stopped sending.
 
 **Brakes.** Any stop from 100 or 200 km/h (60 or 100 mph in miles) to a standstill within 15 s is timed by itself from
@@ -134,7 +134,7 @@ says shift up or shift down and the Engine speed tile SHIFT UP or SHIFT DOWN, on
 forward gear, never in P, N or R. Not yet seen working in a car.
 
 **Turbo cool-down.** After hard driving (boost over 1 bar or the engine over 5000 rpm for a few seconds), the Now page
-puts a Turbo cool-down card first while the car stands with the engine running: the seconds left of a 90 s count from
+puts a Turbo cool-down first while the car stands with the engine running: the seconds left of a 90 s count from
 the last hard moment, then "fine to switch off" for 10 s. A gentle drive home counts too. It is only a hint: Datalog
 never switches the engine off.
 
@@ -262,7 +262,7 @@ DSC button always works, and every new start begins with DSC on.
   Distances are corrected by the cube root of the factor, speed windows by the factor, the trap speed the other way.
   The raw time is always shown next to the corrected one.
 - Road slope: the car's longitudinal acceleration sensor feels gravity's share along the road, the speed does not;
-  their difference over the run is the grade. The run card shows the grade (Road) and each time on a flat road beside
+  their difference over the run is the grade. The run shows the grade (Road) and each time on a flat road beside
   the time as driven; Compare has a flat road row. A speed window (0 to 100, a rolling pull) follows the grade as it
   changes along the run: each 0.5 km/h step is corrected with the grade of the 0.8 s around it, so a hill half way
   counts only where it was. No acceleration from the car for most of the run, or a grade over
@@ -279,7 +279,7 @@ DSC button always works, and every new start begins with DSC on.
   three steps on. Nothing is estimated: no fuel rate, no page. Not tried on a car yet.
 - Boost = intake manifold pressure minus the outside pressure, so it is below zero (vacuum) at idle.
 - Wastegate: its position, 0 % shut to 100 % open, on the Boost page and as its own line on the right axis of the
-  pressure chart. The card says in words when it opened and closed in the last run (shut while the boost builds,
+  pressure chart. The page says in words when it opened and closed in the last run (shut while the boost builds,
   the boost at which it opened to hold the target, how it sits at idle), and warns when the boost went 0.15 bar or
   more past the target or stayed that much short of it (a wastegate stuck or slow shut, or open). Shown only when
   the engine reports it.
@@ -317,7 +317,7 @@ DSC button always works, and every new start begins with DSC on.
   wheel speed times the weight with the spinning parts of that gear, plus the road's grade from the cruise before the
   pull (the pull's own when it came straight after a shift), rolling and the air drag at the outside air's density.
   That is the power at the wheels; the loss added back gives the engine figure. A tap on Peak power or Peak torque
-  switches the sheet; the card says how far the two part. Only samples over 0.12 g, 15 km/h and 1 200 rpm whose revs
+  switches the sheet; the page says how far the two part. Only samples over 0.12 g, 15 km/h and 1 200 rpm whose revs
   stay within 4 % of the speed (no slip) count; no weight, no speed or no grade gives no second curve, never a guess.
 - Baseline: Pin as baseline on the dyno sheet keeps that pull apart from the last 20 (it survives newer pulls and a
   restart). Every other pull is then drawn over it, the baseline thin and faint behind, worked out the same way as the
@@ -352,7 +352,7 @@ DSC button always works, and every new start begins with DSC on.
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, whatever its engine. Four and six cylinders
 with one turbo: boost, the electric wastegate, the dyno. Two turbos (S58): both drawn in the air path and the
 wastegate picture. A V8 with two engine units (N63, S63, S68): boost and wastegate of bank 1 and bank 2 side by side,
-bank 2 from its own engine unit. Diesels (B47, B57): boost and the dyno, no wastegate card (their turbo has variable
+bank 2 from its own engine unit. Diesels (B47, B57): boost and the dyno, no wastegate part (their turbo has variable
 vanes). A plug-in hybrid: the engine values while the engine runs. An electric car: the speed ring, runs, tyres and
 temperatures; no Boost or Dyno page. The engine is found from the car's own answers, never assumed; Settings,
 Demo car shows each layout.

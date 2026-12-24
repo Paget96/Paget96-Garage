@@ -37,8 +37,8 @@ FILMS = {
     'video': (['video_shots.js', '--film', '{out}'], '', 'p96_video/video.webp', 25),
     'activesound': (['activesound_shots.js', '--film', '{out}'], '', 'p96_activesound/activesound.webp', 25),
 }
-# app: the frame of its film that stands on the front page as docs/media/p96_<app>/front.webp (Exhaust: its Home cuts the car's roof, so the Filter page)
-FRONT = {'health': 0, 'datalog': 0, 'exhaust': 188, 'electric': 0, 'video': 0, 'activesound': 0}
+# app: the frame of its film that stands on the front page as docs/media/p96_<app>/front.webp
+FRONT = {'health': 0, 'datalog': 0, 'exhaust': 0, 'electric': 0, 'video': 0, 'activesound': 0}
 
 
 def front():

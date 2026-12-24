@@ -56,7 +56,7 @@ When every one of the car's signals answers with an error and no charge was read
 waiting for ever. Seat and wheel heating the car has not reported show as -- in Where the power goes, never as 0 kW,
 and a speed the car stopped sending more than 5 seconds ago no longer counts as driving.
 
-On a plug-in hybrid whose battery unit gives no charge for a minute, the Charge card shows the charge the car itself
+On a plug-in hybrid whose battery unit gives no charge for a minute, the Charge page shows the charge the car itself
 sends (Efficiencytainment2), marked "from the car, not confirmed". It is only shown: the range learning, the charge
 log and the other apps never use it, and the battery unit's own reading takes over again as soon as it answers.
 A plug-in hybrid's reason for an engine start and its coasting state are only written to the log as they change,
@@ -129,7 +129,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_electric/howto/read-only-and-the-car-sleeps.webp" width="400" alt="Read only, and the car sleeps"></td>
-<td><b>6. Read only, and the car sleeps</b><br><br>Electric only reads, with one exception you turn on yourself: a plug-in hybrid's driving mode (next page). When the car is locked and left, or parked for 3 minutes with the app unused for 10, it asks nothing, so the car can sleep. A charge done meanwhile shows at the next start.</td>
+<td><b>6. Read only, and the car sleeps</b><br><br>Electric only reads, with one exception you turn on yourself: a plug-in hybrid's driving mode (the next topic). When the car is locked and left, or parked for 3 minutes with the app unused for 10, it asks nothing, so the car can sleep. A charge done meanwhile shows at the next start.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_electric/howto/the-mode-switched-for-you.webp" width="400" alt="The mode, switched for you"></td>
@@ -141,7 +141,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.webp" width="400" alt="Demo data"></td>
-<td><b>9. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>9. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the word DEMO stands in amber at the foot of the menu on the left. Tap it (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the values stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.webp" width="400" alt="Send a report"></td>

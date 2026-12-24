@@ -153,8 +153,8 @@ const SPEEDS = [[1, 'Slow'], [2, 'Normal'], [3, 'Fast']];
 const INFO = {
     ambient: { label: 'Ambient light', title: 'Any colour on the ambient light', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), null, hsv((t * 40) % 360).concat([150])),
         text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\n' +
-            'Lines colours the door lines, the dash and the decor in one tap, Backlight the door pockets and handles; each region can still take its own colour after. A light the car lists without a name we know has a chip of its own, Other with its number.\n\n' +
-            'A single strip: tap it on the cabin without turning it. It gets a chip of its own, picked, and takes the next colour alone; a second tap on it gives it back to its region.\n\n' +
+            'Lines colours the door lines, the dash and the decor in one tap, Backlight the door pockets and handles; each region can still take its own colour after. A light the car lists without a name we know has an entry of its own, Other with its number.\n\n' +
+            'A single strip: tap it on the cabin without turning it. It gets an entry of its own, picked, and takes the next colour alone; a second tap on it gives it back to its region.\n\n' +
             'Fade goes slowly through 2 to 5 colours of your choice: tap a place under Fade through, then a colour above to fill it; + adds one, a second tap on the place picked takes it out. Slow, Normal or Fast; it is still about five writes a second, so it is soft rather than quick.\n\nPower follows the engine: a quarter of the brightness while rolling, all of it at full power, and toward red over 60 %. It shows once the car has sent its torque; not tried on a car yet.\n\nNight turns the ambient light off with one press; the next one brings the colour back. The interior lamps, the ambient light in the roof and the outside lights are not touched.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
@@ -1195,6 +1195,21 @@ const TOPICS = [
         // four looks, each put on in turn: its tile lit, its colours on a strip of cabin light under them
         const demo = [['Night drive', [[30, 80, 255], [150, 40, 255]]], ['Track', [[255, 30, 20], [255, 110, 0]]], ['Calm', [[120, 200, 255], [255, 245, 230]]], ['Winter', [[120, 200, 255]]]];
         const n = Math.floor(t / 1.5) % demo.length, tw = Math.min(170, (w - 60) / 4), x0 = x + (w - 4 * tw - 30) / 2, ty = y + h / 2 - 70;
+        if (UI.look.black) {
+            // the black look: the looks as the page lists them, one line each (name, its colours), a short line at the one on
+            const rw = Math.min(w - 80, 340), rx = x + (w - rw) / 2, rh = 40, top = y + Math.max(8, (h - 40 - demo.length * rh - 34) / 2);
+            demo.forEach((d, i) => {
+                const ry = top + i * rh, on = i === n;
+                if (on) cv.fillRect(rx - 12, ry + 10, 3, 20, UI.amb());
+                cv.text(d[0], rx, ry + 27, 18, UI.blackInk(on ? 1 : 0.82), { font: on ? 'bold' : 'label', literal: true });
+                d[1].forEach((c, k) => cv.circle(rx + rw - 10 - (d[1].length - 1 - k) * 24, ry + 20, 7, c.concat([255])));
+                cv.fillRect(rx, ry + rh - 1, rw, 1, UI.blackInk(0.12));
+            });
+            const cols2 = demo[n][1];
+            for (let k = 0; k < 40; k++) cv.roundRect(rx + k * rw / 40, top + demo.length * rh + 18, rw / 40 - 3, 4, 2, cols2[k % cols2.length].concat([230]));
+            cv.text('a tap puts the whole cabin on', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+            return;
+        }
         demo.forEach((d, i) => {
             const tx = x0 + i * (tw + 10), on = i === n;
             ctlFace(cv, tx, ty, tw, 84, on ? 'primary' : 'ctl');
@@ -1214,8 +1229,16 @@ const TOPICS = [
         if (k) ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars'].forEach((g) => { lit[g] = [30, 80, 255, 1.2]; });
         if (C3.hasSet && C3.hasSet('cabin')) C3.drawCar(cv, helpBox(x, y, w, h), C3.hasSet('cab45') ? { yaw: 35, elev: 45 } : { yaw: 0, pitch: 0 }, { cabin: true, lit, floor: false, fit: true });
         const bw = 110, bx = x + (w - bw) / 2, by = y + h - 82;
-        ctlFace(cv, bx, by, bw, 40, off ? 'primary' : 'ctl');
-        cv.text('Night', bx + bw / 2, by + 26, 17, off ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
+        if (UI.look.black) {
+            // the black look: Night as its line of the list, its state in words at the right
+            const rw = Math.min(w - 80, 250), rx = x + (w - rw) / 2;
+            cv.text('Night', rx, by + 26, 18, UI.blackInk(), { font: 'label', literal: true });
+            cv.text(off ? 'On' : 'Off', rx + rw, by + 26, 18, off ? UI.blackInk() : UI.blackInk(0.82), { font: off ? 'bold' : 'label', align: 'right', literal: true });
+            cv.fillRect(rx, by + 38, rw, 1, UI.blackInk(0.14));
+        } else {
+            ctlFace(cv, bx, by, bw, 40, off ? 'primary' : 'ctl');
+            cv.text('Night', bx + bw / 2, by + 26, 17, off ? C.onAccent : C.text, { font: 'bold', align: 'center', literal: true });
+        }
         cv.text(off ? 'the ambient light is off' : 'the colour you chose', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'On the Ambient page, Night turns the ambient light off with one press. The colour stays chosen and comes back with the next press, with any colour you pick, or once the car was locked and left.\n\nWith a favourite button: Settings, When the app opens: Night, then save Lights on that button.\n\nWith a wheel key: Settings, Night by a held key, and hold the key you want. Then standing still, hold it for 2 s.',
@@ -1245,10 +1268,12 @@ const TOPICS = [
         cv.arc(cx, cy - (open ? 72 : 60) * k, 15 * k, 23 * k, 270, 450, C.text);
         cv.roundRect(cx - 34 * k, cy - 60 * k, 68 * k, 50 * k, 10 * k, C.text);
         for (let i = 0; i < 4; i++) {
-            ctlFace(cv, cx + (i * 66 - 128) * k, cy + 14 * k, 58 * k, 58 * k, 'ctl');
+            // (the black look: no boxes, a short line under each digit's place)
+            if (UI.look.black) cv.roundRect(cx + (i * 66 - 122) * k, cy + 68 * k, 46 * k, 3, 1.5, UI.blackInk(0.45));
+            else ctlFace(cv, cx + (i * 66 - 128) * k, cy + 14 * k, 58 * k, 58 * k, 'ctl');
             if (i < n) cv.circle(cx + (i * 66 - 99) * k, cy + 43 * k, 9 * k, C.text);
         }
-        cv.roundRect(cx - 128 * k, cy + 88 * k, 256 * k, 10 * k, 4 * k, open ? [40, 200, 255, 255] : [90, 100, 116, 255]);
+        cv.roundRect(cx - 128 * k, cy + (UI.look.black ? 92 : 88) * k, 256 * k, (UI.look.black ? 4 : 10) * k, (UI.look.black ? 2 : 4) * k, open ? [40, 200, 255, 255] : UI.look.black ? UI.blackInk(0.2) : [90, 100, 116, 255]);
         cv.text(open ? 'the PIN is right' : 'a colour tapped: the PIN first', cx, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'Settings, PIN lock (off by default): choose a 4 digit PIN. From then on the first change after opening Lights asks for it, once until you leave the app.\n\nLooking around, Stop, Stop all, Night and The car\'s own colour never ask. What you set before goes on by itself.\n\nForgot the PIN on the pad turns the lock off after 30 minutes with the app running.',

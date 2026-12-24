@@ -8,9 +8,9 @@ is due, whether a tyre is losing air, the fluids, and one score from 0 to 100 th
 is kept, so you see when a fault came and went. Save a report before you clear faults, and show the whole thing
 to your mechanic as a QR code that any phone camera reads.
 
-Health shows only what your car reports: a page, card, chart line, setting or button appears once your car
+Health shows only what your car reports: a page, value, chart line, setting or button appears once your car
 answers it (found the first time, remembered for that car). A car without tyre pressure sensors has no Tyres page,
-and only the service items the car itself can reset get a Reset. The screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
+and only the service items the car itself can reset get a Reset. The screenshots use demo data (Demo data On, so DEMO stands in amber at the foot of the menu), which shows everything.
 
 ![Health working](../../docs/media/p96_health/health.webp)
 
@@ -64,11 +64,11 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Diagnose: Freeze, the 30 s up to your tap, one lane per value | ![](../../docs/media/p96_health/diagnose-freeze.png) |
 | Diagnose: the garage test, what you change, what answers it and what must stay the same | ![](../../docs/media/p96_health/diagnose-test.png) |
 | A reminder when something is due | ![](../../docs/media/p96_health/reminder.png) |
-| Info popup (every card has an (i)) | ![](../../docs/media/p96_health/popup.png) |
+| Info popup (every part has an (i)) | ![](../../docs/media/p96_health/popup.png) |
 | How to use | ![](../../docs/media/p96_health/help.png) |
 | Settings | ![](../../docs/media/p96_health/settings.png) |
 
-Every card's info popup is in [../../docs/media/p96_health/popups/](../../docs/media/p96_health/popups/).
+Every info popup is in [../../docs/media/p96_health/popups/](../../docs/media/p96_health/popups/).
 
 **What it reads from the car.** From the car's own broadcasts: engine speed, oil and coolant temperature, the
 12 V charge the battery sensor reports, the speed (Health counts the km it sees), the tyre pressures, the
@@ -159,7 +159,7 @@ with another version, What changed (History) names it, and the old one is kept w
 head unit only: they are in its log, and in Send a report only when you send one. Not yet tried on a car.
 When the car sends no tyre pressures for two and a half minutes while Health's screen is shown, Health reads them
 from the brake unit's tyre pressure function instead (a read only, at most every 2 minutes, each wheel's pressure,
-temperature and the pressure the car asks for); the card then says "read from DSC". A car whose unit says it has no
+temperature and the pressure the car asks for); the page then says "read from DSC". A car whose unit says it has no
 such values is not asked again. The layout of these values is not yet checked in one of our cars.
 The Tyres page's car from above also carries the engine oil, coolant and gearbox oil temperatures where they are, and
 each tyre's, in their state's colour (blue cold, green normal, amber high, red too hot); one the car never sent is not
@@ -183,7 +183,7 @@ A baseline, on the History page: Set a baseline takes a snapshot of the car as i
 which units answer, the resting voltage, the car's service items), kept on the head unit and never sent. After that
 the page counts what differs from it, and a tap lists only those, the worst first: a new fault, one gone (only when its
 unit answered), a unit that no longer answers, the score or the resting voltage moved, a service item now due.
-The Faults page's Car tab draws the car from above with every unit that answered the last scan as a dot where it
+The Faults page's Car view draws the car from above with every unit that answered the last scan as a dot where it
 roughly sits (green no faults, amber stored, red active) and the name and count on the units with faults; a tap opens
 that unit's faults. It reads nothing more for the picture.
 After each scan the Faults page says what is new, back, failed again or gone since the previous scan; a unit that
@@ -206,7 +206,7 @@ never by themselves:
   so Clear faults then asks for a new read first, and it asks for the ignition when that is off: switch it on without
   starting the engine (Start three times, foot off the brake), read again, then clear. A unit that refuses says why. A unit whose request the car did not take (its one diagnostic
   link was busy) is asked again after the others, up to twice; Health's own reads wait meanwhile and the other apps' give way.
-- **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way: UDS 31 01
+- **Clear info** (with Info memory chosen) empties the info memory of the units you tick, the same way: UDS 31 01
   0F 06 (RoutineControl, the routine BMW calls ClearSecondaryDTCMemory) to each ticked unit, in the default session,
   never to all units at once; the engine unit needs its own tick. The engine must stay off, the report is saved
   first. Info memory entries are notes the units keep, not faults; many come back after a few drives. A unit that
@@ -257,7 +257,7 @@ never by themselves:
   under load on a warm petrol engine, 0.08 richer than its target (only where the car gives the target), the fuel rail
   under 80 % of its target, the coolant at 115 °C or more. Each keeps every value of that moment and the samples of the
   20 s before it; the same thing again within 15 s is the same event. The last 200 are kept. All estimates.
-- The Drive check's Found card starts with one plain sentence per unit Health reads from: how fast it answers (late
+- The Drive check's Found list starts with one plain sentence per unit Health reads from: how fast it answers (late
   above 0.7 s a question on average, over its last 20 questions), how many questions it left unanswered, and values
   that cannot be right at all (a mixture far off lambda 1 on a warm petrol engine under load, boost at idle, oil cold
   with the coolant hot or the reverse, intake air much colder than outside, fuel pressure below half the engine's
@@ -334,7 +334,7 @@ gear, the forward g against the change of speed, temperatures that jump).
 **What it writes, and only these three.** Each only when you tap and confirm, with the engine off and the ignition on,
 never by itself:
 
-- **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way and after the same report. They
+- **Clear info** (with Info memory chosen) empties the info memory of the units you tick, the same way and after the same report. They
   are notes the units keep, not faults, and many come back after a few drives. Not tried on a car yet.
 
 <!-- howto -->
@@ -357,7 +357,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/read-the-score.webp" width="400" alt="Read the score"></td>
-<td><b>4. Read the score</b><br><br>The score sums up six checks, 100 is a car with nothing to look at. Green is fine, amber means look at it soon, red now.<br><br>Tap any card for what it checks and why. A stored fault lowers the score a little, an active one a lot.<br><br>Health reads the car only while this app is open.</td>
+<td><b>4. Read the score</b><br><br>The score sums up six checks, 100 is a car with nothing to look at. Green is fine, amber means look at it soon, red now.<br><br>Tap any value for what it checks and why. A stored fault lowers the score a little, an active one a lot.<br><br>Health reads the car only while this app is open.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/faults-stored-or-active.webp" width="400" alt="Faults: stored or active"></td>
@@ -389,7 +389,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.webp" width="400" alt="Demo data"></td>
-<td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the word DEMO stands in amber at the foot of the menu on the left. Tap it (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the values stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.webp" width="400" alt="Send a report"></td>

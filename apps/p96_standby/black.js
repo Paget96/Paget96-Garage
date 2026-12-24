@@ -137,11 +137,11 @@ module.exports = function (X) {
     }
     function glance(cv, v, st, act) {
         const cards = X.glanceCards(v, act, st && st.settings ? st.settings.clock : 'car'), r = room(), T0 = r.T0, B = r.B, L = r.L, R = r.R;
-        if (!cards.length) { waiting(cv, L, T0, R - L, B - T0, 'Waiting for the car', 'Cards appear as the car sends their values.'); return; }
+        if (!cards.length) { waiting(cv, L, T0, R - L, B - T0, 'Waiting for the car', 'Values appear as the car sends them.'); return; }
         const stats = cards.filter((c) => c.kind === 'stat').map(groupOf), words = cards.filter((c) => c.kind === 'word');
         const doors = words.filter((c) => c.raw && c.raw.doors)[0], side = words.filter((c) => c !== doors);
         // the row of figures at the foot, over the whole width; what does not fit there stands in the lane at the right
-        const vy = B - 100, shown = stats.length ? UI.valueRow(cv, stats, L, vy, R - L, null, 'sbg|') : [], rest = stats.slice(shown.length);
+        const vy = B - 100, shown = stats.length ? UI.valueRow(cv, stats, L, vy, R - L, null, 'sbg|', { measure: true }) : [], rest = stats.slice(shown.length);
         const foot = stats.length ? vy - 24 : B, lane0 = side.length || rest.length;
         const cw = lane0 ? Math.round((R - L) * 0.5) : R - L, x1 = L + cw + 40, rw = R - x1;
         // the car, and over it what it says about itself: is everything closed
@@ -156,6 +156,7 @@ module.exports = function (X) {
         }
         const ch = foot - y;
         if (ch >= 120) heroCar(cv, L + cw / 2, y + ch / 2 - 6, Math.min(cw * 0.7, ch * 1.7), 'frontR', {});
+        if (stats.length) UI.valueRow(cv, stats, L, vy, R - L, null, 'sbg|');   // after the car: its light on the floor must not lie over the words
         if (!lane0) return;
         const parts = [];
         side.forEach((c) => {

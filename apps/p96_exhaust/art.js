@@ -320,7 +320,9 @@ const ART = {
         cv.arc(cx, cy - (open ? 72 : 60) * k, 15 * k, 23 * k, 270, 450, C.text);
         cv.roundRect(cx - 34 * k, cy - 60 * k, 68 * k, 50 * k, 10 * k, C.text);
         for (let i = 0; i < 4; i++) {
-            cv.roundRect(cx + (i * 66 - 128) * k, cy + 14 * k, 58 * k, 58 * k, 10 * k, C.glassFill);
+            // (the black look: no boxes, a short line under each digit's place)
+            if (UI.look.black) cv.roundRect(cx + (i * 66 - 122) * k, cy + 68 * k, 46 * k, 3, 1.5, UI.blackInk(0.45));
+            else cv.roundRect(cx + (i * 66 - 128) * k, cy + 14 * k, 58 * k, 58 * k, 10 * k, C.glassFill);
             if (i < n) cv.circle(cx + (i * 66 - 99) * k, cy + 43 * k, 9 * k, C.text);
         }
         cv.text(open ? 'the PIN is right' : 'OPEN tapped: the PIN first', cx, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
@@ -398,6 +400,17 @@ const ART = {
     },
     engine(cv, x, y, w, h, t) {
         const cx = x + w / 2, cy = y + h / 2 + 20, r = 120, p = 0.5 + 0.45 * Math.sin(t * 1.3);
+        if (UI.look.black) {
+            // as the page shows it now: the number large and light with its unit, a fine level line under it, no ring
+            const num = R2(7000 * p), nw = cv.textWidth(num, 60, { font: 'light', literal: true }), lw = Math.min(w - 80, 300), lx = cx - lw / 2;
+            cv.text('Engine speed', lx, cy - 66, 15, UI.blackInk(0.82), { font: 'label' });
+            cv.text(num, lx, cy, 60, UI.blackInk(), { font: 'light', literal: true });
+            cv.text('rpm', lx + nw + 8, cy, 17, UI.blackInk(0.82), { font: 'label', literal: true });
+            cv.roundRect(lx, cy + 22, lw, 4, 2, UI.blackInk(0.22));
+            cv.roundRect(lx, cy + 22, lw * p, 4, 2, UI.levelInk());
+            cv.text('load ' + Math.round(30 + 60 * p) + ' %', lx, cy + 58, 15, UI.blackInk(0.82), { font: 'label', literal: true });
+            return;
+        }
         cv.arc(cx, cy, r - 8, r + 8, -135, 135, C.track, { round: true });
         cv.arc(cx, cy, r - 8, r + 8, -135, -135 + 270 * p, C.orange, { round: true });
         cv.text(R2(7000 * p), cx, cy + 18, 54, C.text, { font: 'num', align: 'center', literal: true });
@@ -410,9 +423,20 @@ const ART = {
         const holds = [step >= 6 ? false : step < 2, step >= 2, step >= 4, true];
         let won = -1;
         rows.forEach((r, i) => {
-            const yy = y + Math.min(50, Math.max(0, h - 346)) + i * 72, h1 = holds[i];
+            // (the black look in a low room: the lines move closer, so the last one stays clear of the words under them)
+            const top0 = Math.min(50, Math.max(0, h - 346)), pitch = UI.look.black ? Math.max(58, Math.min(72, (h - 40 - top0) / rows.length)) : 72;
+            const yy = y + top0 + i * pitch, h1 = holds[i];
             if (h1 && won < 0) won = i;
             const lit = won === i;
+            if (UI.look.black) {
+                // a list as on the page: no boxes and no pills; the rule that wins carries the short line of the ambient
+                // light, what each does stands as a word at the right
+                if (lit) cv.roundRect(x + 30, yy + 8, 3, 42, 1.5, UI.amb(1, true));
+                cv.text((i + 1) + '  ' + UI.litText(r[0]), x + 46, yy + 26, 17, UI.blackInk(h1 ? 1 : 0.7), { font: 'label', literal: true });
+                cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + 46, yy + 49, 15, lit ? UI.stateInk('ok') : UI.blackInk(0.7), { literal: true });
+                cv.text(r[1], x + w - 36, yy + 36, 15, UI.blackInk(lit ? 1 : 0.7), { font: 'label', align: 'right' });
+                return;
+            }
             cv.roundRect(x + 30, yy, w - 60, 58, 18, lit ? [70, 210, 130, 40] : [255, 255, 255, 10]);
             if (lit) cv.strokeRoundRect(x + 30, yy, w - 60, 58, 18, 1.5, [70, 210, 130, 120]);
             // the name, and under it what the rule does now (beside it, the two ran into each other on a narrow card)

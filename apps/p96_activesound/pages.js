@@ -56,7 +56,7 @@ function said(st) {
 
 /* ---------- the illustrations (draw(cv, x, y, w, h, t), t in seconds) ---------- */
 
-const foot = (cv, x, y, w, h, s) => { const fl = UI.fitLines(cv, s, 15, lit, w - 40); fl.lines.forEach((ln, i) => cv.text(ln, x + w / 2, y + h - 18 - (fl.lines.length - 1 - i) * fl.pitch, fl.size, C.dim, ctr)); };
+const foot = (cv, x, y, w, h, s) => { const fl = UI.fitLines(cv, s, 15, lit, w - 40); fl.lines.forEach((ln, i) => cv.text(ln, x + w / 2, y + h - 18 - (fl.lines.length - 1 - i) * fl.pitch, fl.size, UI.look.black ? UI.blackInk(0.82) : C.dim, ctr)); };
 function engineArt(cv, x, y, w, h, t, first) {
     const e = M.ENGINES[(Math.floor(t / 3) + (first || 0)) % M.ENGINES.length];
     Art.engine(cv, x + w * 0.12, y + 40, w * 0.76, h - 130, e, t * 0.7, { heat: 0.9 });
@@ -65,6 +65,19 @@ function engineArt(cv, x, y, w, h, t, first) {
 }
 /** The eight as a small table, the choice going from one to the next. */
 function chooseArt(cv, x, y, w, h, t) {
+    if (UI.look.black) {
+        // as the Engine page has them now: the names in two columns, the chosen one marked with the short line of the
+        // ambient light, and that engine large beside them
+        const on = Math.floor(t / 1.5) % 8, lw = Math.round(w * 0.56), cw = lw / 2, rows = 4, top = y + 24, rh = Math.min(46, (h - 110) / rows);
+        M.ENGINES.forEach((e, i) => {
+            const tx = x + 26 + Math.floor(i / rows) * cw, ty = top + (i % rows) * rh;
+            if (i === on) cv.roundRect(tx - 10, ty + 8, 3, rh - 16, 1.5, UI.amb(1, true));
+            UI.fitText(cv, e.name, tx, ty + rh / 2 + 6, 15, UI.blackInk(i === on ? 1 : 0.7), { font: 'label' }, cw - 20);
+        });
+        Art.engine(cv, x + lw + 10, top, w - lw - 30, rows * rh, M.ENGINES[on], t * 0.7, { heat: 0.9, steel: UI.look.day ? [52, 66, 88] : undefined, ring: UI.look.day ? [236, 240, 246] : undefined });
+        foot(cv, x, y, w, h, 'one tap, also while it plays');
+        return;
+    }
     const g = 10, tw = (w - 60 - g * 3) / 4, th = (h - 120) / 2, on = Math.floor(t / 1.5) % 8;
     M.ENGINES.forEach((e, i) => {
         const tx = x + 30 + (i % 4) * (tw + g), ty = y + 30 + Math.floor(i / 4) * (th + g);
@@ -92,7 +105,8 @@ function quietArt(cv, x, y, w, h, t) {
     const items = ['Phone', 'Reverse', 'Voice'], k = Math.floor(t / 1.6) % 4, cw = (w - 80) / 3;
     items.forEach((s, i) => {
         const on = k === i, cx = x + 40 + cw * (i + 0.5), cy = y + h * 0.3;
-        cv.circle(cx, cy, 34, on ? UI.withAlpha(C.blue, 0.35) : UI.withAlpha(C.text, 0.07));
+        if (UI.look.black) { if (on) cv.arc(cx, cy, 32.5, 34, 0, 360, UI.amb(1, true)); }      // no filled discs: a fine ring round the one that is on
+        else cv.circle(cx, cy, 34, on ? UI.withAlpha(C.blue, 0.35) : UI.withAlpha(C.text, 0.07));
         if (i === 0) {
             const c = on ? C.blue : C.dim;
             cv.strokeRoundRect(cx - 11, cy - 19, 22, 38, 5, 3, c);
@@ -108,6 +122,17 @@ function quietArt(cv, x, y, w, h, t) {
     foot(cv, x, y, w, h, 'quiet at once, back a moment after');
 }
 function tuneArt(cv, x, y, w, h, t) {
+    if (UI.look.black) {
+        // the three sliders of Setup: a name, its value and the line with its knob
+        ['Volume', 'Tone', 'Crackle'].forEach((s, i) => {
+            const cy = y + 62 + i * Math.min(92, (h - 130) / 2.2), p = 0.5 + 0.35 * Math.sin(t * 0.8 + i * 2);
+            cv.text(s, x + 30, cy - 26, 15, UI.blackInk(0.82), { font: 'label' });
+            cv.text(Math.round(p * 20) * 5 + ' %', x + w - 30, cy - 26, 15, UI.blackInk(), { font: 'label', align: 'right', literal: true });
+            UI.slideArt(cv, x + 30, cy, w - 60, p, true);
+        });
+        foot(cv, x, y, w, h, 'crackle comes when you lift off');
+        return;
+    }
     ['Volume', 'Tone', 'Crackle'].forEach((s, i) => {
         const cy = y + 50 + i * (h - 130) / 2.4, p = 0.5 + 0.35 * Math.sin(t * 0.8 + i * 2), x0 = x + w * 0.38, lw = w * 0.5;
         cv.text(s, x + 40, cy + 6, 19, C.text, { font: 'label' });
@@ -118,6 +143,7 @@ function tuneArt(cv, x, y, w, h, t) {
 }
 function switchArt(cv, x, y, w, h, t) {
     const on = t % 4 > 2;
+    if (UI.look.black) { BLACK.power(cv, x + w / 2, y + h * 0.42, Math.min(70, h * 0.2), on, on ? 0.4 + 0.4 * Math.abs(Math.sin(t * 5)) : 0); foot(cv, x, y, w, h, 'off after every start of the car'); return; }
     Art.power(cv, x + w / 2, y + h * 0.42, Math.min(80, h * 0.24), on, on ? 0.4 + 0.4 * Math.abs(Math.sin(t * 5)) : 0);
     foot(cv, x, y, w, h, 'off after every start of the car');
 }
@@ -238,7 +264,7 @@ const TOPICS = [
         text: 'The app writes nothing to the car\'s control units and changes no coding. It asks the head unit to play a sound and gives the speakers back when it is off. It never sets the car\'s volume.\n\n' +
             'Pedestrians and other drivers do not hear it: it plays only inside.' },
     // the shared topic without its Demo car line: the demo here is the same for every engine
-    Object.assign({}, UI.DEMO_TOPIC, { text: UI.DEMO_TOPIC.text.replace(/ Demo car, in Settings[^.]*\./, '') }),
+    UI.demoTopic({ car: false }),
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 

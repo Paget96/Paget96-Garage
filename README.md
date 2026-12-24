@@ -60,8 +60,8 @@ head-up display, the lights, the recorder of a fault. A short press stays the bu
 
 ### Day and night
 
-Every app follows the car's own day and night. After dark the clock dims, the head-up display goes calm and the
-cabin's light can too.
+Every page has a light version and a dark one, and changes over with the car's own day and night. After dark the clock
+dims, the head-up display goes calm and the cabin's light can too.
 
 | By day | By night |
 |---|---|
@@ -69,7 +69,7 @@ cabin's light can too.
 
 ### One look, in the colour of your cabin
 
-- **BMW's newest look on the cars we already drive**, a design of our own after Operating System X, up to 60 fps.
+- **A look of our own**: your car large and lit in the middle, the values open beside it, no boxes, up to 60 fps. By day it is light.
 - **It takes the colour of your ambient light**, live. Green, amber and red never change, because they mean something.
 - **Only what your car has.** Three cylinders to a V8, diesel, plug-in hybrid or electric, found from the car's own answers.
 - **Set once, for all apps**: theme, colour, units and language, English or Russian.
@@ -87,7 +87,7 @@ cabin's light can too.
 <a id="p96_health"></a>
 ### <img src="apps/p96_health/icon.png" width="34" align="top" alt=""> Health
 
-<a href="apps/p96_health/README.md"><img src="docs/media/p96_health/front.webp" width="100%" alt="Health, Overview: one score for the whole car"></a>
+<a href="apps/p96_health/README.md"><img src="docs/media/p96_health/front.webp" width="100%" alt="Health, Status: the car with its tyres, what to do next and the values under it"></a>
 
 **The whole car in one score.** Faults, the 12 V battery, service, tyres, oil and messages, and a report your mechanic
 opens from a QR code.
@@ -149,7 +149,7 @@ Tried in a car: the ambient colours, in a G20 (iDrive 7) and a BMW XM (iDrive 8)
 <a id="p96_exhaust"></a>
 ### <img src="apps/p96_exhaust/icon.png" width="34" align="top" alt=""> Exhaust
 
-<a href="apps/p96_exhaust/README.md"><img src="docs/media/p96_exhaust/front.webp" width="100%" alt="Exhaust, Filter: the particulate filter, its regeneration and the last five"></a>
+<a href="apps/p96_exhaust/README.md"><img src="docs/media/p96_exhaust/front.webp" width="100%" alt="Exhaust, Home: the flap open, the car from behind, the rules that move it"></a>
 
 **The flap your way, and the filter explained.** AUTO, OPEN or CLOSE, by your own rules or from a button you hold, also while you drive.
 
@@ -241,7 +241,7 @@ New: not tried in a car yet.
 <a id="p96_video"></a>
 ### <img src="apps/p96_video/icon.png" width="34" align="top" alt=""> Video
 
-<a href="apps/p96_video/README.md"><img src="docs/media/p96_video/front.webp" width="100%" alt="Video, My links: links as tiles, each goes on where you stopped"></a>
+<a href="apps/p96_video/README.md"><img src="docs/media/p96_video/front.webp" width="100%" alt="Video, My links: each link goes on where you stopped"></a>
 
 **Your videos in the car.** Files, live streams, lists, a USB stick and YouTube. A link comes from your phone by a QR code.
 
@@ -333,7 +333,7 @@ These apps run on a rooted head unit. Rooting and installing third-party softwar
 risk and may affect your warranty. The apps only read data the car already reports, except where
 an app's own section names a write. Do not use them in a way that distracts you while driving.
 Paget96 Garage is not affiliated with, endorsed by or connected to BMW AG. BMW, iDrive and BMW Operating
-System X are trademarks of BMW AG; our look is our own design after BMW's newest system.
+System X are trademarks of BMW AG; our look is a design of our own.
 
 ## License
 

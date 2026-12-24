@@ -22,6 +22,7 @@ let clock = Date.UTC(2026, 10, 26, 18, 40);
 Date.now = () => clock;
 
 const UI = require('../lib/ui');
+UI.setBlack(true, true);
 // GARAGE_LAYOUT=standard: the pages as the Standard layout draws them (the car's own title and clock above them)
 if (process.env.GARAGE_LAYOUT) UI.setLayout(process.env.GARAGE_LAYOUT);
 const R = require('../lib/report');

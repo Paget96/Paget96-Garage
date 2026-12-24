@@ -33,6 +33,8 @@ const APPS = {
     p96_roadconditions: () => withReport(app('p96_roadconditions', 'pages').TOPICS),
     p96_standby: () => withReport(app('p96_standby', 'pages').TOPICS),
 };
+// the words and the picture the page itself shows (lib/ui.js howToBlack: a topic's `black` part wins)
+const shown = (tp) => (tp.black && UI.look.black ? Object.assign({}, tp, tp.black) : tp);
 const nameOf = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', id, 'app.json'), 'utf8')).name;
 const none = () => {};
 
@@ -83,7 +85,7 @@ function artFrames(tp, dir) {
             const t = from + i / ART.fps + q / 4 / ART.fps;
             VT += 25;
             rec = UI.shotRec(Recorder);
-            rec.fillRect(0, 0, UI.W, 700, UI.look.theme === 'light' ? '#eef2f7' : '#0b2a5c');
+            rec.fillRect(0, 0, UI.W, 700, UI.look.theme === 'light' ? '#eef2f7' : UI.look.black ? '#141a26' : '#0b2a5c');
             tp.draw(UI.boxed(rec, ART.x, ART.y, ART.w, ART.h), ART.x, ART.y, ART.w, ART.h, t);
             if (q === 0 && i >= 0) png(rec, path.join(dir, String(i).padStart(4, '0') + '.png'));
         }
@@ -98,10 +100,10 @@ if (require.main === module) {
     const [what, a, b] = process.argv.slice(2);
     if (what === 'topics') {
         const out = {};
-        Object.keys(APPS).forEach((id) => { out[id] = APPS[id]().map((tp) => ({ title: tp.title, text: tp.text, note: tp.note || '', moves: moves(tp) })); });
+        Object.keys(APPS).forEach((id) => { out[id] = APPS[id]().map(shown).map((tp) => ({ title: tp.title, text: tp.text, note: tp.note || '', moves: moves(tp) })); });
         console.log(JSON.stringify(out, null, 1));
     } else if (what === 'art') {
-        (b ? [b] : Object.keys(APPS)).forEach((id) => APPS[id]().forEach((tp) => artFrames(tp, path.join(a, SHARED.indexOf(tp.title) >= 0 ? 'shared' : id, slug(tp.title)))));
+        (b ? [b] : Object.keys(APPS)).forEach((id) => APPS[id]().map(shown).forEach((tp) => artFrames(tp, path.join(a, SHARED.indexOf(tp.title) >= 0 ? 'shared' : id, slug(tp.title)))));
     } else if (what === 'sheet') {
         fs.mkdirSync(a, { recursive: true });
         Object.keys(APPS).forEach((id) => { const topics = APPS[id](); topics.forEach((tp, i) => { for (let q = 0; q < 60; q++) { VT += 33; frame(id, topics, i, (VT - START) / 1000); } png(frame(id, topics, i, (VT - START) / 1000), path.join(a, id + '-' + (i + 1) + '.png')); }); });

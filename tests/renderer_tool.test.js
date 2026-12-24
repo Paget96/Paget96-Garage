@@ -117,7 +117,7 @@ check('every Garage app requires it at the tool\'s version, so the Store install
 });
 check('new contents have a new version: a car that has this version is never offered other files under the same number', () => {
     // after new files: raise the version in component.json and in every app's requires, then put both here
-    const RELEASED = { version: '0.3.15', sha256: 'af4548763fe3e79f5e92211b06fff00fc878bd844245232fb77c37863ae77944' };
+    const RELEASED = { version: '0.3.16', sha256: 'b5d75fe22d861e38b0c6dfabdeeff8ab1c7ac9ecc3d47b782e27639f9da86ee2' };
     const h = require('crypto').createHash('sha256');
     ['p96-renderd', 'garage_car.bin', 'garage_cabin.bin', 'garage_drift.bin'].forEach((f) => h.update(fs.readFileSync(path.join(PRE, f))));
     assert.deepStrictEqual({ version: comp.version, sha256: h.digest('hex') }, RELEASED);

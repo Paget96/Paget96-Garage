@@ -237,7 +237,7 @@ shot('drift', 300);
 }
 m.ui.page = 'Runs';
 while (!(m.log().state === 'ready' && m.demo.phase === 'idle')) run(50);
-press('p96button|dllights');
+press('dllights');
 while (m.lights.phase !== 'hold') run(50);
 shot('start-lights', 100);
 while (m.lights.phase !== 'done') { run(16); frame(); }
@@ -263,9 +263,9 @@ m.ui.logCompare = true; shot('compare'); m.ui.logCompare = false;
     const settle = p[0] === 'wastegate' ? ((5.5 - ((VT - START) / 1000) % 9) + 18) % 9 * 1000 : p[3];
     m.ui.page = page(p[1]); UI.openInfo(INFO[p[0]]); shot(p[2], settle); UI.closeInfo(); run(400);
 });
-// How to use and Settings (topic 0 is Warm-up, 8 Boost)
+// How to use and Settings (topic 0 is Warm-up)
 m.ui.view = 'help'; m.ui.topic = 0; shot('help', 2600);
-m.ui.topic = 8; shot('help-boost', 3000);
+m.ui.topic = require(path.join(APP, 'info')).TOPICS.findIndex((tp) => tp.title === 'Boost'); shot('help-boost', 3000);
 m.ui.view = 'settings'; shot('settings');
 m.ui.view = 'main'; m.ui.page = 'Now';
 // Warm-up after a cold start: the demo's fluids set cold, 40 s of warming for the pace, then put back as they were

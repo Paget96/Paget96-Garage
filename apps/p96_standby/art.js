@@ -30,13 +30,16 @@ function slotsArt(cv, x, y, w, h, t) {
     const fresh = (t % 1.6) / 1.6;
     sl.slots.forEach((q, i) => {
         const bx = x0 + q.x;
-        if (q.ch !== ':') cv.strokeRoundRect(bx, cy - 70, q.w, 140, 14, 2, K.DARK);
+        // (the black look: the clock's own light digits, no boxes; a fine line under each slot shows its width)
+        if (q.ch !== ':' && !UI.look.black) cv.strokeRoundRect(bx, cy - 70, q.w, 140, 14, 2, K.DARK);
         const isNew = i === 4 && fresh < 0.3;
-        cv.text(q.ch, bx + q.w / 2, cy + 38, 110, isNew ? C.amber : C.text, { font: 'num', align: 'center', literal: true });
+        if (UI.look.black) cv.text(q.ch, bx + q.w / 2, cy + 38, 110, isNew ? UI.stateInk('warm') : UI.blackInk(), { font: 'light', align: 'center', literal: true });
+        else cv.text(q.ch, bx + q.w / 2, cy + 38, 110, isNew ? C.amber : C.text, { font: 'num', align: 'center', literal: true });
     });
     for (let i = 0; i < 4; i++) {
         const q = sl.slots[i < 2 ? i : i + 1];
-        cv.line(x0 + q.x + 10, cy + 92, x0 + q.x + q.w - 10, cy + 92, 4, C.orange);
+        if (UI.look.black) cv.roundRect(x0 + q.x + 6, cy + 70, q.w - 12, 2, 1, UI.amb(1, true));
+        else cv.line(x0 + q.x + 10, cy + 92, x0 + q.x + q.w - 10, cy + 92, 4, C.orange);
     }
     cv.text('every digit has a slot of the same width', cx, y + h - 26, 15, C.dim, lit);
 }
@@ -76,6 +79,18 @@ function menuArt(cv, x, y, w, h, t) {
     const ph = t % 7, cx = x + w / 2;
     const a = ph < 0.8 ? 0 : ph < 1.1 ? (ph - 0.8) / 0.3 : ph < 5 ? 1 : Math.max(0, 1 - (ph - 5) / 0.8);
     const top = y + 40, col = (c) => M.mixColour(UI.tint('#06102a'), c, a);
+    if (UI.look.black) {
+        // the menu is on the left now: its rows fade away and come back, the clock stays
+        const mx = x + 34, my = y + Math.max(40, h / 2 - 90);
+        if (a > 0.02) for (let i = 0; i < 4; i++) {
+            if (i === 0) cv.roundRect(mx - 12, my + i * 40 - 9, 3, 18, 1.5, UI.withAlpha(UI.amb(1, true), a));
+            cv.roundRect(mx, my + i * 40 - 4, [80, 62, 96, 70][i], 8, 4, UI.withAlpha(UI.blackInk(), (i === 0 ? 0.85 : 0.3) * a));
+        }
+        cv.text('21:47', cx + 50, y + h / 2 + 14, 84, UI.blackInk(), { font: 'light', align: 'center', literal: true });
+        if (ph < 1.1) { const r = 14 + 30 * (ph / 1.1); cv.arc(cx + 150, y + h / 2 + 60, r - 2, r, 0, 360, UI.withAlpha(UI.blackInk(), 0.7 * (1 - ph / 1.1))); }
+        cv.text(a > 0.5 ? 'tap: the menu is back' : 'after a few seconds only the clock stays', cx, y + h - 26, 15, UI.blackInk(0.82), lit);
+        return;
+    }
     cv.roundRect(x + 30, top, w - 60, 46, 23, col('#24272e'));
     cv.roundRect(x + 140, top + 6, 90, 34, 17, col(C.orange));
     cv.circle(x + w - 70, top + 23, 16, col('#24272e'));
@@ -97,10 +112,12 @@ function iceArt(cv, x, y, w, h, t) {
     const risk = M.iceRisk(temp), c = risk.level === 'none' ? C.green : risk.level === 'possible' ? C.blue : '#a0d2ff';
     cv.line(cx, bot, cx, yOf(temp), 12, c);
     cv.circle(cx, bot + 8, 20, c);
-    cv.line(cx + 22, yOf(3), cx + 60, yOf(3), 2.5, C.amber);
-    cv.text('3 °C', cx + 70, yOf(3) + 5, 15, C.amber, { literal: true });
-    cv.line(cx + 22, yOf(0), cx + 60, yOf(0), 2.5, K.GREY);
-    cv.text('0 °C', cx + 70, yOf(0) + 5, 15, UI.look && UI.look.day ? UI.tint('#56657f') : K.GREY, { literal: true });
+    // in a narrow picture the two marks stand left of the tube: on its right they met the ice crystal
+    const lf = w < 640, m0 = lf ? cx - 60 : cx + 22, m1 = lf ? cx - 22 : cx + 60, mt = lf ? cx - 68 : cx + 70, ma = lf ? 'right' : 'left';
+    cv.line(m0, yOf(3), m1, yOf(3), 2.5, C.amber);
+    cv.text('3 °C', mt, yOf(3) + 5, 15, C.amber, { align: ma, literal: true });
+    cv.line(m0, yOf(0), m1, yOf(0), 2.5, K.GREY);
+    cv.text('0 °C', mt, yOf(0) + 5, 15, UI.look && UI.look.day ? UI.tint('#56657f') : K.GREY, { align: ma, literal: true });
     const ix = x + w - 170, iy = y + h / 2 - 20, g = risk.level === 'none' ? 0 : risk.level === 'possible' ? 0.6 : 1;
     cv.line(x + w - 300, iy + 90, x + w - 40, iy + 90, 6, '#46494f');
     if (g > 0) {
@@ -229,6 +246,21 @@ function heatArt(cv, x, y, w, h, t) {
 function keyArt(cv, x, y, w, h, t) {
     const ph = t % 6, down = ph > 0.8 && ph < 3, p = down ? Math.min(1, (ph - 0.8) / 2) : 0, next = ph >= 3 && ph < 5.6;
     const wx = x + 170, wy = y + h / 2 - 10, px = x + w - 330, py = wy - 80;
+    if (UI.look && UI.look.black) {
+        // the black look: the wheel as fine lines at the left, beside it what the screen shows: the time, then the page after it
+        const r = Math.min(70, w * 0.15), ax = x + Math.max(r + 24, w * 0.24), ink = UI.blackInk(0.45), tx = x + w * 0.7;
+        cv.arc(ax, wy, r - 2, r, 0, 360, ink);
+        cv.strokeRoundRect(ax - r * 0.42, wy - r * 0.3, r * 0.84, r * 0.66, 10, 2, ink);
+        cv.line(ax - r, wy, ax - r * 0.42, wy, 2, ink); cv.line(ax + r * 0.42, wy, ax + r, wy, 2, ink); cv.line(ax, wy + r * 0.36, ax, wy + r, 2, ink);
+        cv.circle(ax - r * 0.72, wy, 8, down ? UI.stateInk('warm') : UI.blackInk(0.7));
+        if (p > 0) cv.arc(ax - r * 0.72, wy, 13, 16, -90, -90 + 360 * p, UI.stateInk('warm'), { round: true });
+        if (next) {
+            cv.text(UI.litText('Glance'), tx, wy - 26, 17, UI.blackInk(0.82), { font: 'label', align: 'center', literal: true });
+            cv.text('12.6 V', tx, wy + 22, 40, UI.blackInk(), { font: 'light', align: 'center', literal: true });
+        } else cv.text('21:47', tx, wy + 20, 56, UI.blackInk(), { font: 'light', align: 'center', literal: true });
+        cv.text(down ? 'hold for 2 s' : next ? 'the next page' : 'a key you pick', x + w / 2, y + h - 26, 15, down || next ? UI.stateInk('warm') : UI.blackInk(0.82), lit);
+        return;
+    }
     cv.arc(wx, wy, 96, 106, 0, 360, K.GREY);
     cv.roundRect(wx - 44, wy - 30, 88, 66, 18, K.DARK);
     cv.line(wx - 100, wy, wx - 44, wy, 10, K.GREY);

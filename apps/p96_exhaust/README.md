@@ -10,7 +10,7 @@ anything on the car. A Setup page records what your exhaust has, and the drawing
 
 Exhaust shows only what your car reports: the Flap pages appear when the engine unit answers for an electric
 flap, the filter pages when it reports soot or load, and a rule can only use a value your car sends. The
-screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
+screenshots use demo data (Demo data On, so DEMO stands in amber at the foot of the menu), which shows everything.
 
 ![Exhaust working](../../docs/media/p96_exhaust/exhaust.webp)
 
@@ -39,7 +39,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 |---|---|
 | Home: the flap in words, AUTO, OPEN, CLOSE, three live values (the app opens here) | ![](../../docs/media/p96_exhaust/home.png) |
 | More, Exhaust path: engine to tail pipe, live | ![](../../docs/media/p96_exhaust/now.png) |
-| Flap, Rules: a tile per rule with its switch, the top rule that holds wins | ![](../../docs/media/p96_exhaust/flap.png) |
+| Flap, Rules: a row per rule with its switch, the top rule that holds wins | ![](../../docs/media/p96_exhaust/flap.png) |
 | Flap: a car with two flaps | ![](../../docs/media/p96_exhaust/flap-two.png) |
 | Flap: add a rule | ![](../../docs/media/p96_exhaust/rule-new.png) |
 | Flap: change a rule, with an "and" | ![](../../docs/media/p96_exhaust/rule-edit.png) |
@@ -53,7 +53,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | History: 8 weeks of the filter | ![](../../docs/media/p96_exhaust/history.png) |
 | Setup: what your exhaust has, a choice per part as in the car's own setup | ![](../../docs/media/p96_exhaust/setup.png) |
 | How the app commands the flap | ![](../../docs/media/p96_exhaust/arm.png) |
-| Info popup (every card has an (i)) | ![](../../docs/media/p96_exhaust/popup.png) |
+| Info popup (every part has an (i)) | ![](../../docs/media/p96_exhaust/popup.png) |
 | How to use | ![](../../docs/media/p96_exhaust/help.png) |
 | PIN lock: the pad OPEN brings up while it is locked | ![](../../docs/media/p96_exhaust/pin.png) |
 | Settings: the flap by a held wheel key | ![](../../docs/media/p96_exhaust/settings-key.png) |
@@ -61,7 +61,7 @@ screenshots use demo data (Demo data On, so the header shows the amber DEMO pill
 | What the flap did after the hold | ![](../../docs/media/p96_exhaust/key-sign.png) |
 | Settings | ![](../../docs/media/p96_exhaust/settings.png) |
 
-Every card's info popup is in [docs/media/p96_exhaust/popups/](../../docs/media/p96_exhaust/popups/).
+Every info popup is in [docs/media/p96_exhaust/popups/](../../docs/media/p96_exhaust/popups/).
 
 ## The flap and its rules
 
@@ -112,8 +112,8 @@ identifiers of its own: there Exhaust asks for the soot, ash, load and temperatu
 status and its km counters, the standard engine load, and the pressure across the filter where the car does not
 answer the standard OBD request for it (read on one G05 40d only). The soot the unit kept from the start and the end of
 its last regeneration goes with the car's own Last one on the Filter page, and the filter life left that the unit counts
-takes the place of the app's own estimate on the ash card (both read on the same car only). The litres in the AdBlue
-tank, asked from the SCR unit and not the engine unit, go on the AdBlue card's line (not read on a car of ours yet).
+takes the place of the app's own estimate on the ash line (both read on the same car only). The litres in the AdBlue
+tank, asked from the SCR unit and not the engine unit, go on the AdBlue line (not read on a car of ours yet).
 On a diesel whose engine unit answers, an Engine page shows the rail pressure, the boost, the EGR valve and the air mass
 a stroke, each with what the unit asks for, the injectors' quantity corrections (the largest and its cylinder, in firing
 order), the fuel since the last regeneration and the km since it on a bar with the car's average and the longest the app
@@ -301,7 +301,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.webp" width="400" alt="Demo data"></td>
-<td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>12. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the word DEMO stands in amber at the foot of the menu on the left. Tap it (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the values stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_exhaust/howto/which-cars.webp" width="400" alt="Which cars"></td>

@@ -14,6 +14,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 const words = (cv, s, cx, y, c, size, bold) => cv.text(s, cx, y, size || 16, c || C.soft, { align: 'center', font: bold ? 'bold' : 'label', literal: true });
 const face = (cv, x, y, w, h, on) => { cv.roundRect(x, y, w, h, 10, UI.withAlpha(C.text, on ? 0.13 : 0.07)); if (on) cv.strokeRoundRect(x, y, w, h, 10, 2, C.accent); };
+/** A line of a list: in the black look a hairline under it and a short line at the one marked, else a face. */
+const listRow = (cv, x, y, w, h, on) => { if (!UI.look.black) return face(cv, x, y, w, h, on); cv.fillRect(x, y + h, w, 1, UI.blackInk(0.12)); if (on) cv.fillRect(x, y + 8, 3, h - 16, UI.amb()); };
 /** A finger on the screen: a ring that closes as it presses. */
 function finger(cv, x, y, down) {
     cv.circle(x, y, 13, UI.withAlpha(C.text, 0.25 + 0.4 * down));
@@ -48,6 +50,12 @@ function dscArt(cv, x, y, w, h, t) {
     const at = (i) => x + 12 + i * (bw + gap);
     names.forEach((s, i) => {
         const on = i === mode, dim = moving && i > 0 && !on;
+        // the black look: the three states as words, a line under the one that is on
+        if (UI.look.black) {
+            words(cv, s, at(i) + bw / 2, by + 35, UI.blackInk(on ? 1 : dim ? 0.45 : 0.82), 19, on);
+            if (on) cv.fillRect(at(i) + bw / 2 - 24, by + 48, 48, 3, UI.amb());
+            return;
+        }
         cv.roundRect(at(i), by, bw, bh, 12, on ? C.accent : UI.withAlpha(C.text, dim ? 0.04 : 0.1));
         words(cv, s, at(i) + bw / 2, by + 35, on ? C.onAccent : dim ? C.dim : C.text, 19, on);
     });
@@ -90,8 +98,8 @@ function clipsArt(cv, x, y, w, h, t) {
     const p = t % 8, px = x + 16, pw = w - 32, ph = Math.min(130, h * 0.36), py = y + 52, base = py + ph, hit = 3.2, lim = 0.8;
     const g = (s) => { const u = s - hit, q = Math.abs(u) < 0.5 ? Math.cos(u * Math.PI) : 0; return clamp(0.16 + 0.1 * Math.sin(s * 5) + 0.06 * Math.sin(s * 11) + q * 0.82, 0.02, 1.1); };
     const now = Math.min(p, 4.4), ty = base - ph * lim / 1.15, saved = p > 4.4;
-    cv.roundRect(px - 8, py - 8, pw + 16, ph + 16, 10, UI.withAlpha(C.text, 0.06));
-    if (saved) cv.roundRect(px - 8, py - 8, pw + 16, ph + 16, 10, UI.withAlpha(C.green, 0.12 * clamp((p - 4.4) * 3, 0, 1)));
+    if (UI.look.black) cv.fillRect(px - 8, base + 8, pw + 16, 1, UI.blackInk(0.16)); else cv.roundRect(px - 8, py - 8, pw + 16, ph + 16, 10, UI.withAlpha(C.text, 0.06));
+    if (saved && !UI.look.black) cv.roundRect(px - 8, py - 8, pw + 16, ph + 16, 10, UI.withAlpha(C.green, 0.12 * clamp((p - 4.4) * 3, 0, 1)));
     for (let X = 0; X < pw; X += 16) cv.line(px + X, ty, px + X + 7, ty, 1.5, UI.withAlpha(C.amber, 0.8));
     const pts = [];
     for (let i = 0; i <= 70; i++) { const s = now - 4 + i / 70 * 4; pts.push([px + pw * i / 70, base - ph * g(s) / 1.15]); }
@@ -102,7 +110,7 @@ function clipsArt(cv, x, y, w, h, t) {
     const ry = base + 34, rh = 54, k = ease((p - 4.4) / 0.6);
     if (k > 0) {
         cv.alpha(k);
-        face(cv, px - 8, ry + (1 - k) * 18, pw + 16, rh, true);
+        listRow(cv, px - 8, ry + (1 - k) * 18, pw + 16, rh, true);
         cv.text('18:40', px + 8, ry + (1 - k) * 18 + 34, 19, C.text, { font: 'bold', literal: true });
         cv.text('84 km/h   1.0 g', px + 76, ry + (1 - k) * 18 + 34, 16, C.soft, { font: 'label', literal: true });
         // the play mark, then the clip running
@@ -122,13 +130,14 @@ function bottleneckArt(cv, x, y, w, h, t) {
     const p = t % 9, px = x + 12, pw = w - 24, pull = clamp(p / 2.6, 0, 1), rh = Math.min(48, (h - 130) / 5), y0 = y + 84;
     cv.text('full throttle, 3rd gear', px, y + 24, 16, C.soft, { font: 'label', literal: true });
     cv.text(Math.round(2500 + 4000 * ease(pull)) + ' rpm', px + pw, y + 24, 20, C.text, { font: 'bold', align: 'right', literal: true });
-    cv.roundRect(px, y + 38, pw, 10, 5, C.track);
-    cv.roundRect(px, y + 38, Math.max(10, pw * ease(pull)), 10, 5, pull > 0.9 ? C.green : C.accent);
+    const lh = UI.look.black ? 3 : 10;
+    cv.roundRect(px, y + 38, pw, lh, lh / 2, UI.look.black ? UI.blackInk(0.16) : C.track);
+    cv.roundRect(px, y + 38, Math.max(10, pw * ease(pull)), lh, lh / 2, pull > 0.9 ? C.green : UI.look.black ? UI.amb() : C.accent);
     // judged one after the other, then the worst goes up
     const sort = ease((p - 5.2) / 0.8), place = [2, 0, 1, 3, 4];
     PARTS.forEach((q, i) => {
         const seen = p > 2.8 + i * 0.42, ry = y0 + (i + (place[i] - i) * sort) * rh, col = !seen ? C.dim : [C.green, C.amber, C.red][q[1]], top = q[1] === 2 && sort > 0.9;
-        face(cv, px, ry, pw, rh - 7, top);
+        listRow(cv, px, ry, pw, rh - 7, top);
         cv.circle(px + 20, ry + (rh - 7) / 2, 7, seen ? col : C.track);
         cv.text(q[0], px + 38, ry + (rh - 7) / 2 + 6, 17, C.text, { font: top ? 'bold' : 'label', literal: true });
         if (seen) cv.text(['fine', 'a little', 'too hot'][q[1]], px + pw - 14, ry + (rh - 7) / 2 + 6, 16, col, { font: 'bold', align: 'right', literal: true });
