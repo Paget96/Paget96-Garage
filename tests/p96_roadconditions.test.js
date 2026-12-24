@@ -191,15 +191,17 @@ test('pages: the demo over an hour draws at every minute', () => {
     for (let m = 0; m < 60; m++) { const t = T0 + m * MIN; P.TABS.forEach((n, i) => texts(demo(t), { tab: i, now: t })); }
 });
 test('charts: the axis never has steps of 2.5, whose labels would be rounded', () => {
-    const UI = require(path.join(ROOT, 'lib', 'ui')), chart = UI.chart, seen = [];
+    // (the charts of both looks: UI.chart of the older themes, UI.fineRuns of the black look)
+    const UI = require(path.join(ROOT, 'lib', 'ui')), chart = UI.chart, runs = UI.fineRuns, seen = [];
     UI.chart = function (cv, x, y, w, h, s, o) { seen.push(UI.niceRange(o.min, o.max, 4)); return chart.apply(UI, arguments); };
+    UI.fineRuns = function (cv, x, y, w, h, o) { seen.push(UI.niceRange(o.lo, o.hi, 4)); return runs.apply(UI, arguments); };
     try {
         for (let c = -25; c <= 40; c++) ['metric', 'imperial'].forEach((u) => {
             const st = { settings: Object.assign({}, P.DEFAULTS, { units: u }) }, v = vals({ outside: c, temps: temps(c + 3, c, 20, T0), points: pts({ steerSd: Math.abs(c) / 3 }, 9, T0) });
             const l = vals({ outside: c, points: pts({ latSd: Math.abs(c) / 200 }, 9, T0) });
             texts(v, Object.assign({ tab: 1 }, st)); texts(v, Object.assign({ tab: 2 }, st)); texts(l, Object.assign({ tab: 2 }, st));
         });
-    } finally { UI.chart = chart; }
+    } finally { UI.chart = chart; UI.fineRuns = runs; }
     assert.ok(seen.length > 300);
     seen.forEach((r) => assert.ok(!/^25/.test(r.step.toExponential(1).replace('.', '')), JSON.stringify(r)));
 });

@@ -138,7 +138,9 @@ test('every page, state, topic and popup draws; the switch and the engines can b
     const run = (r, key) => { if (!r.targets.some((q) => q.key === key)) throw new Error(key + ' not in ' + r.targets.map((q) => q.key)); r.targets.filter((q) => q.key === key)[0].run(); };
     run(draw({}), 'aspower'); run(draw({ tab: 1 }), 'aseng|v10'); run(draw({ tab: 1 }, none), 'p96button|aslisten');
     assert.deepStrictEqual(said, ['toggle', 'v10', 'listen']);
-    const both = draw({ tab: 2 }).targets.filter((q) => /asvolume/.test(q.key)); assert.ok(both.length >= 2); both.slice(0, 2).forEach((q) => q.run());
+    // the volume is a slider (the black look): one step down and one step up from 40 %, each said to the app as the step it is
+    const both = draw({ tab: 2 }).targets.filter((q) => /asvolume/.test(q.key)); assert.ok(both.length >= 2);
+    if (UI.look.black) ['p96slide|asvolume|7', 'p96slide|asvolume|9'].forEach((k) => run(draw({ tab: 2 }), k)); else both.slice(0, 2).forEach((q) => q.run());
     assert.deepStrictEqual(said.slice(3), ['volume-5', 'volume5']);
     assert.strictEqual(draw({}).targets.filter((q) => q.key === 'aspower')[0].w > 150, true, 'a large switch');
     Object.keys(P.INFO).forEach((k) => { const r = new Recorder(UI.RW, UI.RH); UI.infoPopup(r, P.INFO[k], 1); });

@@ -11,7 +11,10 @@
 const UI = (function () { try { return require('./garage_ui'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/ui'); } })();
 const C = UI.C, A = UI.withAlpha;
 const frac = (v) => v - Math.floor(v);
-const STEEL = [190, 205, 222], FIRE = [255, 150, 60], CORE = [255, 226, 170];
+const STEEL0 = [190, 205, 222], RING0 = [20, 34, 54];
+// (the steel and the piston ring's line: the page's own on a light page, engine(..., { steel, ring }))
+let STEEL = STEEL0, RING = RING0;
+const FIRE = [255, 150, 60], CORE = [255, 226, 170];
 
 /** How far up its piston is (0..1) and how much it still glows, for a cylinder that fires at `at`. */
 function cylinder(phase, at) {
@@ -38,12 +41,13 @@ function bore(cv, x0, y0, x1, y1, r, c, heat) {
     cv.line(a[0], a[1], b[0], b[1], Math.max(2, r * 0.26), A(STEEL, 0.45));
     cv.fill([P(mid, -r + 3), P(mid + th, -r + 3), P(mid + th, r - 3), P(mid, r - 3)], A(STEEL, 0.88));
     const q0 = P(mid + th * 0.7, -r + 3), q1 = P(mid + th * 0.7, r - 3);
-    cv.line(q0[0], q0[1], q1[0], q1[1], 1.5, A([20, 34, 54], 0.8));
+    cv.line(q0[0], q0[1], q1[0], q1[1], 1.5, A(RING, 0.8));
     // the walls and the head
     [[P(L * 0.24, -r), P(top, -r)], [P(top, -r), P(top, r)], [P(top, r), P(L * 0.24, r)]].forEach((s) => cv.line(s[0][0], s[0][1], s[1][0], s[1][1], 2, A(STEEL, 0.6)));
 }
 function engine(cv, x, y, w, h, spec, phase, o) {
     o = o || {};
+    STEEL = o.steel || STEEL0; RING = o.ring || RING0;
     const heat = o.quiet ? 0 : o.heat == null ? 0.7 : o.heat, n = spec.at.length, fired = spec.at.map((at) => cylinder(phase, at)), banks = [[], []];
     fired.forEach((c, i) => { banks[spec.bank[i]][spec.place[i]] = c; });
     const shaft = (x0, x1, cy, t) => cv.roundRect(x0, cy - t / 2, x1 - x0, t, t / 2, A(STEEL, 0.4));

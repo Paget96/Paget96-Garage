@@ -336,8 +336,10 @@ function controls(cv, x, y, w, l, S, col) {
     const on = playing(S, l), live = on ? S.player.live : l.live, dur = live ? 0 : (on && S.player.dur) || l.dur || 0;
     // while its address is looked for the player knows neither its place nor its length: the link's own
     const pos = Math.min(on && S.player.state !== 'finding' ? S.player.at : (l.pos || 0), dur || Infinity), f = dur ? pos / dur : 0;
+    // (over the picture the page is dark by day too: in the black look the bar is then white, not the day's deep ink)
+    const hi = col && UI.look.black ? col : C.accent;
     cv.roundRect(x, y, w, 6, 3, UI.withAlpha(col || C.text, 0.25));
-    if (dur) { cv.roundRect(x, y, Math.max(6, w * f), 6, 3, C.accent); cv.circle(x + w * f, y + 3, 10, C.accent); }
+    if (dur) { cv.roundRect(x, y, Math.max(6, w * f), 6, 3, hi); cv.circle(x + w * f, y + 3, 10, hi); }
     cv.text(live ? 'LIVE' : M.fmtTime(pos), x, y + 38, 18, live ? C.red : (col || C.text), lit);
     if (dur) cv.text(M.fmtTime(dur), x + w, y + 38, 18, col || C.dim, right);
 }
@@ -374,7 +376,8 @@ function transport(cv, cx, cy, S, l, act, col) {
 function spinner(cv, x, y, r, t, col) {
     const a = (t % 1200) * 0.3, k = Math.max(3, r * 0.14);
     cv.arc(x, y, r - k, r, 0, 360, UI.withAlpha(col, 0.18));
-    cv.arc(x, y, r - k, r, a, a + 90, C.accent, { round: true });
+    // (the black look: the ambient light on a page, white over the picture, which is dark by day too)
+    cv.arc(x, y, r - k, r, a, a + 90, !UI.look.black ? C.accent : col === '#ffffff' ? col : UI.amb(1, true), { round: true });
 }
 /** May the picture show: parked, or Video while driving on (a car that sends no speed counts as moving). */
 const shows = (S) => S.park === 'parked' || S.settings.moving === true;
@@ -452,7 +455,13 @@ function pageFull(cv, S, V, act) {
     // what a press gives: the whole picture with black beside it, or the whole screen with its edges cut
     if (!sameShape(a, vw, vh)) {
         const say = fill ? 'Whole picture' : 'Fill the screen', bw = Math.ceil(cv.textWidth(say, 17, { font: 'label' })) + 48;
-        UI.button(cv, inR - bw, y1 - 64, say, () => act.shape(fill ? 'fit' : 'fill'), { key: 'vshape' });
+        if (UI.look.black) {
+            // over the picture the page is dark by day too: the same button as a fine white capsule, where the kit's own stands
+            cv.roundRect(inR - bw, y1 - 68, bw, 52, 26, UI.withAlpha('#000000', 0.35));
+            cv.strokeRoundRect(inR - bw + 0.5, y1 - 67.5, bw - 1, 51, 26, 1, UI.withAlpha(white, 0.6));
+            cv.text(say, inR - bw / 2, y1 - 36, 17, white, { font: 'label', align: 'center' });
+            if (cv.target) cv.target(inR - bw - 5, y1 - 74, bw + 10, 64, () => act.shape(fill ? 'fit' : 'fill'), 'p96button|vshape', 26);
+        } else UI.button(cv, inR - bw, y1 - 64, say, () => act.shape(fill ? 'fit' : 'fill'), { key: 'vshape' });
     }
 }
 
@@ -616,7 +625,14 @@ function keyRow(r, S) {
 /** The whole page for the picture: this link playing or paused, parked or with Video while driving on. */
 function full(S, V) { const l = S.links.get(V.sel); return !!l && shows(S) && playing(S, l); }
 function tabsWidth(cv) { return TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 64, 0) - 8 + 20; }
-function draw(cv, S, V, t, act) {
+// the black look (lib/ui.js setBlack): its pages are in black.js, by day on the light page. The picture over the whole
+// screen (pageFull) is the same in every look
+UI.setBlack(true, true);
+const BLACK = require('./black')({ UI, M, QR, INFO, picture, playMark, star, badge, spinner, transport, playing, shows, says, foundAt, typedSays, tailFit, KEYS, PIECES, PER_PAGE, FOUND_PAGE });
+function draw(cv0, S, V, t, act) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (V.page === 'help' || V.page === 'settings') ? UI.bigType(cv0) : cv0;
     if (V.page === 'help') {
         UI.howToUse(cv, HELP_TOPICS, V.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
     } else if (V.page === 'settings' && S.report && S.report.active()) {
@@ -633,11 +649,12 @@ function draw(cv, S, V, t, act) {
         UI.title(cv, TITLE, null, null, { clock: false });
         if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, S.date || S.now);
         UI.header(cv, { status: S.status, statusColor: S.statusColor, demo: !!S.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
-        if (V.page === 'video') pageVideo(cv, S, V, act, t);
-        else if (V.page === 'type') pageType(cv, S, V, act);
-        else if ((V.tab || 0) === 1) pageAdd(cv, S, V, act, t);
-        else if (V.tab === 2) pageYouTube(cv, S, V, act);
-        else pageLinks(cv, S, V, act);
+        const PG = bk ? BLACK : { pageVideo, pageType, pageAdd, pageYouTube, pageLinks };
+        if (V.page === 'video') PG.pageVideo(cv, S, V, act, t);
+        else if (V.page === 'type') PG.pageType(cv, S, V, act);
+        else if ((V.tab || 0) === 1) PG.pageAdd(cv, S, V, act, t);
+        else if (V.tab === 2) PG.pageYouTube(cv, S, V, act);
+        else PG.pageLinks(cv, S, V, act);
     }
     UI.dialogHold(cv, 'vdrive', driveDialog(S, act), t);
     UI.overlay(cv, t);

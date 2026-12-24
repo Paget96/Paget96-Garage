@@ -263,7 +263,13 @@ function keyRow(r, st) {
 /** Three tabs: the bar hugs them (I18), no arrows or dots. */
 function tabsWidth(cv) { return TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 64, 0) - 8 + 20; }
 const PAGES = [pageSound, pageEngines, pageSetup];
-function draw(cv, v, st, t, act) {
+// the black look (lib/ui.js setBlack): its pages are in black.js, by day on the light page
+UI.setBlack(true, true);
+const BLACK = require('./black')({ UI, M, INFO, Art, U: () => U, said, engineOf, park, PROBLEM, SLIDERS });
+function draw(cv0, v, st, t, act) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (st.page === 'help' || st.page === 'settings') ? UI.bigType(cv0) : cv0;
     U = UNITS.of((st.settings || {}).units);
     if (st.page === 'help') {
         UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
@@ -280,7 +286,7 @@ function draw(cv, v, st, t, act) {
         // the small clock under the name, on the app's own time; in the Standard layout the car's own clock shows instead
         if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, st.date || st.now);
         UI.header(cv, { status: st.status, statusColor: st.statusColor, demo: !!st.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
-        PAGES[st.tab || 0](cv, v, st, act);
+        (bk ? BLACK : PAGES)[st.tab || 0](cv, v, st, act);
     }
     UI.overlay(cv, t);
 }
