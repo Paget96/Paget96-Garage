@@ -261,6 +261,34 @@ function stepCond(c, dir, part) {
     }
     return c;
 }
+/**
+ * A condition's value on a slider (the black look sets a number under the finger): the values it stops at, as shown
+ * (km/h or mph, °C or °F, minutes of the day for a time), on the same grid stepCond() walks, and the one it stands on.
+ */
+function slideOf(c, part) {
+    const k = KINDS[c.kind], steps = [];
+    if (c.kind === 'time') {
+        for (let m = k.min; m <= k.max; m += k.step) steps.push(m);
+        return { steps: steps, at: c.value[part || 0] };
+    }
+    const st = converts(k) ? k.istep : k.step, lo = Math.ceil(toShown(k, k.min) / st - 1e-9) * st, hi = Math.floor(toShown(k, k.max) / st + 1e-9) * st;
+    for (let d = lo; d <= hi + 1e-9; d += st) steps.push(d);
+    return { steps: steps, at: Math.round(toShown(k, c.value)) };
+}
+/** The value a slider was let go on (as shown), kept as stepCond() keeps a stepped one: metric, within the kind's range. */
+function setCond(c, shown, part) {
+    const k = KINDS[c.kind];
+    if (c.kind === 'mode' || typeof shown !== 'number' || !isFinite(shown)) return c;
+    if (c.kind === 'time') {
+        const v = c.value.slice();
+        v[part || 0] = Math.max(k.min, Math.min(k.max, Math.round(shown / k.step) * k.step));
+        c.value = v;
+    } else {
+        const m = Math.max(k.min, Math.min(k.max, fromShown(k, shown)));
+        c.value = converts(k) ? Math.round(m * 1e6) / 1e6 : m;
+    }
+    return c;
+}
 
-module.exports = { isPhevMode, hybridRule, KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
+module.exports = { slideOf, setCond, isPhevMode, hybridRule, KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
     autoName, defaults, Rules, draft, condFor, stepCond, hystOf, thousands, hhmm, setUnits, amountText };

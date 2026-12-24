@@ -27,8 +27,8 @@ function values(t, car) {
         airMass: 412 + 12 * w, airAsk: 420 + 12 * w, fuelSince: 38.6, inj: [0.1, -0.2, 0.4, 0.2, -0.1, 0.3], sinceLongest: 1040 };
     const v8 = car && car.banks === 2;
     return { rpm: 3400 + 260 * w, speed: 92 + 6 * w, gear: 3, mode: 1, coolant: 91, outside: 4, soot: v8 ? 11.8 : 9.1, ash: v8 ? 19 : 14, load: 38,
-        pfTemp: 560 + 12 * w2, egt: (v8 ? 680 : 640) + 14 * w, exVanos: 12.5 + w, engLoad: 72 + 6 * w2,
-        dp1: 18 + 2 * w2, dp2: v8 ? 19 + 2 * w : undefined, catT1: (v8 ? 700 : 655) + 12 * w, catT2: v8 ? 690 + 12 * w2 : undefined };
+        pfTemp: 560 + 12 * w2, egt: (v8 ? 684 : 640) + 14 * w, exVanos: 12.5 + w, engLoad: 72 + 6 * w2,
+        dp1: 18 + 2 * w2, dp2: v8 ? 19 + 2 * w : undefined, catT1: (v8 ? 700 : 650) + 8 * w, catT2: v8 ? 690 + 12 * w2 : undefined };
 }
 /** The demo car's exhaust on the Setup page: its flaps, no filter where it has none. */
 function setupFor(car) {

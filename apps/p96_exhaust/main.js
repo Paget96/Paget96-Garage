@@ -781,6 +781,8 @@ mgu.run({
             op: (o) => { cond().op = o; reopen(); },
             modeValue: (m) => { cond().value = m; reopen(); },
             step: (dir, part) => { R.stepCond(cond(), dir, part); reopen(); },
+            // the black look's slider: the value it was let go on (the rule being edited, nothing is sent to the car)
+            setValue: (shown, part) => { R.setCond(cond(), shown, part); reopen(); },
             action: (a) => { V.edit.action = a; reopen(); },
             flapOf: (s) => { V.edit.flap = s; reopen(); },
             addAnd: () => { V.edit.and = R.condFor(V.edit.when.kind === 'mode' ? 'rpm' : 'mode'); V.editPart = 'and'; reopen(); },

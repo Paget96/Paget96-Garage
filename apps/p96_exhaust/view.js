@@ -28,6 +28,8 @@ const PIN = need('./garage_pin', '../../lib/pin');
 const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 // the same size as every other app (owner 2026-12-01 22:46: one look; it was 1.5 times bigger)
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
+// the black look by day and by night (owner 2026-12-24: every app in this style), following the Theme setting
+UI.setBlack(true, true);
 
 // a status by name in the theme's colour now (light has deeper shades)
 const ACT_COL = { OPEN: 'ok', CLOSED: 'warm', OEM: 'dim' };
@@ -221,15 +223,17 @@ function exhaustSmoke(cv, car, shown, rpm, t) {
             if (a < 0.01) continue;
             const wob = Math.sin(t * 1.7 + i * 2.3 + seed * 9) * 6 * p;
             const x = tp.x + dir * p * 34 + wob, y = tp.y + 2 + p * 16 - p * p * 34, rad = 5 + p * 26 * (0.75 + r * 0.5);
-            cv.circle(x, y, rad * 1.35, [205, 214, 224, Math.round(255 * a * 0.35)]);
-            cv.circle(x, y, rad, [228, 234, 242, Math.round(255 * a * 0.6)]);
-            cv.circle(x - rad * 0.2, y - rad * 0.2, rad * 0.55, [245, 248, 252, Math.round(255 * a * 0.5)]);
+            // (on the light floor of the day the gas is a grey haze, or white puffs would not show)
+            const day = UI.look.day;
+            cv.circle(x, y, rad * 1.35, (day ? [120, 130, 144] : [205, 214, 224]).concat([Math.round(255 * a * 0.35)]));
+            cv.circle(x, y, rad, (day ? [140, 150, 164] : [228, 234, 242]).concat([Math.round(255 * a * (day ? 0.45 : 0.6))]));
+            cv.circle(x - rad * 0.2, y - rad * 0.2, rad * 0.55, (day ? [170, 178, 190] : [245, 248, 252]).concat([Math.round(255 * a * (day ? 0.35 : 0.5))]));
         }
     };
     puffs(po, SMOKE.other, po.x >= pf.x ? 1 : -1, 0);
     puffs(pf, SMOKE.flap, pf.x > po.x ? 1 : -1, 0.37);
     // the flap's pipe ringed in its state's colour (open green, shut amber); the other pipe is a plain pipe
-    const col = open ? C.green : C.amber, hx = (c) => { const v = parseInt(String(c).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const col = UI.look.black ? UI.stateInk(open ? 'ok' : 'warm') : open ? C.green : C.amber, hx = (c) => { const v = parseInt(String(c).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
     const cc = hx(col);
     [[9, 0.18], [5.5, 0.35]].forEach((q) => cv.circle(pf.x, pf.y, q[0], cc.concat([Math.round(255 * q[1])])));
 }
@@ -420,7 +424,7 @@ function ruleDialog(S, V, A, index) {
     if (!isNew) buttons.push({ label: 'Delete', kind: 'bad', run: A.ruleDelete });
     if (!isNew && index > 0) buttons.push({ label: 'Move up', run: A.ruleUp });
     buttons.push({ label: 'Cancel', run: A.closeDialog }, { label: isNew ? 'Save rule' : 'Save', kind: 'primary', run: A.ruleSave });
-    return { label: isNew ? 'New rule' : 'Rule ' + (index + 1) + ': ' + V.edit.name, labelColor: 'dim', title: 'When ...', w: 1180, h: 480, body: ruleBody(S, V, A), buttons: buttons };
+    return { label: isNew ? 'New rule' : 'Rule ' + (index + 1) + ': ' + V.edit.name, labelColor: 'dim', title: 'When ...', w: 1180, h: UI.look.black ? 520 : 480, body: UI.look.black ? BLACK.ruleBody(S, V, A) : ruleBody(S, V, A), buttons: buttons };
 }
 
 /* ---------- Flap log ---------- */
@@ -645,6 +649,7 @@ function noticeStrip(cv, S, A) {
 
 /** What the flap did after the wheel key, over whatever page is open, as long as the sign on the cluster (S.sign). */
 function signDialog(n) {
+    if (n && UI.look.black) return { w: 640, h: 220, label: 'Flap', body: BLACK.signBody(n) };
     return !n ? null : { w: 620, h: 210, label: 'Flap', body: (c, x, y, w) => {
         c.roundRect(x, y - 2, 8, 86, 4, n.bad ? C.amber : C.green);
         UI.fitText(c, n.title, x + 30, y + 34, 38, n.bad ? C.amber : C.green, { font: 'bold', literal: true }, w - 30);
@@ -905,8 +910,15 @@ function appRowsFor(S) {
 
 /* ---------- one frame ---------- */
 const PAGES = [now, flapPage, flapLog, opf, care, cold, soundPage, better, history, setupPage, home, enginePage];
+const carBox = { box: null };
+/* the pages of the black look (black.js): the same values and the same actions, drawn anew */
+const BLACK = require('./black')({ UI: UI, M: M, R: R, ART: ART, has: has, info: info, fname: fname, deg: (c) => deg(c), dist: (km, step) => dist(km, step), temps: (a) => temps(a), units: () => U, flapShown: flapShown,
+    flapSays: flapSays, heldDigits: heldDigits, Steady: Steady, exhaustSmoke: exhaustSmoke, car3d: car3d, carBox: carBox, actionWord: actionWord, regenLine: regenLine, dpText: dpText, asked: asked, SETUP_SHORT: SETUP_SHORT });
 
-function draw(cv, S, V, A, t) {
+function draw(cv0, S, V, A, t) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (V.mode === 'help' || V.mode === 'settings') ? UI.bigType(cv0) : cv0;
     ENG = S.engine || null;
     ART.setEngine(ENG);
     // Units with the Pressure choice beside it (lib/units.js fromSettings, T721); an older units.js: Units alone
@@ -924,8 +936,8 @@ function draw(cv, S, V, A, t) {
     } else {
         if (M.pagesFor(S.caps, S.engine).indexOf(V.page) < 0) V.page = M.HOME;
         frame(cv, S, V, A);
-        PAGES[V.page == null ? M.HOME : V.page](cv, S, V, A, t);
-        if (!V.dialog) noticeStrip(cv, S, A);
+        (bk ? BLACK.PAGES : PAGES)[V.page == null ? M.HOME : V.page](cv, S, V, A, t);
+        if (!V.dialog) (bk ? BLACK.noticeStrip : noticeStrip)(cv, S, A);
     }
     if (V.dialog) UI.dialog(cv, V.dialog.d, t, { a: V.dialog.a == null ? 1 : V.dialog.a });
     UI.dialogHold(cv, 'exkey', V.keys ? V.keys.dialog(UI) : null, t);
@@ -935,5 +947,4 @@ function draw(cv, S, V, A, t) {
     UI.overlay(cv, t);
 }
 
-const carBox = { box: null };
 module.exports = { flapShown, flapSays, carBox, draw, OWN_KEYS, APP_ROWS, appRowsFor, NO_LIST, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };
