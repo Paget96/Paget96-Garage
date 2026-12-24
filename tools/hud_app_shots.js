@@ -68,6 +68,24 @@ else {
     shot('position', { tab: 1, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }) });
     shot('readings', { tab: P.TABS.indexOf('Readings'), settings: Object.assign({}, st.settings, { clusterLook: 'tiles', hudLayout: 'arc' }), setWhere: 'hud', setAt: 1 });
     shot('help', { page: 'help' });
+    // states the demo drive does not reach by itself, each with what the page says then
+    const DIAG = ['Cluster renderer: connected (wayland)', 'HUD scene: 800 x 400', 'The HUD says: shown', 'Car\'s display: ready', 'Test frame: 496 x 213 at 152, 141, confirmed', 'Last refusal: none', 'Car: standing'];
+    const SW = [{ app: 'p96_lights', label: 'Lights', items: [{ key: 'ambient', label: 'Ambient light follows the drive mode', value: true }, { key: 'welcome', label: 'Welcome light', value: false }, { key: 'dim', label: 'Dim at night' }] },
+        { app: 'p96_datalog', label: 'Datalog', items: [{ key: 'autoLog', label: 'Log every drive', value: true }] },
+        { app: 'p96_exhaust', label: 'Exhaust', items: [{ key: 'quiet', label: 'Quiet start', value: false }, { key: 'rules', label: 'Rules', value: true }] }];
+    const MANY = []; for (let i = 0; i < 8; i++) MANY.push({ app: 'p96_app' + i, label: 'App ' + (i + 1), items: [0, 1, 2, 3, 4].map((j) => ({ key: 'k' + j, label: 'Switch ' + (j + 1) + ' of app ' + (i + 1), value: (i + j) % 3 !== 0 })) });
+    const base = Object.assign({}, P.DEFAULTS, { demo: 'on' }), clear = { glass: undefined, diag: undefined, snapSaid: undefined, navMute: false, exampleLeft: 0, panel: undefined, placeMode: null, draft: null, switches: undefined, asked: undefined, setWhere: undefined, setAt: 0 };
+    shot('new-hud-on', Object.assign({}, clear, { settings: Object.assign({}, base, { hudOn: 'on', hudLayout: 'arc', clusterLook: 'tiles' }), glass: 'shown', panel: 'shown', exampleLeft: 7 }));
+    shot('new-hud-says', Object.assign({}, clear, { settings: Object.assign({}, base, { hudOn: 'on', hudLayout: 'turn', clusterLook: 'tiles' }), glass: 'silent', panel: 'flashing', navMute: true }));
+    shot('new-test', Object.assign({}, clear, { settings: Object.assign({}, base, { hudOn: 'test' }), glass: 'shown', diag: DIAG }));
+    shot('new-test-saved', Object.assign({}, clear, { settings: Object.assign({}, base, { hudOn: 'test' }), glass: 'test: sent', diag: DIAG.map((l, i) => (i === 4 ? 'Test frame: 496 x 213 at 152, 141, no word for 4 s' : l)), snapSaid: 'Saved as diag-2026-12-24-2210.txt' }));
+    shot('new-position-mode', Object.assign({}, clear, { tab: 1, settings: Object.assign({}, base, { hudSize: 120, hudX: 40, hudY: -30 }), placeMode: 'Sport' }));
+    shot('new-readings-cluster', Object.assign({}, clear, { tab: 2, settings: Object.assign({}, base), setWhere: 'cluster', setAt: 0 }));
+    shot('new-readings-draft', Object.assign({}, clear, { tab: 2, settings: Object.assign({}, base, { hudLayout: 'arc' }), setWhere: 'hud', setAt: 2, draft: ['oil', 'coolant', 'gearbox', 'side', 'accel'] }));
+    shot('new-setup', Object.assign({}, clear, { tab: 3, settings: base, switches: SW, asked: { 'p96_lights/welcome': true } }));
+    shot('new-setup-none', Object.assign({}, clear, { tab: 3, settings: base, switches: [] }));
+    shot('new-setup-many', Object.assign({}, clear, { tab: 3, settings: base, switches: MANY, asked: {} }));
+    Object.assign(st, clear, { settings: base });
     dayNight('sport', H.SPORT, {});
     dayNight('values', H.OWN, {});
     dayNight('layouts', ['drive', 'track', 'turn', 'minimal'], { track: { lap: { name: 'Lap 4', time: '1:42.3', delta: -0.42 } },

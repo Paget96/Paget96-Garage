@@ -188,7 +188,8 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 /** A layout's picture on a dark tile: the HUD picture as it is, black being the glass. */
 const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014, target: 0x6b0d0016, wings: 0x6b0d0017, tape: 0x6b0d0018, arc: 0x6b0d0019, horizon: 0x6b0d001a, frame: 0x6b0d001b };
 const tileKey = {};
-function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
+/** A layout's picture for the frame f, made again only when the frame changed; returns the picture's id. */
+function tileImg(id, f) {
     const key = JSON.stringify(f);
     if (tileKey[id] !== key) {
         const c = new Canvas(H.IW, H.IH);
@@ -196,6 +197,10 @@ function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
         REC.setImage(TILE_ID[id], H.IW, H.IH, c.d);
         tileKey[id] = key;
     }
+    return TILE_ID[id];
+}
+function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
+    tileImg(id, f);
     // the tile a control face (it is a choice), the picture on its own dark glass (black is the glass)
     // in the OS X look the same glass tile as every other tile of the app (UI.osxFace), else a control face
     if (!(UI.osxFace && UI.osxFace(cv, x, y, w, h, on))) ctlFace(cv, x, y, w, h, 'ctl');
@@ -255,12 +260,17 @@ function glassLine(glass, s) {
  */
 const TEST_ID = 0x6b0d0015;
 let testKey = '';
-function testSample(cv, x, y, w, h, st) {
+/** The Test pattern's picture for this place, made again only when the place changed; returns { id, w, h } (the HUD scene's size). */
+function testImg(st) {
     const G = require('./glass'), sc = st.scene || G.SCENE, s = st.settings;
-    // the picture on top, the seven lines under it at the card's full width (a longer language stays on one line each)
-    const lines = st.diag || [], step = 19, ph = Math.max(60, Math.min(Math.round(w * sc.h / sc.w), h - 7 * step - 10)), pw = Math.round(ph * sc.w / sc.h);
     const r = G.rectOf({ size: s.hudSize, x: s.hudX, y: s.hudY }, sc), key = [sc.w, sc.h, r.x, r.y, r.w, r.h].join(',');
     if (key !== testKey) { REC.setImage(TEST_ID, sc.w, sc.h, G.testPattern(r, sc).d); testKey = key; }
+    return { id: TEST_ID, w: sc.w, h: sc.h };
+}
+function testSample(cv, x, y, w, h, st) {
+    const sc = testImg(st);
+    // the picture on top, the seven lines under it at the card's full width (a longer language stays on one line each)
+    const lines = st.diag || [], step = 19, ph = Math.max(60, Math.min(Math.round(w * sc.h / sc.w), h - 7 * step - 10)), pw = Math.round(ph * sc.w / sc.h);
     cv.roundRect(x, y, pw, ph, 6, [0, 0, 0, 255]);
     if (cv.image) cv.image(TEST_ID, x, y, pw, ph);
     lines.forEach((ln, i) => UI.fitText(cv, ln, x, y + ph + 22 + i * step, 13, i === 4 && /confirmed/.test(ln) ? C.green : C.text, lit, w));
@@ -272,23 +282,9 @@ function footButton(cv, right, y, label, fn, key, room) {
     UI.button(cv, right - bw, y, label, fn || null, { key: key });
     return bw;
 }
-function pageHud(cv, f, st, act) {
-    const s = st.settings, lw = UI.pw(760), hh = UI.hh();
-    UI.card(cv, L, T, lw, hh, 'On the glass', { info: INFO.glass });
-    // the card's one action is a button in its bottom right corner, as on every page (a line of blue words before
-    // 2026-12-23); what the glass and the cluster say now stands left of it, from the card's foot up
-    let bw;
-    if (s.hudOn === 'test') {
-        testSample(cv, L + 20, T + 56, lw - 40, hh - 150, st);
-        // the seven lines kept as a file (T387, I342); after a press, where they went
-        bw = footButton(cv, L + lw - 20, T + hh - 66, st.snapSaid || 'Save these lines', act.snapshot, 'hudsnap', lw - 40);
-    }
-    else {
-        PV.draw(cv, L + 20, T + 56, lw - 40, hh - 140, Object.assign({}, f, { layout: s.hudLayout }), placeOf(s));
-        // Show an example (T177, I118): a sample turn card and values on the glass for 10 s, to set its place by
-        bw = footButton(cv, L + lw - 20, T + hh - 66, st.exampleLeft ? 'Example on the HUD: ' + st.exampleLeft + ' s, tap to end' : 'Show an example', act.example, 'hudexample', lw - 40);
-    }
-    const says = [], fw = lw - 40 - bw - 20;
+/** What the cluster (while something of ours is set for it) and the glass say now, the glass last: [[text, colour]]. */
+function saysOf(st) {
+    const s = st.settings, says = [];
     const on = glassLine(st.glass, s);
     // what the cluster says now (panel.js), while Instrument cluster is on
     if (CLUSTER_LOOKS.indexOf(s.clusterLook) >= 0) {
@@ -345,6 +341,25 @@ function pageHud(cv, f, st, act) {
         says.push(cl);
     }
     says.push(on);
+    return says;
+}
+function pageHud(cv, f, st, act) {
+    const s = st.settings, lw = UI.pw(760), hh = UI.hh();
+    UI.card(cv, L, T, lw, hh, 'On the glass', { info: INFO.glass });
+    // the card's one action is a button in its bottom right corner, as on every page (a line of blue words before
+    // 2026-12-23); what the glass and the cluster say now stands left of it, from the card's foot up
+    let bw;
+    if (s.hudOn === 'test') {
+        testSample(cv, L + 20, T + 56, lw - 40, hh - 150, st);
+        // the seven lines kept as a file (T387, I342); after a press, where they went
+        bw = footButton(cv, L + lw - 20, T + hh - 66, st.snapSaid || 'Save these lines', act.snapshot, 'hudsnap', lw - 40);
+    }
+    else {
+        PV.draw(cv, L + 20, T + 56, lw - 40, hh - 140, Object.assign({}, f, { layout: s.hudLayout }), placeOf(s));
+        // Show an example (T177, I118): a sample turn card and values on the glass for 10 s, to set its place by
+        bw = footButton(cv, L + lw - 20, T + hh - 66, st.exampleLeft ? 'Example on the HUD: ' + st.exampleLeft + ' s, tap to end' : 'Show an example', act.example, 'hudexample', lw - 40);
+    }
+    const says = saysOf(st), fw = lw - 40 - bw - 20;
     // from the foot up, each on as many lines as it needs: a long one never runs out of the card or under the button
     let fy = T + hh - 20;
     says.reverse().forEach((q) => {
@@ -522,6 +537,9 @@ function unitsOf(get) {
 }
 
 const PAGES = [pageHud, pagePosition, pageValues, pageSetup];
+// the black look (lib/ui.js setBlack): its pages are in black.js, by day on the light page
+UI.setBlack(true, true);
+const BLACK = require('./black')({ UI, H, PV, VS, I18n, INFO, LAYOUTS, tileImg, testImg, saysOf, placeOf, switchRows, hudOwn: (get) => hudOwn(get) });
 /** Some layout of the driver's own values is picked, for all or for a drive mode. get: a setting's value. */
 const hudOwn = (get) => ['hudLayout', 'modeComfort', 'modeEco', 'modeSport', 'modeSportPlus'].some((k) => H.OWN.indexOf(get(k)) >= 0);
 /** The settings for this car: a row for something only some cars send stays away until this one has sent it. */
@@ -539,7 +557,10 @@ function rowsFor(sv, st) {
     if (key !== rowsKey) { rowsKey = key; rowsNow = APP_ROWS.filter((r) => !h[r.key]).map((r) => keyRow(r, st)); }
     return rowsNow;
 }
-function draw(cv, f, st, t, act) {
+function draw(cv0, f, st, t, act) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (st.page === 'help' || st.page === 'settings') ? UI.bigType(cv0) : cv0;
     const sv = st.settings || {}, u = unitsOf((k) => sv[k]);
     f = shown(f, u);
     if (st.tileFrame) st = Object.assign({}, st, { tileFrame: shown(st.tileFrame, u) });
@@ -552,7 +573,7 @@ function draw(cv, f, st, t, act) {
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
-        PAGES[st.tab || 0](cv, f, st, act);
+        (bk ? BLACK : PAGES)[st.tab || 0](cv, f, st, act);
     }
     UI.dialogHold(cv, 'hudkey', st.keys ? st.keys.dialog(UI) : null, t);
     UI.overlay(cv, t);
