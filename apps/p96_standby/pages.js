@@ -21,6 +21,8 @@ function ui() {
     catch (e) { return require('../../lib/ui'); }        // in the repo
 }
 const UI = ui();
+// the black look (owner 2026-12-23: every app in this style), by day and by night as the Theme setting says
+UI.setBlack(true, true);
 const A = require('./art');
 const M = require('./model');
 const TP = require('./tripspage');
@@ -174,7 +176,7 @@ function head(cv, st, act) {
     const a = st.tab === 0 && st.menuA != null ? st.menuA : 1, on = a > 0.5;
     // the quiet night clock: the page is dark behind the menu, and as the menu goes the whole screen turns black
     const nq = st.tab === 0 ? nightQ(st) : 0;
-    if (nq > 0) blackout(cv, nq * BEHIND);
+    if (nq > 0 && behind() > 0) blackout(cv, nq * behind());
     const tabs = st.tabs || TABS;
     UI.tabs(cv, tabs, st.tab, { w: tabsWidth(cv, tabs), onSelect: on ? act.tab : null });
     UI.title(cv, TITLE, null, null, { clock: false });
@@ -216,10 +218,13 @@ const hex = (c) => (typeof c === 'string' ? c : '#' + c.slice(0, 3).map((n) => M
 const nightStep = (st) => Math.round((st.nightP || 0) * STEPS) / STEPS;
 /** The quiet night clock shows: from the middle of the glide, where the day's clock has gone dark. */
 const quiet = (st) => st.settings.nightLook !== 'full' && nightStep(st) > 0.5;
-const BEHIND = 0.85;                           // how dark the page is at night while the menu shows
+const BEHIND_NIGHT = 0.85;                     // how dark the page is at night while the menu shows
+// a light page (the day theme of the black look) stays light while its menu shows: the menu's dark ink is not read on
+// black. It turns black as the menu goes.
+const behind = () => (UI.look && UI.look.day ? 0 : BEHIND_NIGHT);
 const nightQ = (st) => (st.settings.nightLook === 'full' ? 0 : nightStep(st));
 /** How black the page under the clock is (0..1): with the night, all of it once the menu is gone. */
-const nightDark = (st) => 1 - (1 - nightQ(st) * BEHIND) * (1 - nightQ(st) * (1 - (st.menuA != null ? st.menuA : 1)));
+const nightDark = (st) => 1 - (1 - nightQ(st) * behind()) * (1 - nightQ(st) * (1 - (st.menuA != null ? st.menuA : 1)));
 /** Black over the whole screen, the side menu's room and the room below the page too. */
 function blackout(cv, k) {
     const x = UI.railOn && UI.railOn(cv) ? -UI.railW() - 40 : 0;
@@ -411,7 +416,7 @@ function glanceCards(v, act, clock) {
         if (v.windows && v.windows.open) open.push(v.windows.open === 1 ? 'a window' : v.windows.open + ' windows');
         const big = !open.length ? 'all closed' : open.length === 1 ? open[0] + ' open' : open.length + ' open';
         const sub = open.length > 1 ? open.join(', ') : v.locked === true ? 'locked' : v.locked === false ? 'unlocked' : '';
-        out.push({ kind: 'word', label: v.windows ? 'Doors and windows' : 'Doors', big: big, sub: sub, color: hood ? 'bad' : open.length ? 'warm' : v.locked === false ? 'warm' : 'ok', info: INFO.doors,
+        out.push({ kind: 'word', label: v.windows ? 'Doors and windows' : 'Doors', big: big, sub: sub, color: hood ? 'bad' : open.length ? 'warm' : v.locked === false ? 'warm' : 'ok', info: INFO.doors, raw: { doors: true, open: open },
             // the car from above, as in the help: open doors, bonnet and boot swung out in amber (owner, 2026-11-27 00:00)
             room: (w, h) => w - 76 - 128 * Math.min(0.62, ((h || 180) - 64) / 310),
             extra: (cv, x, y, w, h) => { const hh = (h || 180) - 64, k = Math.min(0.62, hh / 310); A.carState(cv, x + w - 40 - 64 * k, y + 54 + hh / 2, k,
@@ -424,7 +429,7 @@ function glanceCards(v, act, clock) {
         const wl = v.has('wheelLevel') && isNum(v.wheelLevel) ? v.wheelLevel : null;
         if (v.has('wheel')) parts.push('wheel ' + (wl ? wl : v.wheel ? 'on' : 'off'));
         const anyOn = (s.DR || 0) + (s.PS || 0) > 0 || v.wheel;
-        out.push({ kind: 'word', label: v.has('seats') ? 'Seats and wheel' : 'Steering wheel', big: anyOn ? 'heating' : 'off', sub: parts.join(', '), color: anyOn ? 'accent' : 'dim', info: INFO.heat,
+        out.push({ kind: 'word', label: v.has('seats') ? 'Seats and wheel' : 'Steering wheel', big: anyOn ? 'heating' : 'off', sub: parts.join(', '), color: anyOn ? 'accent' : 'dim', info: INFO.heat, raw: { seats: { s: s, wl: wl, wheel: v.has('wheel') } },
             extra: (cv, x, y, w) => {
                 // right aligned: the seats' bars, then the wheel (only what the car reports)
                 const seats = (isNum(s.DR) ? 1 : 0) + (isNum(s.PS) ? 1 : 0), wheel = v.has('wheel');
@@ -442,7 +447,7 @@ function glanceCards(v, act, clock) {
     }
     if (v.parked) {
         const pk = v.parked, empty = !pk.text, label = empty ? 'Write' : 'Edit', when = M.shortTime(pk.at, clock || 'car');
-        out.push({ kind: 'word', label: 'Parked here', big: '', sub: when + (/M$/.test(when) ? ', ' : ', after ') + dist(pk.km, 1), color: 'dim', info: INFO.parked,
+        out.push({ kind: 'word', label: 'Parked here', big: '', sub: when + (/M$/.test(when) ? ', ' : ', after ') + dist(pk.km, 1), color: 'dim', info: INFO.parked, raw: { park: { text: pk.text, empty: empty, label: label } },
             extra: (cv, x, y, w, h) => {
                 h = h || 180;
                 // the blue P sign, then the whole note (smaller when long, never cut) or the question; Write or Edit under it
@@ -962,6 +967,11 @@ const TOPICS = [
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 // by the page's name: Weather and Charging are there only for some, so a number says nothing
+/* the pages of the black look (black.js): the same values and the same actions, drawn anew */
+const BLACK = require('./black')({ UI: UI, M: M, A: A, E: E, INFO: INFO, WX: WX, NP: NP, U: () => U, f: f, hm: hm, deg: (c, d) => deg(c, d), dist: (km, d) => dist(km, d), hex: hex, bgAt: bgAt,
+    nightStep: nightStep, quiet: quiet, nightDark: nightDark, PARK_BLUE: PARK_BLUE, glanceCards: glanceCards, limitsWord: limitsWord, valetEvent: valetEvent, coverArt: coverArt, sleeve: sleeve, drop: drop, heatColour: heatColour });
+const BLACK_PAGES = { Clock: BLACK.clock, Glance: BLACK.glance, 'Last drive': BLACK.drive, Trips: BLACK.trips, Valet: BLACK.valet };
+BLACK_PAGES[PLAYING_TAB] = BLACK.playing; BLACK_PAGES[WEATHER_TAB] = BLACK.weather; BLACK_PAGES[CHARGING_TAB] = BLACK.charging;
 const PAGES = { Clock: pageClock, Glance: pageGlance, 'Last drive': pageDrive, Trips: pageTrips, Valet: pageValet };
 PAGES[PLAYING_TAB] = pagePlaying; PAGES[WEATHER_TAB] = pageWeather; PAGES[CHARGING_TAB] = pageCharging;
 
@@ -975,7 +985,10 @@ function rowsFor(st) {
     }));
 }
 
-function draw(cv, v, st, t, act) {
+function draw(cv0, v, st, t, act) {
+    const bk = UI.look.black;
+    // the shared Settings and How to use pages in the black look: no type under 22
+    const cv = bk && (st.page === 'help' || st.page === 'settings') ? UI.bigType(cv0) : cv0;
     U = UNITS.of((st.settings || {}).units);
     if (st.page === 'help') {
         UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
@@ -986,7 +999,7 @@ function draw(cv, v, st, t, act) {
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
-        PAGES[(st.tabs || TABS)[st.tab || 0]](cv, v, st, act);
+        (bk ? BLACK_PAGES : PAGES)[(st.tabs || TABS)[st.tab || 0]](cv, v, st, act);
     }
     // the parking note's keyboard over the page; null once closed, so it fades out
     UI.dialogHold(cv, 'sbnote', st.page === 'main' && st.noteEdit ? noteDialog(st.noteEdit, act) : null, t);

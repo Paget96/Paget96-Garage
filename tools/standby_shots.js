@@ -23,6 +23,7 @@ const P = require('../apps/p96_standby/pages');
 const VL = require('../apps/p96_standby/valet');
 const CH = require('../apps/p96_standby/charge');
 const WX = require('../apps/p96_standby/weather');
+const NP = require('../apps/p96_standby/nowplaying');
 const EV = require('../lib/engine');
 
 // --car <id>: the Glance of one demo car of lib/engine.js (the compatibility gallery), nothing else
@@ -43,7 +44,9 @@ function values(t) {
     st.tabs = P.tabsOf(!!v.electric, !!st.wx);
     v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.drives = drives; v.book = M.Demo.book(T0, CAR); v.has = (k) => v[k] !== undefined && v[k] !== null;
     // the Valet tab: the app's own demo log (valet.js demo, an afternoon at a garage)
-    v.valet = VL.demo(T0).report();
+    v.valet = st.val === 'off' ? { on: false, since: null, events: [] } : st.val === 'on' ? Object.assign(VL.demo(T0).report(), { on: true }) : st.val === 'clean' ? Object.assign(VL.demo(T0).report(), { events: [] }) : VL.demo(T0).report();
+    // Now playing: the app's own demo song (nowplaying.js demo)
+    v.playing = st.play === 'song' ? NP.demo(t) : st.play === 'paused' ? Object.assign(NP.demo(t), { playing: false, state: 'pause' }) : null;
     // the parking note as the app's demo has it (main.js park()): a Parked here card on Glance, the note on the Clock once written
     v.parked = st.parkNote === undefined ? null : { at: T0 - 25 * 60000, km: 14.2, text: st.parkNote };
     return v;
@@ -81,9 +84,9 @@ const ONLY = (process.env.SHOTS_ONLY || '').split(',').filter(Boolean);
 function shot(name, set, t, popup) {
     if (ONLY.length && ONLY.indexOf(name) < 0) return null;
     settle();
-    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null, wx: null, wxEdit: null, wxFind: null, wxNet: null, keys: null, moving: false }, set);
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET, parkNote: undefined, car: null, wx: null, wxEdit: null, wxFind: null, wxNet: null, keys: null, moving: false, val: null, play: null, noteEdit: null, pin: null }, set);
     frame(t || 0, popup);     // one frame first: the page sets how far the side menu is in, the next frame draws it so
-    if (st.wxEdit || st.wxNet || st.keys) settle();     // a dialog fades in
+    if (st.wxEdit || st.wxNet || st.keys || st.noteEdit || st.pin) settle();     // a dialog fades in
     const r = frame(t || 0, popup);
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
     if (!popup && st.page === 'main' && st.menuA > 0.5 && !r.rec.targets.some((q) => q.key === 'p96tab0' || q.key === 'p96rail|0' || q.key === 'sbwake')) console.warn(name + ': no tab targets (the side menu is drawn by the car frame here)');
@@ -130,6 +133,23 @@ const files = [
     shot('settings', { page: 'settings' }),
     shot('key', { page: 'settings', keys: KEYS }),
     shot('popup', { tab: 1 }, 2.4, P.INFO.outside),
+    // the states the pages above do not show
+    shot('playing', { tab: 5, play: 'song' }),
+    shot('playing-paused', { tab: 5, play: 'paused' }),
+    shot('playing-none', { tab: 5 }),
+    shot('valet-off', { tab: 4, val: 'off' }),
+    shot('valet-on', { tab: 4, val: 'on' }),
+    shot('valet-clean', { tab: 4, val: 'clean' }),
+    shot('valet-pin', { tab: 4, val: 'off', pin: { mode: 'new', text: '12', msg: '' } }),
+    shot('glance-note', { tab: 1, parkNote: 'Level -2, spot B14, by the lifts' }),
+    shot('glance-ev', { tab: 1, car: EV.demoCar('ev') }),
+    shot('glance-write', { tab: 1, parkNote: '', noteEdit: { text: 'Level -2' } }),
+    shot('clock-ev', { car: EV.demoCar('ev') }),
+    shot('clock-12h', { settings: Object.assign({}, st.settings, { clock: '12', secs: 'secs' }) }),
+    shot('night-full', { menuA: 0, nightP: 1, settings: Object.assign({}, st.settings, { nightLook: 'full' }) }),
+    shot('night-menu', { nightP: 1 }),
+    shot('weather-none', { tab: 6, wx: { place: null, auto: false, now: null, days: [] } }),
+    shot('weather-offline', { tab: 6, wx: { auto: true, step: 'offline', text: 'No internet: the last forecast stays.' } }),
 ];
 
 if (ONLY.length) { console.log(out + ': ' + ONLY.join(', ')); process.exit(0); }

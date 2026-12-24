@@ -6892,5 +6892,17 @@
   "DTC and DSC off work only while the car stands still, DSC on always. Every new start of the car begins with DSC on.": "DTC и DSC выкл работают только пока машина стоит, DSC вкл всегда. Каждый новый запуск машины начинается с DSC вкл.",
   "ash {0} g": "зола {0} г",
   "peak {0} °C": "пик {0} °C",
-  "peak {0} °F": "пик {0} °F"
+  "peak {0} °F": "пик {0} °F",
+  "On since {0}": "Включено с {0}",
+  "Limits: {0}, {1}, {2} driven": "Пределы: {0}, {1}, пробег {2}",
+  "{0}, driving": "{0}, в пути",
+  "{0}, still going": "{0}, ещё в пути",
+  "paused": "пауза",
+  "stopped": "остановлено",
+  "wheel {0}": "руль {0}",
+  "wheel off": "руль выкл.",
+  "battery charge": "заряд батареи",
+  "charging {0} kW, {1} to {2} %": "зарядка {0} кВт, {1} до {2} %",
+  "charging {0} kW": "зарядка {0} кВт",
+  "charging, {0} to {1} %": "зарядка, {0} до {1} %"
 }

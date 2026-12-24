@@ -100,7 +100,7 @@ function iceArt(cv, x, y, w, h, t) {
     cv.line(cx + 22, yOf(3), cx + 60, yOf(3), 2.5, C.amber);
     cv.text('3 °C', cx + 70, yOf(3) + 5, 15, C.amber, { literal: true });
     cv.line(cx + 22, yOf(0), cx + 60, yOf(0), 2.5, K.GREY);
-    cv.text('0 °C', cx + 70, yOf(0) + 5, 15, K.GREY, { literal: true });
+    cv.text('0 °C', cx + 70, yOf(0) + 5, 15, UI.look && UI.look.day ? UI.tint('#56657f') : K.GREY, { literal: true });
     const ix = x + w - 170, iy = y + h / 2 - 20, g = risk.level === 'none' ? 0 : risk.level === 'possible' ? 0.6 : 1;
     cv.line(x + w - 300, iy + 90, x + w - 40, iy + 90, 6, '#46494f');
     if (g > 0) {
@@ -316,7 +316,12 @@ function valetArt(cv, x, y, w, h, t) {
 
 /* ---------- the weather's pictures (weather.js sky()) ---------- */
 
-const SUN = '#ffc24b', MOON = '#dfe7f2', WET = '#5db4ff', FLAKE = '#eaf4ff', BOLT = '#ffd84a';
+const SUN_N = '#ffc24b', MOON_N = '#dfe7f2', WET_N = '#5db4ff', FLAKE_N = '#eaf4ff', BOLT_N = '#ffd84a';
+// on the light page of the black look the pale cloud, the snow and the fog would vanish: deeper inks there
+const lightPage = () => !!(UI.look && UI.look.day);
+const SKY = { get SUN() { return lightPage() ? '#f0a000' : SUN_N; }, get MOON() { return lightPage() ? '#7f93b3' : MOON_N; }, get WET() { return lightPage() ? '#1f7fd6' : WET_N; },
+    get FLAKE() { return lightPage() ? '#3f6aa6' : FLAKE_N; }, get BOLT() { return lightPage() ? '#e0a800' : BOLT_N; },
+    body(storm) { return lightPage() ? (storm ? '#5f6f88' : '#8fa3bf') : storm ? '#9fb0c8' : '#dbe5f1'; }, get FOG() { return lightPage() ? '#6f84a3' : '#dbe5f1'; } };
 /** A cloud s wide round (cx, cy), all of one colour: three rounds on a flat foot. */
 function cloud(cv, cx, cy, s, c) {
     cv.circle(cx - 0.24 * s, cy + 0.04 * s, 0.17 * s, c);
@@ -332,33 +337,33 @@ function sunMoon(cv, cx, cy, r, night) {
         for (let i = 0; i <= 20; i++) { const q = a(-60 + 240 * i / 20); pts.push([cx + r * Math.cos(q), cy + r * Math.sin(q)]); }
         const p0 = pts[20], p1 = pts[0];
         for (let i = 1; i < 14; i++) { const k = i / 14, b = Math.sin(k * Math.PI) * r * 0.42; pts.push([p0[0] + (p1[0] - p0[0]) * k - b * 0.5, p0[1] + (p1[1] - p0[1]) * k + b * 0.87]); }
-        cv.fill(pts, MOON);
+        cv.fill(pts, SKY.MOON);
         return;
     }
-    cv.circle(cx, cy, r, SUN);
+    cv.circle(cx, cy, r, SKY.SUN);
     for (let i = 0; i < 8; i++) {
         const q = i * Math.PI / 4;
-        cv.line(cx + Math.cos(q) * r * 1.38, cy + Math.sin(q) * r * 1.38, cx + Math.cos(q) * r * 1.74, cy + Math.sin(q) * r * 1.74, Math.max(2, r * 0.18), SUN);
+        cv.line(cx + Math.cos(q) * r * 1.38, cy + Math.sin(q) * r * 1.38, cx + Math.cos(q) * r * 1.74, cy + Math.sin(q) * r * 1.74, Math.max(2, r * 0.18), SKY.SUN);
     }
 }
 function flake(cv, cx, cy, r) {
-    for (let i = 0; i < 3; i++) { const q = i * Math.PI / 3 + Math.PI / 6; cv.line(cx - Math.cos(q) * r, cy - Math.sin(q) * r, cx + Math.cos(q) * r, cy + Math.sin(q) * r, Math.max(1.6, r * 0.34), FLAKE); }
+    for (let i = 0; i < 3; i++) { const q = i * Math.PI / 3 + Math.PI / 6; cv.line(cx - Math.cos(q) * r, cy - Math.sin(q) * r, cx + Math.cos(q) * r, cy + Math.sin(q) * r, Math.max(1.6, r * 0.34), SKY.FLAKE); }
 }
 /** One sky, s wide round (cx, cy): sun, partly, cloud, fog, drizzle, rain, sleet, snow, showers or storm. */
 function sky(cv, art, cx, cy, s, night) {
-    const body = art === 'storm' ? '#9fb0c8' : '#dbe5f1', wet = art !== 'cloud' && art !== 'partly' && art !== 'sun';
+    const body = SKY.body(art === 'storm'), wet = art !== 'cloud' && art !== 'partly' && art !== 'sun';
     if (art === 'sun') return sunMoon(cv, cx, cy, s * (night ? 0.32 : 0.24), night);
     if (art === 'partly' || art === 'showers') sunMoon(cv, cx + s * 0.2, cy - s * (wet ? 0.28 : 0.2), s * (night ? 0.2 : 0.16), night);
     const y = cy - (wet ? 0.14 * s : -0.02 * s);
     cloud(cv, cx, y, s, body);
-    const drop = (x, len) => cv.line(cx + x * s + 0.04 * s, cy + 0.16 * s, cx + (x - 0.02) * s - len * 0.2 * s, cy + (0.16 + len) * s, Math.max(2, s * 0.05), WET);
-    if (art === 'fog') [0.17, 0.28, 0.39].forEach((q, i) => cv.line(cx + (i === 1 ? -0.3 : -0.38) * s, cy + q * s, cx + (i === 1 ? 0.4 : 0.3) * s, cy + q * s, Math.max(2, s * 0.05), body));
+    const drop = (x, len) => cv.line(cx + x * s + 0.04 * s, cy + 0.16 * s, cx + (x - 0.02) * s - len * 0.2 * s, cy + (0.16 + len) * s, Math.max(2, s * 0.05), SKY.WET);
+    if (art === 'fog') [0.17, 0.28, 0.39].forEach((q, i) => cv.line(cx + (i === 1 ? -0.3 : -0.38) * s, cy + q * s, cx + (i === 1 ? 0.4 : 0.3) * s, cy + q * s, Math.max(2, s * 0.05), SKY.FOG));
     else if (art === 'drizzle') [-0.2, 0.04, 0.28].forEach((x) => drop(x, 0.1));
     else if (art === 'rain' || art === 'showers') [-0.24, -0.04, 0.16, 0.34].forEach((x, i) => drop(x, i % 2 ? 0.26 : 0.2));
     else if (art === 'sleet') { drop(-0.2, 0.22); drop(0.32, 0.22); flake(cv, cx + 0.05 * s, cy + 0.29 * s, s * 0.09); }
     else if (art === 'snow') [[-0.22, 0.24], [0.04, 0.34], [0.28, 0.24]].forEach((q) => flake(cv, cx + q[0] * s, cy + q[1] * s, s * 0.09));
     else if (art === 'storm') {
-        cv.fill([[0.06, 0.1], [-0.12, 0.3], [-0.01, 0.3], [-0.08, 0.48], [0.16, 0.23], [0.04, 0.23], [0.16, 0.1]].map((q) => [cx + q[0] * s, cy + q[1] * s]), BOLT);
+        cv.fill([[0.06, 0.1], [-0.12, 0.3], [-0.01, 0.3], [-0.08, 0.48], [0.16, 0.23], [0.04, 0.23], [0.16, 0.1]].map((q) => [cx + q[0] * s, cy + q[1] * s]), SKY.BOLT);
         drop(-0.24, 0.2); drop(0.32, 0.2);
     }
     return undefined;

@@ -70,8 +70,8 @@ module.exports = function (X) {
             y += 104;
         }
         const groups = [];
-        if (volts && b.startMin != null) groups.push({ head: 'Lowest at start', value: b.startMin.toFixed(1), unit: 'V', sub: sv.text, level: lev(sv.color) === 'ok' ? null : lev(sv.color), spark: starts, info: info('start') });
-        if (soc) groups.push({ head: 'Charge (car)', value: b.soc == null ? '--' : String(Math.round(b.soc)), unit: '%', sub: 'what the car reports', level: b.soc != null && b.soc < 70 ? 'warm' : null, spark: b.socHist, info: info('charge') });
+        if (volts && b.startMin != null) groups.push({ head: 'Lowest at start', value: b.startMin.toFixed(1), unit: 'V', sub: sv.text, level: lev(sv.color) === 'ok' ? null : lev(sv.color), spark: starts, minSpan: 1, info: info('start') });
+        if (soc) groups.push({ head: 'Charge (car)', value: b.soc == null ? '--' : String(Math.round(b.soc)), unit: '%', sub: 'what the car reports', level: b.soc != null && b.soc < 70 ? 'warm' : null, spark: b.socHist, minSpan: 10, info: info('charge') });
         column(cv, groups, L, y + 8, LW, B - y - 8);
         if (!volts) return;
         // the subject: the last 14 nights as one curve, the line under which it wants charging

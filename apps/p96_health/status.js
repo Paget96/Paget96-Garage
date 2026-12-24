@@ -80,7 +80,7 @@ module.exports = function (X) {
             sub: br.length > 1 ? br[1].name : '', subValue: br.length > 1 ? M.fmtThousands(u.dist(br[1].kmLeft)) + ' ' + UI.litText(u.distU) : '', level: br[0].color, page: 3 });
         const b = S.battery || {};
         if (has('volts') && b.rest != null) out.push({ key: 'battery', head: '12 V battery', value: b.rest.toFixed(2), unit: 'V', sub: b.soc != null ? 'At rest, charge' : 'At rest', noComma: true, subValue: b.soc != null ? Math.round(b.soc) + ' %' : '',
-            spark: (b.nights || []).map((p) => (Array.isArray(p) ? p[1] : p)).filter((v) => v != null), level: M.batteryVerdict(b.rest, S.values && S.values.batteryWarn).color, page: 2 });
+            spark: (b.nights || []).map((p) => (Array.isArray(p) ? p[1] : p)).filter((v) => v != null), minSpan: 1, level: M.batteryVerdict(b.rest, S.values && S.values.batteryWarn).color, page: 2 });
         const temp = (v) => String(Math.round(u.temp(v)));
         // (subLevel: the state of the line under the number, where that is what is wrong: the oil's level, not its heat)
         const oilLow = f.oilCl != null && f.oilCl < 20, oilHot = M.tempState('oil', f.oilTemp) === 'bad';
