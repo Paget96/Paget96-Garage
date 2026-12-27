@@ -287,6 +287,12 @@ In the app: **Settings**, **Send a report**, scan the code with your phone, and 
 To build or change something: [Building](docs/BUILDING.md), [our own GPU renderer](renderer/README.md) and
 [Contributing](CONTRIBUTING.md).
 
+## Coding your BMW
+
+What each coding option is, how it works and why you would change it, with the module and the exact parameter: rear lights with DRL, remote engine start, automatic heating, a new battery, E-Sys and its errors. Done on the same G20 330i these apps are tried in, with pages for other series.
+
+**[BMW coding cheat sheet](https://github.com/Paget96/bmw-coding-cheat-sheet)**
+
 ## Support the work
 
 Every app here is free and open source, built and tested on a real car in the evenings. If they are worth something to you, a donation keeps them going:
