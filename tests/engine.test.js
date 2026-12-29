@@ -70,6 +70,11 @@ test('cylinder count from the misfire monitor list, never assumed', () => {
 test('two engine units from the master SGBD index (V8s), one otherwise', () => {
     assert.strictEqual(E.parseIndex([0x62, 0xF1, 0x50, 0x0F, 0x24, 0x2C]), '0F242C');
     assert.ok(E.isTwinIndex('0F242C') && E.isTwinIndex('0F2E00'));
+    // a V8's index says eight cylinders where the unit lists no misfire monitors; a count from the car wins, others stay unknown
+    const v8 = E.profile({ fuel: 'petrol', units: 2, banks: 2, turbos: 2, index: '0F26B8' });
+    assert.deepStrictEqual([v8.cylinders, v8.perBank, E.cylinderBanks(v8).length], [8, 4, 2]);
+    assert.strictEqual(E.profile({ fuel: 'petrol', units: 1, index: '0F25A2' }).cylinders, 0);
+    assert.strictEqual(E.profile({ fuel: 'petrol', units: 2 }).cylinders, 0);
     assert.ok(!E.isTwinIndex('0F1C40'));
 });
 test('fuel type from OBD 01 51: petrol, diesel, electric, hybrids', () => {
