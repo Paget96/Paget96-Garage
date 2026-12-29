@@ -126,6 +126,23 @@ function engineValues(now, car) {
     }
     if (p.knock) out.knock = 0.8;
     if (!p.diesel) { out.vanosIn = 24.5 + Math.sin(s / 4); out.vanosEx = -18.2; out.lambda = 0.998 + 0.004 * Math.sin(s); }
+    // this drive's lowest and highest, the knock per cylinder and the fuel trims (knocks.js), made up with the rest
+    const range = (lo, hi) => ({ lo: lo, hi: hi }), seen = { range: {}, cyl: { rough: {}, ignition: {} }, knock: { now: {}, most: {}, count: {} } };
+    for (let c = 1; c <= n; c++) {
+        const r = out.cyl.rough[c], g = out.cyl.ignition[c];
+        seen.cyl.rough[c] = range(Math.min(r, -0.9 - 0.2 * (c % 3)), Math.max(r, 1.1 + 0.3 * (c % 2)));
+        if (g != null) seen.cyl.ignition[c] = range(-4.5 + 0.5 * (c % 3), 33.5 - (c === 2 ? 4 : 0));
+        if (p.knock) { seen.knock.now[c] = c === 2 ? 3.4 : 0; seen.knock.most[c] = c === 2 ? 4.9 : c === n ? 1.9 : 0.8; seen.knock.count[c] = c === 2 ? 6 : c === n ? 1 : 0; }
+    }
+    if (p.knock) seen.range.knock = range(0, 1.5);
+    if (!p.diesel) {
+        Object.assign(seen.range, { vanosIn: range(0.4, 58.2), vanosEx: range(-34.1, 0.2), lambda: range(0.842, 1.034) });
+        out.trimShort = Math.round((1.6 + 1.5 * Math.sin(s / 2)) * 10) / 10; out.trimLong = 3.1;
+        Object.assign(seen.range, { trimShort: range(-6.3, 7.8), trimLong: range(2.3, 3.9) });
+        if (p.units === 2) { out.trimShort2 = -0.8; out.trimLong2 = 2.3; }
+    }
+    seen.range.rail = p.diesel ? range(310, 1890) : range(98, 201);
+    out.seen = seen;
     out.rail = p.diesel ? 1450 + 80 * Math.sin(s / 2) : 165 + 15 * Math.sin(s / 2);
     return out;
 }

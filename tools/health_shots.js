@@ -128,7 +128,7 @@ const clearDlg = (ticked) => VIEW.clearDialog(clearUnits, ticked || M.clearDefau
 if (CAR) {
     const pages = M.pagesFor(state().caps, state());
     pages.forEach((i) => shot(VIEW.TABS[i].toLowerCase().replace(/ /g, '-'), () => { V.page = i; }));
-    if (pages.indexOf(8) >= 0) ['rough', 'ignition'].forEach((k) => shot('engine-' + k, () => { V.page = 8; V.cyl = k; }));
+    if (pages.indexOf(8) >= 0) ['rough', 'ignition', 'knock'].forEach((k) => shot('engine-' + k, () => { V.page = 8; V.cyl = k; }));
     shot('help-engine', () => { V.mode = 'help'; V.helpSel = T.TOPICS.findIndex((tp) => /per cylinder/.test(tp.title)); });
     if (pages.indexOf(8) >= 0) { Object.assign(V, { page: 8, mode: 'main', dialog: null }); UI.closeInfo(); settle(300); UI.openInfo(VIEW.info('misfire')); settle(2600); png(frame(), path.join(out, 'popup-misfire.png')); shots.push('popup-misfire'); UI.closeInfo(); }
     console.log('%s: %d pictures in %s (%s)', CAR.id, shots.length, out, shots.join(', '));

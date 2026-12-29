@@ -54,7 +54,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Tyres: pressures and the 4 week trend | ![](../../docs/media/p96_health/tyres.png) |
 | Tyres: your summer, winter and all-season sets, which one is on the car | ![](../../docs/media/p96_health/tyre-sets.png) |
 | Fluids: levels and warm-up | ![](../../docs/media/p96_health/fluids.png) |
-| Engine: one value at a time (misfires, rough running, ignition), a bar per cylinder bank by bank, the normal band shaded; knock, camshafts, lambda, rail | ![](../../docs/media/p96_health/engine.png) |
+| Engine: one value at a time (misfires, rough running, ignition, knock), a bar per cylinder bank by bank, the normal band shaded; knock control, camshafts, lambda, short and long fuel trim, rail, with the lowest and highest of this drive | ![](../../docs/media/p96_health/engine.png) |
 | Events: what happened to the engine one after the other (misfire, knock, lean or rich, low rail, hot), every value of that moment and the 20 s before it | ![](../../docs/media/p96_health/events.png) |
 | History: score over 12 weeks, what changed | ![](../../docs/media/p96_health/history.png) |
 | Share: the report as a QR code | ![](../../docs/media/p96_health/share.png) |
@@ -77,7 +77,10 @@ Check Control service). Over the head unit's diagnostic link, only while
 Health's screen is shown: the fault memory and info memory of every unit, the engine's permanent emission faults,
 while the Charging page is shown the battery sensor's current (5852) and temperature (5854) and the alternator's current (4604) every 2 s, a fault's freeze frame when you open it, the 12 V voltage (from the engine unit, or the gearbox or high-voltage battery unit on cars that have it only there), and
 from the engine unit the oil level and the km on the
-oil and spark plugs. While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
+oil and spark plugs. While a petrol engine runs, the short and long fuel trim (service 01, PIDs 06 to 09, only those the unit
+lists in PID 00; not yet confirmed on one of our cars). The knock per cylinder is worked out, not read: the mean the
+engine unit pulls back (22 554C) shared by each cylinder's ignition angle, and the count is Health's own, from 1.5 °
+(`knocks.js`). While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
 car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not, and what the unit counted since its last
 clear (PIDs 31 and 4E: km and time, or 30, warm-ups, on a car without the km), which shows whether a clear went through. While the
 Service page is shown, the car's odometer once a minute: from the cluster (22 D122, from a public read of a G-series
@@ -381,7 +384,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/the-engine-per-cylinder.webp" width="400" alt="The engine, per cylinder"></td>
-<td><b>10. The engine, per cylinder</b><br><br>Engine shows one value at a time, chosen at the top: misfires, rough running and, on a petrol, the ignition angle. A bar for each of the car's cylinders, as many as its engine unit lists (a V8 bank by bank), the normal band shaded; the odd one is amber or red, and the line above names it. Beside it the knock control, the camshafts, lambda and the fuel rail.<br><br>A diesel shows rough running and the rail with its own scale; glow plugs, DPF and AdBlue are in Service and in Exhaust. An electric car has no Engine page.<br><br><b>Read only while the Engine page is shown.</b></td>
+<td><b>10. The engine, per cylinder</b><br><br>Engine shows one value at a time, chosen at the top: misfires, rough running and, on a petrol, the ignition angle and the knock. A bar for each of the car's cylinders, as many as its engine unit lists (a V8 bank by bank), the normal band shaded; the odd one is amber or red, and the line above names it. Beside it the knock control, the camshafts, lambda, the fuel trim and the fuel rail, each with its lowest and highest this drive.<br><br>A diesel shows rough running and the rail with its own scale; glow plugs, DPF and AdBlue are in Service and in Exhaust. An electric car has no Engine page.<br><br><b>Read only while the Engine page is shown.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_health/howto/what-the-car-must-report.webp" width="400" alt="What the car must report"></td>

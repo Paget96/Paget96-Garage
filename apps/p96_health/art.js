@@ -382,7 +382,7 @@ ART.driveCheck = function (cv, x, y, w, h, t) {
     score: 'score', hist: 'score', changes: 'score', faults: 'faults', byUnit: 'faults', memories: 'faults', timeline: 'faults',
     battery12: 'rest', rest: 'rest', nights: 'rest', verdict: 'rest', charge: 'rest', start: 'start', oil: 'oil', levels: 'oil',
     service: 'cbs', cbs: 'cbs', ours: 'cbs', parts: 'cbs', tyres: 'tyre', pressure: 'tyre', trend: 'tyre', warmup: 'warm',
-    cc: 'cc', qr: 'qr', readiness: 'ready', misfire: 'misfire', misfireLog: 'misfire', rough: 'rough', ignition: 'ignition', knock: 'ignition', vanos: 'cylinders',
+    cc: 'cc', qr: 'qr', readiness: 'ready', misfire: 'misfire', misfireLog: 'misfire', rough: 'rough', ignition: 'ignition', knock: 'ignition', trim: 'cylinders', vanos: 'cylinders',
     lambda: 'cylinders', rail: 'rail', engineCars: 'cylinders',
 };
 function artFor(key, info) { return ART[(info && info.art) || BY_INFO[key]] || score; }

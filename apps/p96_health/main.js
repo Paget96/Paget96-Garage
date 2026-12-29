@@ -54,6 +54,7 @@ const Volts = (function () { try { return require('./garage_volts'); } catch (e)
 const BR = require('./battread');   // the battery's reads shared with our other apps (T709, I217)
 const DC = require('./drivecheck');
 const ML = require('./misfires');
+const KN = require('./knocks');
 const EV = require('./events');
 const MON = require('./monitors');
 const Variant = require('./variant');   // the cluster and head unit variant, from two files (I146)
@@ -768,6 +769,33 @@ mgu.run({
             monNew = { at: Steady.now(), counts: got, engineOn: mon.engineOn };
             got.forEach((v, i) => { if (v !== null) eng.cyl.misfire[i + 1] = v; });
         }
+        /*
+         * The lowest and highest of this drive, the knock per cylinder and the fuel trims (knocks.js), fed by both rounds
+         * below, only while the engine runs. On a V8 each engine unit has its own mean knock (554C) for its own bank.
+         */
+        const seen = new KN.DriveMemory();
+        let trims = null, trimCar = null;
+        const engineTurns = () => live.rpm > 400 && Steady.now() - live.rpmAt < 5000;
+        const knock2 = (p, c) => (p.knock && p.units === 2 && c.knock !== false ? [{ addr: 0x13, did: M.ENGINE_DIDS.knock.did }] : []);
+        /** The fuel trims of this round into eng and vals (standard OBD, read only); a diesel has no such trim to show. */
+        async function readTrims(p, c, vals) {
+            const el = link.engineLink && link.engineLink();
+            if (p.diesel || p.engine === false || !el || c.trim === false || !engineTurns() || quietNow(0x12)) return;
+            if (!trims || trimCar !== P.carKey) {
+                trimCar = P.carKey;
+                trims = new KN.FuelTrims((pid) => el.physical(0x12, 0x01, [pid], 1500, (x) => (x[0] === 0x41 && x[1] === pid) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null));
+            }
+            const got = await trims.read(Steady.now());
+            if (got === null) { found('trim', false); return; }
+            Object.keys(got).forEach((k) => { eng[k] = vals[k] = got[k]; if (!c.trim) found('trim', true); });
+        }
+        /** One finished round: vals as read, cyl { rough, ignition } as read, and bank 2's own mean where there is one. */
+        function remember(p, vals, cyl, got) {
+            if (!engineTurns()) return;
+            const K = M.ENGINE_DIDS.knock, two = p.units === 2, m2 = two ? M.decodeNum(K, K.did, replyOf(got, 0x13, K.did)) : null;
+            const banks = p.knock && vals.knock != null ? E.cylinderBanks(p).map((b, i) => ({ cylinders: b.cylinders, mean: two && i ? m2 : vals.knock })) : [];
+            seen.feed(vals, cyl, banks);
+        }
         const quietNow = (addr) => unitWatch.quiet(addr, Steady.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
         async function readEngineValues() {
@@ -782,11 +810,12 @@ mgu.run({
                 // the whole page in one round (lib/reads.js): a quiet unit is asked with one probe, not one per value
                 const cyl = cylReads(p, c);
                 const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
-                const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did }))));
+                const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did })), knock2(p, c)));
+                const vals = {}, per = { rough: {}, ignition: {} };
                 if (!shown || (V.page !== 8 && !probing)) return;
                 for (const r of cyl) {
                     const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
-                    if (v != null) { eng.cyl[r.kind][r.cyl] = v; if (!c[r.kind]) found(r.kind, true); }
+                    if (v != null) { eng.cyl[r.kind][r.cyl] = v; if (per[r.kind]) per[r.kind][r.cyl] = v; if (!c[r.kind]) found(r.kind, true); }
                     else if (r.cyl === 1 && r.addr === 0x12 && c[r.kind] !== true && reader.none(0x12, r.did)) found(r.kind, false);
                 }
                 for (const k of keys) {
@@ -803,8 +832,10 @@ mgu.run({
                         railMisses = r ? 0 : railMisses + 1;
                         no = no && Reads.none(r);          // neither form
                     }
-                    if (v != null) { eng[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx' && no) found(cap, false);
+                    if (v != null) { eng[k] = vals[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx' && no) found(cap, false);
                 }
+                await readTrims(p, c, vals);
+                remember(p, vals, per, got);
                 await readMonitors(p);
             } catch (e) { log.warn('engine page: ' + e); } finally { readingEngine = false; changed(); }
         }
@@ -837,11 +868,12 @@ mgu.run({
                 const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
                 const dkeys = Object.keys(DRIVE_DIDS).filter((k) => dcap[k] !== false && !(DRIVE_DIDS[k].needs && c[DRIVE_DIDS[k].needs] === false));
                 const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did })),
-                    dkeys.map((k) => ({ addr: 0x12, did: DRIVE_DIDS[k].did }))));
+                    dkeys.map((k) => ({ addr: 0x12, did: DRIVE_DIDS[k].did })), knock2(p, c)));
                 if (!shown) return;
+                const vals = {}, cylNow = { rough: {}, ignition: {} };
                 for (const r of cyl) {
                     const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
-                    if (v != null) { per[r.kind][r.cyl - 1] = v; eng.cyl[r.kind][r.cyl] = v; }
+                    if (v != null) { per[r.kind][r.cyl - 1] = v; eng.cyl[r.kind][r.cyl] = v; if (cylNow[r.kind]) cylNow[r.kind][r.cyl] = v; }
                 }
                 if (c.misfireWay) {
                     const fresh = monNew && x.t - monNew.at < 10000;
@@ -853,13 +885,15 @@ mgu.run({
                 for (const k of keys) {
                     const d = M.ENGINE_DIDS[k];
                     const v = M.decodeNum(d, d.did, replyOf(got, 0x12, d.did));
-                    if (v != null) { x[k] = v; eng[k] = v; }
+                    if (v != null) { x[k] = v; eng[k] = vals[k] = v; }
                 }
                 for (const k of dkeys) {
                     const v = M.decodeNum(DRIVE_DIDS[k], DRIVE_DIDS[k].did, replyOf(got, 0x12, DRIVE_DIDS[k].did));
                     // "this car has none" only from the engine unit's own confirmed refusal (F111), never a missed read
                     if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && reader.none(0x12, DRIVE_DIDS[k].did)) dcap[k] = false;
                 }
+                await readTrims(p, c, vals);
+                remember(p, vals, cylNow, got);
                 if (x.manifold != null && x.ambient != null) x.boost = x.manifold - x.ambient;
                 else if (bus.get('boost') != null) x.boost = bus.get('boost');     // what the car pushes by itself (lib/bus.js)
                 if (x.boostTargetAbs != null && x.ambient != null && x.boostTargetAbs > x.ambient) x.boostTarget = x.boostTargetAbs - x.ambient;
@@ -895,7 +929,7 @@ mgu.run({
             log.info('drive check: ' + dc.n + ' readings, ' + f.length + ' findings');
         }
         /** A new drive: a fresh Drive check from what was learned. */
-        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; monNew = null; plaus.clear(); busc.clear(); }
+        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; monNew = null; plaus.clear(); busc.clear(); seen.reset(); }
         setInterval(safe('drive check', sampleDrive), 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */
@@ -1365,7 +1399,7 @@ mgu.run({
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow, gearboxTemp: gearboxNow(now),
                         noValue: live.noValue && (live.noValue.oil || live.noValue.coolant) ? { oil: live.noValue.oil, coolant: live.noValue.coolant } : null },
                     warm: P.warm ? { oil: P.warm.oil, coolant: P.warm.coolant, minutes: Math.max(1, P.warm.oil.length / 2), when: M.ago(P.warm.at, at) } : null,
-                    scores: P.scores, changes: P.changes, obd: P.obd, eng: eng, misfires: misfires.list, events: evlog.list,
+                    scores: P.scores, changes: P.changes, obd: P.obd, eng: Object.assign({}, eng, { seen: seen.view() }), misfires: misfires.list, events: evlog.list,
                     // the engine unit stopped answering (lib/live.js): the Engine page names it and says it is asked again
                     engineQuiet: unitWatch.quiet(ENGINE, now) ? Live.unitName(ENGINE) : null,
                     dc: { checks: dc.checks(), findings: dc.findings(), drives: P.dcDrives, readings: dc.n, minutes: dcStart ? Math.round((now - dcStart) / 60000) : 0, driving: live.rpm > 400,

@@ -20,6 +20,7 @@ const UI = need('./garage_ui', '../../lib/ui');
 const M = require('./model');
 const T = require('./texts');
 const MF = require('./misfires');
+const KN = require('./knocks');
 const CHGV = require('./charging');
 const HU = require('./headunit');
 const ZF = require('./zf8hp');
@@ -1345,31 +1346,51 @@ function noValueText(why, S) {
 /* ---------- Engine (per cylinder) ---------- */
 
 /** The per-cylinder views this car has, in order: misfires, rough running, ignition angle (petrol only). */
-const CYL_VIEWS = [['misfire', 'Misfires'], ['rough', 'Rough running'], ['ignition', 'Ignition']];
+const CYL_VIEWS = [['misfire', 'Misfires'], ['rough', 'Rough running'], ['ignition', 'Ignition'], ['knock', 'Knock']];
 const CYL_FMT = {
     // every value says what it is measured in (owner, 2026-11-27 00:02 and 00:04): the unit is in the title too
     misfire: { label: 'Misfires per cylinder (count)', lo: 0, hi: 40, unit: 'misfires', unitLong: 'count', means: 'times it did not fire', decimals: 0, info: 'misfire' },
     rough: { label: 'Rough running per cylinder (rad/s²)', lo: -6, hi: 6, mid: 0, unit: 'rad/s²', unitLong: 'rad/s², 0 is even', means: 'how unevenly it turns the crank, 0 is even', decimals: 1, info: 'rough' },
     ignition: { label: 'Ignition angle per cylinder (° before top dead centre)', lo: -10, hi: 40, mid: 0, unit: '° BTDC', unitLong: '° before top dead centre', means: 'when the spark comes, ° before the top', short: '°', decimals: 1, info: 'ignition' },
+    knock: { label: 'Knock per cylinder (° pulled back)', lo: 0, hi: 6, unit: '°', unitLong: '° the spark is pulled back', means: 'how far the spark is pulled back', short: '°', decimals: 1, info: 'knock' },
 };
 /** "The engine unit (DME) stopped answering", from lib/live.js unitName (T51). */
 function quietWords(name) { const s = String(name); return s.charAt(0).toUpperCase() + s.slice(1) + ' stopped answering'; }
 function engine(cv, S, V, A, t) {
     const bk = UI.look.black, sm = bk ? 19 : 14, dimc = bk ? UI.blackInk(0.82) : C.dim, txc = bk ? UI.blackInk() : C.text;
-    const cp = S.caps, p = S.engine || E.profile({}), ev = S.eng || {}, cyl = ev.cyl || {};
+    const cp = S.caps, p = S.engine || E.profile({}), ev = S.eng || {}, seen = ev.seen || { range: {}, cyl: {}, knock: {} };
+    // (the knock per cylinder is worked out by knocks.js, not read)
+    const cyl = Object.assign({}, ev.cyl, { knock: seen.knock.now || {} });
+    /** This drive's lowest and highest beside a value: conv turns them into the shown unit. */
+    const mm = (k, d, conv) => { const r = seen.range[k], f = (v) => (conv ? conv(v) : v).toFixed(d); return r ? ['max ' + f(r.hi), 'min ' + f(r.lo)] : null; };
     // the standard monitors' counts of this drive (monitors.js); BMW's own live counter where the unit has none
     const byDrive = !!(cp && cp.misfireWay);
-    const views = CYL_VIEWS.filter((k) => (M.has(cp, k[0]) || (k[0] === 'misfire' && byDrive)) && (k[0] !== 'ignition' || p.ignition));
+    const views = CYL_VIEWS.filter((k) => (M.has(cp, k[0]) || (k[0] === 'misfire' && byDrive) || (k[0] === 'knock' && M.has(cp, 'ignition'))) && (k[0] !== 'ignition' || p.ignition) && (k[0] !== 'knock' || (p.knock && p.ignition && M.has(cp, 'knock') && M.has(cp, 'ignition'))));
     const right = [];
-    if (M.has(cp, 'knock') && p.knock) right.push({ label: 'Knock control', value: ev.knock, decimals: 1, unit: '° crank', sub: ev.knock == null ? 'not read yet' : Math.abs(ev.knock) < 0.5 ? 'no timing pulled back' : 'timing pulled back, average', color: ev.knock == null ? 'dim' : Math.abs(ev.knock) < 2 ? 'ok' : 'warm', info: 'knock' });
-    if (M.has(cp, 'vanos')) right.push({ label: 'VANOS', value: ev.vanosIn, decimals: 1, unit: '° crank', sub: ev.vanosEx == null ? 'intake camshaft' : 'intake; exhaust ' + ev.vanosEx.toFixed(1) + ' °', color: 'ok', info: 'vanos' });
+    if (M.has(cp, 'knock') && p.knock) right.push({ label: 'Knock control', mm: mm('knock', 1), value: ev.knock == null ? ev.knock : Math.abs(ev.knock), decimals: 1, unit: '° crank', sub: ev.knock == null ? 'not read yet' : Math.abs(ev.knock) < 0.5 ? 'no timing pulled back' : 'timing pulled back, average', color: ev.knock == null ? 'dim' : Math.abs(ev.knock) < 2 ? 'ok' : 'warm', info: 'knock' });
+    if (M.has(cp, 'vanos')) right.push({ label: 'VANOS', mm: mm('vanosIn', 1), value: ev.vanosIn, decimals: 1, unit: '° crank', sub: ev.vanosEx == null ? 'intake camshaft' : 'intake; exhaust ' + ev.vanosEx.toFixed(1) + ' °', color: 'ok', info: 'vanos' });
     // lambda, or the air to fuel ratio when the Mixture setting says so (T719); the words judge lambda itself
     const um = unitsOf(S.values), st = p.diesel ? 14.5 : UNITS.AFR_PETROL;
-    if (M.has(cp, 'lambda')) right.push({ label: um.afr ? 'Air to fuel' : 'Lambda', value: um.mix(ev.lambda, st), decimals: um.afr ? 1 : 3, unit: um.afr ? 'AFR' : 'ratio', sub: ev.lambda == null ? 'not read yet' : p.diesel ? 'lean, as a diesel runs' : Math.abs(ev.lambda - 1) < 0.03 ? (um.afr ? 'right at ' + st + ': clean burn' : 'right at 1: clean burn') : ev.lambda < 1 ? 'rich: more fuel (full load, cooling)' : 'lean', color: 'ok', info: 'lambda' });
-    const railOnly = M.has(cp, 'rail') && right.length === 0;
+    if (M.has(cp, 'lambda')) right.push({ label: um.afr ? 'Air to fuel' : 'Lambda', mm: mm('lambda', um.afr ? 1 : 2, (v) => um.mix(v, st)), value: um.mix(ev.lambda, st), decimals: um.afr ? 1 : 3, unit: um.afr ? 'AFR' : 'ratio', sub: ev.lambda == null ? 'not read yet' : p.diesel ? 'lean, as a diesel runs' : Math.abs(ev.lambda - 1) < 0.03 ? (um.afr ? 'right at ' + st + ': clean burn' : 'right at 1: clean burn') : ev.lambda < 1 ? 'rich: more fuel (full load, cooling)' : 'lean', color: 'ok', info: 'lambda' });
+    // short and long fuel trim (standard OBD); a petrol that has none says so instead of leaving the driver to look for it
+    const sg = (v) => (v > 0 ? '+' : '') + v.toFixed(1), tv = [ev.trimShort, ev.trimLong, ev.trimShort2, ev.trimLong2].filter((v) => v != null);
+    let trimGroup = null;
+    if (!p.diesel && p.engine !== false && cp && cp.trim != null) {
+        const lv = tv.map((v) => KN.trimStatus(v)), two = ev.trimShort2 != null || ev.trimLong2 != null, pair = (a, b) => (a == null ? '--' : sg(a)) + (two ? ' / ' + (b == null ? '--' : sg(b)) : '');
+        trimGroup = { label: two ? 'Fuel trim, bank 1 / 2' : 'Fuel trim, short', short: 'Fuel trim', mm: two ? null : mm('trimShort', 1), value: ev.trimShort, text: pair(ev.trimShort, ev.trimShort2), decimals: 1, unit: '%',
+            sub: cp.trim === false ? 'the car gives no reading' : !tv.length ? 'not read yet' : ev.trimLong == null && ev.trimLong2 == null ? 'short' : 'long ' + pair(ev.trimLong, ev.trimLong2) + ' %',
+            color: !tv.length ? 'dim' : lv.indexOf('bad') >= 0 ? 'bad' : lv.indexOf('warm') >= 0 ? 'warm' : 'ok', info: 'trim' };
+    }
+    const railOnly = M.has(cp, 'rail') && right.length === 0 && !trimGroup;
     // the rail in the driver's Units (bar or psi, lib/units.js); every limit stays in bar
     const u = unitsOf(S.values), rp = (b) => Math.round(u.press(b));
-    if (M.has(cp, 'rail') && !railOnly) right.push({ label: 'Fuel rail pressure', short: 'Fuel rail', value: u.press(ev.rail), decimals: 0, unit: u.pressU, sub: 'normal ' + rp(E.railRange(p, ev.rail)[0]) + ' to ' + rp(E.railRange(p, ev.rail)[1]) + ' ' + u.pressU, color: 'ok', info: 'rail' });
+    if (M.has(cp, 'rail') && !railOnly) right.push({ label: 'Fuel rail pressure', short: 'Fuel rail', mm: mm('rail', 0, (v) => u.press(v)), value: u.press(ev.rail), decimals: 0, unit: u.pressU, sub: 'normal ' + rp(E.railRange(p, ev.rail)[0]) + ' to ' + rp(E.railRange(p, ev.rail)[1]) + ' ' + u.pressU, color: 'ok', info: 'rail' });
+    // the trims last; a page too low for five figures (iDrive 8) keeps its four and says the trims under the mixture
+    const lam = right.filter((q) => q.info === 'lambda')[0];
+    if (trimGroup && right.length >= Math.floor(UI.hh() / 98) && lam && tv.length && ev.lambda != null) {
+        lam.sub = (Math.abs(ev.lambda - 1) < 0.03 ? 'clean' : ev.lambda < 1 ? 'rich' : 'lean') + '; trim ' + sg(tv[0]) + (ev.trimShort2 != null ? ' / ' + sg(ev.trimShort2) : ev.trimLong != null ? ', long ' + sg(ev.trimLong) : '') + ' %';
+        if (trimGroup.color === 'warm' || trimGroup.color === 'bad') lam.color = trimGroup.color;
+    } else if (trimGroup) right.push(trimGroup);
     const hasRight = right.length || railOnly;
     if (!views.length && !hasRight) {
         // the engine unit has not answered yet: say so, never a blank page (owner 2026-11-27 12:01: it did nothing on tap)
@@ -1416,13 +1437,14 @@ function engine(cv, S, V, A, t) {
             nums.forEach((c) => {
                 const st = M.cylStatus(k, vs[c], vs, normOf(k));
                 if ((rank[st] || 0) > (rank[worst[c]] || 0)) worst[c] = st;
-                if (st === 'warm' || st === 'bad') (why[c] = why[c] || []).push(k === 'misfire' ? vs[c] + (vs[c] === 1 ? ' misfire' : ' misfires') : k === 'rough' ? 'runs rougher' : 'later spark than the others');
+                if (st === 'warm' || st === 'bad') (why[c] = why[c] || []).push(k === 'misfire' ? vs[c] + (vs[c] === 1 ? ' misfire' : ' misfires') : k === 'rough' ? 'runs rougher' : k === 'knock' ? 'knocks now' : 'later spark than the others');
             });
         });
         // what stands out, over every value (not only the one shown), so nothing hides behind the choice
         const odd = nums.filter((c) => why[c]);
         const say = S.engineQuiet ? quietWords(S.engineQuiet) + ': Health asks it again. These are the last values it gave.'
             : !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
+            : kind === 'knock' ? KN.words(seen.knock)
             : !odd.length ? 'All cylinders in step: none fires, turns or sparks differently from the others.'
             : odd.slice(0, 3).map((c) => 'Cylinder ' + c + ': ' + why[c].join(', ')).join('.   ') + '.';
         if (bk) UI.statement(cv, X0 + 24, TOP + 52, lw - 48, { level: odd.length || S.engineQuiet ? 'warm' : 'ok', text: say, size: 24, literal: true });
@@ -1432,12 +1454,16 @@ function engine(cv, S, V, A, t) {
         const mean = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0;
         const shown = (v) => (v == null ? null : kind === 'ignition' ? v - mean : v);       // the ignition angle against the others
         const big = Math.max.apply(null, all.map((v) => Math.abs(shown(v))).concat([0]));
-        const lo = kind === 'misfire' ? 0 : -Math.max(kind === 'rough' ? 6 : 8, Math.ceil(big * 1.15));
-        const hi = kind === 'misfire' ? Math.max(byDrive ? 120 : 10, norm ? norm.max * 3 : 0, Math.ceil(big * 1.15)) : -lo;
-        const band = kind === 'misfire' ? (norm ? [0, norm.max] : null) : kind === 'rough' ? [-2, 2] : [-3, 3];
+        const most = kind === 'knock' ? Math.max.apply(null, nums.map((c) => (seen.knock.most || {})[c] || 0)) : 0;
+        const lo = kind === 'misfire' || kind === 'knock' ? 0 : -Math.max(kind === 'rough' ? 6 : 8, Math.ceil(big * 1.15));
+        const hi = kind === 'misfire' ? Math.max(byDrive ? 120 : 10, norm ? norm.max * 3 : 0, Math.ceil(big * 1.15)) : kind === 'knock' ? Math.max(6, Math.ceil(most * 1.15)) : -lo;
+        const band = kind === 'misfire' ? (norm ? [0, norm.max] : null) : kind === 'rough' ? [-2, 2] : kind === 'knock' ? [0, 3] : [-3, 3];
+        // two lines under the cylinder numbers: this drive's highest and lowest, for the knock how often and the most
+        const kn = seen.knock, rg = (seen.cyl || {})[kind] || {}, foot = !bk || kind === 'misfire' ? null : kind === 'knock' ? [['times', (c) => (kn.count && kn.count[c] != null ? String(kn.count[c]) : '--')], ['most', (c) => (kn.most && kn.most[c] != null ? kn.most[c].toFixed(1) + '°' : '--')]]
+            : [['max', (c) => (rg[c] ? rg[c].hi.toFixed(1) : '--')], ['min', (c) => (rg[c] ? rg[c].lo.toFixed(1) : '--')]], fh = foot ? 52 : 0;
         const gx = X0 + 24 + px, gw = bay ? 76 : 92, cx0 = gx + gw, cx1 = X0 + lw - 24, gapB = banks.length > 1 ? 44 : 0;
         const slot = (cx1 - cx0 - gapB) / n, cxOf = (i) => cx0 + i * slot + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + slot / 2;
-        const ct = TOP + (bk ? 176 : 136), cb = TOP + H - 92 - (bk && banks.length > 1 ? 26 : 0), yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
+        const ct = TOP + (bk ? 176 : 136), cb = TOP + H - 92 - fh - (bk && banks.length > 1 ? 26 : 0), yOf = (q) => cb - (cb - ct) * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), base = yOf(lo < 0 ? 0 : lo);
         if (band) cv.roundRect(cx0 - 8, yOf(band[1]), cx1 - cx0 + 16, Math.max(2, yOf(band[0]) - yOf(band[1])), 6, UI.withAlpha(C.green, 0.1));
         cv.fillRect(cx0 - 8, Math.round(base), cx1 - cx0 + 16, 1, UI.ink(70));
         // the scale: its top, its zero (or the others' average) and its bottom, each in the value's unit
@@ -1458,8 +1484,11 @@ function engine(cv, S, V, A, t) {
             const vy = q == null ? base - 10 : q >= 0 ? yOf(q) - 10 : yOf(q) + 22;
             cv.text(v == null ? '--' : v.toFixed(f.decimals) + (f.short || ''), cx, Math.max(ct - 4, Math.min(cb + 22, vy)), vs, v == null ? C.dim : st === 'warm' ? C.amber : st === 'bad' ? C.red : C.text, { font: 'num', align: 'center', literal: true });
             cv.text(String(c), cx, cb + 40, vs, st === 'warm' || st === 'bad' ? (st === 'bad' ? C.red : C.amber) : C.text, { font: 'bold', align: 'center', literal: true });
-            if (cv.target) cv.target(cx - slot / 2, ct - 20, slot, cb - ct + 70, () => A.cylPick && A.cylPick(c), 'cyl|' + c, 10);
+            if (kind === 'knock' && kn.most && kn.most[c] >= KN.COUNT_AT && (yOf(kn.most[c]) < vy - 18 || yOf(kn.most[c]) > vy + 4)) cv.fillRect(cx - bw / 2 - 3, Math.round(yOf(kn.most[c])), bw + 6, 2, dimc);
+            if (foot) foot.forEach((r, j) => cv.text(r[1](c), cx, cb + 66 + j * 24, 18, dimc, { font: 'num', align: 'center', literal: true }));
+            if (cv.target) cv.target(cx - slot / 2, ct - 20, slot, cb - ct + 70 + fh, () => A.cylPick && A.cylPick(c), 'cyl|' + c, 10);
         });
+        if (foot) foot.forEach((r, j) => cv.text(UI.litText(r[0]), gx, cb + 66 + j * 24, 18, dimc, { font: 'label', literal: true }));
         // the cylinders lit on the engine's cover (the four grooves of the four-cylinder's cover, the front one cylinder 1):
         // quiet in the ambient light when in step, in the state's colour with its number when one stands out
         const ep = eng && eng.at ? eng.at('engine') : null;
@@ -1482,12 +1511,12 @@ function engine(cv, S, V, A, t) {
         }
         if (banks.length > 1) banks.forEach((b, k) => {
             const i0 = nums.indexOf(b.cylinders[0]), i1 = nums.indexOf(b.cylinders[b.cylinders.length - 1]), a = cxOf(i0) - slot / 2 + 6, z = cxOf(i1) + slot / 2 - 6;
-            cv.fillRect(a, cb + 52, z - a, 1, UI.ink(50));
-            cv.text('Bank ' + b.bank, (a + z) / 2, cb + 74, sm, dimc, { align: 'center', literal: true });
+            cv.fillRect(a, cb + 52 + fh, z - a, 1, UI.ink(50));
+            cv.text('Bank ' + b.bank, (a + z) / 2, cb + 74 + fh, sm, dimc, { align: 'center', literal: true });
         });
         // what the value is, in words, and what the shaded band means
-        const words = (kind === 'misfire' ? 'Misfires, ' + M.misfireNormWords(norm) : kind === 'rough' ? 'Rough running in ' + f.unitLong + ', within 2 is normal' : 'Ignition angle in ' + f.unitLong + ', bars against the average')
-            + (band ? '. The shaded band is normal.' : '.');
+        const words = (kind === 'misfire' ? 'Misfires, ' + M.misfireNormWords(norm) : kind === 'rough' ? 'Rough running in ' + f.unitLong + ', within 2 is normal' : kind === 'knock' ? '° the spark is pulled back now, the line is the most this drive' : 'Ignition angle in ' + f.unitLong + ', bars against the average')
+            + (kind === 'knock' ? '. Under 3 is usual (our estimate).' : band ? '. The shaded band is normal.' : '.');
         if (bk) UI.fitText(cv, words, X0 + 24, TOP + H - 8, 19, dimc, { font: 'label', literal: true }, lw - 48); else UI.fitText(cv, words, X0 + 24, TOP + 112, 14, C.dim, { literal: true }, lw - 48);
     }
     if (railOnly) {
@@ -1502,7 +1531,11 @@ function engine(cv, S, V, A, t) {
     if (bk) {
         // the black look: the living values as one quiet column, no cards
         const ph = Math.max(98, Math.min(128, Math.floor(UI.hh() / right.length)));
-        right.slice(0, Math.max(1, Math.floor(UI.hh() / 98))).forEach((c, i) => UI.valueGroup(cv, { head: c.short && UI.litText(c.label).length > 16 ? c.short : c.label, value: c.value == null ? '--' : c.value.toFixed(c.decimals), unit: c.unit, sub: c.sub, level: c.color === 'warm' || c.color === 'bad' ? c.color : null, info: info(c.info) }, rx + 16, TOP + 4 + i * ph, rw - 16, null, 'eng|' + c.info));
+        right.slice(0, Math.max(1, Math.floor(UI.hh() / 98))).forEach((c, i) => {
+            UI.valueGroup(cv, { head: c.short && UI.litText(c.label).length > 16 ? c.short : c.label, value: c.text ? c.text : c.value == null ? '--' : c.value.toFixed(c.decimals), unit: c.unit, sub: c.sub, level: c.color === 'warm' || c.color === 'bad' ? c.color : null, info: info(c.info) }, rx + 16, TOP + 4 + i * ph, rw - 16, null, 'eng|' + c.info);
+            // this drive's highest and lowest, at the column's right edge
+            if (c.mm) c.mm.forEach((s1, j) => cv.text(s1, rx + rw - 6, TOP + 4 + i * ph + 44 + j * 22, 18, dimc, { font: 'label', align: 'right' }));
+        });
         return;
     }
     // two columns only where a card stays wide enough for its label and value

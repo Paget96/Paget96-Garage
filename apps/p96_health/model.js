@@ -1114,6 +1114,7 @@ function misfireNormWords(norm) {
 function cylStatus(kind, v, all, norm) {
     if (v == null) return 'dim';
     if (kind === 'misfire') return v === 0 || (norm && v <= norm.max) ? 'ok' : v < (norm && norm.drive ? 100 : 20) ? 'warm' : 'bad';
+    if (kind === 'knock') return v < 3 ? 'ok' : v < 6 ? 'warm' : 'bad';       // as events.js names them
     if (kind === 'rough') return Math.abs(v) < 2 ? 'ok' : Math.abs(v) < 5 ? 'warm' : 'bad';
     const nums = Object.keys(all || {}).map((k) => all[k]).filter((x) => typeof x === 'number');
     const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : v;
@@ -1406,7 +1407,7 @@ function clearWarning(ticked) {
  * reports it), false (asked, no answer), missing (not asked yet). Demo data has them all.
  */
 const CAPS = ['faults', 'info', 'perm', 'readiness', 'readinessDrive', 'volts', 'soc', 'oilLevel', 'oilTemp', 'coolantTemp', 'oilKm', 'plugKm', 'speed', 'tpms', 'cbs', 'cc',
-    'misfire', 'rough', 'ignition', 'knock', 'vanos', 'lambda', 'rail'];
+    'misfire', 'rough', 'ignition', 'knock', 'vanos', 'lambda', 'rail', 'trim'];
 const ALL_CAPS = (function () { const o = { cbsIds: null }; CAPS.forEach((k) => { o[k] = true; }); return o; })();
 const has = (caps, k) => !!(caps && caps[k] === true);
 /** Notes what a reply or a signal showed: sets caps[k] and says whether it changed. A true is never taken back by a miss. */
