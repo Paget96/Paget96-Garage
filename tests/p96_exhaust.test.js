@@ -256,6 +256,38 @@ test('hold: a "not now" from the engine unit keeps the hold, it goes again next 
     await new Promise((r) => setTimeout(r, 60));
     assert.strictEqual(l2.sent.length, 1, 'Hold off: not sent again');
 });
+test('hold: a moment without an answer, or a refusal after the unit took it, never ends the hold (F582)', async () => {
+    const replies = (list) => { const l = { sent: 0, send: () => { const r = list[Math.min(l.sent, list.length - 1)]; l.sent++; return r instanceof Error ? Promise.reject(r) : Promise.resolve(r); } }; return l; };
+    const ok = { ok: true, detail: 'accepted' }, none = { ok: false, detail: 'no answer', soft: true }, hard = { ok: false, detail: 'out of range' };
+    const run = async (list, until) => {
+        const l = replies(list), c = new F.FlapControl({ link: l, armed: () => true, holdMs: 10 });
+        c.setUnits([{ addr: 0x12, el: true }]);
+        await c.set('both', 'OPEN', true);
+        const t0 = Date.now();
+        while (l.sent < until && Date.now() - t0 < 1000) await new Promise((r) => setTimeout(r, 5));
+        await new Promise((r) => setTimeout(r, 5));
+        const v = c.view('both'); c.stop();
+        return { sent: l.sent, v: v };
+    };
+    let r = await run([ok, none, none, ok], 4); assert.ok(r.sent >= 4 && r.v.accepted === true, 'no answer in the hold: ' + r.sent);
+    r = await run([ok, hard, hard, hard, hard, hard, ok], 7); assert.ok(r.sent >= 7 && r.v.accepted === true, 'refused in the hold: ' + r.sent);
+    r = await run([ok, new Error('timeout'), ok], 3); assert.ok(r.sent >= 3 && r.v.accepted === true, 'a lost link in the hold: ' + r.sent);
+    r = await run([none, none, ok], 3); assert.ok(r.sent >= 3 && r.v.accepted === true, 'no answer at the first one: ' + r.sent);
+    // a unit that never took one and says it cannot: not asked for ever
+    const l = replies([hard]), c = new F.FlapControl({ link: l, armed: () => true, holdMs: 10 });
+    c.setUnits([{ addr: 0x12, el: true }]);
+    await c.set('both', 'OPEN', true); await new Promise((q) => setTimeout(q, 60));
+    assert.strictEqual(l.sent, 1);
+    assert.strictEqual(F.stateWords(c.view('both')), 'not sent: out of range');
+    // handed back: the next wish starts from nothing
+    const l3 = replies([ok, ok, hard]), c3 = new F.FlapControl({ link: l3, armed: () => true, holdMs: 1000 });
+    c3.setUnits([{ addr: 0x12, el: true }]);
+    await c3.set('both', 'OPEN', true); await c3.set('both', 'OEM', true); await c3.set('both', 'OPEN', true);
+    assert.strictEqual(c3.view('both').holding, false);
+    // no flap on this car: nothing to hold
+    const c4 = new F.FlapControl({ link: replies([ok]), armed: () => true, holdMs: 10 });
+    await c4.set('both', 'OPEN', true); assert.strictEqual(c4.view('both').holding, false);
+});
 test('turned away by the busy head unit: said as such and sent again soon, not dropped (330i, 2026-12-23)', async () => {
     let busy = 2;
     const link = fakeLink(), send = link.send;

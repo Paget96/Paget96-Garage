@@ -18,6 +18,11 @@ assert.strictEqual(DR.nativeRed([g(7, RED, 0), g(3, BLUE, 60)], door), false, 'r
 assert.strictEqual(DR.nativeRed([g(7, BLUE, 60), g(3, BLUE, 60)], door), false, 'no warning');
 assert.strictEqual(DR.nativeRed(null, door), false);
 
+// the car's own warning: every light of the open door is the car's, and of no other door (F584)
+const cabin = ['Driver front door top', 'Driver front door middle', 'Driver front door bottom', 'Driver rear door top', 'Dash top driver'].map((n, i) => ({ bus: 0, nad: i + 1, name: n }));
+assert.deepStrictEqual(DR.carsOf(cabin, 'statusDoorSwitchDRD').map((l) => l.nad), [1, 2, 3]);
+assert.deepStrictEqual(DR.lightsOf(cabin, 'statusDoorSwitchDRD', false).map((l) => l.nad), [1], 'ours still blinks the line alone');
+
 let P = null;
 try { P = require('../apps/p96_lights/pages'); } catch (e) { P = null; }
 if (P && P.APP_ROWS) {

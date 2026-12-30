@@ -96,9 +96,15 @@ if [ ! -d "$RUN" ]; then
 	say "no Store widget copy ($RUN)"
 	exit 0
 fi
-if ! grep -q " $WIDGETS " /proc/self/mountinfo 2>/dev/null && ! grep -q " $WIDGETS " /proc/mounts 2>/dev/null; then
-	say "the Store widget copy is not mounted over $WIDGETS"
-	exit 0
+# mounted: the HMI's directory is that copy (the same directory on the same file system). The mount list names the real
+# path, so a car where $WIDGETS goes through a link never matched there (F561).
+at() { stat -L -c '%d:%i' "$1" 2>/dev/null; }
+if [ -z "$(at "$RUN")" ] || [ "$(at "$RUN")" != "$(at "$WIDGETS")" ]; then
+	if ! grep -q " $WIDGETS " /proc/self/mountinfo 2>/dev/null && ! grep -q " $WIDGETS " /proc/mounts 2>/dev/null; then
+		# (the report cuts a long line: what tells the cause stands first)
+		say "copy not mounted, widget mounts: $(grep -o ' /[^ ]*/widget ' /proc/self/mountinfo 2>/dev/null | head -n 3 | tr -d '\n'); HMI reads $(readlink -f "$WIDGETS" 2>/dev/null)"
+		exit 0
+	fi
 fi
 if [ -e "$RUN/$FILE" ]; then
 	say "the Store renderer has a template named $NAME itself: ours stays out"

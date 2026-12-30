@@ -679,14 +679,14 @@ mgu.run({
         // with a door open the footwells are the car's own: its bright white entry light, not a colour of ours
         const footwells = () => { if (lights) lights.carOwn('entry', openDoors.length ? (l) => /^Footwell/.test((l && l.name) || '') : null); };
         // Open door red "Car's own" (the default; always on a car seen to warn by itself, owner 2026-12-15: "Moj sistem ima to
-        // vec po defaultu"): the open door's line is the car's while the door is open, so the body module's own warning
+        // vec po defaultu"): the open door's lights are the car's while the door is open, so the body module's own warning
         // shows and no colour of ours fights it
         const doorMode = () => (settings.get('doorNative') ? 'car' : val('doorRed'));
         let doorCheck = null;            // the door whose line is being looked at (nativeCheck below)
         const carDoors = () => {
             if (!lights) return;
-            const two = val('doorTwo') === 'on';
-            lights.carOwn('door', openDoors.length && (doorCheck || doorMode() === 'car') ? (l) => (doorMode() === 'car' ? openDoors : [doorCheck]).some((k) => DR.lightsOf(lights.lights, k, two).indexOf(l) >= 0) : null);
+            // (every light of the door, not its line alone: F584)
+            lights.carOwn('door', openDoors.length && (doorCheck || doorMode() === 'car') ? (l) => (doorMode() === 'car' ? openDoors : [doorCheck]).some((k) => DR.carsOf(lights.lights, k).indexOf(l) >= 0) : null);
         };
         /*
          * Does the car warn by itself? The open door's line is left to the car and its bus read while the door stays open,

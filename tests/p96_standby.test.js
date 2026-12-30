@@ -763,6 +763,18 @@ test('now playing: the source that played last shows, its time runs on while it 
     assert.strictEqual(p.shown(t, (src) => src !== 'CarPlayMedia').title, 'One', 'a source that left is skipped');
     t = 999999999; bt.playerState(1); bt.currentItemTime({ elapsed: 199000, total: 200000 }); t += 9000;
     assert.strictEqual(p.shown(t).elapsed, 200000, 'never past the length');
+    // a source that speaks is there even when its provider does not say so, and no longer once it went silent (F586)
+    const lines = []; let u = 0;
+    const p2 = new NP.Player({ info: (l) => lines.push(l) }), h2 = p2.handlers('CarPlayMedia', () => u);
+    h2.currentItemMetadata([]); h2.playerState(1);
+    assert.strictEqual(p2.shown(u, () => false), null, 'nothing named yet');
+    h2.currentItemMetadata([{ key: 3, value: 'Secret song' }]); h2.currentItemMetadata([{ key: 3, value: 'Another' }]);
+    assert.strictEqual(p2.shown(1000, () => false).title, 'Another');
+    assert.strictEqual(p2.shown(6000, () => false), null, 'silent and its provider gone');
+    assert.strictEqual(p2.shown(6000, () => true).title, 'Another');
+    assert.strictEqual(lines.length, 2, lines.join(' | '));
+    assert.ok(/CarPlayMedia: metadata nothing in it \(0 entries/.test(lines[0]) && /metadata read \(1 entries, keys 3:string\)/.test(lines[1]), lines.join(' | '));
+    assert.ok(!/Secret|Another/.test(lines.join()), 'no title in the log');
     assert.deepStrictEqual(NP.coloursOf({ album: 'X', artist: 'Y' }), NP.coloursOf({ album: 'X', artist: 'Y' }), 'the same colours for the same album');
     assert.ok(/^#[0-9a-f]{6}$/.test(NP.coloursOf({ title: '' })[0]));
 });

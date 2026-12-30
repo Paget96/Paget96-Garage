@@ -99,6 +99,14 @@ if (fs.existsSync('/proc/self/mountinfo')) check('at a start our template goes i
         assert.ok(/ added \(surface 0x50390501\)$/m.test(fs.readFileSync(path.join(out, 'boot'), 'utf8')), fs.readFileSync(path.join(out, 'boot'), 'utf8'));
         assert.strictEqual(fs.readFileSync(path.join(T, 'marker'), 'utf8').trim(), 'own 0x50390501 0 0 1920 720');
         assert.strictEqual(fs.readFileSync(path.join(run, 'LT_State_A4A_StockExchange.pbw'), 'utf8'), 'store', 'the Store\'s stays as it is');
+        // the HMI's directory reached through a link: the mount list never names it, the directory is the same (F561)
+        const boot = (w) => { fs.rmSync(path.join(run, 'LT_State_A4A_DailyWeather.pbw'), { force: true }); env.P96_WIDGETS = w; sh(); return fs.readFileSync(path.join(out, 'boot'), 'utf8'); };
+        fs.writeFileSync(path.join(out, 'strikes'), '0'); fs.symlinkSync(run, path.join(T, 'link'));
+        assert.ok(/ added /.test(boot(path.join(T, 'link'))));
+        // another directory: the Store's copy is not what the HMI reads, ours stays out and says so
+        fs.mkdirSync(path.join(T, 'other'));
+        assert.ok(/ copy not mounted, widget mounts: .*HMI reads .*other$/m.test(boot(path.join(T, 'other'))), fs.readFileSync(path.join(out, 'boot'), 'utf8'));
+        assert.ok(!fs.existsSync(path.join(run, 'LT_State_A4A_DailyWeather.pbw')) && !fs.existsSync(path.join(T, 'marker')));
     } finally { fs.rmSync(T, { recursive: true, force: true }); }
 });
 check('it does not claim to be "a renderer": the Store\'s renderer can never be removed because of it', () => {
@@ -117,7 +125,7 @@ check('every Garage app requires it at the tool\'s version, so the Store install
 });
 check('new contents have a new version: a car that has this version is never offered other files under the same number', () => {
     // after new files: raise the version in component.json and in every app's requires, then put both here
-    const RELEASED = { version: '0.3.16', sha256: 'b5d75fe22d861e38b0c6dfabdeeff8ab1c7ac9ecc3d47b782e27639f9da86ee2' };
+    const RELEASED = { version: '0.3.17', sha256: 'b5d75fe22d861e38b0c6dfabdeeff8ab1c7ac9ecc3d47b782e27639f9da86ee2' };
     const h = require('crypto').createHash('sha256');
     ['p96-renderd', 'garage_car.bin', 'garage_cabin.bin', 'garage_drift.bin'].forEach((f) => h.update(fs.readFileSync(path.join(PRE, f))));
     assert.deepStrictEqual({ version: comp.version, sha256: h.digest('hex') }, RELEASED);

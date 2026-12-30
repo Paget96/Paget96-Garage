@@ -23,7 +23,7 @@ module.exports = function (X) {
     /** What needs doing, most urgent first: { key, level, title, step, page, spot }. Only what the model says. */
     function findings(S) {
         const out = [], cp = S.caps, has = (k) => M.has(cp, k), u = unitsOf(S.values);
-        const fl = S.units ? M.listOf(S.units, 'fault').concat(M.listOf(S.units, 'perm')) : [], act = fl.filter((d) => d.status & 1).length;
+        const fl = S.units ? M.realFaults(S.units) : [], act = fl.filter((d) => d.status & 1).length;
         const ty = S.tyres || {}, w = ty.leak || ty.low || ty.under;
         if (has('tpms') && (ty.color === 'warm' || ty.color === 'bad')) out.push({ key: 'tyres', level: ty.color, title: w ? M.WHEEL_NAMES[w] + ' tyre' : 'Tyres', step: ty.text || '', page: 4, spot: w || null });
         if (has('faults') && fl.length) out.push({ key: 'faults', level: act ? 'bad' : 'warm', title: act ? (act === 1 ? '1 fault is active now' : act + ' faults are active now') : (fl.length === 1 ? '1 stored fault, not active' : fl.length + ' stored faults, none active'),
@@ -90,7 +90,7 @@ module.exports = function (X) {
         if (f.coolantTemp != null) out.push({ key: 'coolant', head: 'Coolant', value: temp(f.coolantTemp), unit: u.tempU, level: 'ok', subLevel: f.coolantLow ? 'warm' : null, sub: f.coolantLow ? 'Level low' : '', page: 5 });
         if (typeof f.gearboxTemp === 'number') out.push({ key: 'gearbox', head: 'Gearbox', value: temp(f.gearboxTemp), unit: u.tempU, level: 'ok', page: 5 });
         if (has('faults') && S.units) {
-            const fl = M.listOf(S.units, 'fault').concat(M.listOf(S.units, 'perm')), act = fl.filter((d) => d.status & 1).length;
+            const fl = M.realFaults(S.units), act = fl.filter((d) => d.status & 1).length;
             out.push({ key: 'faults', head: 'Faults', value: String(fl.length), unit: 'stored', sub: act + ' active', level: act ? 'bad' : fl.length ? 'warm' : 'ok', page: 1 });
         }
         return out;

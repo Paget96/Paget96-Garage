@@ -525,11 +525,12 @@ class Lights extends EventEmitter {
     /**
      * Garage: with no light known yet (the first start, the reads under way), the colour of ours now on every light of
      * each bus at once (NAD 0): given back first, as _primeBuses() does, then the colour, held HOLD_S. Once a scene;
-     * the lights found then get their own writes. Nothing while held or stopped, or with no scene.
+     * the lights found then get their own writes. Nothing while held or stopped, with no scene, or
+     * with a door open whose lights are the car's (carOwn: one write to the whole bus would take those too).
      */
     async _early() {
         const sc = this.scene;
-        if (!sc || this.lights.length || this._earlyFor === sc || this._stopped || this._holds.size) return;
+        if (!sc || this.lights.length || this._earlyFor === sc || this._stopped || this._holds.size || this._own.size) return;
         this._earlyFor = sc;
         const took = [];
         for (let bus = 0; bus < BUSES.length; bus++) {

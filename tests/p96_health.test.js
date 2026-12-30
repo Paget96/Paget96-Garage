@@ -485,6 +485,30 @@ test('score: a fault costs by its unit; cluster, head unit and coding faults cos
     assert.strictEqual(M.score({ faults: mine }).value, 100);
 });
 
+test('entries for the unit\'s makers are notes: listed last, no score, no count, never an alarm (F585)', () => {
+    const d = (code, status) => ({ code: code, status: status, mem: 'fault' });
+    const units = [{ addr: 0x10, dtcs: [d('801C7B', 9), d('801C77', 9)] }, { addr: 0x40, dtcs: [d('02FF40', 9), d('D90BFF', 9)] }, { addr: 0x12, dtcs: [d('120408', 8)] }];
+    const all = M.listOf(units, 'fault');
+    assert.strictEqual(all.length, 5, 'none hidden');
+    assert.strictEqual(all[0].code, '120408', 'the real one first');
+    assert.deepStrictEqual(M.realFaults(units).map((f) => f.code), ['120408']);
+    assert.strictEqual(M.score({ faults: all }).value, 96);
+    assert.strictEqual(M.score({ faults: all.slice(1) }).checks[0].color, 'ok');
+    const gw = M.byUnit(units).filter((r) => r.addr === 0x10)[0];
+    assert.strictEqual(gw.color, 'info'); assert.strictEqual(gw.text, '2 info');
+    assert.ok(/Faults: 1 stored, none active/.test(M.report({ at: 0, faults: all, score: {} })));
+    // the same code in another unit, a missing message and a unit put in factory mode stay faults
+    assert.strictEqual(M.isNote({ addr: 0x12, code: '801C7B', status: 9, mem: 'fault' }), false);
+    assert.strictEqual(M.isNote({ addr: 0x12, code: 'CD0487', status: 9, mem: 'fault' }), false);
+    assert.strictEqual(M.isNote({ addr: 0x5D, code: '800A04', status: 9, mem: 'fault' }), false);
+    // every code named here is one the fault lists call a debug, test or logging entry
+    [0x10, 0x12, 0x29, 0x30, 0x37, 0x40, 0x61, 0x63, 0x78].forEach((a) => {
+        const list = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'faults', a.toString(16).toUpperCase() + '.json'), 'utf8'));
+        Object.keys(list).filter((c) => c[0] !== '_' && M.isNote({ addr: a, code: c, status: 9, mem: 'fault' })).forEach((c) =>
+            assert.ok(/debug|test|dummy|development|developer|logging|sniff|OBD socket|mirror/i.test(list[c].join(' ')), a.toString(16) + ' ' + c + ': ' + list[c].join(' ')));
+    });
+});
+
 /* ---------- report and QR ---------- */
 test('report: plain text, the lines a mechanic needs, fits one QR code', () => {
     const s = DEMO.state(Date.now());

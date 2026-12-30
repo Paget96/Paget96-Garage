@@ -86,23 +86,37 @@ function coloursOf(m) {
     return [hsl(a, 0.7, 0.5), hsl(b, 0.65, 0.45)];
 }
 
+/** What a first currentItemMetadata looked like, for the log: its keys and kinds, never a title or an artist (F586). */
+function shapeOf(v) {
+    const list = Array.isArray(v) ? v : v && Array.isArray(v.items) ? v.items : v && Array.isArray(v.metadata) ? v.metadata : null;
+    if (!list) return v && typeof v === 'object' ? 'no list, fields ' + Object.keys(v).slice(0, 12).join(' ') : 'no list, ' + (v === null ? 'null' : typeof v);
+    return list.length + ' entries, keys ' + list.slice(0, 20).map((it) => (it && typeof it === 'object' ? String(it.key).slice(0, 40) + ':' + typeof it.value : typeof it)).join(' ');
+}
+const FRESH_MS = 5000;         // a source that spoke this lately is there, whatever its provider says (F586)
+
 class Player {
-    constructor() {
+    constructor(log) {
+        this.log = log || { info() {} };
         this.src = {};       // source -> { meta, time, timeAt, state, playAt }
         this.dirty = 0;      // counts every change, for the frame signature
     }
-    one(s) { return this.src[s] || (this.src[s] = { meta: null, time: { elapsed: null, total: null }, timeAt: 0, state: 'unknown', playAt: 0 }); }
+    one(s) { return this.src[s] || (this.src[s] = { meta: null, time: { elapsed: null, total: null }, timeAt: 0, state: 'unknown', playAt: 0, heard: -Infinity, told: '' }); }
     /** The handlers of one source's watch; now(): ms. */
     handlers(source, now) {
         return {
-            currentItemMetadata: (v) => { this.one(source).meta = metaOf(v); this.dirty++; },
-            currentItemTime: (v) => { const o = this.one(source); o.time = timeOf(v); o.timeAt = now(); this.dirty++; },
+            currentItemMetadata: (v) => {
+                const o = this.one(source), m = metaOf(v), told = m.title || m.artist ? 'read' : 'nothing in it';
+                // told once a source and result: a blank page is then explained by the log
+                if (o.told !== told) { o.told = told; this.log.info('media ' + source + ': metadata ' + told + ' (' + shapeOf(v) + ')'); }
+                o.meta = m; o.heard = now(); this.dirty++;
+            },
+            currentItemTime: (v) => { const o = this.one(source); o.time = timeOf(v); o.timeAt = o.heard = now(); this.dirty++; },
             playerState: (v) => {
                 const o = this.one(source), s = stateOf(v);
                 if (isPlaying(s) && !isPlaying(o.state)) o.playAt = now();
                 if (isPlaying(s) && o.time.elapsed !== null && !isPlaying(o.state)) o.timeAt = now();   // the time runs from now
                 if (!isPlaying(s) && isPlaying(o.state) && o.time.elapsed !== null) { o.time.elapsed = this.elapsed(o, now()); o.timeAt = now(); }
-                o.state = s; this.dirty++;
+                o.state = s; o.heard = now(); this.dirty++;
             },
         };
     }
@@ -114,14 +128,15 @@ class Player {
     }
     /**
      * What the page shows at t (ms): the source playing (the one that started last), else the last one with a title;
-     * null for none. alive(source): false for a source whose provider is gone (a phone that left), which is skipped.
+     * null for none. alive(source): false for a source whose provider is gone (a phone that left), which comes
+     * after every other and is skipped once it has been silent for FRESH_MS.
      */
     shown(t, alive) {
-        let best = null, bestK = -1;
+        let best = null, bestK = -Infinity;
         Object.keys(this.src).forEach((s) => {
-            const o = this.src[s];
-            if (!o.meta || !(o.meta.title || o.meta.artist) || (alive && !alive(s))) return;
-            const k = (isPlaying(o.state) ? 2e15 : 0) + o.playAt;
+            const o = this.src[s], here = !alive || alive(s);
+            if (!o.meta || !(o.meta.title || o.meta.artist) || (!here && !(t - o.heard < FRESH_MS))) return;
+            const k = (here ? 0 : -4e15) + (isPlaying(o.state) ? 2e15 : 0) + o.playAt;
             if (k > bestK) { bestK = k; best = s; }
         });
         if (!best) return null;

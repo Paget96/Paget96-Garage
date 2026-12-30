@@ -184,7 +184,7 @@ const CARD_PAGE = { faults: 1, volts: 2, cbs: 3, tpms: 4, oilLevel: 5, cc: 5, me
 /** The six Overview cards from the state; while the head unit's free memory is very low, that takes a place among them. */
 function overviewCards(S) {
     const sc = {}; (S.score.checks || []).forEach((c) => { sc[c.key] = c; });
-    const fl = M.listOf(S.units, 'fault').concat(M.listOf(S.units, 'perm'));
+    const fl = M.realFaults(S.units);
     const act = fl.filter((d) => d.status & 1).length;
     const b = S.battery || {}, bv = M.batteryVerdict(b.rest, S.values && S.values.batteryWarn);
     const svc = (S.service || [])[0];
@@ -373,7 +373,7 @@ function carView(cv, S, V, A, t, rx, rw) {
 
 /** One fault row's parts: its state, the words, the line under them, and how each lays out in width w. */
 function faultRowParts(cv, S, d, w) {
-    const state = d.mem === 'info' ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status);
+    const state = M.isNote(d) ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status);
     const title = T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr, d.mem === 'info');
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen

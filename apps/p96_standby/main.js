@@ -247,7 +247,7 @@ mgu.run({
                 .catch((e) => log.warn('signal ' + short + ': ' + (e && e.message || e)));
         });
         // Now playing (T442, nowplaying.js): each source's watch only listens, nothing is sent to the player
-        const player = new NP.Player(), media = {};
+        const player = new NP.Player(log), media = {};
         NP.SOURCES.forEach((src) => {
             ctx.signals.watch(NP.IFACE, src, player.handlers(src, now), log)
                 .then((s) => { media[src] = s; if (s.error) log.info('media ' + src + ': ' + s.error); })

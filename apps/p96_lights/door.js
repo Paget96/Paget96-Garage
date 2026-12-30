@@ -18,6 +18,11 @@ function lightsOf(lights, key, two) {
     if (!line.length) return own.slice(0, 1);
     return two ? line.concat(is('line 2')) : line;
 }
+/**
+ * The lights that are the car's while a door is open and its own warning may show (F584): every light of that door, not
+ * the line alone. The car's warning runs on the door's other strips too, and one of ours kept there broke it (a G30).
+ */
+function carsOf(lights, key) { return lights.filter((l) => l.name.indexOf(DOORS[key] + ' ') === 0); }
 const blink = (ms, on) => ({ rgb: [255, 0, 0], bright: on ? 100 : 0 });
 
 /*
@@ -39,4 +44,4 @@ function tells(read, door) {
     return (read || []).some(isDoor) && (!others.length || others.some((g) => !redLit(g)));
 }
 
-module.exports = { DOORS, lightsOf, blink, nativeRed, tells };
+module.exports = { DOORS, lightsOf, carsOf, blink, nativeRed, tells };

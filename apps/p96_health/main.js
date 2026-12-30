@@ -1979,7 +1979,7 @@ mgu.run({
             if (inst) {
                 // while the demo is on the small widget says so in its title, the big one carries the amber DEMO (D26, F80)
                 const cells = { Title: [inst.big ? '' : S0.demo ? 'Health (demo)' : 'Health', 'Text'],
-                    TextRecordings: [inst.big ? '' : 'Score ' + (S0.score.value == null ? '--' : S0.score.value) + (S0.units ? '  .  ' + M.listOf(S0.units, 'fault').length + ' faults' : ''), 'Text'],
+                    TextRecordings: [inst.big ? '' : 'Score ' + (S0.score.value == null ? '--' : S0.score.value) + (S0.units ? '  .  ' + M.realFaults(S0.units).length + ' faults' : ''), 'Text'],
                     TextCam: [inst.big ? '' : due[0] || 'Nothing due', 'Text'], ProgressbarVisible: [!inst.big, 'Bool'],
                     Progress: [!inst.big && S0.score.value != null ? S0.score.value / 100 : 0, 'Float'] };
                 Object.keys(cells).forEach((k) => ctx.widget.set(inst.spawnId, k, cells[k][0], cells[k][1]));

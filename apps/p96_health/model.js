@@ -61,9 +61,27 @@ const UNIT_WEIGHT = {
     0x37: 0, 0x60: 0, 0x61: 0, 0x63: 0,
 };
 const FAULT_BASE = { active: 15, perm: 10, stored: 4 };
+/*
+ * Entries a unit keeps in its fault memory for the people who made it: a debug or development setting that is on, a test
+ * entry, a held back log (faults/<unit>.json says which, F585). Listed on the Faults page as notes, cleared with the
+ * rest, never counted as a fault and never off the score. A setting that switches a function off is not among them.
+ */
+const MAKERS = {
+    0x10: ['801C77', '801C79', '801C7A', '801C7B', '801C7C', '100700', '100701'], 0x12: ['02FF13'], 0x13: ['02FF12'], 0x29: ['480AC8'], 0x30: ['200046'],
+    0x37: ['031E32'], 0x40: ['400000', '400001', '400002', '400003', '400004', '400005', '400006', '400007', '400008', '400009', '400700', '400701',
+        '8040F7', '804830', '804831', '804832', '804833', '804834'], 0x61: ['B7F362'], 0x63: ['B7F8E5'], 0x78: ['801131', '801132', '801133'],
+};
+/** Is this entry (with its unit's addr) a note for the unit's makers? 02FF<unit> and the network range's last code (xxxBFF) are test entries in every unit. */
+function isNote(d) {
+    if (!d || d.mem === 'info') return !!d;
+    if (d.mem === 'perm') return false;
+    const c = String(d.code || '').toUpperCase();
+    return c === '02FF' + hex2(d.addr || 0) || /^[CDE][0-9A-F]{2}BFF$/.test(c) || (MAKERS[d.addr] || []).indexOf(c) >= 0;
+}
 /** { cost, kind ('active', 'perm', 'stored', 'info'), why } for one fault: what it takes off the score. */
 function faultCost(d) {
     if (!d || d.mem === 'info') return { cost: 0, kind: 'info', why: 'info memory, not a fault' };
+    if (isNote(d)) return { cost: 0, kind: 'info', why: 'a note for the unit\'s makers, not a fault' };
     const kind = d.mem === 'perm' ? 'perm' : (d.status & 1) ? 'active' : 'stored';
     let w = d.addr in UNIT_WEIGHT ? UNIT_WEIGHT[d.addr] : 0.25, why = w === 1 ? 'a unit the car drives with' : w === 0
         ? 'display or infotainment unit, coding and retrofit faults live here' : 'body or comfort unit';
@@ -265,14 +283,15 @@ function contextTrend(c) {
 function byUnit(units) {
     const rows = (units || []).map((u) => {
         const n = (m) => u.dtcs.filter((d) => d.mem === m).length;
-        const r = { addr: u.addr, name: unitName(u.addr), faults: n('fault'), info: n('info'), perm: n('perm') };
+        const notes = u.dtcs.filter((d) => d.mem === 'fault' && isNote(Object.assign({ addr: u.addr }, d))).length;
+        const r = { addr: u.addr, name: unitName(u.addr), faults: n('fault') - notes, info: n('info') + notes, perm: n('perm') };
         const parts = [];
         if (r.faults) parts.push(r.faults + (r.faults === 1 ? ' fault' : ' faults'));
         if (r.perm) parts.push(r.perm + ' permanent');
         if (r.info) parts.push(r.info + ' info');
         r.text = parts.length ? parts.join(', ') : 'clear';
         r.color = r.faults || r.perm ? 'warm' : r.info ? 'info' : 'ok';
-        if (u.dtcs.some((d) => d.mem === 'fault' && (d.status & 1))) r.color = 'bad';
+        if (u.dtcs.some((d) => d.mem === 'fault' && (d.status & 1) && !isNote(Object.assign({ addr: u.addr }, d)))) r.color = 'bad';
         return r;
     });
     return rows.sort((a, b) => (b.faults + b.perm) - (a.faults + a.perm) || b.info - a.info || a.addr - b.addr);
@@ -338,12 +357,15 @@ function tempState(kind, c) {
     return c >= b[2] ? 'bad' : c >= b[1] ? 'warm' : c < b[0] ? 'info' : 'ok';
 }
 
-/** Every fault of one memory ('fault', 'info', 'perm'), with its unit's address, active ones first. */
+/** Every entry of one memory ('fault', 'info', 'perm'), with its unit's address, active ones first, notes last. */
 function listOf(units, mem) {
     const out = [];
     (units || []).forEach((u) => u.dtcs.forEach((d) => { if (d.mem === mem) out.push(Object.assign({ addr: u.addr }, d)); }));
-    return out.sort((a, b) => (b.status & 1) - (a.status & 1) || a.addr - b.addr || (a.code < b.code ? -1 : 1));
+    return out.sort((a, b) => isNote(a) - isNote(b) || (b.status & 1) - (a.status & 1) || a.addr - b.addr || (a.code < b.code ? -1 : 1));
 }
+
+/** The real faults, stored and permanent: what the score, the headlines and the report count (no notes, F585). */
+function realFaults(units) { return listOf(units, 'fault').concat(listOf(units, 'perm')).filter((d) => !isNote(d)); }
 
 /* ---------- fault history (I9): every scan kept ---------- */
 
@@ -1237,7 +1259,7 @@ function score(inp) {
     const checks = [];
     const add = (key, label, color, cost) => checks.push({ key: key, label: label, color: color, cost: Math.round(cost) });
     // faults: an active one counts a lot, a stored one a little, a permanent emission fault in between
-    const fl = (inp.faults || []).filter((d) => d.mem !== 'info');
+    const fl = (inp.faults || []).filter((d) => !isNote(d));
     if (inp.faults == null) add('faults', 'Faults', 'dim', 0);
     else {
         // each fault weighed by its unit (faultCost); colour from the faults that count
@@ -1482,7 +1504,7 @@ function report(s) {
     L.push('Paget96 Garage Health report');
     L.push('Health ' + (sc.value == null ? '--' : sc.value) + ' of 100, ' + String(sc.word || '').toLowerCase() + '. Checked ' +
         dateText(s.at) + (s.km != null ? ', ' + distText(s.km, s.units) : '') + '.');
-    const f = (s.faults || []).filter((d) => d.mem !== 'info');
+    const f = (s.faults || []).filter((d) => !isNote(d));
     const act = f.filter((d) => d.status & 1).length;
     if (s.faults) L.push('Faults: ' + (f.length ? f.length + ' stored, ' + (act ? act + ' active' : 'none active') : 'none') + '.');
     if (s.faults) f.slice(0, 6).forEach((d) => L.push('  ' + d.code + (d.text ? ' ' + d.text : '') + ' (' + (UNITS[d.addr] ? UNITS[d.addr][0].toLowerCase() : unitName(d.addr)) + ')' +
@@ -1599,7 +1621,7 @@ module.exports = {
     every, DIAG_VIEW_MS,
     noValueDrop, noValueWords, NO_VALUE_MS,
     ccListed, ccStayed, ccSays, CC_STAYS_MS, vinOf, vinPick,
-    faultCost, UNIT_WEIGHT,
+    faultCost, isNote, realFaults, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE, HEADUNIT_PAGE, SELFCHECK_PAGE, ZF_PAGE, COMFORT_PAGE, HUNTER_PAGE, RULES_PAGE, DIAG_PAGE, RECORDER_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, kmPerYear, KM_YEAR_GUESS, KM_YEAR_MIN_DAYS, yearLine, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
     kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSet, tyreSizeText, tyreSetText,

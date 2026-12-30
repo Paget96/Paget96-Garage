@@ -20,7 +20,7 @@ module.exports = function (X) {
     const LW = 670;                                   // the lane of words at the left
     const room = () => ({ T0: TOP - 12, B: TOP + (isFinite(UI.hh()) ? UI.hh() : 392), L: X0 + 4, R: X1 });
     const keyOf = (d) => d.addr + '|' + d.code + '|' + d.mem;
-    const stateOf = (d) => (d.mem === 'info' ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status));
+    const stateOf = (d) => (M.isNote(d) ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status));
     const levelOf = (d) => { const s = stateOf(d); return s === 'active' ? 'bad' : s === 'info' ? 'dim' : 'warm'; };
     const WORD = { active: 'ACTIVE', stored: 'STORED', pending: 'PENDING', history: 'HISTORY', info: 'INFO', perm: 'PERMANENT' };
     const titleOf = (S, d) => T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr, d.mem === 'info');
@@ -84,8 +84,8 @@ module.exports = function (X) {
         const q = sel ? pointOf(car, pl) : null;
         if (sel && V.detail && q) UI.spotRing(cv, q.x, q.y, 22, 22, levelOf(sel) === 'dim' ? 'ok' : levelOf(sel));
         if (sel && !V.detail) {
-            const lv = levelOf(sel), n = Math.max(1, list.filter((d) => d.addr === sel.addr).length), name = UI.litText(M.unitName(sel.addr));
-            const sub = UI.litText(sel.mem === 'info' ? (n === 1 ? '1 note' : n + ' notes') : (n === 1 ? '1 fault' : n + ' faults'));
+            const lv = levelOf(sel), n = Math.max(1, list.filter((d) => d.addr === sel.addr && M.isNote(d) === M.isNote(sel)).length), name = UI.litText(M.unitName(sel.addr));
+            const sub = UI.litText(M.isNote(sel) ? (n === 1 ? '1 note' : n + ' notes') : (n === 1 ? '1 fault' : n + ' faults'));
             const nw = Math.max(cv.textWidth(name, 24, { font: 'bold', literal: true }), cv.textWidth(sub, 22, { font: 'label', literal: true }));
             if (q) {
                 UI.spotRing(cv, q.x, q.y, 22, 22, lv === 'dim' ? 'ok' : lv);
@@ -153,10 +153,10 @@ module.exports = function (X) {
 
     function headline(S, V, all) {
         if (!S.units) return { level: 'dim', text: S.reading ? 'Reading the fault memories...' : 'Scanning when the page opens' };
-        const n = all.length, act = all.filter((d) => d.status & 1 && d.mem !== 'info').length;
+        const real = V.mem === 'info' ? all : all.filter((d) => !M.isNote(d)), n = real.length, act = real.filter((d) => d.status & 1 && d.mem !== 'info').length;
         if (V.mem === 'info') return { level: 'dim', text: n ? (n === 1 ? '1 note, not a fault' : n + ' notes, not faults') : 'Nothing in the info memory' };
         if (V.mem === 'perm') return { level: n ? 'warm' : 'ok', text: n ? (n === 1 ? '1 permanent emission fault' : n + ' permanent emission faults') : 'No permanent emission faults' };
-        if (!n) return { level: 'ok', text: 'No faults stored' };
+        if (!n) return { level: 'ok', text: all.length ? (all.length === 1 ? '1 note, not a fault' : all.length + ' notes, not faults') : 'No faults stored' };
         return act ? { level: 'bad', text: n === 1 ? '1 fault, active now' : n + ' faults, ' + act + ' active now' } : { level: 'warm', text: n === 1 ? '1 stored fault, not active' : n + ' stored faults, none active' };
     }
 

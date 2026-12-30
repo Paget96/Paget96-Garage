@@ -187,7 +187,8 @@ class ExLink {
      * by the caller); a refused 60 FD goes to the controlled flap (61 1E) where the unit has one, and a hand back goes
      * to what took the flap. o.mhd (the setting Through an MHD map): MHD's own control first, BMW's where the unit
      * refuses it. Resolves { ok, detail, via, notNow }: notNow when the unit said "not now" (NRC 22, for example a write
-     * while driving), which is no proof that it cannot (F254).
+     * while driving), which is no proof that it cannot (F254);
+     * soft when it did not answer or was busy (NRC 21), which is no proof either (F582).
      */
     async send(unit, kind, armed, o) {
         o = o || {};
@@ -209,8 +210,8 @@ class ExLink {
                     await new Promise((res) => setTimeout(res, BUSY_STEP_MS * (n + 1)));
                 }
             }
-            if (!u) return { ok: false, detail: 'no answer' };
-            if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')', notNow: u[2] === 0x22 };
+            if (!u) return { ok: false, detail: 'no answer', soft: true };
+            if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')', notNow: u[2] === 0x22, soft: u[2] === 0x21 };
             return { ok: true, detail: 'accepted' };
         };
         let r = null, via = 'el';
@@ -237,7 +238,7 @@ class ExLink {
             if (!(r && (r.ok || r.stopped)) && unit.ger) {
                 const first = r;
                 r = await go(REQ.ger[kind]); via = 'ger'; unit.viaGer = !!r.ok;
-                if (!r.ok && first) r = { ok: false, detail: '60FD ' + first.detail + ', 611E ' + r.detail, notNow: !!(first.notNow || r.notNow) };
+                if (!r.ok && first) r = { ok: false, detail: '60FD ' + first.detail + ', 611E ' + r.detail, notNow: !!(first.notNow || r.notNow), soft: !!(first.soft || r.soft) };
             }
         }
         return Object.assign({ via: via }, r || { ok: false, detail: 'no flap on this unit' });
