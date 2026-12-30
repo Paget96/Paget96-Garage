@@ -100,7 +100,7 @@ class Player {
         this.src = {};       // source -> { meta, time, timeAt, state, playAt }
         this.dirty = 0;      // counts every change, for the frame signature
     }
-    one(s) { return this.src[s] || (this.src[s] = { meta: null, time: { elapsed: null, total: null }, timeAt: 0, state: 'unknown', playAt: 0, heard: -Infinity, told: '' }); }
+    one(s) { return this.src[s] || (this.src[s] = { meta: null, time: { elapsed: null, total: null }, timeAt: 0, state: 'unknown', playAt: 0, heard: -Infinity, told: '', seen: false }); }
     /** The handlers of one source's watch; now(): ms. */
     handlers(source, now) {
         return {
@@ -113,6 +113,8 @@ class Player {
             currentItemTime: (v) => { const o = this.one(source); o.time = timeOf(v); o.timeAt = o.heard = now(); this.dirty++; },
             playerState: (v) => {
                 const o = this.one(source), s = stateOf(v);
+                // the first state of a source, so that a player that plays and names nothing shows in the log too
+                if (!o.seen) { o.seen = true; this.log.info('media ' + source + ': there, state ' + s); }
                 if (isPlaying(s) && !isPlaying(o.state)) o.playAt = now();
                 if (isPlaying(s) && o.time.elapsed !== null && !isPlaying(o.state)) o.timeAt = now();   // the time runs from now
                 if (!isPlaying(s) && isPlaying(o.state) && o.time.elapsed !== null) { o.time.elapsed = this.elapsed(o, now()); o.timeAt = now(); }

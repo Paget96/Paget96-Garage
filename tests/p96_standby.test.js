@@ -772,8 +772,8 @@ test('now playing: the source that played last shows, its time runs on while it 
     assert.strictEqual(p2.shown(1000, () => false).title, 'Another');
     assert.strictEqual(p2.shown(6000, () => false), null, 'silent and its provider gone');
     assert.strictEqual(p2.shown(6000, () => true).title, 'Another');
-    assert.strictEqual(lines.length, 2, lines.join(' | '));
-    assert.ok(/CarPlayMedia: metadata nothing in it \(0 entries/.test(lines[0]) && /metadata read \(1 entries, keys 3:string\)/.test(lines[1]), lines.join(' | '));
+    assert.strictEqual(lines.length, 3, lines.join(' | '));
+    assert.ok(/CarPlayMedia: metadata nothing in it \(0 entries/.test(lines[0]) && /CarPlayMedia: there, state play$/.test(lines[1]) && /metadata read \(1 entries, keys 3:string\)/.test(lines[2]), lines.join(' | '));
     assert.ok(!/Secret|Another/.test(lines.join()), 'no title in the log');
     assert.deepStrictEqual(NP.coloursOf({ album: 'X', artist: 'Y' }), NP.coloursOf({ album: 'X', artist: 'Y' }), 'the same colours for the same album');
     assert.ok(/^#[0-9a-f]{6}$/.test(NP.coloursOf({ title: '' })[0]));
