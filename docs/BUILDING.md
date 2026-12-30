@@ -12,6 +12,7 @@ Every push to `main` rebuilds and publishes the catalog when an app's version or
 Apps still being built are listed there as offers: the Store shows them as Pending, with no download until they are ready.
 An app's title and description in other languages come from `tools/catalog_texts/<language>.json` (Russian today); a
 Store that knows them shows them in the car's language, others show the English.
+Under each description the catalog puts What's new: the version and the app's lines of `lib/news.js` (`tools/store_news.js`).
 
 Something does not install, a tile is gone after a software update, or the car does not answer?
 [docs/HELP.md](HELP.md) has the common Store and head unit problems with what to do.

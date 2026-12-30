@@ -159,7 +159,7 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
   ![Settings, All apps](media/settings-all-apps.png)
 
 - **What's new (New).** Every app's Settings has a list of what its versions brought, the newest first, so an update never
-  leaves you guessing what changed.
+  leaves you guessing what changed. The app's page in the MGU Store shows the same (New), under the description, before you install.
 
   ![Settings, What's new in Health](media/settings-whats-new.png)
 

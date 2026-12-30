@@ -20,6 +20,8 @@ download against the size and sha256 listed here.
   coming as Pending; they carry no download until they leave draft.
 - Texts: an app's title and description in other languages, from tools/catalog_texts/<language>.json, so the Store
   shows them in the car's language (catalog_texts).
+- What's new: under each description stand the version and the app's lines of lib/news.js (tools/store_news.js), so
+  every update fills them by itself.
 - --publish: the release `catalog` (tag `catalog`) is created if missing; the packages are uploaded
   first and catalog.json last, and every component keeps its previous version beside the new one, so a
   car mid-update still finds what its catalog named. Needs `gh` signed in with write access.
@@ -89,7 +91,7 @@ def offers(out):
         if not app.get('draft'):
             continue
         icon_src = os.path.join(ROOT, 'apps', app['id'], 'icon.png')
-        o = {'id': app['id'], 'kind': 'app', 'title': app['title'], 'description': app.get('description', ''),
+        o = {'id': app['id'], 'kind': 'app', 'title': app['title'], 'description': with_news(app, {})[0],
              'author': app.get('author', 'Danijel Markov (Paget96)'), 'mguHmi': hmi(app), 'status': OFFER_STATUS}
         if os.path.isfile(icon_src) and os.path.getsize(icon_src) <= 128 * 1024:
             icon = '%s.png' % app['id']
@@ -276,6 +278,17 @@ def catalog_texts(ids, folder=TEXTS):
     return res
 
 
+def with_news(app, texts):
+    """(description, texts) of an app with its news under each text (tools/store_news.js)."""
+    langs = sorted(texts)
+    ask = [{'title': app['title'], 'version': app['version'], 'description': d, 'lang': lang}
+           for lang, d in [('en', app.get('description', ''))] + [(k, texts[k]['description']) for k in langs]]
+    r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'store_news.js')], input=json.dumps(ask), check=True,
+                       stdout=subprocess.PIPE, encoding='utf-8')
+    got = json.loads(r.stdout)
+    return got[0], {k: dict(texts[k], description=got[i + 1]) for i, k in enumerate(langs)}
+
+
 def build(mgu_store, out, before=None):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
@@ -295,12 +308,13 @@ def build(mgu_store, out, before=None):
         shutil.copy(icon_src, os.path.join(out, icon))
         if os.path.getsize(icon_src) > 128 * 1024:
             sys.exit('%s: icon over 128 KiB' % app['id'])
+        description, words = with_news(app, texts.get(app['id'], {}))
         e = {'id': app['id'], 'kind': 'app', 'version': app['version'], 'title': app['title'],
-             'description': app.get('description', ''), 'author': app.get('author', 'Danijel Markov (Paget96)'),
+             'description': description, 'author': app.get('author', 'Danijel Markov (Paget96)'),
              'icon': icon, 'iconSha256': sha256(os.path.join(out, icon)), 'uninstallable': True, 'build': 'unit',
              'mguHmi': hmi(app), 'requires': app.get('requires', {})}
-        if texts.get(app['id']):
-            e['texts'] = texts[app['id']]
+        if words:
+            e['texts'] = words
         components.append(dict(entry(path, {}), **e))
     # every app linked and started the way the head unit does it, before anything is published
     subprocess.run(['node', os.path.join(ROOT, 'tools', 'check_package.js'), mgu_store]

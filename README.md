@@ -43,8 +43,9 @@
 2. Settings, **Add source**, then type `Paget96/Paget96-Garage` and pick **Releases**.
 3. Pick an app from the list and install it.
 
-Updates arrive in the Store like any other source's. Something does not install, or a tile is gone after a software
-update? [Help](docs/HELP.md) has the common problems with what to do.
+Updates arrive in the Store like any other source's, and each app's page there says what is new in its version (New).
+Something does not install, or a tile is gone after a software update? [Help](docs/HELP.md) has the common problems with
+what to do.
 
 <br>
 
