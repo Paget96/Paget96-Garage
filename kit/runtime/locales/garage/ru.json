@@ -6701,7 +6701,6 @@
  "A held key switches the HUD while driving too.": "Удержание кнопки переключает проекцию и на ходу.",
  "Three layouts with the values you pick, Arc, Horizon and Frame, each with the highest of this drive.": "Три вида с вашими значениями: «Дуга», «Горизонт» и «Рамка», рядом с каждым максимум за поездку.",
  "Three sport layouts, Target, Wings and Tape, bright by day and calm by night.": "Три спортивных вида, «Цель», «Крылья» и «Лента»: яркие днём и спокойные ночью.",
- "The picture stays during a call. Around BMW's speed keeps BMW's own speed and sign free.": "Картинка остаётся во время звонка. «Вокруг скорости BMW» не закрывает скорость и знак самой BMW.",
  "The app and the drawn car follow the colour that is really in the cabin.": "Приложение и нарисованная машина следуют цвету, который действительно в салоне.",
  "Night by a wheel key of your choice: hold it to turn the ambient light off and on again.": "«Ночь» кнопкой руля на ваш выбор: удерживайте, чтобы выключить подсветку и включить снова.",
  "While driving: turn signal glow, dimmer at night and a shift flash. Each is off until you turn it on.": "На ходу: свечение поворотника, приглушение ночью и вспышка для переключения. Всё выключено, пока вы не включите.",
@@ -7002,5 +7001,10 @@
   "{0}; trim {1} / {2} %": "{0}; корр. {1} / {2} %",
   "clean": "чисто",
   "rich": "богатая",
-  "lean": "бедная"
+  "lean": "бедная",
+  "Torque can be shown in kgm too.": "Крутящий момент можно показывать и в кгс·м.",
+  "During a run you see how far you are ahead of or behind your best saved one.": "Во время заезда видно, насколько вы быстрее или медленнее лучшего сохранённого.",
+  "Pull check no longer says OK when the car did not send a value, and names what was missing.": "Проверка разгона больше не пишет OK, если машина не прислала значение, и называет, чего не хватило.",
+  "Weekday and date as one of the values you pick.": "День недели и дата как одно из значений на выбор.",
+  "The blind spot mark has its own size, up to twice as large.": "У метки слепой зоны свой размер, до двух раз больше."
 }

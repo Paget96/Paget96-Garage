@@ -237,7 +237,9 @@ How to use topics.
 
 **What's new** lists the app's lines in `lib/news.js`, under the title its Settings page has: a version and one plain sentence,
 newest first. A change the driver can see adds its line there and its Russian in `kit/runtime/locales/garage/ru.json` in the
-same change (`tests/news.test.js`). In About a tap on a row of `LINKS` puts that link's QR code in the donate code's place.
+same change (`tests/news.test.js`). The app's page in the MGU Store shows the same lines under the description, the version of the
+package first (`tools/store_news.js`, put into the catalog by `tools/publish_catalog.py`); a version without a line says "Small
+repairs." there, so give every version its line. In About a tap on a row of `LINKS` puts that link's QR code in the donate code's place.
 
 **Every app is edge to edge** (owner 2026-12-04 21:53): there is no layout setting, and a value an older version
 saved under `layout` is ignored. On mgu-render's whole-screen page the side menu starts at the screen's left edge and
