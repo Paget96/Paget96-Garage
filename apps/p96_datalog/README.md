@@ -35,6 +35,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 - **Warm-up**: how far you may rev right now, what holds it and when full revs come, also as a home-screen widget (New).
 - **Engine page**: all 13 values at once, whether the engine is off, and why a value is missing.
 - **A cockpit you arrange yourself**, two runs side by side, clips of the last minute.
+- **Race your best run** (New): while a run goes on, the time you are ahead of or behind your best saved one.
 - **xDrive** (New): where the torque goes and each wheel's speed; xDrive off by a held button you choose, for a closed road or a track, only on
   the stability units where it is confirmed.
 - **Fuel**: the ethanol share or a blend calculator, and the speed your car burns least at (New).
@@ -338,7 +339,7 @@ DSC button always works, and every new start begins with DSC on.
   wakes; nothing is given up as "not on this car" while it says nothing.
 - Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`); a
   change in Health reaches Datalog within a second, and the other way round.
-- Power (Match speed, hp or kW), Pressure (Match units, bar, psi or kPa), Torque (Match units, Nm or lb-ft) and Mixture
+- Power (Match speed, hp or kW), Pressure (Match units, bar, psi or kPa), Torque (Match units, Nm, lb-ft or kgm) and Mixture
   (Lambda or AFR) sit beside Units and are shared the same way. Match speed shows kW with km/h and hp with mph. AFR uses the
   fuel's own ratio: 14.7 for petrol, toward 9.0 with the ethanol share the engine reports, 14.5 for a diesel. Saved runs keep
   Nm, bar and lambda; only the screen converts.

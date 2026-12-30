@@ -493,6 +493,25 @@ def find_rule(iface, rule, top=FIND_MAX):
         raise SystemExit('_find of %s: %r is not a pattern (%s)' % (iface, names, e))
 
 
+def with_platform(base, entry):
+    """An app's entry for an interface with what the platform needs of the same one kept: an app that lists only the
+    outside temperature must not lose the car's units beside it. Everything ('*') stays everything."""
+    if base is None or entry == '*':
+        return entry
+    if base == '*':
+        return base
+    out = dict(entry)
+    if base.get('attributes'):
+        attrs = dict(entry.get('attributes', {}))
+        for name, access in base['attributes'].items():
+            attrs[name] = access + ''.join(c for c in attrs.get(name, '') if c not in access)
+        out['attributes'] = attrs
+    for key in ('methods', 'broadcasts'):
+        if base.get(key):
+            out[key] = list(base[key]) + [m for m in entry.get(key, []) if m not in base[key]]
+    return out
+
+
 def manifest_for(spec):
     proxies = dict(PLATFORM_PROXIES)
     for iface, fields in spec.get('signals', {}).items():
@@ -513,7 +532,7 @@ def manifest_for(spec):
             if evts: entry['broadcasts'] = evts
         else:
             entry = '*'
-        proxies[iface] = entry
+        proxies[iface] = with_platform(PLATFORM_PROXIES.get(iface), entry)
     find_rule('"findAny"', spec.get('findAny'), FIND_ANY_MAX)
     # the car's time zone for every app (kit/runtime/carclock.js), beside the app's own KombiIF fields
     k = proxies.get(CLOCK_IFACE)

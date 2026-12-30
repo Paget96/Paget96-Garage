@@ -66,6 +66,20 @@ assert.ok(/^refused: _methods of x\.Car must be a list/.test(sig({ _methods: 're
 assert.ok(/^refused: _broadcasts of x\.Car must be a list/.test(sig({ _broadcasts: 'tick' }).out), 'a broadcast as one text');
 assert.ok(/^refused: _methods/.test(sig({ _methods: ['reset', 3] }).out), 'a method that is not a name');
 
+// an app's list of an interface the platform needs too is added to the platform's, never put in its place (F579)
+{
+    const E = 'de.bmw.infrastructure.EnvironmentalInformation', M = 'de.bmw.infotainment.dataprivacy.privacysettings.PrivacySettings', X = 'de.bmw.infotainment.hmi.entrypoint.EntryPoint';
+    const r = py(['spec = {"signals": json.loads(sys.argv[1])}', 'before = json.dumps(build.PLATFORM_PROXIES, sort_keys=True)', 'm = build.manifest_for(spec)["proxies"]',
+        'assert before == json.dumps(build.PLATFORM_PROXIES, sort_keys=True)', 'print(json.dumps(m))'],
+    { [E]: { ExteriorTemperature: 's' }, [M]: { allSettings: 'w', _methods: ['other', 'setDynamicEnable'] }, [X]: { a: 'r' }, 'x.Y': { b: 'r' } });
+    assert.strictEqual(r.status, 0, r.err);
+    const m = JSON.parse(r.out);
+    assert.deepStrictEqual(m[E], { instances: '1', attributes: { ExteriorTemperature: 's', UnitBN2020: 'rs' } });
+    assert.deepStrictEqual(m[M], { instances: '1', attributes: { allSettings: 'rsw' }, methods: ['addOrUpdateSetting', 'setDynamicAvailable', 'setDynamicEnable', 'other'] });
+    assert.strictEqual(m[X], '*');
+    assert.deepStrictEqual(m['x.Y'], { instances: '1', attributes: { b: 'r' } });
+}
+
 // only locales/garage stays in a package
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'garage-locales-'));
 try {

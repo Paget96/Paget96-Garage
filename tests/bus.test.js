@@ -42,6 +42,23 @@ h2[S].actualSteeringAngleDriverNoCRC({ actualValueSteeringAngleDriver: 3000 });
 assert.ok(Math.abs(bus2.get('steer') - 500 * 0.04395) < 1e-9, 'the first name keeps it');
 h2[S].ActualSteeringAngleDriver({ actualValueSteeringAngleDriver: 65535 });
 assert.strictEqual(bus2.get('steer'), null, '65535 is no value');
+// F567: some cars count the steering from the middle at 32767 (raw 32696 straight ahead on a G07)
+{
+    const near = (a, b) => assert.ok(typeof a === 'number' && Math.abs(a - b) < 1e-6, a + ', want ' + b), K = 0.04395;
+    const m = Bus.steerReader();
+    near(m(32696), -71 * K); near(m(32767 + 3000), 3000 * K); near(m(32767 - 15000), -15000 * K);
+    assert.strictEqual(m(65535), null, 'no value');
+    const s = Bus.steerReader();
+    near(s(0), 0); near(s(65536 - 1000), -1000 * K); near(s(15000), 15000 * K);
+    // one odd number is no value and changes nothing; five in a row are the car's form
+    assert.strictEqual(s(32700), null); near(s(1000), 1000 * K);
+    for (let i = 0; i < 4; i++) assert.strictEqual(s(32700), null);
+    near(s(32700), -67 * K); near(s(32767), 0);
+    // each start has its own form
+    const h4 = {}, b4 = Bus.start({ signals: { watch: (i, inst, handlers) => { h4[i] = Object.assign(h4[i] || {}, handlers); return Promise.resolve({}); } } }, null, ['steer']);
+    h4[S].ActualSteeringAngleDriver({ actualValueSteeringAngleDriver: 32696 });
+    near(b4.get('steer'), -71 * K);
+}
 // T637: no engine runs below 400 rpm, as the kit's car.js; a hybrid's run-down value (160 rpm) reads as stopped
 const h3 = {};
 const bus3 = Bus.start({ signals: { watch: (i, inst, handlers) => { h3[i] = Object.assign(h3[i] || {}, handlers); return Promise.resolve({}); } } }, null, ['rpm']);

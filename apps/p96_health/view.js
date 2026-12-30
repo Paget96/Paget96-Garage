@@ -1321,7 +1321,7 @@ function mdiffCard(cv, S, x, y, w, h) {
     const d = S.mdiff, u = unitsOf(S.values);
     UI.card(cv, x, y, w, h, 'Rear M differential', { info: info('mdiff') });
     if (!d) { cv.text(S.demo ? 'Not in the demo car.' : 'Reading from the rear differential...', x + 20, y + 84, 17, C.dim, { literal: true }); return; }
-    const tq = (nm) => (nm == null ? '--' : String(Math.round(u.torque(nm))));
+    const tq = (nm) => (nm == null ? '--' : u.torqueText(nm));
     const cells = [
         ['Lock now', tq(d.lock), u.torqueU, d.target != null ? 'asks ' + tq(d.target) + ' ' + u.torqueU : d.running === false ? 'not running' : ''],
         ['Rear wheels apart', d.slip == null ? '--' : String(Math.abs(d.slip)), 'rpm', ''],
@@ -2116,7 +2116,7 @@ function laneText(id, v, U) {
     if (id === 'gLong' || id === 'gLat') return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2) + ' g';
     if (id === 'boost') return U.press(v).toFixed(U.pressD) + ' ' + U.pressU;
     if (id === 'speed') return Math.round(U.speed(v)) + ' ' + U.speedU;
-    if (id === 'torque') return Math.round(U.torque(v)) + ' ' + U.torqueU;
+    if (id === 'torque') return U.torqueText(v) + ' ' + U.torqueU;
     if (id === 'kW') return Math.round(U.power(v)) + ' ' + U.powerU;
     if (id === 'oil' || id === 'coolant' || id === 'outside') return Math.round(U.temp(v)) + ' ' + U.tempU;
     const u = id === 'steer' ? '°' : DG.CH[id].unit ? ' ' + DG.CH[id].unit : '';

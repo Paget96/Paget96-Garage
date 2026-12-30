@@ -4,7 +4,7 @@
 /**
  * pullcheck.js - one word after every hard pull and one before it (T780, I501).
  *
- *   judge(pull, { petrol })  -> { at, end, seconds, state: 'ok' | 'watch' | 'stop' | null, judged, rows: [row] } worst first
+ *   judge(pull, { petrol })  -> { at, end, seconds, state: 'ok' | 'watch' | 'stop' | null, judged, missing: [label], rows: [row] } worst first
  *   ready({ ... })           -> { word: 'READY' | 'WAIT' | null, why, rows: [row] }
  *   row = { key, label, value, kind ('deg' | 'num' | 'pct' | 'lambda' | 'press' | 'temp' | 'dtemp' | 'mbar' | 'text'),
  *           state: 'ok' | 'watch' | 'stop' (a pull) or 'ok' | 'note' | 'wait' (ready), words }
@@ -16,7 +16,9 @@
  * charge air and the filter's pressure cost power, so they are WATCH at most. The limits are ours, plain starting points,
  * not a tuner's numbers and not checked on a car yet.
  *
- * No verdict (state null) when the car gave nothing to judge. A value the car did not send leaves its row out.
+ * No verdict (state null) when the car gave nothing to judge, and no OK while a value that shows harm never came in that
+ * pull (NEED: knock, lambda and rail pressure, a diesel only the rail): missing names them. What did come can still be a
+ * WATCH or a STOP. A value the car did not send leaves its row out.
  * Pure logic, no timers. Node 8.
  */
 const { THRESH } = require('./bottleneck');
@@ -46,6 +48,12 @@ const PULL = [
     { key: 'charge', label: 'Charge air over outside', kind: 'dtemp', lim: THRESH.charge, value: (p) => p.chargeOver },
     { key: 'dp', label: 'Filter back pressure', kind: 'mbar', lim: THRESH.dp, value: (p) => p.dp },
 ];
+/* What must have come at least once in the pull before it can be called OK. */
+const NEED = [
+    { label: 'knock', petrol: true, came: (p) => isNum(p.knock) },
+    { label: 'lambda', petrol: true, came: (p) => isNum(p.lam1) || isNum(p.lam2) || isNum(p.lambdaMax) },
+    { label: 'rail pressure', came: (p) => isNum(p.rail0) },
+];
 const RANK = { stop: 0, watch: 1, ok: 2 };
 
 function judge(p, o) {
@@ -61,7 +69,9 @@ function judge(p, o) {
         rows.push({ key: d.key, label: d.label, value: v, kind: d.kind, state: state, near: v / d.lim[0] });
     });
     rows.sort((a, b) => RANK[a.state] - RANK[b.state] || b.near - a.near);
-    return { at: p.at, end: p.end, seconds: (p.end - p.at) / 1000, state: rows.length ? rows[0].state : null, judged: rows.length, rows: rows };
+    const missing = NEED.filter((n) => (petrol || !n.petrol) && !n.came(p)).map((n) => n.label);
+    const state = !rows.length || (rows[0].state === 'ok' && missing.length) ? null : rows[0].state;
+    return { at: p.at, end: p.end, seconds: (p.end - p.at) / 1000, state: state, judged: rows.length, missing: missing, rows: rows };
 }
 
 /**

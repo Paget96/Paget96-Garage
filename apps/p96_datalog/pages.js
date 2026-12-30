@@ -137,8 +137,8 @@ function units(m) {
         // power: the dyno works in mechanical hp (dyno.js); shown in the driver's Power choice, the other unit beside it
         hp: u.hp, powerU: u.powerU, powerOfHp: (h) => u.power(isNum(h) ? h * UNITS.KW_PER_HP : null), powerOfKw: u.power,
         otherPower: (h) => (isNum(h) ? (u.hp ? Math.round(h * UNITS.KW_PER_HP) + ' kW' : Math.round(h) + ' hp') : ''),
-        torque: u.torque, torqueU: u.torqueU,
-        otherTorque: (nm) => (isNum(nm) ? (u.torqueU === 'lb-ft' ? Math.round(nm) + ' Nm' : Math.round(nm * 0.737562) + ' lb-ft') : ''),
+        torque: u.torque, torqueU: u.torqueU, torqueD: u.torqueD, torqueText: u.torqueText,
+        otherTorque: (nm) => (isNum(nm) ? (u.torqueU !== 'Nm' ? Math.round(nm) + ' Nm' : Math.round(nm * 0.737562) + ' lb-ft') : ''),
         // lambda, or AFR with this fuel's own ratio at lambda 1 (stoichOf)
         afr: u.afr, mixU: u.mixU, mixD: u.mixD, mix: (l) => u.mix(l, stoichOf(m)),
         speed: u.speed, speedU: u.speedU,
@@ -386,7 +386,7 @@ function tileSpec(m, key) {
         rpm: () => ({ value: heldRpm('ck', v.rpm), smooth: false, unit: ' rpm', caption: 'engine speed' }),
         // the car's own shift arrow (T398) in the caption while it sends one
         gear: () => { const sh = m.shift ? m.shift() : null; return { value: v.gear, caption: sh ? 'shift ' + sh : v.gearGuessed ? 'gear, estimated' : 'gear', color: sh === 'up' ? 'green' : sh === 'down' ? 'amber' : undefined }; },
-        torque: () => ({ value: U.torque(v.torque), unit: ' ' + U.torqueU, caption: 'torque' }),
+        torque: () => ({ value: U.torque(v.torque), decimals: U.torqueD, unit: ' ' + U.torqueU, caption: 'torque' }),
         coolant: () => temp(v.coolant, 'coolant'), oil: () => temp(v.oil, 'engine oil'), gearbox: () => temp(v.gearbox, 'gearbox oil'),
         intake: () => temp(v.intake, 'intake air'), charge: () => temp(v.charge, 'charge air'), outside: () => temp(v.outside, 'outside air'),
         egt: () => temp(v.egt, 'exhaust gas'),
@@ -842,7 +842,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
         UI.pill(cv, px, y + 56, word, vd.ok ? 'ok' : 'warm');
         if (vd.why) UI.fitText(cv, vd.why, x + w - 20, y + 106, 15, C.amber, { align: 'right', literal: true, up: 6 }, w - 74 - tw);
     }
-    if (running) ltext(cv, 'RUNNING  ' + Math.round(U.speed(m.v.speed) || 0) + ' ' + U.speedU + ', ' + Math.round(log.live().dist) + ' m', x + 20, y + 160, 18, C.orange, 'bold');
+    if (running) ltext(cv, 'RUNNING  ' + Math.round(U.speed(m.v.speed) || 0) + ' ' + U.speedU + ', ' + Math.round(log.live().dist) + ' m' + m.raceWords(), x + 20, y + 160, 18, C.orange, 'bold');
     else if (run && isNum(run.cf)) {
         // the long form where the card is wide, the short one where it is not
         const full = 'in standard air (25 °C, 99 kPa): ' + secs(M.correctTime(time, run.cf, true)) + ' s, so hot and cold days compare';
@@ -1210,7 +1210,7 @@ function pageDyno(cv, m) {
             { label: label, info: INFO.dyno, xTicks: ticks, xRange: [lo, hi], xUnit: 'x 1 000 rpm',
                 behind: bsh ? [{ side: 'left', values: bsh.power.map(pw), xs: bxs }, { side: 'right', values: bsh.torque.map(tq), xs: bxs }] : [],
                 marks: [{ side: 'left', i: ip, text: Math.round(pw(sh.peakPower.v)) + ' ' + pwU + ' @ ' + rpmText(sh.peakPower.rpm) + gp },
-                    { side: 'right', i: it, text: Math.round(tq(sh.peakTorque.v)) + ' ' + tqU + ' @ ' + rpmText(sh.peakTorque.rpm) + gt }] });
+                    { side: 'right', i: it, text: U.torqueText(sh.peakTorque.v) + ' ' + tqU + ' @ ' + rpmText(sh.peakTorque.rpm) + gt }] });
         // pin this pull as the baseline, or unpin it; the faint curves are named under the button
         if (m.togglePin) UI.button(cv, L + lw - 76 - bw, T + 14, bl, () => m.togglePin(pull), { key: 'dlpin' });
         baseNote = isBase ? 'This pull is the baseline: the next ones are drawn over it, their gain at the peaks in brackets.'
@@ -1236,7 +1236,7 @@ function pageDyno(cv, m) {
     need.reduce((a, q, i) => { cxs[i] = Math.round(a); return a + q + spare; }, x + 20);
     cell(cxs[0], heads[0], isNum(v.gear) && v.gear > 0 ? v.gear : null, '', C.text);
     cell(cxs[1], heads[1], liveRpm != null ? Math.round(liveRpm) : null, '', C.text);
-    cell(cxs[2], heads[2], liveTq != null ? Math.round(tq(liveTq)) : null, tqU, C.blue);
+    cell(cxs[2], heads[2], liveTq != null ? U.torqueText(liveTq) : null, tqU, C.blue);
     cell(cxs[3], heads[3], liveHp != null ? Math.round(pw(liveHp)) : null, pwU, C.accent);
     if (liveHp != null) ltext(cv, U.otherPower(liveHp), cxs[3], T + 118, 14, C.dim);
     // how to make a pull, where there is room for it (the full screen on the car has it)
@@ -1253,7 +1253,7 @@ function pageDyno(cv, m) {
             : U.otherPower(sh.peakPower.v) + ' at ' + rpmText(sh.peakPower.rpm) + ' rpm, ' + corr + (hasMo ? 'motion ' + Math.round(pw(mo.peakPower.v)) + ' ' + pwU + ', tap' : 'est.');
     UI.stat(cv, x, T + ch + gap, w, ch, { label: useMo ? 'Peak power, motion' : 'Peak power', value: sh ? pw(sh.peakPower.v) : null, decimals: 0, unit: pwU,
         sub: powSub, color: 'accent', info: INFO.peakPower, go: flip });
-    UI.stat(cv, x, T + 2 * (ch + gap), w, ch, { label: 'Peak torque', value: sh ? tq(sh.peakTorque.v) : null, decimals: 0, unit: tqU,
+    UI.stat(cv, x, T + 2 * (ch + gap), w, ch, { label: 'Peak torque', value: sh ? tq(sh.peakTorque.v) : null, decimals: U.torqueD, unit: tqU,
         sub: sh ? U.otherTorque(sh.peakTorque.v) + ' at ' + rpmText(sh.peakTorque.rpm) + ' rpm' : 'from the engine unit', color: 'info', info: INFO.peakTorque, go: flip });
 }
 
@@ -1590,7 +1590,7 @@ function pageXdrive(cv, m, t) {
     // known (a plug-in hybrid's motor), so no %; an open clutch sends it all to the rear
     const fnm = rs === null && isNum(x0.front) ? x0.front : null;
     if (fnm !== null) {
-        cv.text(x0.frontOpen ? 'clutch open' : Math.round(U.torque(fnm)) + ' ' + U.torqueU, cx, fy - 14 * k, 20, x0.frontOpen ? C.dim : C.strong, { font: 'bold', align: 'center', literal: true });
+        cv.text(x0.frontOpen ? 'clutch open' : U.torqueText(fnm) + ' ' + U.torqueU, cx, fy - 14 * k, 20, x0.frontOpen ? C.dim : C.strong, { font: 'bold', align: 'center', literal: true });
         if (x0.frontOpen) cv.text('all to the rear', cx, ry + 30 * k, 20, C.strong, { font: 'bold', align: 'center', literal: true });
         // with a known gear and the engine's torque: the share at the rear as an estimate (T745), never on a hybrid
         else {
@@ -1659,7 +1659,7 @@ function bnValue(U, kind, x) {
     if (kind === 'pct') return Math.round(x) + ' %';
     if (kind === 'deg') return x.toFixed(1) + '°';
     if (kind === 'rpm') return Math.round(x / 10) * 10 + ' rpm';
-    if (kind === 'nm') return Math.round(U.torque(x)) + ' ' + U.torqueU;
+    if (kind === 'nm') return U.torqueText(x) + ' ' + U.torqueU;
     if (kind === 'rail') return Math.round(U.press(x)) + ' ' + U.pressU;
     if (kind === 'lambda') return U.mix(x).toFixed(U.mixD) + (U.afr ? ' AFR' : '');
     if (kind === 'speed') return Math.round(U.speed(x)) + ' ' + U.speedU;
@@ -1698,7 +1698,7 @@ function pagePullCheck(cv, m) {
     ltext(cv, p && p.state ? PC_WORD[p.state] : '--', x2 + 22, T + 104, 48, p && p.state ? PC_COL[p.state] : C.dim, 'bold');
     if (!p) UI.wrap(cv, 'Hold full throttle for 3 s or more and its verdict shows here, and in the header for 20 s.', 17, w2 - 44).slice(0, 3).forEach((ln, i) => ltext(cv, ln, x2 + 22, T + 140 + i * 23, 17, C.soft));
     else {
-        ltext(cv, p.state === 'stop' ? 'No more pulls until you know why: ' + top.label : p.state === 'watch' ? 'Over a watch line: ' + top.label : p.state ? 'Nothing over its limit.' : 'The car gave nothing to judge it by.',
+        ltext(cv, p.state === 'stop' ? 'No more pulls until you know why: ' + top.label : p.state === 'watch' ? 'Over a watch line: ' + top.label : p.state ? 'Nothing over its limit.' : p.rows.length && p.missing && p.missing.length ? 'No verdict, the car did not send: ' + p.missing.join(', ') : 'The car gave nothing to judge it by.',
             x2 + 22, T + 136, 16, p.state === 'stop' || p.state === 'watch' ? C.amber : C.dim, null, w2 - 44);
         ltext(cv, dayName(p.at, now) + ' ' + clock(p.at) + ', ' + p.seconds.toFixed(0) + ' s at full throttle', x2 + 22, T + 160, 15, C.dim, null, w2 - 44);
         checkRows(cv, U, p.rows, x2, w2, T + 176, end, 36, false);
@@ -2555,7 +2555,7 @@ function engineValue(U, kind, v) {
     if (kind === 'press') return fix(U.press(v), U.pressD) + ' ' + U.pressU;
     if (kind === 'rail') return fix(U.press(v), 0) + ' ' + U.pressU;
     if (kind === 'kPa') return fix(v, 1) + ' kPa';
-    if (kind === 'Nm') return fix(U.torque(v), 0) + ' ' + U.torqueU;
+    if (kind === 'Nm') return U.torqueText(v) + ' ' + U.torqueU;
     if (kind === 'lambda') return fix(U.mix(v), U.mixD) + (U.afr ? ' AFR' : '');
     if (kind === '%') return fix(v, 1) + ' %';
     if (kind === 'deg') return fix(v, 1) + ' °';

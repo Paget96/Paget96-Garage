@@ -383,8 +383,12 @@ test('Units as one set (T245): pressure, torque and mixture each hold in any Uni
     assert.strictEqual(m.pressU, 'psi');
     near(m.press(1), 14.5038, 'bar to psi in Metric');
     assert.strictEqual(m.torqueU, 'lb-ft');
+    // kgm (I535): one decimal, as one kgm is nearly 10 Nm
+    const g = U.of('imperial', null, { torque: 'kgm' });
+    assert.strictEqual(g.torqueU, 'kgm'); near(g.torque(400), 40.7886, 'Nm to kgm'); assert.strictEqual(g.torqueText(400), '40.8');
+    assert.strictEqual(m.torqueText(400), '295'); assert.strictEqual(U.of('metric').torqueText(400), '400'); assert.strictEqual(g.torqueText(null), '--');
     // broken saved values read as the defaults; missing values stay missing
-    const x = U.of('metric', null, { press: 'atm', torque: 'kgm', mix: 'phi' });
+    const x = U.of('metric', null, { press: 'atm', torque: 'ftlb', mix: 'phi' });
     assert.strictEqual(x.pressU, 'bar'); assert.strictEqual(x.torqueU, 'Nm'); assert.strictEqual(x.mixU, 'lambda');
     assert.strictEqual(k.press(null), null); assert.strictEqual(k.mix(undefined), null);
 });

@@ -308,7 +308,7 @@ converts them for the screen only.
 |---|---|---|---|
 | `powerUnit` | Power | Match speed (hp with mph, kW with km/h) / hp / kW | hp |
 | `pressUnit` | Pressure | Match units / bar / psi / kPa | Match units |
-| `torqueUnit` | Torque | Match units (lb-ft with miles) / Nm / lb-ft | Match units |
+| `torqueUnit` | Torque | Match units (lb-ft with miles) / Nm / lb-ft / kgm | Match units |
 | `mixUnit` | Mixture | Lambda / AFR (14.7 at lambda 1 for petrol) | Lambda |
 
 | Key | Setting | Choices | Default |

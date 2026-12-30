@@ -95,6 +95,9 @@ class RunLog {
     /** Speed and distance of the run going on now. */
     live() { return { dist: this.timer.dist || 0, vmax: this.timer.vmax || 0, result: this.timer.result }; }
 
+    /** The run's distance (m) and the time (s) it was there, by its newest speed; null before one came. */
+    at() { const q = this.timer; return q.state === 'run' && q.prev && q.t0 !== null ? { dist: q.dist, s: (q.prev.t - q.t0) / 1000 } : null; }
+
     sample(t, d) {
         if (this.timer.state !== 'run' && (this.len !== this.length() || this.ro !== this.rollout() || String(this.win) !== String(this.window()))) this._timer();
         this.reaction.feed(t, d.rpm, d.torque, this.timer.state === 'ready');

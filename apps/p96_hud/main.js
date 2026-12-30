@@ -47,7 +47,7 @@ const { CarLimit } = require('./carlimit');
 const { Gaps } = require('./gaps');
 const { SpeedLag } = require('./speedlag');
 const OldMaps = require('./oldmaps');
-const { Panel, freshTyres } = require('./panel');
+const { Panel, RestartRest, freshTyres } = require('./panel');
 const { PhoneMap } = require('./phonemap');
 const MU = require('./music');          // what plays, for the equalizer on the cluster
 const { attackOf, gearSlam, accentOf, LOOKS: CLUSTER_LOOKS } = require('./panel-draw');
@@ -291,7 +291,7 @@ mgu.run({
             f.hold = val('holdMark') !== false && mk.hold;
             f.blind = val('blindMark') === false ? null : mk.blind || (placing ? { left: 'warn', right: 'warn' } : null);
             f.hazard = live && val('hazardMark') !== false && !f.hold ? hazards.view(steady(), kmh) : null;
-            f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap };
+            f.marksAt = { size: as.arrowSize, dy: as.arrowY, gap: as.arrowGap, bar: Number(val('blindSize')) || 100 };
             // a new set on the HUD says its name in the picture itself, no card over it
             f.flap = live && !(flapSign && flapSign.quiet) ? flapSign : null;
             // the driver's own values (Arc, Horizon, Frame): the set for the HUD, its name for a moment after a change
@@ -484,12 +484,13 @@ mgu.run({
             statusTyreTemperature: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.t = { FL: Bus.tyreTemp(v.actualValueTemperatureTyreFLH), FR: Bus.tyreTemp(v.actualValueTemperatureTyreFRH), RL: Bus.tyreTemp(v.actualValueTemperatureTyreRLH), RR: Bus.tyreTemp(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { if (!v || typeof v !== 'object') return; outer.tyres.target = { FL: Bus.tyreBar(v.targetPressureTyreFLH), FR: Bus.tyreBar(v.targetPressureTyreFRH), RL: Bus.tyreBar(v.targetPressureTyreRLH), RR: Bus.tyreBar(v.targetPressureTyreRRH) }; },
         }, log, { pollMs: 10000 }).catch((e) => log.warn('tyres: ' + (e && e.message || e)));
-        const panel = new Panel(log), phoneMap = new PhoneMap();
+        const panel = new Panel(log), phoneMap = new PhoneMap(), rest = new RestartRest(path.join(ctx.dataDir, 'cluster-restarted'), log);
+        panel.onRestart = () => rest.hit();
         let redAttack = false;     // the red line reached on our cluster page, with hysteresis (T317)
         const slamState = { gear: null, until: 0 };     // the one shot flash between two numbered gears (T317)
         /** What the cluster shows now (panel-draw.js), from the car's values only: an unknown value is left out. */
         /** The car's values now, for valuesets.js; each null when it is not known. */
-        const valuesNow = () => { const d = car.data() || {}; return { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, torque: d.torque, rpm: d.rpm, boost: bus.get('boost'), gLat: d.gLat, gLong: d.gLong, outside: outer.outside }; };
+        const valuesNow = () => { const d = car.data() || {}; return { oil: d.oil, coolant: d.coolant, gearbox: outer.gearbox, torque: d.torque, rpm: d.rpm, boost: bus.get('boost'), gLat: d.gLat, gLong: d.gLong, outside: outer.outside, date: carClockS() === null ? null : UI.T.carNow() }; };
         const valueSets = new VS.Sets({ file: path.join(ctx.dataDir, 'valuesets.json'), fs: fs, log: log }), peaks = new VS.Peaks();
         car.onSample(() => { if (!usingDemo()) peaks.feed(valuesNow()); });
         const SET_SAID_MS = 2500;
@@ -542,7 +543,8 @@ mgu.run({
         };
         let warmAt = -Infinity, warmed = true;
         setInterval(guard.wrap('cluster', () => {
-            const on = registered && !guard.tripped() && panelOn();
+            rest.step(CLUSTER_LOOKS.indexOf(val('clusterLook')) < 0, (car.data() || {}).speed);
+            const on = registered && !guard.tripped() && panelOn() && !rest.on;
             // the phone's map between our dials (T784): looked for only while our picture is up and wants it
             const wantMap = on && val('clusterMap') === true, f = on ? panelFrame(now()) : null;
             if (wantMap) { phoneMap.look(Steady.now()); f.map = Object.assign({ size: val('clusterMapSize') }, phoneMap.state(Steady.now())); } else phoneMap.close();
@@ -686,7 +688,7 @@ mgu.run({
                 settings.set(k, v, 'user');
                 // no key is assumed: switched on without one, the window that picks it opens
                 if (k === 'hudKey' && HK.actionOf(v) && (!hudKey.key || hudKey.look())) hudKey.open('pick');
-                if (ARROW_KEYS.indexOf(k) >= 0 || k === 'blindMark') arrowPreview = v === false ? 0 : now() + Ind.PREVIEW_MS;
+                if (ARROW_KEYS.indexOf(k) >= 0 || k === 'blindMark' || k === 'blindSize') arrowPreview = v === false ? 0 : now() + Ind.PREVIEW_MS;
             },
             nudge: (k, d) => {
                 // no further than this car's HUD goes: a press always moves the picture
@@ -750,7 +752,7 @@ mgu.run({
             const pl = place(), pg = placeGroup();
             st.settings.hudSize = pl.hudSize; st.settings.hudX = pl.hudX; st.settings.hudY = pl.hudY; st.placeMode = pg ? MH.NAMES[pg] : null;
             const d = usingDemo(), on = d || car.carPresent(), cd0 = car.data() || {};
-            st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.narrow = !glass.wide(); st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
+            st.mCar = mMode.known(); st.laneCar = laneModel.known(); st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.killed() ? 'held: kill file' : guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : modeHidden && glass.mode === 'off' ? 'held: mode' : glass.mode === 'away' ? (mHidden ? 'held: mmode' : 'held: call') : glass.says(); st.panel = rest.on ? 'restarted' : panel.says(); st.phoneMap = panel.mapSays(); st.coldMark = coldMark.says(); st.turnMark = turnMark.says(); st.regenMark = regenMark.says(); st.centre = centre.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.narrow = !glass.wide(); st.diag = val('hudOn') === 'test' ? glass.diag(d ? null : cd0.speed) : null; if (!st.diag) st.snapSaid = null; st.exampleLeft = val('hudOn') === 'test' ? 0 : example.left(now());
             st.sets = valueSets.list; st.setWhere = whereNow(); st.setAt = valueSets.at[st.setWhere];
             st.keyName = hudKey.name; st.keyClash = HK.actionOf(val('hudKey')) ? hudKey.clash : null; st.keyList = hudKey.hold.supported; st.keySig = hudKey.page.sig();
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);

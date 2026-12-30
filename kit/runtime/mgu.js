@@ -169,10 +169,11 @@ const log = {};
 let safeBoot = null;
 // the record of starts and stops (starts.js, I339): made at the start of run(), each way a run ends says so there
 let starts = null;
+const memAll = () => { const l = require('./memall').line(); if (l) fileLog('INFO', l); };     // who filled the head unit (I531)
 const ended = (why) => { try { if (starts) starts.end(why); } catch (e) { /* a record never stops an exit */ } };
 process.on('uncaughtException', (e) => { fileLog('FATAL', 'uncaught: ' + (e && e.stack || e)); ended('crash: ' + String(e && e.message || e).split('\n')[0].slice(0, 120)); if (safeBoot) safeBoot.fail(e); process.exit(1); });
 // a stop from outside (the Store, systemd, low memory: SIGTERM) gets its own line before the exit line (I391)
-require('./stopsig').watch(process, (msg) => { fileLog('WARN', msg); ended(String(msg).replace(/ rss=.*$/, '')); });
+require('./stopsig').watch(process, (msg) => { fileLog('WARN', msg); ended(String(msg).replace(/ rss=.*$/, '')); memAll(); });
 process.on('exit', (code) => { ended('exit code ' + code); });
 process.on('exit', (code) => { repeats.flush().forEach((x) => writeLog(x[0], x[1])); fileLog(code ? 'FATAL' : 'INFO', 'exit code ' + code + ' rss=' + Math.round(process.memoryUsage().rss / 1048576) + 'MB'); });
 
@@ -870,7 +871,7 @@ async function runInner(impl) {
     app.on('appStatusProxyReady', active);
     // (a stop MainApp asked for is no failed start for safe boot: CONFIG_STATE starts and quick sleeps end this way)
     // the event's own words (why, the memory level) go to the log and to "Starts and stops" (starts.js closedWhy)
-    app.on('shutdown', function () { const why = require('./starts').closedWhy(arguments); log.info('shutdown requested by MainApp: ' + why); ended(why); if (safeBoot) safeBoot.stopped(); setTimeout(() => process.exit(0), 200); });
+    app.on('shutdown', function () { const why = require('./starts').closedWhy(arguments); log.info('shutdown requested by MainApp: ' + why); ended(why); if (safeBoot) safeBoot.stopped(); memAll(); setTimeout(() => process.exit(0), 200); });
     // home-screen widget: MainApp hands it over (now or whenever one is placed)
     const widget = new Widget(SPEC.startWidget);
     if (SPEC.startWidget) {

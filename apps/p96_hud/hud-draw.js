@@ -621,11 +621,12 @@ function turnArrows(cv, a, P, y, headOnly) {
 /** The blind spot: a slim bar behind each arrow's tail, amber for a car beside, red and wider with the indicator on. */
 function blindBars(cv, b, a, P, y, headOnly, tall) {
     const h = 36 * (Number(a && a.size) || 100) / 100, cy = y - (Number(a && a.dy) || 0), g = Number(a && a.gap) || 0;
-    const hk = tall || 1.3, in0 = headOnly ? 0 : h * 1.8 + 8;       // with the arrow under it instead of beside it
+    // the bar's own size (I526): wider everywhere, taller only where the layout has the room
+    const bk = (Number(a && a.bar) || 100) / 100, hk = tall || 1.3 * Math.sqrt(bk), in0 = headOnly ? 0 : h * 1.8 + 8;       // with the arrow under it instead of beside it
     [['left', ARROW_TIP - g + in0, 1], ['right', DW - ARROW_TIP + g - in0, -1]].forEach(function (q) {
         const st = b[q[0]];
         if (!st) return;
-        const w = (st === 'acute' ? 11 : 7) * (P.night ? 0.7 : 1);
+        const w = (st === 'acute' ? 11 : 7) * bk * (P.night ? 0.7 : 1);
         cv.roundRect(q[2] > 0 ? q[1] : q[1] - w, cy - h * hk / 2, w, h * hk, 3, st === 'acute' ? P.red : P.amber);
     });
 }

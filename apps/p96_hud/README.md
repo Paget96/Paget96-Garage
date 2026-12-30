@@ -20,6 +20,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 - **Lanes, the turn after this one and roundabout exits** (New) from CarPlay, Android Auto or BMW's navigation.
 - **Turn arrows, blind spot, Auto Hold, low tyre, the road ahead** (New), each with its own switch.
 - **For the track** (New): shift lights in two styles, gears to shift down to, launch time, LESS POWER with HOT AIR.
+- **Weekday and date** (New) as one of the values you pick, once the car has told its clock.
 - **Hybrid values** (New) in place of the revs while the engine is off.
 - **The instrument cluster** (New, iDrive 7): our dials, steel, classic or modern dials with needles, six values you pick with the highest of the drive, the phone's map between the dials or across the whole cluster, an equalizer with the song, the next turn, with BMW's lamps, gear and messages always
   in sight.
@@ -78,7 +79,7 @@ in it: when it does not bring the picture back after a call or a turn card, HUD 
 
 Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the speed,
 the temperatures and the boost on the screen and on the glass follow it. The next turn's distance is the car's own.
-Pressure (bar, psi, kPa or Match units) and Torque (Nm, lb-ft or Match units) sit beside it, shared the same way: the boost
+Pressure (bar, psi, kPa or Match units) and Torque (Nm, lb-ft, kgm or Match units) sit beside it, shared the same way: the boost
 and the tyres follow Pressure, the cluster's torque tile follows Torque. What the HUD keeps stays in bar and Nm.
 
 Demo data ends by itself once the car drives (over 5 km/h for 2 seconds), so the glass never shows the demo drive's

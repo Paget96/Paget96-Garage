@@ -56,6 +56,13 @@ const row = (v, k) => v.rows.filter((r) => r.key === k)[0];
     for (let i = 0; i <= 5; i++) bn.feed({ t: i * 1000, pedal: 100, rpm: 3000 });
     bn.flush();
     assert.strictEqual(PC.judge(bn.pulls[0]).state, null);
+    // F568: no OK while knock, lambda or rail pressure never came; what did come can still stop
+    const no = (k, x, o) => verdict(6, (s, i) => { delete s[k]; if (x) x(s, i); }, o);
+    ['knock', 'lambda', 'rail'].forEach((k) => { const q = no(k); assert.strictEqual(q.state, null, k); assert.strictEqual(q.missing.length, 1, k); assert(q.rows.length > 4, k); });
+    assert.strictEqual(no('rail', (s, i) => { if (i > 3) s.knock = -4.5; }).state, 'stop');
+    assert.strictEqual(no('knock', (s) => { s.charge = 80; }).state, 'watch');
+    assert.strictEqual(no('knock', (s) => { delete s.lambda; }, { petrol: false }).state, 'ok', 'a diesel has neither');
+    assert.deepStrictEqual(v.missing, []);
     // a pull kept by an older version has none of the new figures
     const old = Object.assign({}, pull(6).pulls[0]); delete old.lam1; delete old.lam2; delete old.over1; delete old.over2;
     assert.strictEqual(PC.judge(old).state, 'ok');
@@ -91,7 +98,8 @@ const row = (v, k) => v.rows.filter((r) => r.key === k)[0];
     m.oldKeys = { knock: true };
     for (let i = 0; i <= 5; i++) step(Object.assign({}, GOOD, { rpm: 3000 + 500 * i, knock: -9 }));
     for (let i = 0; i < 4; i++) step({ pedal: 0 });
-    assert.strictEqual(m.pullBadge().text, 'PULL OK', 'a knock value the unit stopped sending is not judged');
+    assert.strictEqual(m.pullBadge(), null, 'a knock value the unit stopped sending is not judged, and without it there is no OK (F568)');
+    assert.deepStrictEqual(m.lastPull().missing, ['knock']);
     m.oldKeys = {};
     for (let i = 0; i <= 5; i++) step(Object.assign({}, GOOD, { rpm: 3000 + 500 * i, knock: -9 }));
     for (let i = 0; i < 4; i++) step({ pedal: 0 });

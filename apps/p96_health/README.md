@@ -172,7 +172,7 @@ by Health on the head unit, from the Tyres page; they are never sent to the car.
 saved while the engine runs and the car has sent no speed for 90 s, as the km Health counts would be short.
 Every file Health saves (its own data, the fault texts it fetched, a saved report) is flushed to the disk before it
 takes the old one's place, so a power cut leaves the old file or the new one, never half of it.
-Settings, beside Units: Pressure (bar, psi or kPa), Torque (Nm or lb-ft, shown when the car has the rear
+Settings, beside Units: Pressure (bar, psi or kPa), Torque (Nm, lb-ft or kgm, shown when the car has the rear
 differential's lock) and Mixture (lambda or the air to fuel ratio, shown when the engine unit sends lambda), the same
 choice in every Garage app; Health keeps its values in bar, Nm and lambda. A seat module that refuses a read shows
 unknown with its code, not as a missing module.

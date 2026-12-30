@@ -78,3 +78,10 @@ ok('sets: a broken file, or one broken set, never stops the app', () => {
     const said = [], w = new V.Sets({ file: '/nowhere/at/all/s.json', fs: fs, log: { warn: (x) => said.push(x) } });
     assert.strictEqual(w.next('hud').name, 'Engine'); assert.strictEqual(said.length, 1);
 });
+// I533: the weekday, the day and the month, only once the car's clock is known
+{
+    const V = require('../apps/p96_hud/valuesets'), U0 = require('../lib/units').of('metric'), set = { ids: ['date', 'oil'] };
+    const q = V.tilesOf(set, { date: new Date(2026, 11, 30), oil: 90 }, new V.Peaks(), U0)[0];
+    assert.deepStrictEqual([q.label, q.value, q.unit, q.k, q.max], ['Wednesday', '30', 'Dec', null, null]);
+    assert.strictEqual(V.tilesOf(set, { date: null }, null, U0)[0].value, null);
+}

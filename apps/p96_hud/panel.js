@@ -42,6 +42,7 @@ const { Canvas } = (function () { try { return require('./kit/canvas'); } catch 
 const D = require('./panel-draw');
 const DIALS = require('./cluster-dials');
 const WIDE = require('./cluster-wide');
+const fs = require('fs');
 const { Ready } = require('./ready');
 const { packRects } = require('./glass');
 const VM = require('./viewmask');
@@ -108,6 +109,7 @@ const UP_PANEL_MS = 120000;   // the display up this long before our first pictu
 const TYRES_STALE_MS = 180000;
 // F295: a cluster that keeps taking our picture away makes it flash; taken away FLASH_N times in FLASH_MS, ours stays
 // down HOLD_MS, then is tried once more, and taken away again within HOLD_MS it stays down until the drive mode changes
+const RESTART_MS = 5000;       // the display's start this much later than before: another start, not the renderer's rounding (F575)
 const FLASH_N = 5, FLASH_MS = 5000, HOLD_MS = 300000;
 class FlashGuard {
     constructor() { this.hits = []; this.until = 0; this.tried = false; this.mode = undefined; this.hold = false; }
@@ -122,6 +124,34 @@ class FlashGuard {
     held(now, mode) {
         if (this.hold && mode !== this.mode) { this.hits = []; this.until = 0; this.tried = false; this.hold = false; this.mode = undefined; }
         return this.hold || now < this.until;
+    }
+}
+// F574: the renderer refused one of our pictures (no room for it): all of ours goes, so BMW's dials show and never a black
+// field; tried again after FULL_GAP_MS, and after FULL_N refusals in a row not until the drive mode changes
+const FULL_N = 3, FULL_GAP_MS = 10000, FULL_NEW_MS = 300000;
+class RoomGuard {
+    constructor() { this.reset(); }
+    reset() { this.n = 0; this.at = -Infinity; this.mode = undefined; }
+    hit(now, mode) { if (now - this.at >= FULL_NEW_MS) this.n = 0; this.n++; this.at = now; this.mode = mode; }
+    out(mode) { if (this.n >= FULL_N && mode !== this.mode) this.reset(); return this.n >= FULL_N; }
+    held(now, mode) { return this.out(mode) || (this.n > 0 && now - this.at < FULL_GAP_MS); }
+}
+/**
+ * F575: the cluster's display restarted while our picture was on it and the engine ran: ours stays off, also over a restart
+ * of the app, until the driver picks BMW's own while the car stands (and then ours again). file: null keeps it in memory.
+ */
+class RestartRest {
+    constructor(file, log) { this.file = file || null; this.log = log; this.on = false; try { this.on = !!this.file && fs.existsSync(this.file); } catch (e) { /* no note */ } }
+    hit() {
+        if (this.on) return;
+        this.on = true;
+        if (this.file) try { fs.writeFileSync(this.file, '1\n'); } catch (e) { this.log.warn('cluster: the restart note was not written: ' + (e && e.message || e)); }
+    }
+    /** Each look at the car: off is BMW's own picked, kmh the speed (0 known: it stands). */
+    step(off, kmh) {
+        if (!this.on || !off || kmh !== 0) return;
+        this.on = false;
+        if (this.file) try { fs.unlinkSync(this.file); } catch (e) { /* gone already */ }
     }
 }
 /** The tyres as last heard ({ p, target, t, at }), or null when nothing came for TYRES_STALE_MS or never. */
@@ -201,6 +231,7 @@ class Panel {
         this.bg = 0; this.cut = false; this.lastAt = 0; this.wholeAt = -Infinity; this.now = 0;
         this.dials = new RegionSet('dials'); this.cur = this.dials; this.next = null; this.late = 0; this.veil = 0; this.veilOf = '';
         this.flash = new FlashGuard(); this.mode = null; this.unhostAt = -Infinity; this.lostAt = null; this.againAt = -Infinity; this.wideNo = false;
+        this.room = new RoomGuard(); this.runs = false; this.onRestart = null;
         this.asked = false; this.mapNo = false; this.mapWant = null; this.faces = new DIALS.Faces(D.REGIONS);
         // our layers against what the car keeps for itself (viewmask.js, T228): warnings only, the tests keep it empty
         ['dials'].concat(Object.keys(WIDE.SHAPES)).forEach((s) => VM.check(layersOf(s), D.CUTS).forEach((w) => log.warn('cluster: ' + w)));
@@ -210,20 +241,34 @@ class Panel {
         if (this.cr) return;
         this.cr = this._client();
         this.cr.onFail = (where, e) => this.log.warn('cluster: cluster-render ' + where + ' failed: ' + (e && e.message || e));   // F205
-        this.cr.on('ready', () => { this.asked = false; this.mapNo = false; this.wideNo = false; this._drop(); this.ready.reset(this.now); this.log.info('cluster: connected to cluster-render (' + this.cr.targets + (this.cr.cuts ? '' : ', cannot cut out') + ')'); });
+        this.cr.on('ready', () => { this.asked = false; this.mapNo = false; this.wideNo = false; this._drop(); this.room.reset(); this.ready.reset(this.now); this.log.info('cluster: connected to cluster-render (' + this.cr.targets + (this.cr.cuts ? '' : ', cannot cut out') + ')'); });
         this.cr.on('disconnected', () => this.log.warn('cluster: cluster-render went away, reconnecting'));
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'panel') return;
             const s = state + (holder ? ' behind ' + holder : '') + (reason ? ' (' + reason + ')' : '');
             // ours on the cluster and then not, while we still have it up: taken away (F295)
             if (/^shown/.test(this.state) && !/^shown/.test(s) && this.bg) this.flash.hit(this.now, this.mode);
+            if (/^shown/.test(this.state) && !/^shown/.test(s)) this.ready.asked = null;     // ask at once how long the display is up (F575)
             if (s !== this.state) { this.state = s; this.log.info('cluster: ' + s); }
         });
-        this.cr.on('status', (text) => this.ready.heard(text, this.now));
+        this.cr.on('status', (text) => {
+            const was = this.ready.upAt;
+            this.ready.heard(text, this.now);
+            const up = this.ready.upAt;
+            // up before our picture came and now down, or up only since: the display restarted under it (F575)
+            if (this.bg && this.runs && was !== null && this.ready.last.up !== undefined && (up === null || up > was + RESTART_MS)) {
+                this.log.warn('cluster: the display restarted while our picture was on: off until picked again on a standing car (F575)');
+                this._drop(); if (this.onRestart) this.onRestart();
+            }
+        });
         this.cr.on('refused', (op, ref, reason) => {
             this.log.warn('cluster: refused ' + op + ': ' + reason);
             // one of the pictures for the whole map: the dials that are up stay, the map goes between them
             if ((this.next && this.next.has(ref)) || (ref && ref === this.veil)) { this.wideNo = true; if (WIDE.isShape(this.cur.shape)) this._drop(); else this._undo(); }
+            else if ((op === 'layer' || op === 'frame') && ref && (ref === this.bg || this.cur.has(ref))) {
+                if (WIDE.isShape(this.cur.shape)) this.wideNo = true; else this.room.hit(this.now, this.mode);
+                this._drop();
+            }
             if (op === 'host') { this.asked = false; this.mapNo = true; }     // not asked again on this connection
             // a refused cut-out: BMW's gear or messages could be under ours, so nothing stays
             if (op === 'cutout') { this._drop(); this.flash.hit(this.now, this.mode); }
@@ -251,7 +296,7 @@ class Panel {
     close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
     warm(f) { if (!DIALS.isLook(f.look)) return true; this.faces.step(f, FACE_MS); return this.faces.ready(f); }
     rest() { this.faces.forget(); }
-    says() { if (!this.cr) return 'off'; if (this.flash.held(this.now, this.mode)) return 'flashing'; if (this.may === 'wait' || this.may === 'blocked') return this.may; if (this.cr.ready && !this.cr.cuts) return 'nocut'; return this.state; }
+    says() { if (!this.cr) return 'off'; if (this.flash.held(this.now, this.mode)) return 'flashing'; if (this.room.out(this.mode)) return 'full'; if (this.may === 'wait' || this.may === 'blocked') return this.may; if (this.cr.ready && !this.cr.cuts) return 'nocut'; return this.state; }
 
     _make() {
         // the cut-outs first, so nothing of ours is ever drawn over BMW's gear or messages
@@ -361,6 +406,8 @@ class Panel {
             if (this.bg || this.cut) { this._drop(); this.log.warn('cluster: our picture kept being taken away, down for a while (F295)'); }
             return;
         }
+        this.runs = !!f && (f.rpm > 0 || f.speed > 0);
+        if (this.room.held(now, this.mode)) return;
         if (now - this.lastAt < 1000 / FPS - 2) return;
         this.mapWant = f.map || null;
         if (this.bg && WIDE.isShape(this.cur.shape)) f = Object.assign({}, f, { shape: this.cur.shape });
@@ -419,4 +466,4 @@ class Panel {
     }
 }
 
-module.exports = { Panel, PanelRender, layersOf, FlashGuard, FLASH_N, FLASH_MS, HOLD_MS, keyOf, cellBoxes, freshTyres, FPS, OWN_KBS, NAMES, UP_PANEL_MS, TYRES_STALE_MS };
+module.exports = { Panel, PanelRender, layersOf, FlashGuard, RoomGuard, RestartRest, FULL_N, FULL_GAP_MS, FLASH_N, FLASH_MS, HOLD_MS, keyOf, cellBoxes, freshTyres, FPS, OWN_KBS, NAMES, UP_PANEL_MS, TYRES_STALE_MS };

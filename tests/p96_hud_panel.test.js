@@ -264,3 +264,47 @@ console.log('ok   p96_hud panel: gear slam only between numbered gears');
     P2._event({ ev: 'hello', targets: 'panel:1920x720', cutout: 1 }); assert.strictEqual(P2.hosts, false, 'an older renderer');
     console.log('ok   p96_hud panel: the map\'s place and what stays under it');
 }
+
+// F574: a refused region takes all of ours away, so BMW's dials show; tried again after 10 s, three times, then with the mode
+{
+    const p = new PN.Panel({ info() {}, warn() {} }), r = fakeRenderer(true), q = Object.assign({}, f, { modeClass: 'sport' });
+    p._client = () => r.cr;
+    p.show(true, q, 0); r.come(); r.cr.emit('status', 'dcsm: Dcsm2 available for 300 s');
+    let t = 100;
+    for (let i = 0; i < PN.FULL_N; i++) {
+        p.show(true, q, t); assert.strictEqual(r.live.size, 4, 'try ' + (i + 1));
+        r.cr.emit('refused', 'layer', p.cur.layers.right, 'pixel memory');
+        assert.strictEqual(r.live.size, 0, 'nothing black is left'); assert.strictEqual(r.cutouts.length, 0);
+        p.show(true, q, t + PN.FULL_GAP_MS - 100); assert.strictEqual(r.live.size, 0, 'not at once');
+        t += PN.FULL_GAP_MS + 100;
+    }
+    p.show(true, q, t + 60000); assert.strictEqual(r.live.size, 0); assert.strictEqual(p.says(), 'full');
+    p.show(true, Object.assign({}, q, { modeClass: 'comfort' }), t + 61000); assert.strictEqual(r.live.size, 4, 'a new drive mode tries again');
+    r.cr.emit('refused', 'set', p.cur.layers.right, 'exclusive'); assert.strictEqual(r.live.size, 4, 'an unknown property is no missing picture');
+    console.log('ok   p96_hud panel: a refused region never leaves black');
+}
+// F575: the display restarted under our picture with the engine running: off until BMW's own is picked on a standing car
+{
+    const dir = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'p96rest-')), file = require('path').join(dir, 'n');
+    const run = (g, second) => {
+        const p = new PN.Panel({ info() {}, warn() {} }), r = fakeRenderer(true); let hit = 0;
+        p.onRestart = () => hit++; p._client = () => r.cr;
+        p.show(true, g, 0); r.come(); r.cr.emit('status', 'dcsm: Dcsm2 available for 300 s'); p.show(true, g, 100);
+        assert.strictEqual(r.live.size, 4);
+        p.show(true, g, 30000); r.cr.emit('status', second);
+        return hit;
+    };
+    assert.strictEqual(run(f, 'dcsm: Dcsm2 available for 330 s'), 0, 'the same start');
+    assert.strictEqual(run(f, 'dcsm: Dcsm2 available for 4 s'), 1);
+    assert.strictEqual(run(f, 'dcsm: Dcsm2 not available'), 1);
+    assert.strictEqual(run(f, 'nothing known'), 0, 'a renderer that does not tell');
+    assert.strictEqual(run(Object.assign({}, f, { rpm: 0, speed: 0 }), 'dcsm: Dcsm2 not available'), 0, 'the engine off: the car goes to sleep');
+    const a = new PN.RestartRest(file, { warn() {} });
+    assert.strictEqual(a.on, false); a.hit();
+    const b = new PN.RestartRest(file, { warn() {} });
+    assert.strictEqual(b.on, true, 'kept over a restart');
+    b.step(false, 0); b.step(true, 50); b.step(true, undefined); assert.strictEqual(b.on, true);
+    b.step(true, 0); assert.strictEqual(b.on, false); assert.strictEqual(new PN.RestartRest(file, { warn() {} }).on, false);
+    require('fs').rmdirSync(dir);
+    console.log('ok   p96_hud panel: a restarted display keeps ours off (F575)');
+}

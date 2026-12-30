@@ -6,7 +6,7 @@
  * sets of 4 or 6 of them that a wheel key steps through. The HUD and the cluster share the sets, each keeps its own place.
  *
  *   VALUES                      [{ id, label, top, peak, read(s), show(U, v), tone(v) }] in the order Settings lists them
- *                               s: { oil, coolant, gearbox, torque, rpm, boost, gLat, gLong, outside }, the car's own numbers
+ *                               s: { oil, coolant, gearbox, torque, rpm, boost, gLat, gLong, outside, date }, the car's own numbers
  *                               in °C, Nm, 1/min, bar and g; read gives null for one the car does not send
  *   byId(id)                    one of VALUES or null
  *   const pk = new Peaks();     pk.feed(s)   each car sample     pk.of(id) -> number | null     pk.reset()
@@ -40,12 +40,13 @@ const calm = () => null;
 /** kW at the crankshaft from the engine's torque and revs; the engine braking is no power. */
 const kw = (s) => (isNum(s.torque) && isNum(s.rpm) ? Math.max(0, s.torque) * Math.max(0, s.rpm) / 9549.3 : null);
 
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const VALUES = [
     { id: 'oil', label: 'Oil', from: 20, top: 150, peak: true, read: (s) => n(s.oil), show: temp, tone: heat('oil', true) },
     { id: 'coolant', label: 'Coolant', from: 20, top: 130, peak: true, read: (s) => n(s.coolant), show: temp, tone: heat('coolant') },
     { id: 'gearbox', label: 'Gearbox', from: 20, top: 140, peak: true, read: (s) => n(s.gearbox), show: temp, tone: heat('gearbox') },
     { id: 'power', label: 'Power', from: 0, top: 200, peak: true, read: kw, show: (U, v) => as(U.power(v), U.powerU), tone: calm },
-    { id: 'torque', label: 'Torque', from: 0, top: 400, peak: true, read: (s) => (isNum(s.torque) ? Math.max(0, s.torque) : null), show: (U, v) => as(U.torque(v), U.torqueU), tone: calm },
+    { id: 'torque', label: 'Torque', from: 0, top: 400, peak: true, read: (s) => (isNum(s.torque) ? Math.max(0, s.torque) : null), show: (U, v) => as(U.torque(v), U.torqueU, U.torqueD), tone: calm },
     { id: 'boost', label: 'Boost', from: 0, top: 1.5, peak: true, read: (s) => n(s.boost), show: (U, v) => as(U.press(v), U.pressU, U.pressD === 2 ? 1 : 0), tone: calm },
     // to the nearest 10: the last digit only flickers
     { id: 'rpm', label: 'Revs', from: 0, top: 7000, peak: true, read: (s) => (isNum(s.rpm) ? Math.max(0, s.rpm) : null), show: (U, v) => as(Math.round(v / 10) * 10, 'rpm'), tone: calm },
@@ -53,6 +54,8 @@ const VALUES = [
     { id: 'accel', label: 'Accel g', from: 0, top: 1, peak: true, read: (s) => (isNum(s.gLong) ? Math.max(0, s.gLong) : null), show: g, tone: calm },
     { id: 'brake', label: 'Braking g', from: 0, top: 1.2, peak: true, read: (s) => (isNum(s.gLong) ? Math.max(0, -s.gLong) : null), show: g, tone: calm },
     { id: 'outside', label: 'Outside', from: null, top: null, peak: false, read: (s) => n(s.outside), show: temp, tone: calm },
+    // the weekday as its name, the day as its number, the month as its unit (I533); s.date: the car's clock, only once it is known
+    { id: 'date', label: 'Date', from: null, top: null, peak: false, read: (s) => (s.date instanceof Date ? s.date.getDate() : null), show: (U, v, s) => as(v, MONTHS[s.date.getMonth()]), name: (s) => DAYS[s.date.getDay()], tone: calm },
 ];
 const BY = {};
 VALUES.forEach((v) => { BY[v.id] = v; });
@@ -84,10 +87,10 @@ function tilesOf(set, s, pk, U) {
     return ((set && set.ids) || []).map((id) => {
         const v = byId(id), x = v ? v.read(s || {}) : null;
         if (!v || x === null) return { id: id, label: v ? v.label : '', value: null, n: null, decimals: 0, unit: '', tone: null, k: null, pk: null, max: null, warn: false };
-        const m = pk ? pk.of(id) : null, t = v.show(U, x), tone = v.tone(x);
+        const m = pk ? pk.of(id) : null, t = v.show(U, x, s), tone = v.tone(x);
         // a stronger car than the scale: it grows with the highest, so the mark never sticks at its end
         const top = v.top === null ? null : Math.max(v.top, x, m === null ? x : m), k = (y) => clamp((y - v.from) / (top - v.from));
-        return { id: id, label: v.label, value: t.value, n: t.n, decimals: t.decimals, unit: t.unit, tone: tone, k: top === null ? null : k(x),
+        return { id: id, label: v.name ? v.name(s) : v.label, value: t.value, n: t.n, decimals: t.decimals, unit: t.unit, tone: tone, k: top === null ? null : k(x),
             pk: top === null || m === null ? null : k(m), max: m === null ? null : v.show(U, m).value, warn: tone === 'hot' };
     });
 }

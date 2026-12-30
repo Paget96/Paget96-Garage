@@ -617,6 +617,40 @@ function bestRun(runs, length, corrected, limit) {
     });
     return best;
 }
+/**
+ * A live race against a saved run (I528): how far ahead (minus) or behind (plus) in s the run going on is at dist metres,
+ * elapsed s after its launch; null where the saved run has no speeds for that distance. The saved run's distance comes from
+ * its own speeds (raw, else the trace every 0.2 s), stretched so its end is the length it was timed over.
+ */
+function raceGap(run, dist, elapsed) {
+    if (!run || !(dist > 0) || !(elapsed > 0)) return null;
+    const p = racePath(run);
+    if (!p || dist > p[p.length - 1][1]) return null;
+    let i = 1;
+    while (i < p.length - 1 && p[i][1] < dist) i++;
+    const a = p[i - 1], b = p[i], f = b[1] > a[1] ? (dist - a[1]) / (b[1] - a[1]) : 1;
+    return elapsed - (a[0] + f * (b[0] - a[0]));
+}
+const RACE = new WeakMap();
+function racePath(run) {
+    if (RACE.has(run)) return RACE.get(run);
+    const ok = (q) => q && typeof q[0] === 'number' && typeof q[1] === 'number' && q[0] >= 0, rows = (run.raw && run.raw.length > 2 ? run.raw : run.trace || []).filter(ok);
+    const end = run.result ? run.result[finalKey(run.length)] : null;
+    let path = null;
+    if (rows.length > 2 && typeof end === 'number' && end > 0) {
+        path = [[0, 0]]; let v = 0, d = 0, t = 0;
+        rows.forEach((q) => { if (q[0] > t) { d += (v + q[1]) / 7.2 * (q[0] - t); t = q[0]; path.push([t, d]); } v = q[1]; });
+        // where it was at its own final time, set to the length
+        let at = null;
+        for (let i = 1; i < path.length && at === null; i++) if (path[i][0] >= end) { const a = path[i - 1], b = path[i]; at = a[1] + (b[1] - a[1]) * (end - a[0]) / (b[0] - a[0]); }
+        if (at === null) { at = d + v / 3.6 * (end - t); path.push([end, at]); }
+        const k = at > 0 ? run.length / at : 0;
+        // speeds that do not add up to the length (a run with gaps) make no race
+        path = k > 0.9 && k < 1.1 ? path.map((q) => [q[0], q[1] * k]) : null;
+    }
+    RACE.set(run, path);
+    return path;
+}
 /** Runs grouped into sessions: runs less than `gapMs` apart (default 2 h) are one session. Newest first. */
 function sessions(runs, gapMs) {
     gapMs = gapMs || 2 * 3600 * 1000;
@@ -683,6 +717,6 @@ module.exports = {
     clockWatch, MILE_8, MILE_4, MILE_2, LENGTHS, LENGTH_NAME, splitsFor, ownWindow, traceCross, traceWindow, speedSplits, runSpeeds, finalKey, isDist, Reaction,
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
-    W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
+    W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, raceGap, sessions, heatSoaked,
     G, SlopeMeter, flatTime, slopeWords, tooSteep, verdict, SpinMeter, Shifts, BankWatch, upshiftWord, UpshiftGrade,
 };

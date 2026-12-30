@@ -97,6 +97,7 @@ function demoHas(p, k) {
 const N1 = 60, N10 = 120;            // 60 s at 1 a second, 10 min at one every 5 s
 /** A boost or boost target reading worth keeping (bar): a stray value never stretches the scale for good. */
 function barOk(x) { return typeof x === 'number' && isFinite(x) && x > 0.2 && x < 4; }
+const kwOk = (x) => typeof x === 'number' && x > 0 && x < 1500;
 
 class Model {
     constructor(o) {
@@ -180,6 +181,8 @@ class Model {
         const sc = kept0.scales || {};
         this.peak = { real: { target: barOk(sc.boostTarget) ? sc.boostTarget : 0, boost: barOk(sc.boost) ? sc.boost : 0 }, demo: { target: 0, boost: 0 } };
         this.peakSaved = { target: this.peak.real.target, boost: this.peak.real.boost };
+        // the power dial keeps the scale it grew to as well (T849): a tuned car does not start from the stock engine's each time
+        this.powerSeen = kwOk(sc.power) ? sc.power : 0; this.powerSaved = this.powerSeen; this.powerDemo = 0; this.powerWas = 0;
         // how far the car is sideways (T75): what it learned of the signals is kept with the car, the slides in a file
         this.slidesFile = this.o.dataDir ? path.join(this.o.dataDir, 'datalog_slides.json') : null;
         let slides = [];
@@ -231,8 +234,8 @@ class Model {
     _saveCar() {
         if (!this.carFile) return;
         const r = this.peak.real;
-        this.peakSaved = { target: r.target, boost: r.boost };
-        try { SV.saver.write(this.carFile, JSON.stringify({ v: 1, seen: Object.keys(this.seen), scales: { boostTarget: r.target, boost: r.boost }, slide: this.realSlide ? this.realSlide.learned() : undefined }), { learned: true }); } catch (e) { if (this.o.log) this.o.log.warn('car: ' + e.message); }
+        this.peakSaved = { target: r.target, boost: r.boost }; this.powerSaved = this.powerSeen;
+        try { SV.saver.write(this.carFile, JSON.stringify({ v: 1, seen: Object.keys(this.seen), scales: { boostTarget: r.target, boost: r.boost, power: Math.round(this.powerSeen) || undefined }, slide: this.realSlide ? this.realSlide.learned() : undefined }), { learned: true }); } catch (e) { if (this.o.log) this.o.log.warn('car: ' + e.message); }
     }
     /** The highest boost target and boost so far: the car's (kept in datalog_car.json) or the demo's. */
     _peak() {
@@ -272,8 +275,25 @@ class Model {
     /** The power dial's top in kW: what this engine makes, grown to hold what it has shown, else 200. */
     powerTop() {
         const c = this.car() || {}, p = num(this.v.power) || 0;
-        this.powerSeen = Math.max(this.powerSeen || 0, p);
-        return Math.max(c.power || 200, this.powerSeen) * 1.05;
+        if (this.isDemo()) { this.powerDemo = Math.max(this.powerDemo, p); return Math.max(c.power || 200, this.powerDemo) * 1.05; }
+        // the lower of two in a row, so one odd number is not kept for good; the file only when it grew by 5 kW or more
+        const sure = kwOk(p) ? Math.min(p, this.powerWas) : 0;
+        this.powerWas = kwOk(p) ? p : 0;
+        if (sure > this.powerSeen) this.powerSeen = sure;
+        if (this.powerSeen >= this.powerSaved + 5) this._saveCar();
+        return Math.max(c.power || 200, this.powerSeen, kwOk(p) ? p : 0) * 1.05;
+    }
+    /** The run going on against the best saved one of its length: ', 0.23 s ahead of your best', or '' (I528). */
+    raceWords() {
+        const log = this.log();
+        if (log.state !== 'run' || !log.at) return '';
+        // the runs only change when one ends: the best is looked for once in a run
+        if (this._raceT0 !== log.timer.t0) {
+            this._raceT0 = log.timer.t0;
+            this._raceRun = M.bestRun(log.runs.filter((r) => !!r.rollout === !!log.ro), log.len, false, this.setting('slopeLimit'));
+        }
+        const at = log.at(), g = at ? M.raceGap(this._raceRun, at.dist, at.s) : null;
+        return g === null ? '' : ', ' + Math.abs(g).toFixed(2) + ' s ' + (g <= 0 ? 'ahead of' : 'behind') + ' your best';
     }
     /** Demo data on (the setting, D26): never by itself. */
     isDemo() { return !!(this.o.demo && this.o.demo()); }

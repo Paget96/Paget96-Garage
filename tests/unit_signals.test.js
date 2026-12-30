@@ -37,6 +37,8 @@ try {
             Object.keys(s).filter((n) => n[0] !== '_').forEach((n) => { u.fields[n] = { getter: { id: 1 }, notifier: { id: 1 }, setter: { id: 1 } }; });
         });
     });
+    // what the platform itself reads of an interface that the apps list too (kit/tools/build.py, with_platform)
+    full.interfaces['de.bmw.infrastructure.EnvironmentalInformation'].fields.UnitBN2020 = { getter: { id: 1 }, notifier: { id: 1 } };
     const unit = path.join(dir, 'unit.json'), sent = path.join(dir, 'sent.txt'), fake = path.join(dir, 'fake_ssh.py');
     fs.writeFileSync(fake, 'import sys\nopen(sys.argv[1], "w").write(sys.argv[-1])\nsys.stdout.write(open(sys.argv[2]).read())\n');
     const ssh = [PY, fake, sent, unit].join(' ');

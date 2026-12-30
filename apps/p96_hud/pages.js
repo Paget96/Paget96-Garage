@@ -116,6 +116,7 @@ const APP_ROWS = [
     { key: 'arrowBright', label: 'Arrow brightness', hint: 'Full green can dazzle at night', type: 'choice', default: 70, options: [30, 40, 50, 60, 70, 80, 90, 100].map((v) => [v, v + ' %']) },
     // T785: Auto Hold and the blind spot warning
     { key: 'blindMark', label: 'Blind spot', hint: 'A bar beside each turn arrow while a car is next to you, red when you indicate towards it', type: 'bool', default: true },
+    { key: 'blindSize', label: 'Blind spot size', hint: 'Of the bar itself. Its place follows Arrows up or down and Arrows wider', type: 'choice', default: 100, options: [100, 125, 150, 200].map((v) => [v, v + ' %']) },
     { key: 'holdMark', label: 'Auto Hold', hint: 'AUTO H on the HUD while Auto Hold keeps the car standing', type: 'bool', default: true },
     // T783: signs and warnings the car already knows of
     { key: 'hazardMark', label: 'Road ahead', hint: 'One line on the HUD for a speed bump, a level crossing or a traffic warning ahead, when your car sends it', type: 'bool', default: true },
@@ -292,12 +293,14 @@ function saysOf(st) {
         const cl = p === 'nocut' ? ['Cluster: this renderer cannot keep BMW\'s gear and messages free, so nothing is shown. Update Cluster renderer', C.amber]
             : p === 'blocked' ? ['Cluster: the renderer turned pictures off. Update Cluster renderer in the Store', C.red]
             : p === 'flashing' ? ['Cluster: the car kept taking our picture away, so it rests for 5 minutes, then until the drive mode changes', C.amber]
+            : p === 'full' ? ['Cluster: BMW\'s cluster had no room for our picture, so it rests until the drive mode changes', C.amber]
+            : p === 'restarted' ? ['Cluster: the display restarted while our picture was on, so it stays off. Parked, pick BMW\'s own, then your dials again', C.red]
             : p === 'wait' ? ['Cluster: waiting for the car\'s display (two minutes after it is up)', C.amber]
             : /^shown/.test(p) ? (s.clusterMap === true && st.phoneMap === 'on' ? ['Cluster: our picture is on, with the phone\'s map', C.green]
                 : s.clusterMap === true && st.phoneMap === 'old' ? ['Cluster: our picture is on. For the phone\'s map update Cluster renderer in the Store', C.amber]
                 : s.clusterMap === true && st.phoneMap === 'small' ? ['Cluster: the phone\'s map is between the dials. For the big sizes update Cluster renderer in the Store', C.amber]
                 : s.clusterMap === true && st.phoneMap === 'none' ? ['Cluster: our picture is on. No phone\'s map: check Maps on cluster and the phone\'s route app', C.green]
-                : s.clusterMap === true && st.phoneMap === 'wait' ? ['Cluster: our picture is on, the phone\'s map is coming', C.green]
+                : s.clusterMap === true && st.phoneMap === 'wait' ? ['Cluster: our picture is on, the phone\'s map is coming. Not after a minute? Restart the head unit, then connect the phone again', C.green]
                 : ['Cluster: our picture is on', C.green])
             : p === 'off' ? ['Cluster: ' + (s.clusterWhen === 'always' ? 'waiting for the car' : 'shown in Sport'), C.dim]
             : ['Cluster: ' + p, C.amber];
@@ -475,7 +478,7 @@ function shown(f, u) {
         if (v === null || !isFinite(v)) return r;
         if (r.unit === '°C') return Object.assign({}, r, { value: String(Math.round(U.temp(v))), unit: U.tempU });
         if (r.unit === 'bar') return Object.assign({}, r, { value: U.press(v).toFixed(U.pressD), unit: U.pressU });
-        if (r.unit === 'Nm') return Object.assign({}, r, { value: String(Math.round(U.torque(v))), unit: U.torqueU });
+        if (r.unit === 'Nm') return Object.assign({}, r, { value: U.torqueText(v), unit: U.torqueU });
         if (r.unit === 'km/h') return Object.assign({}, r, { value: String(Math.round(U.speed(v))), unit: U.speedU });
         return r;
     };

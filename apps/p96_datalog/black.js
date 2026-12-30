@@ -274,7 +274,7 @@ module.exports = function (X) {
             if (vd.why) fit(cv, vd.why, L + tw + 50, T0 + 112, 22, UI.stateInk('warm'), lw - tw - 50);
         }
         let y = T0 + 152, st;
-        if (running) st = { level: 'ok', text: 'RUNNING  ' + Math.round(U.speed(m.v.speed) || 0) + ' ' + U.speedU + ', ' + Math.round(log.live().dist) + ' m' };
+        if (running) st = { level: 'ok', text: 'RUNNING  ' + Math.round(U.speed(m.v.speed) || 0) + ' ' + U.speedU + ', ' + Math.round(log.live().dist) + ' m' + m.raceWords() };
         else if (run && isNum(run.cf)) st = { level: null, text: 'in standard air (25 °C, 99 kPa): ' + X.secs(M.correctTime(time, run.cf, true)) + ' s, so hot and cold days compare' };
         else if (run && m.has('intake') && m.has('kPa')) st = { level: null, text: 'no air data for this run: not corrected' };
         else st = { level: null, text: 'Stop the car, wait for READY, then go.' };
@@ -555,7 +555,7 @@ module.exports = function (X) {
         if (rs !== null) { mid(Math.round(100 - rs) + ' %', fy - 16 * k); mid(Math.round(rs) + ' %', ry + 34 * k); }
         // no split from the car: the transfer case's front axle torque (T318), in Nm only; an open clutch sends it all to the rear
         if (fnm !== null) {
-            mid(x0.frontOpen ? 'clutch open' : Math.round(U.torque(fnm)) + ' ' + U.torqueU, fy - 16 * k, x0.frontOpen ? ink(SOFT) : ink());
+            mid(x0.frontOpen ? 'clutch open' : U.torqueText(fnm) + ' ' + U.torqueU, fy - 16 * k, x0.frontOpen ? ink(SOFT) : ink());
             if (x0.frontOpen) mid('all to the rear', ry + 34 * k);
             else {
                 const car = m.car ? m.car() : null, est = X.XVM.splitEstimate(fnm, v.torque, v.gearGuessed ? null : v.gear, !!(car && car.hybrid), v.speed);
@@ -639,7 +639,7 @@ module.exports = function (X) {
             const tops = sh.torque.map(tq).concat(bsh ? bsh.torque.map(tq) : []), tmax = Math.ceil(Math.max.apply(null, tops) / 100) * 100;
             // each curve named by its peak and the revs it came at, the gain against the baseline in brackets
             const series = [{ name: Math.round(pw(sh.peakPower.v)) + ' ' + pwU + ' @ ' + X.rpmText(sh.peakPower.rpm) + gp, ink: 'main', values: evenly(sh.rpm, sh.power.map(pw), lo * 1000, hi * 1000, N) },
-                { name: Math.round(tq(sh.peakTorque.v)) + ' ' + tqU + ' @ ' + X.rpmText(sh.peakTorque.rpm) + gt, right: true, values: evenly(sh.rpm, sh.torque.map(tq), lo * 1000, hi * 1000, N) }];
+                { name: U.torqueText(sh.peakTorque.v) + ' ' + tqU + ' @ ' + X.rpmText(sh.peakTorque.rpm) + gt, right: true, values: evenly(sh.rpm, sh.torque.map(tq), lo * 1000, hi * 1000, N) }];
             if (bsh) {
                 series.push({ name: 'baseline', ink: 'soft', values: evenly(bsh.rpm, bsh.power.map(pw), lo * 1000, hi * 1000, N) });
                 series.push({ name: 'baseline', right: true, faint: true, values: evenly(bsh.rpm, bsh.torque.map(tq), lo * 1000, hi * 1000, N) });
@@ -658,7 +658,7 @@ module.exports = function (X) {
         caps(cv, x, T0 + 22, 'Now', INFO.dyno);
         const cols = rw >= 472 ? 4 : 2, cw = Math.floor(rw / cols);
         const now4 = [[v.gearGuessed ? 'Gear, est.' : 'Gear', isNum(v.gear) && v.gear > 0 ? v.gear : null, ''], ['rpm', liveRpm != null ? Math.round(liveRpm) : null, ''],
-            ['Torque', liveTq != null ? Math.round(tq(liveTq)) : null, tqU], ['Power', liveHp != null ? Math.round(pw(liveHp)) : null, pwU]];
+            ['Torque', liveTq != null ? U.torqueText(liveTq) : null, tqU], ['Power', liveHp != null ? Math.round(pw(liveHp)) : null, pwU]];
         now4.forEach((q, i) => {
             const cx = x + (i % cols) * cw, cy = T0 + 34 + Math.floor(i / cols) * 104;
             fit(cv, q[0], cx, cy + 28, 22, ink(SOFT), cw - 10);
@@ -675,7 +675,7 @@ module.exports = function (X) {
             : useMo ? Math.round(pw(mo.peakWheel.v)) + ' ' + pwU + ' at the wheels, ' + (off === 0 ? 'as the engine unit' : Math.abs(off) + ' % ' + (off > 0 ? 'over' : 'under') + ' it') + ', tap: engine unit'
                 : U.otherPower(sh.peakPower.v) + ' at ' + X.rpmText(sh.peakPower.rpm) + ' rpm, ' + corr + (hasMo ? 'motion ' + Math.round(pw(mo.peakPower.v)) + ' ' + pwU + ', tap' : 'est.');
         const peaks = [{ head: useMo ? 'Peak power, motion' : 'Peak power', value: sh ? String(Math.round(pw(sh.peakPower.v))) : '--', unit: pwU, sub: powSub, info: INFO.peakPower, size: 44 },
-            { head: 'Peak torque', value: sh ? String(Math.round(tq(sh.peakTorque.v))) : '--', unit: tqU, sub: sh ? U.otherTorque(sh.peakTorque.v) + ' at ' + X.rpmText(sh.peakTorque.rpm) + ' rpm' : 'from the engine unit', info: INFO.peakTorque, size: 44 }];
+            { head: 'Peak torque', value: sh ? U.torqueText(sh.peakTorque.v) : '--', unit: tqU, sub: sh ? U.otherTorque(sh.peakTorque.v) + ' at ' + X.rpmText(sh.peakTorque.rpm) + ' rpm' : 'from the engine unit', info: INFO.peakTorque, size: 44 }];
         // (the two peaks scroll where the room is low)
         const PH = peaks.map((g) => 30 + 44 + 14 + linesOf(cv, g.sub, 22, rw - 8).lines.length * 28 + 18);
         lane(cv, 'dldyno|peaks', x, y + 2, rw, B - y - 2, peaks.map((g, i) => ({ h: PH[i] + (i ? 0 : 8), draw: (yy) => { UI.bigValue(cv, g, x, yy + (i ? 6 : 14), rw, 0, flip, 'dldyno|' + i); } })));
@@ -1182,7 +1182,7 @@ module.exports = function (X) {
         y = T0 + 40;
         y += UI.statement(cv, x2, y, w2 < cw ? cw : cw, { level: p && p.state ? PC_LV[p.state] : 'dim', text: p && p.state ? X.PC_WORD[p.state] : '--', size: 44,
             sub: !p ? 'Hold full throttle for 3 s or more and its verdict shows here, and in the header for 20 s.'
-                : p.state === 'stop' ? 'No more pulls until you know why: ' + top.label : p.state === 'watch' ? 'Over a watch line: ' + top.label : p.state ? 'Nothing over its limit.' : 'The car gave nothing to judge it by.',
+                : p.state === 'stop' ? 'No more pulls until you know why: ' + top.label : p.state === 'watch' ? 'Over a watch line: ' + top.label : p.state ? 'Nothing over its limit.' : p.rows.length && p.missing && p.missing.length ? 'No verdict, the car did not send: ' + p.missing.join(', ') : 'The car gave nothing to judge it by.',
             subLevel: p && (p.state === 'stop' || p.state === 'watch') ? 'warm' : null }) + 6;
         if (p) {
             const when = X.dayName(p.at, now) + ' ' + X.clock(p.at) + ', ' + p.seconds.toFixed(0) + ' s at full throttle', WL = linesOf(cv, when, 22, cw);
