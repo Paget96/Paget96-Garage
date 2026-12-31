@@ -20,7 +20,8 @@
  *             and what is wanted goes again when it is on. A "not now" from the engine unit (NRC 22, for example
  *             while driving) keeps the hold: it goes again at the next period instead of being given up (F254). So
  *             does no answer or a busy unit, and once the unit has taken a command any refusal (F582): sent again after
- *             2 s, three times, then at the hold's pace. Only a refusal by a unit that never took one ends it.
+ *             2 s, three times, then at the hold's pace. A unit that never took one may refuse while it starts: it is
+ *             asked FIRST_TIMES times, about two minutes, and again from the start when the engine starts (F590).
  *   position  a controlled flap (exlink.js, ger) also tells where it is (22 65 1E). Shown as it is read and logged
  *             beside every command; which end is open is not settled, so it never confirms OPEN or CLOSED.
  *   rpm guard above the "Keep CLOSED up to" engine speed the flap may open and never close, whoever asks: a button, a
@@ -35,6 +36,7 @@
 
 const HOLD_MS = 15000;
 const AGAIN_MS = 2000, AGAIN_TIMES = 3;   // a command the busy head unit turned away: sent again this soon, this often, then at the hold's pace
+const FIRST_TIMES = 10;         // a unit that never took a command and refuses it: asked this often, then left alone
 const Steady = (function () { try { return require('./kit/steady'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../kit/runtime/steady'); } })();   // a clock that never goes back
 const GUARD_HYST = 500;
 const LIMIT = 4000;             // rpm, where the setting has none (once it could be Never)
@@ -105,7 +107,7 @@ class FlapControl {
         // here, so what is wanted goes again (main.js flapTick). Kept as sent, it was never sent at all (F588)
         const live = this.armed() === true;
         const mk = (name, unit) => Object.assign({ name: name, unit: unit, requested: 'OEM', accepted: null, confirmed: 'UNKNOWN', sent: 'OEM',
-            busy: false, error: null, detail: '', pos: null, rest: false, took: false, timer: null, queued: null, at: 0 }, old[name] && !live ? { requested: old[name].requested, sent: old[name].sent, confirmed: old[name].confirmed } : {});
+            busy: false, up: false, turned: 0, error: null, detail: '', pos: null, rest: false, took: false, timer: null, queued: null, at: 0 }, old[name] && !live ? { requested: old[name].requested, sent: old[name].sent, confirmed: old[name].confirmed } : {});
         this.units = units || [];
         this.flaps = {};
         if (this.units.length >= 2) {
@@ -162,7 +164,7 @@ class FlapControl {
                 // held closed and it will not open now: at least no longer held closed
                 if (!r.ok && action === 'OPEN' && was === 'CLOSED') await this.link.send(f.unit, 'oem', true, { mhd: this.mhd() === true });
                 f.accepted = !!r.ok; f.detail = r.detail || ''; f.notNow = !r.ok && r.notNow === true; stopped = r.stopped === true;
-                turned = !r.ok && !f.notNow && !stopped && (r.soft === true || f.took);
+                turned = !r.ok && !f.notNow && !stopped && (r.soft === true || f.took || (f.turned || 0) < FIRST_TIMES - 1);
                 if (!r.ok) f.error = r.detail || 'refused';
                 // confirmed only by reading it back: what the engine unit drives the flap to
                 if (r.ok && this.link.readFlap) {
@@ -184,6 +186,7 @@ class FlapControl {
             f.accepted = false; f.error = e && e.blocked ? String(e.message) : busy ? 'the head unit is busy' : 'no answer';
             this.log.warn('flap ' + f.name + ' ' + action + ': ' + (e && e.message || e));
         } finally { f.busy = false; }
+        if (f.up) { f.up = false; f.sent = 'OEM'; }         // the car came up while this was under way: it goes again
         f.turned = turned ? (f.turned || 0) + 1 : 0;
         // (a flap that took a command once is this car's to hold: a later refusal is a moment's, F582)
         if (action === 'OEM' || !armed) f.took = false; else if (f.accepted) f.took = true;
@@ -212,8 +215,8 @@ class FlapControl {
         this.onChange();
     }
     _stopHold(f) { if (f.timer) clearTimeout(f.timer); f.timer = null; f.nextAt = 0; }
-    /** The car came up (ignition on): its engine unit starts on its own strategy, so what is wanted goes again. */
-    linkUp() { this.sides().forEach((s) => { this.flaps[s].sent = 'OEM'; }); }
+    /** The car came up (ignition on, or the engine started): its engine unit starts on its own strategy, so what is wanted goes again. */
+    linkUp() { this.sides().forEach((s) => { const f = this.flaps[s]; f.sent = 'OEM'; f.turned = 0; f.up = f.busy; }); }
     /** Disarmed or Hold off: stop holding. */
     settingsChanged() { this.sides().forEach((s) => { const f = this.flaps[s]; if (!this.armed() || !this.hold()) this._stopHold(f); else if (f.sent !== 'OEM' && !f.timer) this._schedule(f); }); }
     stop() { this.sides().forEach((s) => this._stopHold(this.flaps[s])); }

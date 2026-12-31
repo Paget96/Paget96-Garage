@@ -119,6 +119,8 @@ mgu.run({
         }
         // T753: a "no flap" saved from a "not now" or busy answer before T726 is forgotten once, so the car is asked again
         if (!(P.capsV >= 3)) { if (M.forgetFlapNo(P)) log.info('flap: an unproven "no flap" forgotten, asked again'); P.capsV = 3; }
+        const PROBE_AGAIN_MS = [1000, 2000, 5000, 10000];
+        const FLAP_AFTER_START_MS = 1500;      // the engine unit is through the start
         const REFUSED_AFTER = 3, refusedRow = {};
         /** One more refusal of key in a row (true once it is REFUSED_AFTER), or an answer (clears the count). */
         const refusedNow = (key, refused) => { if (!refused) { delete refusedRow[key]; return false; } return (refusedRow[key] = (refusedRow[key] || 0) + 1) >= REFUSED_AFTER; };
@@ -164,6 +166,8 @@ mgu.run({
         const join = new E.DriveJoin();
         function engineStarted() {
             const now = Steady.now(), cl = held('coolant', 60000);
+            // an OPEN the engine unit took with the ignition only may be gone after the start: it goes again now, not at the hold's next turn (F590)
+            setTimeout(safe('flap after the start', () => control.linkUp()), FLAP_AFTER_START_MS);
             if (join.started(now) && drive) drive.runFrom = now;
             else drive = { start: Steady.date(now), coolant: cl, runMs: 0, runFrom: now };
             if (cl != null && cl < M.COLD_COOLANT) {
@@ -501,15 +505,15 @@ mgu.run({
             save(); changed();
         }
         const demoRules = new R.Rules(R.defaults());
-        let probed = false, probeTimer = null;
-        /** The engine unit was asleep at the probe: again every 10 s, only with the screen shown or the engine running. */
+        let probed = false, probeTimer = null, probeTries = 0;
+        /** The engine unit was asleep at the probe: again after 1, 2 and 5 s, then every 10 s, only with the screen shown, the ignition on or the engine running. */
         const probeLater = () => {
             if (probeTimer) return;
             probeTimer = setTimeout(safe('probe again', () => {
                 probeTimer = null;
                 if (probed) return;
-                if (link.available && (shown || fresh('rpm') > 0)) { link.wake(0x12); probe(); } else probeLater();
-            }), 10000);
+                if (link.available && (shown || fresh('rpm') > 0 || carState.ignition() === true)) { link.wake(0x12); probe(); } else probeLater();
+            }), PROBE_AGAIN_MS[Math.min(probeTries++, PROBE_AGAIN_MS.length - 1)]);
         };
         // called from timers, the link, settings and the screen without waiting: a rejection is the guard's, not the app's end
         const probe = safe('flap probe', () => probeOnce());
@@ -532,7 +536,7 @@ mgu.run({
                 if (link.unsure && units.length < 2) { probed = false; probeLater(); }
             } catch (e) { probed = false; probeLater(); log.warn('flap probe: ' + e); }
         }
-        link.onAvailable(safe('link', (on) => { if (on) { control.linkUp(); if (armed() || shown) probe(); } changed(); }));
+        link.onAvailable(safe('link', (on) => { if (on) { probeTries = 0; control.linkUp(); if (armed() || shown) probe(); } changed(); }));
         const guard = {}, decided = {};
         /** The sign on our own page: what the flap did after a held key, or why it was not closed. */
         let sign = null, signAt = 0, noClose = null;

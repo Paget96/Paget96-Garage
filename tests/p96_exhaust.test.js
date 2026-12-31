@@ -301,20 +301,40 @@ test('hold: a moment without an answer, or a refusal after the unit took it, nev
     r = await run([ok, hard, hard, hard, hard, hard, ok], 7); assert.ok(r.sent >= 7 && r.v.accepted === true, 'refused in the hold: ' + r.sent);
     r = await run([ok, new Error('timeout'), ok], 3); assert.ok(r.sent >= 3 && r.v.accepted === true, 'a lost link in the hold: ' + r.sent);
     r = await run([none, none, ok], 3); assert.ok(r.sent >= 3 && r.v.accepted === true, 'no answer at the first one: ' + r.sent);
+    // a unit that refuses while it starts, and never took one yet: asked again until it does (F590)
+    r = await run([hard, hard, hard, hard, hard, ok], 6); assert.ok(r.sent >= 6 && r.v.accepted === true, 'refused at the start: ' + r.sent);
     // a unit that never took one and says it cannot: not asked for ever
-    const l = replies([hard]), c = new F.FlapControl({ link: l, armed: () => true, holdMs: 10 });
+    const l = replies([hard]), c = new F.FlapControl({ link: l, armed: () => true, holdMs: 5 });
     c.setUnits([{ addr: 0x12, el: true }]);
-    await c.set('both', 'OPEN', true); await new Promise((q) => setTimeout(q, 60));
-    assert.strictEqual(l.sent, 1);
+    await c.set('both', 'OPEN', true);
+    for (let t = Date.now(); c.view('both').holding && Date.now() - t < 2000;) await new Promise((q) => setTimeout(q, 5));
+    await new Promise((q) => setTimeout(q, 40));
+    assert.strictEqual(l.sent, 10);
     assert.strictEqual(F.stateWords(c.view('both')), 'not sent: out of range');
     // handed back: the next wish starts from nothing
     const l3 = replies([ok, ok, hard]), c3 = new F.FlapControl({ link: l3, armed: () => true, holdMs: 1000 });
     c3.setUnits([{ addr: 0x12, el: true }]);
     await c3.set('both', 'OPEN', true); await c3.set('both', 'OEM', true); await c3.set('both', 'OPEN', true);
-    assert.strictEqual(c3.view('both').holding, false);
+    assert.strictEqual(c3.view('both').holding, true); c3.stop();
     // no flap on this car: nothing to hold
     const c4 = new F.FlapControl({ link: replies([ok]), armed: () => true, holdMs: 10 });
     await c4.set('both', 'OPEN', true); assert.strictEqual(c4.view('both').holding, false);
+});
+test('the engine started: what is wanted goes again at once, also when a command was under way (F590)', async () => {
+    const link = fakeLink({ delay: 15 }), c = new F.FlapControl({ link: link, armed: () => true, holdMs: 60000 });
+    c.setUnits([{ addr: 0x12, el: true }]);
+    const tick = () => { const f = c.flaps.both; return f.busy || f.sent === 'OPEN' ? null : c.set('both', 'OPEN'); };
+    await tick(); await tick();
+    assert.strictEqual(link.sent.length, 1);
+    c.linkUp(); await tick();
+    assert.strictEqual(link.sent.length, 2, 'sent again');
+    c.linkUp(); const going = tick();
+    c.linkUp(); await going;
+    await tick(); await tick();
+    assert.strictEqual(link.sent.length, 4, 'started while one was under way');
+    c.stop();
+    const src = require('fs').readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert.ok(/setTimeout\(safe\('flap after the start', \(\) => control\.linkUp\(\)\), FLAP_AFTER_START_MS\)/.test(src), 'not sent again at the engine start');
 });
 test('turned away by the busy head unit: said as such and sent again soon, not dropped (330i, 2026-12-23)', async () => {
     let busy = 2;
