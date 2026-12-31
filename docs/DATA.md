@@ -21,7 +21,8 @@ file for the series, the trim line and a paint number; the model and the paint c
 Two things are worth naming:
 
 - **Your location.** Datalog reads it while a lap timer session runs, to know where the start line is; the
-  track it learns stays on the head unit. While Standby's Weather page is open and set to where you are, Datalog also tells
+  track it learns stays on the head unit. With Remember E85 stations turned on (Settings, Fuel mix; off by default) it also
+  reads it to know at which station you filled, and keeps those places in a file on the head unit until you tap Forget all. While Standby's Weather page is open and set to where you are, Datalog also tells
   Standby where the car is, rounded to about a kilometre, and Standby asks for the forecast there (below). No other app reads
   it. Your position is never written to the log, never put in a report and sent nowhere else. The HUD shows the turns of the route your car or phone is already guiding, and
   keeps nothing of it.
