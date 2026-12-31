@@ -256,6 +256,34 @@ test('hold: a "not now" from the engine unit keeps the hold, it goes again next 
     await new Promise((r) => setTimeout(r, 60));
     assert.strictEqual(l2.sent.length, 1, 'Hold off: not sent again');
 });
+test('OPEN wanted before the probe found the flap goes to the car once it did, and is held (F588)', async () => {
+    const link = fakeLink(), c = new F.FlapControl({ link: link, armed: () => true, hold: () => true, holdMs: 15 });
+    // main.js flapTick: sends what is wanted when it is not what was sent
+    const tick = () => { const f = c.flaps.both; return 'OPEN' === f.sent && !f.busy ? null : c.set('both', 'OPEN'); };
+    c.linkUp();
+    await tick();                                                   // the car came up, no unit yet
+    assert.deepStrictEqual(link.sent, []);
+    c.setUnits([{ addr: 0x12, el: true }]);
+    assert.notStrictEqual(c.view('both').word, 'OPEN', 'not shown as open before it was sent');
+    await tick();
+    assert.deepStrictEqual(link.sent, ['12 open']);
+    assert.strictEqual(c.view('both').confirmed, 'OPEN');
+    // found again (the second unit answered late, or the left bank changed): the hold goes on
+    c.setUnits([{ addr: 0x12, el: true }]);
+    await tick();
+    const n = link.sent.length, t0 = Date.now();
+    while (link.sent.length < n + 2 && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 10));
+    assert.ok(link.sent.length >= n + 2, 'held ' + link.sent.length);
+    c.stop();
+    // found anew while a command is under way: the old one starts no hold of its own
+    const l2 = fakeLink({ delay: 20 }), c2 = new F.FlapControl({ link: l2, armed: () => true, hold: () => true, holdMs: 15 });
+    c2.setUnits([{ addr: 0x12, el: true }]);
+    const old = c2.flaps.both, going = c2.set('both', 'OPEN', true);
+    c2.setUnits([{ addr: 0x12, el: true }]);
+    await going;
+    assert.strictEqual(old.timer, null);
+    c2.stop();
+});
 test('hold: a moment without an answer, or a refusal after the unit took it, never ends the hold (F582)', async () => {
     const replies = (list) => { const l = { sent: 0, send: () => { const r = list[Math.min(l.sent, list.length - 1)]; l.sent++; return r instanceof Error ? Promise.reject(r) : Promise.resolve(r); } }; return l; };
     const ok = { ok: true, detail: 'accepted' }, none = { ok: false, detail: 'no answer', soft: true }, hard = { ok: false, detail: 'out of range' };

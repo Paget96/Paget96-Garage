@@ -101,8 +101,11 @@ class FlapControl {
     /** The units with a flap (exlink probe()); leftIs: which bank is the left flap (1 or 2, unsure, a setting). */
     setUnits(units, leftIs) {
         const old = this.flaps || {};
+        // armed, nothing is carried over: a wish that came before the probe was over went to no unit, and the hold's timers end
+        // here, so what is wanted goes again (main.js flapTick). Kept as sent, it was never sent at all (F588)
+        const live = this.armed() === true;
         const mk = (name, unit) => Object.assign({ name: name, unit: unit, requested: 'OEM', accepted: null, confirmed: 'UNKNOWN', sent: 'OEM',
-            busy: false, error: null, detail: '', pos: null, rest: false, took: false, timer: null, queued: null, at: 0 }, old[name] ? { requested: old[name].requested, sent: old[name].sent, confirmed: old[name].confirmed } : {});
+            busy: false, error: null, detail: '', pos: null, rest: false, took: false, timer: null, queued: null, at: 0 }, old[name] && !live ? { requested: old[name].requested, sent: old[name].sent, confirmed: old[name].confirmed } : {});
         this.units = units || [];
         this.flaps = {};
         if (this.units.length >= 2) {
@@ -191,6 +194,7 @@ class FlapControl {
     /** The hold: the same command again every 15 s while it is still what is wanted. */
     _schedule(f) {
         this._stopHold(f);
+        if (this.flaps[f.name] !== f) return;            // the units were found anew meanwhile: the new one is held, not this
         const ms = f.turned && f.turned <= AGAIN_TIMES ? Math.min(AGAIN_MS, this.holdMs) : this.holdMs;
         f.nextAt = Steady.now() + ms;
         f.timer = setTimeout(this.wrap('flap hold', () => {
