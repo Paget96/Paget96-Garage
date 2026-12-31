@@ -44,7 +44,7 @@ test('a level only from property 44 in 0 to 100, for 2 s; muted from the mute st
     assert.deepStrictEqual(Object.keys(c.subs).sort(), ['mainSinkSoundPropertyChanged', 'sinkMuteStateChanged', 'volumeChanged']);
     assert.strictEqual(v.shown(), null);
     c.subs.mainSinkSoundPropertyChanged({ sinkID: 1024, soundProperty: { type: 44, value: 23 } });
-    assert.deepStrictEqual(v.shown(), { level: 23, muted: false });
+    assert.deepStrictEqual(v.shown(), { level: 23, part: null, muted: false });
     now = 1999; assert.ok(v.shown());
     now = 2000; assert.strictEqual(v.shown(), null, 'gone after 2 s');
     c.subs.mainSinkSoundPropertyChanged({ sinkID: 7, soundProperty: { type: 44, value: 80 } });
@@ -53,12 +53,54 @@ test('a level only from property 44 in 0 to 100, for 2 s; muted from the mute st
     c.subs.mainSinkSoundPropertyChanged({ sinkID: 1024, soundProperty: { type: 44, value: 140 } });
     assert.strictEqual(v.shown(), null, 'another property or out of range: nothing');
     c.subs.sinkMuteStateChanged({ sinkID: 1024, muteState: 'MS_MUTED' });
-    assert.deepStrictEqual(v.shown(), { level: 23, muted: true });
+    assert.deepStrictEqual(v.shown(), { level: 23, part: null, muted: true });
     c.subs.sinkMuteStateChanged({ sinkID: 1024, muteState: 2 });
     assert.strictEqual(v.shown().muted, false);
     for (let i = 0; i < 10; i++) c.subs.volumeChanged({ sinkID: 1024, volume: 50 + i });
     assert.strictEqual(c.logs.filter((s) => /raw volumeChanged/.test(s)).length, 6, 'raw values only logged, six');
     assert.deepStrictEqual(c.calls, ['getListMainSinks']);
+});
+
+test('no 0 to 100 from the car: a turn shows as a bar without a number, until the number comes (F589)', async () => {
+    const c = car([{ sinkID: 1, name: 'MainSink', volume: 20 }]);
+    let now = 0;
+    const v = new Volume({ signals: c.signals, log: c.log, clock: () => now });
+    await v.start(); await new Promise((r) => setImmediate(r));
+    const turn = (n, id) => c.subs.volumeChanged({ sinkID: id || 1, volume: n });
+    turn(20); assert.strictEqual(v.shown(), null, 'the same as at the start: no turn');
+    turn(40, 7); assert.strictEqual(v.shown(), null, 'another sink');
+    turn(31); assert.deepStrictEqual(v.shown(), { level: null, part: 0.5, muted: false });
+    turn(80); assert.strictEqual(v.shown().part, 1, 'a higher top is learned');
+    turn(40); assert.strictEqual(v.shown().part, 0.5);
+    c.subs.mainSinkSoundPropertyChanged({ sinkID: 1, soundProperty: { type: 44, value: 33 } });
+    turn(41); assert.deepStrictEqual(v.shown(), { level: 33, part: null, muted: false });
+});
+
+test('the audio manager comes up after the app: asked again until it is there (F589)', async () => {
+    const c = car([{ sinkID: 1, name: 'MainSink', volume: 20 }]), proxy = c.signals.proxy, call = c.signals.call;
+    let no = 2, noList = 1;
+    c.signals.proxy = (i, n) => (no-- > 0 ? Promise.reject(new Error('not up')) : proxy(i, n));
+    c.signals.call = (p, m) => (noList-- > 0 ? Promise.reject(new Error('timeout')) : call(p, m));
+    const v = new Volume({ signals: c.signals, log: c.log, waitMs: 5 });
+    assert.strictEqual(await v.start(), false);
+    const keep = setInterval(() => {}, 5), t0 = Date.now();
+    while (v.rawNow === null && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 5));
+    clearInterval(keep);
+    assert.ok(v.on); assert.strictEqual(v.rawNow, 20);
+    c.subs.volumeChanged({ sinkID: 1, volume: 31 });
+    assert.strictEqual(v.shown().part, 0.5);
+});
+
+test('the report says whether an app hears the volume', async () => {
+    const fs = require('fs'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'p96-vol-')), { volumeLine } = require(path.join(__dirname, '..', 'lib', 'sound'));
+    assert.strictEqual(volumeLine(dir), 'no app listens');
+    const c = car([{ sinkID: 1, name: 'MainSink', volume: 20 }]), v = new Volume({ signals: c.signals, log: c.log, id: 'p96_datalog', tmp: dir });
+    await v.start(); await new Promise((r) => setImmediate(r));
+    assert.strictEqual(volumeLine(dir), 'datalog listens, nothing heard');
+    c.subs.volumeChanged({ sinkID: 1, volume: 31 });
+    assert.strictEqual(volumeLine(dir), 'datalog heard raw 50 %');
+    c.subs.mainSinkSoundPropertyChanged({ sinkID: 1, soundProperty: { type: 44, value: 33 } });
+    assert.strictEqual(volumeLine(dir), 'datalog heard level 33');
 });
 
 test('no kit or no audio manager: nothing, no throw', async () => {
@@ -82,6 +124,7 @@ test('the pill shows the level, or Muted', () => {
     const e = Date.now() + 250; while (Date.now() < e) { /* the fade in */ }
     assert.ok(draw({ level: 37, muted: false }).indexOf('37') >= 0);
     assert.ok(draw({ level: 37, muted: true }).indexOf('Muted') >= 0);
+    assert.deepStrictEqual(draw({ level: null, part: 0.5, muted: false }), [], 'a bar, no number');
 });
 
 test('the app in front shows the level another app heard, only while it lies over the car\'s page', async () => {
@@ -101,6 +144,7 @@ test('the app in front shows the level another app heard, only while it lies ove
         UI.look.disp = { gpu: { ready: true, mode: 'layer' } };
         say(11);
         assert.deepStrictEqual(await settle(), [], 'a level from before this page: nothing');
+        c.subs.volumeChanged({ sinkID: 1024, volume: 9 });
         say(42);
         assert.ok((await settle()).indexOf('42') >= 0, 'the level');
         now += 2100;

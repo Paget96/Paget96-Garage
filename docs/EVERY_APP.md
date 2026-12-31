@@ -154,7 +154,8 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
   default), Colour (nine to pick from, used when the car has no ambient light or following is off), Steering wheel (left or right, for the pictures of the car), Language (English or Russian) and Units, with Pressure and Torque of their own. A change in one
   Garage app reaches all the others at once (within a second), and the page says so.
 - **The volume is seen.** Where a Garage app's picture lies over the car's own page, the car's volume bar is under it, so the app
-  shows the level itself for 2 seconds when you turn the volume. It needs Datalog or Video installed, and only listens. Not tried in a car yet.
+  shows the level itself for 2 seconds when you turn the volume. It needs Datalog or Video installed, and only listens. On a car that gives no number it is a bar alone.
+  Not proven in a car yet; a report's line Volume says whether an app hears it.
 
   ![Settings, All apps](media/settings-all-apps.png)
 
