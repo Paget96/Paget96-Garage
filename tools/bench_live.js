@@ -10,7 +10,7 @@
  * petrol engine unit that answers after `reply ms`. Its manifold pressure and its boost target swing between closed and
  * full throttle as a driver's foot does. Each value's lateness is the shift in time at which the shown curve fits the true one best:
  *   read     as the app has it after the engine unit's answer
- *   number   after the clock of the model (50 ms) and the glide (glide.js): the number on the ring
+ *   number   after the clock of the model (50 ms, where the copy still draws from it) and the glide (glide.js): the number on the ring
  *   needle   after the ring's own spring (lib/ui.js fineGauge)
  * The reply time of a real car is not known here: Send a report says it (selftest.js). Nothing is sent to a car.
  */
@@ -92,9 +92,10 @@ function late(name, rows, k) {
     const link = await new ReadOnlyDiag(signals, log, { busyMs: 50, lanes: 2 }).init();
     const dme = new D.DmeReader(link, { log, petrol: () => true, onValues: (x) => Object.keys(x).forEach((k) => { L[k] = x[k]; if (came[k]) came[k].push(ms()); }) });
     dme.start();
+    const fresh = /m\.fresh\(/.test(require('fs').readFileSync(path.join(APP, 'main.js'), 'utf8'));      // drawn from the newest reading
     const tick = setInterval(() => { v = Object.assign({}, L); }, 50);
     const draw = setInterval(() => {
-        const t = ms(), g = glide.view(v, t);
+        const t = ms(), g = glide.view(fresh ? Object.assign({}, L) : v, t);
         if (t - T0 < 8000) { if (typeof g.manifold === 'number') G.smooth('ring', g.manifold, W); return; }          // the first rounds learn what the unit has
         rec.manifold.push({ t, read: L.manifold, number: g.manifold, needle: G.smooth('ring', g.manifold, W) });
         ['boostTargetAbs', 'pedal'].forEach((k) => rec[k].push({ t, read: L[k] }));

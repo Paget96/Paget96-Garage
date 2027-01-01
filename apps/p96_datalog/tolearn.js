@@ -12,6 +12,7 @@ const Steady = (function () { try { return require('./kit/steady'); } catch (e) 
  *                                null; v: { pedal %, rpm, manifold bar abs, boostTargetAbs bar abs, kPa }. It asks one
  *                                identifier, at most every GAP_MS, only in one of the two states, then never again
  *   t.lines()                    for the report: ['Raw F470: idle 01 02, full 03 04 (2.31 bar, target 2.40)']
+ *   new RevLag(): .feed(tMs, rpm), .drawn(now), .text()   how often new revs come and how soon a frame has them
  *   new SpeedRate().feed(tMs, kmh); .text()   how often the car sends its speed while it changes (T247), or null
  *
  * Read only (22), and nothing of it says where the car is or whose it is. Node 8.
@@ -79,4 +80,29 @@ class SpeedRate {
     }
 }
 
-module.exports = { ToLearn, SpeedRate, TO_LEARN, stateOf, SAMPLES, TRIES, GAP_MS };
+/**
+ * How late the revs are on the screen (owner 2027-01-01): how often a new engine speed comes while it changes, and how
+ * long from it to the frame with it handed to the renderer. What the car takes before and the renderer after is not in it.
+ */
+class RevLag {
+    constructor() { this.at = null; this.v = null; this.due = false; this.gap = [0, 0, 0]; this.lag = [0, 0, 0]; }
+    static add(a, x) { a[0]++; a[1] += x; if (x > a[2]) a[2] = x; }
+    /** A reading that came at `t`. */
+    feed(t, rpm) {
+        if (!num(t) || !num(rpm) || rpm === this.v) return;
+        // a second without a change is an engine at a steady speed or off, not a slow car
+        if (this.at !== null && t > this.at && t - this.at < 1000) RevLag.add(this.gap, t - this.at);
+        this.at = t; this.v = rpm; this.due = true;
+    }
+    /** A frame drawn from the newest reading was handed over. */
+    drawn(now) { if (this.due && now >= this.at) { RevLag.add(this.lag, now - this.at); } this.due = false; }
+    /** Datalog left the screen: what came since is not late. */
+    hidden() { this.due = false; }
+    text() {
+        const w = (a) => Math.round(a[1] / a[0]) + ' ms';
+        if (this.gap[0] < 40 || !this.lag[0]) return null;
+        return 'Revs: every ' + w(this.gap) + ', drawn ' + w(this.lag) + ' later, longest ' + Math.round(this.lag[2]) + ' ms';
+    }
+}
+
+module.exports = { ToLearn, SpeedRate, RevLag, TO_LEARN, stateOf, SAMPLES, TRIES, GAP_MS };

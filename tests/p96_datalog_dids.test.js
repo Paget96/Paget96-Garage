@@ -82,7 +82,7 @@ t('4AB0 FFFF is no value; a real boost target decodes in bar abs', () => {
 
 t('no absolute pressure is shown as boost: each boost is a pressure less the outside pressure', () => {
     const model = fs.readFileSync(path.join(APP, 'model.js'), 'utf8'), main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
-    assert(/if \(v\.manifold != null && v\.ambient != null\) v\.boost = M\.boost\(v\.manifold, v\.ambient\)/.test(model), 'boost needs both');
+    assert(/if \(manifold != null && ambient != null\) return M\.boost\(manifold, ambient\);/.test(model), 'boost needs both');
     assert(/L\.boostTarget = num\(g\('boostTargetAbs'\)\) && num\(amb\) \? g\('boostTargetAbs'\) - amb : undefined/.test(main), 'target less the outside pressure');
     assert(/L\.boost2 = num\(g\('charge2'\)\) && num\(amb\) \? g\('charge2'\) - amb : undefined/.test(main), 'bank 2 less the outside pressure');
     assert(!/v\.boost = v\.manifold\b|L\.boost = g\('manifold'\)/.test(model + main), 'manifold taken as boost');

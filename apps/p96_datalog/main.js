@@ -61,7 +61,7 @@ mgu.run({
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
         let detector = null, bank2 = null;
         // raw values still to be understood and the speed signal's rate, for the log and Send a report (tolearn.js)
-        const TL = require('./tolearn'), toLearn = new TL.ToLearn({ log }), speedRate = new TL.SpeedRate();
+        const TL = require('./tolearn'), toLearn = new TL.ToLearn({ log }), speedRate = new TL.SpeedRate(), revLag = new TL.RevLag();
         // Demo data is On or Off, Off by default; it never turns on by itself (owner, 2026-11-26 20:20, D26). The kit's
         // car.js would start its demo drive when no car answers within 5 s ("auto"): it sees only 'on' or 'off'.
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };       // the lap timer's clock
@@ -73,7 +73,7 @@ mgu.run({
         // the log to the phone takes the Car facts file with it (a missing file is skipped)
         let pedalLines = () => [];
         m.report = Report.forApp(ctx, { files: () => [require('path').join(ctx.dataDir, 'carfacts.txt')], engineFacts: () => (detector ? detector.facts : engineStore.get()),
-            details: () => pedalLines().concat(require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, facts: m.facts ? m.facts.facts : null, now: Steady.now() })) });
+            details: () => pedalLines().concat(require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, revLag: revLag, facts: m.facts ? m.facts.facts : null, now: Steady.now() })) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -128,6 +128,7 @@ mgu.run({
             if (d.demo) return;
             L.speedT = Steady.now();
             speedRate.feed(car.at.speed, d.speed);
+            if (shown) revLag.feed(car.at.rpm, d.rpm); else revLag.hidden();
             m.lapSpeed(d.speed);
             // the engine starting: units that slept with it off are asked again at once (kit readonly-diag engine(), T419)
             if (link) link.engine(d.rpm);
@@ -566,6 +567,8 @@ mgu.run({
             // the demo came or went (Settings, or the car answered): reads follow it
             if (dme) { if (m.isDemo() && dme.on) dmeOff(); else if (!m.isDemo() && shown && !dme.on) dmeOn(); }
             else if (shown && !m.isDemo() && !opening) dmeOn();
+            // the revs are asked for too when the car has sent none for 40 ms, only while Datalog shows (Car.fastRpm, as the HUD)
+            if (car) car.fastRpm(shown && !m.isDemo());
         }), 50);
 
         /* ---------- drawing: every screen refresh, at the frame rate set ---------- */
@@ -578,9 +581,9 @@ mgu.run({
             // draw only what changed (D36): the page's state; moving values show within the rest and then every frame
             // the live values in the signature too: a new rpm, boost or g draws on the next frame instead of waiting for
             // the 200 ms rest redraw (owner 2026-12-05: the gauges were slow next to other apps)
-            // the needles glide to each reading (glide.js, T459): what is drawn, and so the signature, moves every frame
-            // until it reaches the car's value; m.v keeps the real values for everything but this frame's drawing
-            const raw = m.v, v = glide.view(raw || {}, now), r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : x);
+            // drawn from the newest readings, not from the clock's last step (m.fresh); a value that comes slowly glides to
+            // its reading (glide.js, T459); m.v keeps its own values for everything but this frame's drawing
+            const raw = m.v, v = glide.view(m.fresh() || {}, now), r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : x);
             const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque), r1(v.slip), m.lights.phase, m.lights.lit, m.ui.page === 'Laps' && m.laps().state === 'lap' ? Math.floor(m.lapNow() / 100) : 0]);
             if (!UI.frameDue(sig, now)) return null;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
@@ -601,7 +604,9 @@ mgu.run({
             if (raw) m.v = v;
             try { P.draw(cv, m, (now - t0) / 1000); } finally { if (raw) m.v = raw; }
             UI.frameDrawn(cv, sig, now);
-            return ui.image(SCREEN + '_GFX', cv);
+            const sent = ui.image(SCREEN + '_GFX', cv);
+            revLag.drawn(Steady.now());
+            return sent;
         };
         // a tab of the kit's header (tapped, or the iDrive knob turned onto it and pressed)
         ctx.onTab(safe('tab', (i) => {

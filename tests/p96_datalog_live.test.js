@@ -120,10 +120,49 @@ test('a value asked on its own is marked old after 6 s, the boost after 4 s as b
     assert.deepStrictEqual([v.state('fuelRate', 5000), v.state('manifold', 5000), v.state('fuelRate', 6000), v.state('fuelRate', 15000)], ['fresh', 'old', 'old', 'gone']);
 });
 
-test('a slow reading is never held back by more than 200 ms on its way to the screen', () => {
+test('a slow reading is never held back by more than 150 ms on its way to the screen', () => {
     const g = new GL.Glide();
-    assert.strictEqual(GL.MAX_MS, 200);
+    assert.strictEqual(GL.MAX_MS, 150);
     assert(GL.QUIET_MS > GL.MAX_MS && g);
+});
+
+test('a frame is drawn from the newest readings, not from the clock\'s last step (revs, speed, boost late, 2027-01-01)', () => {
+    const { Model } = require('../apps/p96_datalog/model');
+    const m = new Model({ settings: { get: () => 'off', set() {} }, demo: () => false }), L = m.live;
+    Object.assign(L, { rpm: 2000, speed: 50, torque: 200, manifold: 1.5, ambient: 1, gLat: undefined });
+    m.tick();
+    const v = m.v;
+    assert.strictEqual(m.fresh(), v, 'nothing new: the same object');
+    Object.assign(L, { rpm: 3000, speed: 55, manifold: 2, gLat: 0.3 });
+    const f = m.fresh();
+    assert.deepStrictEqual([f.rpm, f.speed, f.torque], [3000, 55, 200]);
+    assert(Math.abs(f.boost - 1) < 1e-9 && Math.abs(f.power - 200 * 3000 / 9549.3) < 1e-9, 'boost and power follow');
+    assert.deepStrictEqual([v.rpm, v.speed], [2000, 50], 'the clock\'s values, which runs and logs use, stay');
+    assert.strictEqual(f.gLat, undefined, 'a value the model holds back stays away');
+    L.rpm = undefined;
+    assert.strictEqual(m.fresh().rpm, 2000, 'no reading: the model decides when it is gone');
+    m.v = { demo: true, rpm: 1 }; assert.strictEqual(m.fresh(), m.v, 'the demo\'s are its own');
+});
+
+test('revs the car sends are at most 100 ms late on the needle, before 340 ms (tools/bench_pushed.js)', () => {
+    const out = require('child_process').execFileSync(process.execPath, [require('path').join(__dirname, '..', 'tools', 'bench_pushed.js')]).toString();
+    const late = (gap) => Number(new RegExp('every ' + gap + ' ms: ring late (\\d+) ms').exec(out)[1]);
+    assert(late(40) <= 85 && late(70) <= 100 && late(100) <= 100, out);
+});
+
+test('the report says how often new revs come and how soon a frame has them', () => {
+    const { RevLag } = require('../apps/p96_datalog/tolearn'), r = new RevLag();
+    assert.strictEqual(r.text(), null);
+    for (let i = 0; i < 60; i++) { r.feed(1000 + i * 50, 2000 + i * 10); r.feed(1010 + i * 50, 2000 + i * 10); r.drawn(1020 + i * 50); r.drawn(1040 + i * 50); }
+    assert.strictEqual(r.text(), 'Revs: every 50 ms, drawn 20 ms later, longest 20 ms');
+    r.feed(9000, 900); r.hidden(); r.drawn(20000);
+    assert.strictEqual(r.text(), 'Revs: every 50 ms, drawn 20 ms later, longest 20 ms', 'a hidden screen is not late');
+    assert(require('../apps/p96_datalog/selftest').lines({ live: {}, revLag: r, now: 1 }).indexOf(r.text()) > 0);
+});
+
+test('the revs are asked for only while Datalog shows the car', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'p96_datalog', 'main.js'), 'utf8');
+    assert(/car\.fastRpm\(shown && !m\.isDemo\(\)\)/.test(src));
 });
 
 test('a run is timed right also when every speed comes a second late', () => {

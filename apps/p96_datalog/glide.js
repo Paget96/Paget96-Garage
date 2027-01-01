@@ -2,18 +2,20 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /*
- * Gauges that glide (T459, T352): the car sends rpm, boost and the rest only 10 to 20 times a second, so a needle
- * that jumps to each reading steps. What is drawn moves in a straight line from where it is to the newest reading
- * over 1.15 times the time since the reading before (at least 50 ms, at most 200 ms), so it gets there before the
- * next one comes, and a slow reading is never held back by more than 200 ms. No spring and no guess past the last reading: the end of a glide is always what the car sent.
- * A value that was quiet for longer than QUIET_MS glides over FRESH_MS (its old gap says nothing about the next).
+ * Gauges that glide (T459, T352). A needle, bar or number already moves evenly to each reading by its own spring
+ * (lib/ui.js LIVE_W), so a reading that came within SOON_MS of the one before (revs, speed, g: the car sends them 10 to
+ * 25 times a second) is handed on as it is: a second smoothing before the spring made them twice as late for nothing
+ * (owner 2027-01-01, tools/bench_pushed.js). Only a value that comes slower (the engine unit's own, as the boost) moves
+ * in a straight line from where it is to the new reading over half the gap, at most MAX_MS, so the needle does not go in
+ * jerks. No guess past the last reading: the end of a glide is always what the car sent.
+ * A value that was quiet for longer than QUIET_MS shows as it is at once (its old gap says nothing about the next).
  * A value the car stopped sending (not a number) shows as it is at once and the next one starts from there.
  *
  * Drawing only: view() gives a copy of the live values with the moving ones glided; runs, logs, peaks and warnings
  * keep using the real values.
  */
 const KEYS = ['rpm', 'boost', 'speed', 'pedal', 'gLat', 'gLong', 'steer', 'torque', 'slip', 'power', 'wastegate', 'throttle'];
-const MIN_MS = 50, MAX_MS = 200, QUIET_MS = 400, FRESH_MS = 100, K = 1.15;
+const SOON_MS = 150, MAX_MS = 150, QUIET_MS = 400, K = 0.5;
 
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 
@@ -28,7 +30,7 @@ class Glide {
         if (raw !== g.to) {
             const gap = now - g.at;
             g.from = this.at(g, now); g.to = raw; g.t0 = now; g.at = now;
-            g.dur = gap > QUIET_MS ? FRESH_MS : Math.max(MIN_MS, Math.min(MAX_MS, K * gap));
+            g.dur = gap <= SOON_MS || gap > QUIET_MS ? 0 : Math.min(MAX_MS, K * gap);
         }
         return this.at(g, now);
     }
@@ -48,4 +50,4 @@ class Glide {
     }
 }
 
-module.exports = { Glide, KEYS, MIN_MS, MAX_MS, QUIET_MS, FRESH_MS };
+module.exports = { Glide, KEYS, SOON_MS, MAX_MS, QUIET_MS };

@@ -58,6 +58,8 @@ const SB = need('./garage_shiftband', '../../lib/shiftband');
 const Clip = need('./garage_clip', '../../lib/clip');
 
 /** The values the pages use. Temperatures °C, pressures bar absolute (kPa for the air), speed km/h, wastegate % open. */
+// what moves while driving: drawn from the newest reading in every frame (fresh())
+const MOVING = ['rpm', 'speed', 'torque', 'gLong', 'gLat', 'steer', 'pedal', 'throttle', 'wastegate'];
 const FIELDS = ['speed', 'rpm', 'torque', 'gear', 'oil', 'coolant', 'gearbox', 'outside', 'intake', 'charge', 'manifold',
     'ambient', 'kPa', 'boost', 'boostTarget', 'egt', 'pedal', 'wastegate', 'wgDuty', 'boost2', 'wastegate2', 'knock', 'lambda', 'rail', 'steer', 'gLong', 'gLat', 'yaw', 'ethanol',
     'coolantTarget', 'thermostat', 'fan', 'fanRpm', 'fuelRate', 'fuelLow', 'timing'];
@@ -516,10 +518,8 @@ class Model {
             v.superknock = typeof L.superknock === 'number' ? L.superknock : null;
             v.superSince = v.superknock !== null && typeof L.superFrom === 'number' ? Math.max(0, L.superknock - L.superFrom) : null;
             v.knockCyl = L.knockCyl && Steady.now() - (L.knockCylT || 0) < 6000 ? L.knockCyl : null;
-            if (v.manifold != null && v.ambient != null) v.boost = M.boost(v.manifold, v.ambient);
-            // the car's own boost on the bus (FES displayBoostPressure, as upstream Redline reads it) when the engine
-            // unit's reads have none: pushed by the car, no read needed (F109)
-            else if (typeof L.busBoost === 'number' && Steady.now() - (L.busBoostT || 0) < 2000) v.boost = L.busBoost;
+            const boost = this._boostNow(v.manifold, v.ambient);
+            if (boost !== null) v.boost = boost;
             if (!(Steady.now() - (L.yawT || 0) < 1000)) v.yaw = undefined;
             const now = Steady.now();
             ['steer', 'gLat'].forEach((k) => {
@@ -596,6 +596,31 @@ class Model {
         this.restG = { lat: lat, lon: lon };
         const f = (x) => (x === null ? 'none' : x.toFixed(2) + ' g');
         this.o.log.info('g while standing: side ' + f(lat) + ', forward ' + f(lon));
+    }
+
+    /** The boost now: from the engine unit's reads, else the car's own on the bus (FES displayBoostPressure, as upstream
+     * Redline reads it), which the car sends by itself, no read needed (F109); null with neither. */
+    _boostNow(manifold, ambient) {
+        const L = this.live;
+        if (manifold != null && ambient != null) return M.boost(manifold, ambient);
+        return typeof L.busBoost === 'number' && Steady.now() - (L.busBoostT || 0) < 2000 ? L.busBoost : null;
+    }
+
+    /**
+     * The values to draw this frame: this.v with the newest reading of what moves (owner 2027-01-01: revs, speed, boost
+     * late). this.v is made by the 50 ms clock, which the runs, pulls and logs need, and a frame drawn between two of its
+     * steps showed a value up to 50 ms old although a newer one was there. Only a value this.v has is brought up to date,
+     * so one held back as quiet stays away. Drawing only; the demo's are its own.
+     */
+    fresh() {
+        const v = this.v, L = this.live;
+        if (!v || v.demo !== false) return v;
+        let out = null;
+        const put = (k, x) => { if (num(x) !== null && num(v[k]) !== null && x !== v[k]) { if (!out) out = Object.assign({}, v); out[k] = x; } };
+        MOVING.forEach((k) => put(k, L[k]));
+        put('boost', this._boostNow(L.manifold, L.ambient));
+        if (num(L.torque) !== null && num(L.rpm) !== null) put('power', Math.max(0, L.torque * L.rpm / 9549.3));
+        return out || v;
     }
 
     /** What is worked out from the values now: power, the slip angle with its slides, the wheels, the g dot's trail. */

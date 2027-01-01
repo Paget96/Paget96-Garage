@@ -16,6 +16,8 @@ const Steady = (function () { try { return require('./kit/steady'); } catch (e) 
  *
  *   toLearn, speedRate   tolearn.js: a few raw engine unit answers whose scale is not known yet, and how often the speed comes
  *
+ *   revLag   tolearn.js: how often new revs come and how soon a frame has them
+ *
  *   facts   carfacts.js while Car facts is on: how much of it was read, never the values
  *
  * Otherwise counts and ages only: no other value, no identifier of the car, no VIN and never a position (the lap timer's place is
@@ -73,6 +75,8 @@ function lines(o) {
     L.push('Tyre pressures: ' + (o.tyres === true ? 'subscribed' : o.tyres === false ? 'not available' : 'not subscribed yet'));
     const sr = o.speedRate && o.speedRate.text();
     if (sr) L.push(sr);
+    const rl = o.revLag && o.revLag.text();
+    if (rl) L.push(rl);
     if (o.facts) o.facts.lines().forEach((x) => L.push(x));
     if (o.toLearn) o.toLearn.lines().forEach((x) => L.push(x));
     return L;

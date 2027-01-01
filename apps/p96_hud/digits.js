@@ -9,7 +9,7 @@
  *   const h = new DigitHold();
  *   h.of(rpm, nowMs)    the number to write
  */
-const HOLD_MS = 200;
+const HOLD_MS = 120;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 
 class DigitHold {

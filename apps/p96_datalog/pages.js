@@ -52,11 +52,11 @@ const SB = need('./garage_shiftband', '../../lib/shiftband');
 const GA = need('./kit/gauges', '../../kit/runtime/gauges');
 /**
  * Engine speed digits as the kit gauges write them with hold: true (T695, I226): the value of `key` taken at most every
- * 200 ms and held in between, so the number does not flicker at 60 fps; a bar or needle beside it reads the live value.
+ * 120 ms and held in between, so the number does not flicker at 60 fps; a bar or needle beside it reads the live value.
  */
 function heldRpm(key, v) {
     // a missing value goes through too: the kit forgets the held one, so the next value shows at once
-    return typeof GA.hold === 'function' ? GA.hold('dlrpm|' + key, isNum(v) ? v : null, 200) : v;
+    return typeof GA.hold === 'function' ? GA.hold('dlrpm|' + key, isNum(v) ? v : null, 120) : v;
 }
 
 const NAME = 'DATALOG';
@@ -382,7 +382,7 @@ function tileSpec(m, key) {
         steer: () => ({ value: isNum(v.steer) ? Math.round(v.steer) : null, unit: '°', caption: 'steering wheel', artValue: v.steer }),
         boost: () => ({ value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', go: 'Boost' }),
         speed: () => ({ value: U.speed(v.speed), unit: ' ' + U.speedU, caption: 'speed' }),
-        // the digits held 200 ms (T695, I226): at 60 fps a gliding engine speed flickered; the bar under it stays live
+        // the digits held 120 ms (T695, I226): at 60 fps a gliding engine speed flickered; the bar under it stays live
         rpm: () => ({ value: heldRpm('ck', v.rpm), smooth: false, unit: ' rpm', caption: 'engine speed' }),
         // the car's own shift arrow (T398) in the caption while it sends one
         gear: () => { const sh = m.shift ? m.shift() : null; return { value: v.gear, caption: sh ? 'shift ' + sh : v.gearGuessed ? 'gear, estimated' : 'gear', color: sh === 'up' ? 'green' : sh === 'down' ? 'amber' : undefined }; },
