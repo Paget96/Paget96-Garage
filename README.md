@@ -5,8 +5,8 @@
 <h1 align="center">Free apps for the BMW iDrive 7 and 8 screen</h1>
 
 <p align="center">
-  Live engine data, a health check of the whole car, the exhaust flap, a head-up display of your own,
-  the car's lights and a calm clock. Installed and updated from the MGU Store.
+  The next turn from your phone's navigation on a head-up display of your own, live engine data, a health check of the
+  whole car, the exhaust flap, the car's lights and a calm clock. Installed and updated from the MGU Store.
 </p>
 
 <p align="center">
@@ -44,8 +44,8 @@
 3. Pick an app from the list and install it.
 
 Updates arrive in the Store like any other source's, and each app's page there says what is new in its version (New).
-Something does not install, or a tile is gone after a software update? [Help](docs/HELP.md) has the common problems with
-what to do.
+Installed, but nothing shows? [What to check, in order](docs/HELP.md#installed-but-nothing-shows). Something does not
+install, or a tile is gone after a software update? [Help](docs/HELP.md) has the common problems with what to do.
 
 <br>
 

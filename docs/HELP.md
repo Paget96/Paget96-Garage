@@ -7,6 +7,24 @@ request there, "apps #n" one in [idrive7-apps](https://github.com/cauliflowermos
 
 Nothing here changes the car's coding. When a step needs SSH or a laptop on the car's Ethernet (ENET), it says so.
 
+## Installed, but nothing shows
+
+**What you see:** the Store says an app is installed, and then there is no tile, a tap does nothing, or nothing new
+appears in the car. Go down this list and stop where it starts working:
+
+1. **Restart the head unit once** and wait a few minutes before you judge: the apps start after the car's own.
+2. **Is it on in the app?** Some parts are off until you turn them on. HUD draws nothing on the glass while Show on the
+   HUD is Off: open HUD and pick Test first, then On.
+3. **Did the car just get new software?** Then see [iDrive 8: an app's tile is gone](#idrive-8-an-apps-tile-is-gone-or-a-tap-on-it-does-nothing)
+   or [After a software update of the car](#after-a-software-update-of-the-car-i-step-the-apps-do-nothing).
+4. **Is the Store itself up to date?** Update the Updater first, then Python, then the app.
+5. **Does the app open, but a page stays empty?** An app shows only what your car answers. Settings, **Send a report**
+   tells us what yours answered.
+6. **Still nothing?** [Send a report](#sending-a-report-when-something-goes-wrong). It has a way for an app that does not
+   open at all.
+
+The apps are only for iDrive 7 and 8, and the MGU Store has to be on the head unit first.
+
 ## Apps do not install, or fail with "python3 ENOENT"
 
 **What you see:** an app does not install, or the log says `spawn /var/opt/mgu-python/current/bin/python3 ENOENT`.
