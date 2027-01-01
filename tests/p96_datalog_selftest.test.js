@@ -63,6 +63,14 @@ test('a reading reader: counts, rate, request kind, values given up, signal ages
     assert.strictEqual(L[6], 'Tyre pressures: subscribed');
 });
 
+test('how fast the engine unit answers and how often the boost comes', () => {
+    const d = { stats: newStats(), multi: true, on: true, pace: { n: 100, ms: 19000, max: 371, last: 1 }, units: { quiet: () => false } };
+    const L = S.lines({ now: 5000, dme: d, link: { stats: { ms: 8200, timed: 100 } } });
+    assert.strictEqual(L[2], 'Engine unit: answers in 82 ms, boost every 190 ms, longest 371 ms');
+    const none = S.lines({ now: 5000, dme: Object.assign({}, d, { pace: { n: 0, ms: 0, max: 0, last: null } }), link: { stats: { ms: 0, timed: 0 } } });
+    assert(!none.some((x) => /answers in|boost every/.test(x)), 'nothing timed yet: no line');
+});
+
 test('a quiet, stopped, one-at-a-time reader says so', () => {
     const L = S.lines({ now: 5000, dme: { stats: newStats(), multi: false, on: false, units: { quiet: () => true } }, tyres: false });
     assert.strictEqual(L[1], 'Engine unit: one value a request, not reading now, quiet now');

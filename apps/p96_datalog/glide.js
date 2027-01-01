@@ -4,16 +4,16 @@
 /*
  * Gauges that glide (T459, T352): the car sends rpm, boost and the rest only 10 to 20 times a second, so a needle
  * that jumps to each reading steps. What is drawn moves in a straight line from where it is to the newest reading
- * over 1.15 times the time since the reading before (at least 50 ms, at most 400 ms), so it gets there before the
- * next one comes. No spring and no guess past the last reading: the end of a glide is always what the car sent.
- * A value that was quiet for longer than MAX_MS glides over FRESH_MS (its old gap says nothing about the next).
+ * over 1.15 times the time since the reading before (at least 50 ms, at most 200 ms), so it gets there before the
+ * next one comes, and a slow reading is never held back by more than 200 ms. No spring and no guess past the last reading: the end of a glide is always what the car sent.
+ * A value that was quiet for longer than QUIET_MS glides over FRESH_MS (its old gap says nothing about the next).
  * A value the car stopped sending (not a number) shows as it is at once and the next one starts from there.
  *
  * Drawing only: view() gives a copy of the live values with the moving ones glided; runs, logs, peaks and warnings
  * keep using the real values.
  */
 const KEYS = ['rpm', 'boost', 'speed', 'pedal', 'gLat', 'gLong', 'steer', 'torque', 'slip', 'power', 'wastegate', 'throttle'];
-const MIN_MS = 50, MAX_MS = 400, FRESH_MS = 100, K = 1.15;
+const MIN_MS = 50, MAX_MS = 200, QUIET_MS = 400, FRESH_MS = 100, K = 1.15;
 
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 
@@ -28,7 +28,7 @@ class Glide {
         if (raw !== g.to) {
             const gap = now - g.at;
             g.from = this.at(g, now); g.to = raw; g.t0 = now; g.at = now;
-            g.dur = gap > MAX_MS ? FRESH_MS : Math.max(MIN_MS, Math.min(MAX_MS, K * gap));
+            g.dur = gap > QUIET_MS ? FRESH_MS : Math.max(MIN_MS, Math.min(MAX_MS, K * gap));
         }
         return this.at(g, now);
     }
@@ -48,4 +48,4 @@ class Glide {
     }
 }
 
-module.exports = { Glide, KEYS, MIN_MS, MAX_MS, FRESH_MS };
+module.exports = { Glide, KEYS, MIN_MS, MAX_MS, QUIET_MS, FRESH_MS };

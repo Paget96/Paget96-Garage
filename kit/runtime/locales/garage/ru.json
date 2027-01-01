@@ -7010,6 +7010,7 @@
   "rich": "богатая",
   "lean": "бедная",
   "Torque can be shown in kgm too.": "Крутящий момент можно показывать и в кгс·м.",
+  "Boost, its target and the accelerator are shown as soon as they are read, and the needles follow faster.": "Наддув, его заданное значение и педаль газа видны сразу после чтения, а стрелки быстрее следуют за ними.",
   "During a run you see how far you are ahead of or behind your best saved one.": "Во время заезда видно, насколько вы быстрее или медленнее лучшего сохранённого.",
   "Pull check no longer says OK when the car did not send a value, and names what was missing.": "Проверка разгона больше не пишет OK, если машина не прислала значение, и называет, чего не хватило.",
   "Weekday and date as one of the values you pick.": "День недели и дата как одно из значений на выбор.",

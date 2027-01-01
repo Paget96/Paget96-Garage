@@ -56,6 +56,11 @@ function lines(o) {
         const how = d.multi === true ? 'many values a request' : d.multi === false ? 'one value a request' : 'request kind not known yet';
         const quiet = d.units && d.units.quiet && d.units.quiet(ECU, now);
         L.push('Engine unit: ' + how + (d.on ? '' : ', not reading now') + (quiet ? ', quiet now' : ''));
+        // how fast it answers and how often the boost comes: what the needle can follow
+        const st = o.link && o.link.stats, p = d.pace, w = [];
+        if (st && st.timed) w.push('answers in ' + Math.round(st.ms / st.timed) + ' ms');
+        if (p && p.n) w.push('boost every ' + Math.round(p.ms / p.n) + ' ms, longest ' + Math.round(p.max) + ' ms');
+        if (w.length) L.push('Engine unit: ' + w.join(', '));
         const gone = Object.keys(d.tries || {}).filter((n) => d.givenUp && d.givenUp(n));
         if (gone.length) L.push('Never given: ' + gone.join(', '));
     }

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 // Datalog: drawn values glide to each reading (T459, T352, apps/p96_datalog/glide.js): a straight line over 1.15 times
-// the gap between readings (50 to 400 ms), never past the reading, drawing only.
+// the gap between readings (50 to 200 ms), never past the reading, drawing only.
 //   node tests/p96_datalog_glide.test.js
 const assert = require('assert');
 const fs = require('fs');
@@ -30,7 +30,7 @@ const { Glide, MIN_MS, MAX_MS, FRESH_MS } = require(path.join(APP, 'glide'));
     assert(g.step('rpm', 200, 400 + MAX_MS - 1) < 200 && g.step('rpm', 200, 400 + MAX_MS) === 200, 'at most ' + MAX_MS + ' ms');
     g.step('rpm', 300, 400 + 2000);         // quiet for 2 s: FRESH_MS
     assert(g.step('rpm', 300, 2400 + FRESH_MS - 1) < 300 && g.step('rpm', 300, 2400 + FRESH_MS) === 300, 'after a quiet spell ' + FRESH_MS + ' ms');
-    console.log('ok   50 to 400 ms, a value quiet for long glides over ' + FRESH_MS + ' ms');
+    console.log('ok   50 to 200 ms, a value quiet for long glides over ' + FRESH_MS + ' ms');
 }
 {
     const g = new Glide(['rpm']);

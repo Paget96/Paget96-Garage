@@ -54,6 +54,28 @@ const DIDS = {
  * car shows it has none of its values.
  */
 const GROUPS = [['580F', '59D4', '4A2D', '4201', '4AB0', '5891', '5814', '5896'], ['4A2D', '5927', '4AAB'], ['4A2D', '554C', '5889', '58EF']];
+/**
+ * What a foot on the pedal moves: the boost, its target, the pedal and the torque. Once the unit gave one of them in a
+ * shared request, it is in every shared request (they then hold 6 to 8 identifiers), not in every third one.
+ */
+const FAST = ['4A2D', '4AB0', '5814', '5891'];
+/*
+ * The order on the link (the boost came 1 to 2 s late, owner 2027-01-01; tools/bench_live.js measures it). The shared
+ * request above goes round after round and its values are handed over the moment they are read. Everything asked on its
+ * own (a value the reply left out, ethanol, cooling, fuel rate, OBD extras, fuel quality, knock, tolearn.js) goes one
+ * request at a time between two rounds, never several in a row as before, when the boost already read waited for all of
+ * them. Still one request at a time and the same pause after each: the link carries no more than it did.
+ */
+const SIDE_EVERY = 2;        // rounds from one of those requests to the next
+const SIDE_LATE_MS = 1500;   // the values asked on their own take longer than this (a slow link): more often, or they are old (lib/live.js OLD_MS)
+// On a slow link (300 ms an answer) they come round every 5 s: marked old after this, not after 4 s (lib/live.js)
+const OLD_OF = { fuelRate: 6000, fuelLow: 6000, timing: 6000, coolantTarget: 6000, thermostat: 6000, fan: 6000, fanRpm: 6000 };
+const MOVE_MS = 1500;        // the boost or the pedal moved this recently:
+const MOVE_SIDE_MS = 600;    // at most one of those requests in this time
+const MOVED = { manifold: 0.03, pedal: 3 };   // bar, %: more than this from one round to the next is moving
+const SIDE_WAIT_MS = 800;    // a silent one holds the boost no longer than this (or 4 usual answers) once the link's pace is known
+const PACE_KNOWN = 50;       // answers timed before that
+const PACE_GAP_MS = 5000;    // no boost for longer: Datalog was hidden or the unit quiet, not its pace
 /*
  * Notes, not read (T386, I336, I337; measured on one S58 with DME8FF_R by ENET, not proven in any other car):
  * - the S58 refuses 58EF (7F 22 31); its rail is 5658 actual and 56C1 target, u16 x 0.02 bar. Here a car without 58EF
@@ -193,6 +215,40 @@ class DmeReader {
         this.toLearn = this.o.toLearn || null;   // tolearn.js, petrol or diesel alike
         this.stats = newStats();     // the requests sent and what came back, for Send a report (selftest.js)
         this.detail = {};            // DID -> the last request's word on it, for the Engine page (T321, note)
+        this.has = {};               // DID -> true once a shared reply held it (FAST)
+        this.turns = [];             // the requests asked on their own, waiting for their turn between two rounds
+        this.movedAt = null;         // when the boost or the pedal last moved (MOVED)
+        this.pace = { n: 0, ms: 0, max: 0, last: null };   // the time from one boost to the next, for the report (selftest.js)
+        const own = (f) => function () { const a = Array.prototype.slice.call(arguments); return this.turn(f, a); }.bind(this);
+        this.side = { read: own('read'), readMany: own('readMany'), physical: own('physical') };
+    }
+    /** One request asked on its own: it waits for its turn in the loop (never started: it goes at once). */
+    turn(f, a) {
+        const go = () => {
+            const st = this.link.stats, n = f === 'physical' ? 3 : 2;   // where the timeout stands
+            if (a[n] === 1500 && st && st.timed >= PACE_KNOWN) a[n] = Math.min(1500, Math.max(SIDE_WAIT_MS, Math.round(4 * st.ms / st.timed)));
+            return this.link[f].apply(this.link, a);
+        };
+        if (!this.gen) return go();
+        if (!this.on) return Promise.resolve(undefined);      // stopped: nothing more is sent
+        return new Promise((resolve, reject) => this.turns.push({ go, resolve, reject }));
+    }
+    /** May a request asked on its own go now? n rounds since the last one, run: since when its values are being asked. */
+    sideDue(now, n, run) {
+        if (!this.turns.length) return false;
+        const late = now - run > SIDE_LATE_MS;
+        if (this.movedAt !== null && now - this.movedAt < MOVE_MS) return now - (this.sideAt || 0) >= MOVE_SIDE_MS || (late && n >= SIDE_EVERY);
+        return n >= (this.multi === false || late ? 1 : SIDE_EVERY);
+    }
+    /** What came, handed over at once. */
+    give(v) {
+        if (v.manifold != null) {
+            const p = this.pace, now = Steady.now(), gap = p.last === null ? null : now - p.last;
+            p.last = now;
+            if (gap !== null && gap < PACE_GAP_MS) { p.n++; p.ms += gap; p.max = Math.max(p.max, gap); }
+        }
+        Object.assign(this.values, v);
+        if (this.o.onValues) this.o.onValues(v);
     }
     /**
      * What the last request that asked them said of identifiers keys (the Engine page, T321): the data bytes and the
@@ -242,11 +298,15 @@ class DmeReader {
         if (!this.on) return;
         this.on = false;
         this.gen++;
+        this.turns.splice(0).forEach((q) => q.resolve(undefined));      // not sent
         if (this.link && this.link.cancel) this.link.cancel();
     }
 
     async loop(gen) {
-        const keys = Object.keys(DIDS);
+        const keys = Object.keys(DIDS), rest = keys.filter((k) => FAST.indexOf(k) < 0);
+        // one identifier a request: the fast ones come round more often than the others
+        const line = [].concat.apply([], rest.map((k, i) => [FAST[1 + i % 3], k]));
+        let side = null, rounds = 0;      // the values asked on their own now ({ at, done, err }), rounds since the last such request
         while (this.on && gen === this.gen) {
             // a unit that went quiet is asked again with one probe every few seconds, not with every round
             if (!this.units.due(ECU, Steady.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
@@ -257,12 +317,14 @@ class DmeReader {
                 // nothing left to ask (every value given up): start over, so the reads never stop for good
                 if (!groups.length) { this.tries = {}; groups = GROUPS; }
                 asked = groups[this.round = ((this.round || 0) + 1) % groups.length];
+                asked = asked.concat(FAST.filter((k) => this.has[k] && asked.indexOf(k) < 0));
                 try {
                     const uds = await this.ask(() => this.link.readMany(ECU, asked.map((k) => parseInt(k, 16)), 1500));
                     if (!this.on || gen !== this.gen) return;
                     const raws = {};
                     got = M.parseMulti(uds, DIDS, raws);
                     this.note(asked, uds, got, raws);
+                    Object.keys(raws).forEach((k) => { this.has[k] = true; });
                     // refused, or not one value in it twice in a row: this unit takes one identifier a request
                     // (MULTI_FAILS in a row: a single refusal may be another app's, every app sees every unit's replies, F111)
                     if (uds && Object.keys(got).length) { this.multi = true; this.multiFails = 0; }
@@ -273,8 +335,8 @@ class DmeReader {
                 } catch (e) { if (this.o.log) this.o.log.warn('dme: ' + (e && e.message ? e.message : e)); }
             } else {
                 // one by one: the manifold pressure every round (the boost), the others in turn
-                const k = keys[this.turn = ((this.turn || 0) + 1) % keys.length];
-                for (const one of k === '4A2D' ? [k] : ['4A2D', k]) {
+                const k = line[this.place = ((this.place || 0) + 1) % line.length];
+                for (const one of ['4A2D', k]) {
                     const uds = await this.ask(() => this.link.read(ECU, parseInt(one, 16), 1500)).catch(() => null);
                     if (!this.on || gen !== this.gen) return;
                     const raws = {}, g1 = M.parseMulti(uds, { [one]: DIDS[one] }, raws);
@@ -290,75 +352,95 @@ class DmeReader {
                 const name = DIDS[k].name;
                 if (ok(name, got[k])) { v[name] = got[k]; delete this.missing[name]; this.seen[name] = true; this.didAt[name] = Steady.now(); } else this.missing[name] = true;
             });
-            // a value the reply left out: on its own (its DID, then its OBD PID) every 3 s
-            // (one this car never gave, SINGLE_TRIES times in a row: not asked on its own any more, so it costs no time)
-            // (and only while the unit answers: a quiet one would only make every single read wait for its timeout)
-            const ask = Object.keys(this.missing).filter((name) => !this.givenUp(name));
-            if (Steady.now() >= this.nextSingle && ask.length && this.units.answering(ECU, Steady.now())) {
-                this.nextSingle = Steady.now() + 3000;
-                for (const name of ask) {
-                    if (!this.on || gen !== this.gen) return;
-                    const one = await this.single(name);
-                    // a try counts only when its own read was answered (not busy, not timed out) while the unit answers (T723)
-                    if (ok(name, one)) { v[name] = one; this.seen[name] = true; } else if (!this.seen[name] && this.singleAnswered && this.units.answering(ECU, Steady.now())) this.tries[name] = (this.tries[name] || 0) + 1;
-                }
+            const moved = Object.keys(MOVED).some((n) => v[n] != null && this.values[n] != null && Math.abs(v[n] - this.values[n]) > MOVED[n]);
+            if (moved) this.movedAt = Steady.now();
+            this.give(v);
+            // the values asked on their own, one request between two rounds (SIDE_EVERY)
+            if (side && side.err) throw side.err;
+            if (!side || side.done) {
+                const mine = side = { at: Steady.now(), done: false, err: null };
+                this.others(gen).then(() => { mine.done = true; }, (e) => { mine.done = true; mine.err = e; });
             }
-            // the ethanol share every 10 s, only from a unit that lists it (fuelmix.js); never guessed
-            if (this.ethanol !== false && Steady.now() >= (this.nextEth || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
-                this.nextEth = Steady.now() + 10000;
-                const e = await this.readEthanol();
+            rounds++;
+            if (this.sideDue(Steady.now(), rounds, side.at)) {
+                const q = this.turns.shift();
+                rounds = 0;
+                await Promise.resolve().then(q.go).then(q.resolve, q.reject);
+                this.sideAt = Steady.now();
                 if (!this.on || gen !== this.gen) return;
-                if (e != null) v.ethanol = e;
             }
-            // the cooling every 2 s, petrol engines only (COOL)
-            if (this.cooling !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextCool || 0) && this.units.answering(ECU, Steady.now())) {
-                this.nextCool = Steady.now() + COOL_MS;
-                const c = await this.readCooling();
-                if (!this.on || gen !== this.gen) return;
-                Object.assign(v, c);
-            }
-            // the fuel rate (T107, T225) once a second, from a unit that lists OBD PID 5E; never guessed
-            if (this.rate !== false && Steady.now() >= (this.nextRate || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
-                this.nextRate = Steady.now() + RATE_MS;
-                const fr = await this.readFuelRate();
-                if (!this.on || gen !== this.gen) return;
-                if (fr != null) v.fuelRate = fr;
-            }
-            // the low side fuel pressure and the ignition timing (T119) once a second, only the ones the unit lists
-            if (this.extra !== false && Steady.now() >= (this.nextExtra || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
-                this.nextExtra = Steady.now() + EXTRA_MS;
-                const x = await this.readExtra();
-                if (!this.on || gen !== this.gen) return;
-                Object.assign(v, x);
-            }
-            // the fuel quality (T190, T607) once a minute, petrol engines only: it changes only at a fill
-            if (this.quality !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextQ || 0) && this.units.answering(ECU, Steady.now())) {
-                this.nextQ = Steady.now() + QUALITY_MS;
-                const q = await this.readQuality();
-                if (!this.on || gen !== this.gen) return;
-                Object.assign(v, q);
-            }
-            // the superknock counter once a minute, the knock sensors every 2 s while they are shown (T787), petrol only
-            if (this.superk !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextSuper || 0) && this.units.answering(ECU, Steady.now())) {
-                this.nextSuper = Steady.now() + SUPER_MS;
-                const n = await this.readSuper();
-                if (!this.on || gen !== this.gen) return;
-                if (n != null) v.superknock = n;
-            }
-            if (this.superk === true && this.levels !== false && this.o.knockShown && this.o.knockShown() && Steady.now() >= (this.nextLevels || 0) && this.units.answering(ECU, Steady.now())) {
-                this.nextLevels = Steady.now() + LEVEL_MS;
-                const k = await this.readLevels();
-                if (!this.on || gen !== this.gen) return;
-                if (k) v.knockCyl = k;
-            }
-            // a few raw answers of values whose scale is not known, for the log and the report (tolearn.js); shown nowhere
-            if (this.toLearn && this.units.answering(ECU, Steady.now())) {
-                await this.toLearn.step((did) => this.link.read(ECU, did, 1500), Object.assign({}, this.values, v, { rpm: this.o.rpm ? this.o.rpm() : null }), Steady.now());
-            }
-            if (!this.on || gen !== this.gen) return;
-            Object.assign(this.values, v);
-            if (this.o.onValues) this.o.onValues(v);
             await new Promise((res) => setTimeout(res, this.o.gapMs == null ? 40 : this.o.gapMs));
+        }
+    }
+
+    /** Every value asked on its own that is due now, each handed over as it comes; its requests take turns with the loop's rounds. */
+    async others(gen) {
+        // a value the reply left out: on its own (its DID, then its OBD PID) every 3 s
+        // (one this car never gave, SINGLE_TRIES times in a row: not asked on its own any more, so it costs no time)
+        // (and only while the unit answers: a quiet one would only make every single read wait for its timeout)
+        const ask = Object.keys(this.missing).filter((name) => !this.givenUp(name));
+        if (Steady.now() >= this.nextSingle && ask.length && this.units.answering(ECU, Steady.now())) {
+            this.nextSingle = Steady.now() + 3000;
+            for (const name of ask) {
+                if (!this.on || gen !== this.gen) return;
+                if (!this.missing[name]) continue;      // a round brought it meanwhile
+                const one = await this.single(name);
+                if (!this.on || gen !== this.gen) return;
+                // a try counts only when its own read was answered (not busy, not timed out) while the unit answers (T723)
+                if (ok(name, one)) { this.seen[name] = true; this.give({ [name]: one }); } else if (!this.seen[name] && this.singleAnswered && this.units.answering(ECU, Steady.now())) this.tries[name] = (this.tries[name] || 0) + 1;
+            }
+        }
+        // the ethanol share every 10 s, only from a unit that lists it (fuelmix.js); never guessed
+        if (this.ethanol !== false && Steady.now() >= (this.nextEth || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
+            this.nextEth = Steady.now() + 10000;
+            const e = await this.readEthanol();
+            if (!this.on || gen !== this.gen) return;
+            if (e != null) this.give({ ethanol: e });
+        }
+        // the cooling every 2 s (a round that comes just before counts), petrol engines only (COOL)
+        if (this.cooling !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextCool || 0) - 500 && this.units.answering(ECU, Steady.now())) {
+            this.nextCool = Steady.now() + COOL_MS;
+            const c = await this.readCooling();
+            if (!this.on || gen !== this.gen) return;
+            if (Object.keys(c).length) this.give(c);
+        }
+        // the fuel rate (T107, T225) once a second, from a unit that lists OBD PID 5E; never guessed
+        if (this.rate !== false && Steady.now() >= (this.nextRate || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
+            this.nextRate = Steady.now() + RATE_MS;
+            const fr = await this.readFuelRate();
+            if (!this.on || gen !== this.gen) return;
+            if (fr != null) this.give({ fuelRate: fr });
+        }
+        // the low side fuel pressure and the ignition timing (T119) once a second, only the ones the unit lists
+        if (this.extra !== false && Steady.now() >= (this.nextExtra || 0) && this.link.physical && this.units.answering(ECU, Steady.now())) {
+            this.nextExtra = Steady.now() + EXTRA_MS;
+            const x = await this.readExtra();
+            if (!this.on || gen !== this.gen) return;
+            if (Object.keys(x).length) this.give(x);
+        }
+        // the fuel quality (T190, T607) once a minute, petrol engines only: it changes only at a fill
+        if (this.quality !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextQ || 0) && this.units.answering(ECU, Steady.now())) {
+            this.nextQ = Steady.now() + QUALITY_MS;
+            const q = await this.readQuality();
+            if (!this.on || gen !== this.gen) return;
+            if (Object.keys(q).length) this.give(q);
+        }
+        // the superknock counter once a minute, the knock sensors every 2 s while they are shown (T787), petrol only
+        if (this.superk !== false && this.o.petrol && this.o.petrol() && Steady.now() >= (this.nextSuper || 0) && this.units.answering(ECU, Steady.now())) {
+            this.nextSuper = Steady.now() + SUPER_MS;
+            const n = await this.readSuper();
+            if (!this.on || gen !== this.gen) return;
+            if (n != null) this.give({ superknock: n });
+        }
+        if (this.superk === true && this.levels !== false && this.o.knockShown && this.o.knockShown() && Steady.now() >= (this.nextLevels || 0) && this.units.answering(ECU, Steady.now())) {
+            this.nextLevels = Steady.now() + LEVEL_MS;
+            const k = await this.readLevels();
+            if (!this.on || gen !== this.gen) return;
+            if (k) this.give({ knockCyl: k });
+        }
+        // a few raw answers of values whose scale is not known, for the log and the report (tolearn.js); shown nowhere
+        if (this.toLearn && this.units.answering(ECU, Steady.now())) {
+            await this.toLearn.step((did) => this.side.read(ECU, did, 1500), Object.assign({}, this.values, { rpm: this.o.rpm ? this.o.rpm() : null }), Steady.now());
         }
     }
 
@@ -370,14 +452,14 @@ class DmeReader {
      */
     async readEthanol() {
         const byDid = async () => {
-            const r = await this.link.read(ECU, 0x550D, 1500), e = FM.parseEthanolDid(r);
+            const r = await this.side.read(ECU, 0x550D, 1500), e = FM.parseEthanolDid(r);
             if (e != null) { this.didTries = 0; this.ethSeen = true; return e; }
             if (r && r[0] === 0x62) this.nextEth = Steady.now() + 60000;
             // a unit that gave the share before is not given up for missed answers on the road, only for a refusal
             else if ((!this.ethSeen || (r && r[0] === 0x7F)) && (this.didTries = (this.didTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false;
             return null;
         };
-        const obd = (pid) => this.link.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
+        const obd = (pid) => this.side.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
         try {
             if (this.ethanol === 'did') return await byDid();
             if (this.ethanol == null) {
@@ -403,7 +485,7 @@ class DmeReader {
         if (!keys.length) { this.cooling = false; return {}; }
         try {
             if (this.coolMulti !== false) {
-                const uds = await this.link.readMany(ECU, keys.map((k) => parseInt(k, 16)), 1500);
+                const uds = await this.side.readMany(ECU, keys.map((k) => parseInt(k, 16)), 1500);
                 Object.assign(got, M.parseMulti(uds, COOL));
                 // MULTI_FAILS refusals in a row: one may be another app's reply (F111)
                 if (uds && uds[0] === 0x7F) { if ((this.coolFails = (this.coolFails || 0) + 1) >= MULTI_FAILS) this.coolMulti = false; }
@@ -412,7 +494,7 @@ class DmeReader {
             if (this.coolMulti === false) {
                 for (const k of keys) {
                     if (!this.on) break;
-                    Object.assign(got, M.parseMulti(await this.link.read(ECU, parseInt(k, 16), 1500), { [k]: COOL[k] }));
+                    Object.assign(got, M.parseMulti(await this.side.read(ECU, parseInt(k, 16), 1500), { [k]: COOL[k] }));
                 }
             }
         } catch (e) { /* no answer: nothing this time */ }
@@ -432,7 +514,7 @@ class DmeReader {
      * (lib/live.js), as the ethanol read.
      */
     async readFuelRate() {
-        const obd = (pid) => this.link.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
+        const obd = (pid) => this.side.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
         try {
             if (this.rate == null) {
                 const r = await obd(0x40), listed = FM.pidListed(r, 0x40, 0x5E);
@@ -451,7 +533,7 @@ class DmeReader {
      * unit's answers (lib/live.js), as the fuel rate. Returns { fuelLow bar, timing ° } with what came.
      */
     async readExtra() {
-        const obd = (pid) => this.link.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
+        const obd = (pid) => this.side.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
         const v = {};
         try {
             if (this.extra == null) {
@@ -483,7 +565,7 @@ class DmeReader {
         for (const k of Object.keys(QUALITY)) {
             if (this.qGone[k] || !this.on) continue;
             let r = null;
-            try { r = await this.link.read(ECU, parseInt(k, 16), 1500); } catch (e) { r = null; }
+            try { r = await this.side.read(ECU, parseInt(k, 16), 1500); } catch (e) { r = null; }
             const x = QUALITY[k].parse(r);
             if (x != null) { v[QUALITY[k].name] = x; this.qSeen[k] = true; this.qMiss[k] = 0; continue; }
             const refused = r && r[0] === 0x7F && r[2] !== 0x21 && r[2] !== 0x78;
@@ -499,7 +581,7 @@ class DmeReader {
      */
     async readSuper() {
         let r = null;
-        try { r = await this.link.read(ECU, SUPER_DID, 3000); } catch (e) { r = null; }
+        try { r = await this.side.read(ECU, SUPER_DID, 3000); } catch (e) { r = null; }
         const n = parseSuper(r);
         if (n != null) { this.superk = true; return n; }
         const busy = r && r[0] === 0x7F && (r[2] === 0x21 || r[2] === 0x78);
@@ -521,7 +603,7 @@ class DmeReader {
         for (let i = 0; i < keys.length; i += 8) {
             if (!this.on) return null;
             let r = null;
-            try { r = await this.link.readMany(ECU, keys.slice(i, i + 8).map((k) => parseInt(k, 16)), 1500); } catch (e) { r = null; }
+            try { r = await this.side.readMany(ECU, keys.slice(i, i + 8).map((k) => parseInt(k, 16)), 1500); } catch (e) { r = null; }
             if (r && r[0] === 0x7F && r[2] !== 0x21 && r[2] !== 0x78) refused = true;
             Object.assign(got, M.parseMulti(r, LEVELS));
         }
@@ -540,7 +622,7 @@ class DmeReader {
         const k = Object.keys(DIDS).filter((x) => DIDS[x].name === name)[0];
         try {
             this.singleAnswered = false;
-            const uds = await this.ask(() => this.link.read(ECU, parseInt(k, 16), 1500));
+            const uds = await this.ask(() => this.side.read(ECU, parseInt(k, 16), 1500));
             // its own reply answered: a reply, or a refusal other than busy (7F 21, 7F 78); no reply proves nothing (F268)
             this.singleAnswered = !!(uds && uds.length && !(uds[0] === 0x7F && (uds[2] === 0x21 || uds[2] === 0x78)));
             const raws = {}, got = M.parseMulti(uds, { [k]: DIDS[k] }, raws), one = got[k];
@@ -550,7 +632,7 @@ class DmeReader {
             if (!o || !this.link.physical) return null;
             // its identifier answered a moment ago: this miss stays a miss, not a value of the other source (F223)
             if (this.didAt[name] != null && Steady.now() - this.didAt[name] < PIN_MS) return null;
-            const r = await this.ask(() => this.link.physical(ECU, 0x01, [parseInt(o.obd, 16)], 1500, (u) => (u[0] === 0x41 && u[1] === parseInt(o.obd, 16)) || (u[0] === 0x7F && u[1] === 0x01)));
+            const r = await this.ask(() => this.side.physical(ECU, 0x01, [parseInt(o.obd, 16)], 1500, (u) => (u[0] === 0x41 && u[1] === parseInt(o.obd, 16)) || (u[0] === 0x7F && u[1] === 0x01)));
             const x = obdValue(o, r);
             // the OBD value stands in for the identifier on the Engine page, with its own bytes (T321)
             if (x != null) this.note([k], r, { [k]: x }, { [k]: Array.prototype.slice.call(r, 2, 2 + o.bytes) }, 'OBD ' + o.obd);
@@ -622,4 +704,4 @@ function ended(r, gen, e) {
     else if (r.o.log) r.o.log.warn('engine unit loop: ' + (e && e.message ? e.message : e));
 }
 
-module.exports = { DmeReader, Bank2Reader, BANK2, DIDS, OBD, EXTRA, parseExtra, obdValue, parseSuper, SUPER_LEN, SUPER_AT, KNOCK_SIG, KNOCK_REF, COOL, QUALITY, ECU, ECU2, GROUPS, RANGE, SINGLE_TRIES, PIN_MS, newStats, countReply };
+module.exports = { OLD_OF, DmeReader, Bank2Reader, BANK2, DIDS, OBD, EXTRA, parseExtra, obdValue, parseSuper, SUPER_LEN, SUPER_AT, KNOCK_SIG, KNOCK_REF, COOL, QUALITY, ECU, ECU2, GROUPS, RANGE, SINGLE_TRIES, PIN_MS, newStats, countReply };

@@ -245,7 +245,7 @@ mgu.run({
          * seconds without one the card shows it dim and OLD, after 15 s it is dropped (a dash); the reader asks a quiet
          * unit again. m.oldKeys: the values shown as old now, by their name in L.
          */
-        const dmeVals = new Live.Values(), dmeUnits = new Live.Units();
+        const dmeVals = new Live.Values({ oldOf: require('./dme').OLD_OF }), dmeUnits = new Live.Units();
         const PLAIN = ['intake', 'charge', 'manifold', 'kPa', 'egt', 'pedal', 'wastegate', 'wgDuty', 'knock', 'lambda', 'rail', 'wastegate2',
             'coolantTarget', 'thermostat', 'fan', 'fanRpm', 'fuelRate', 'fuelLow', 'timing'];
         const AS = { torque: 'torqueDme', boostTargetAbs: 'boostTarget', charge2: 'boost2' };
