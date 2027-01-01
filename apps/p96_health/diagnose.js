@@ -36,7 +36,7 @@ const CAPTURE_BACK = 25000, CAPTURE_AFTER = 5000, CAUGHT_MAX = 20, TESTS_MAX = 1
 const FREEZE_BACK = 30000, FREEZE_OLD = 10 * 60000, FREEZE_KEEP = 8;
 /* A line knows only the x it was learned on: further out than REACH of its spread there it is not judged, only learned. */
 const REACH = 2.5;
-const RULE = 2;                       // how a moment is judged; what an older rule kept is marked, see _load
+const RULE = 3;                       // how a moment is judged; what an older rule kept is marked, see _load
 const DRIFT_SPREADS = 2;              // a check this many of its spreads from the healthy line has moved away
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 
@@ -370,9 +370,11 @@ class Diag {
             this.A.restore(s.analyser);
             this.healthy = s.healthy && typeof s.healthy === 'object' ? s.healthy : null;
             if (s.v !== RULE) {
-                // learned by the older rule: these two compared another thing in the same line, and its counts were mostly false
-                ['boost', 'warm'].forEach((id) => { delete this.A.lines[id]; if (this.healthy) delete this.healthy[id]; });
-                this.A.fired = {};
+                // rule 1 compared another thing in two of the lines, and its counts were mostly false; until rule 3 the
+                // steering angle was read wrongly (F597), so what was learned of it is no line of this car
+                (s.v === 2 ? ['steer'] : ['boost', 'warm', 'steer']).forEach((id) => { delete this.A.lines[id]; if (this.healthy) delete this.healthy[id]; });
+                if (s.v === 2) Object.keys(this.A.fired).filter((k) => k.split('|')[0] === 'steer').forEach((k) => { delete this.A.fired[k]; });
+                else this.A.fired = {};
             }
             this.healthyAt = isNum(s.healthyAt) ? s.healthyAt : null;
             this.tests = Array.isArray(s.tests) ? s.tests.filter((x) => x && Array.isArray(x.points)) : [];
@@ -380,7 +382,7 @@ class Diag {
         const c = Keep.load(this.fs, this._file('diagnose-caught.json'), Date.now()).data;
         this.caught = c && Array.isArray(c.caught) ? c.caught.filter((x) => x && x.data && Array.isArray(x.movers)) : [];
         // kept by the older rule, which called turbo lag and a warming engine a find: shown as such, never counted
-        if (c && c.v !== RULE) this.caught.forEach((x) => { if (x.check !== 'freeze') { x.old = true; x.repeat = false; x.times = 1; } });
+        if (c && c.v !== RULE) this.caught.forEach((x) => { if (x.check !== 'freeze' && (c.v !== 2 || x.check === 'steer')) { x.old = true; x.repeat = false; x.times = 1; } });
     }
     _write(n, o) {
         if (this.demo || !this.fs || !this.dir) return;

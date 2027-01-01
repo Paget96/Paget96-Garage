@@ -74,13 +74,13 @@ const ctx = {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (iface, field, v) => { const w = watchers[iface]; if (w && w[field]) w[field].forEach((f) => f(v)); };
-const u16 = (v) => Math.round(v) & 0xFFFF;
+const swapped = (v) => require('../lib/bus').swapBytes(Math.round(v));   // as the car sends it in the field with a checksum (F597)
 let k = 0;
 function car(c, kmh, swing) {
     k++;
     send('de.bmw.infrastructure.EnvironmentalInformation', 'ExteriorTemperature', { temperatureExterior: (c + 40) * 2 });
     send('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: kmh / 0.015625 });
-    send('de.bmw.chassis.SteeringAngle', 'ActualSteeringAngleDriver', { actualValueSteeringAngleDriver: u16(swing * Math.sin(k * 1.7) / 0.04395) });
+    send('de.bmw.chassis.SteeringAngle', 'ActualSteeringAngleDriver', { actualValueSteeringAngleDriver: swapped(32767 + swing * Math.sin(k * 1.7) / 0.04395) });
     send('de.bmw.infotainment.vehicle.CDS2', 'statusLateralAccelerationMassCenter', { lateralAccelerationCentreOfGravity: Math.round(65 / 0.002) });
     send('de.bmw.infotainment.vehicle.Vehicle', 'statusDayNightChangeOver', { dayNightChangeOver: 2 });
 }

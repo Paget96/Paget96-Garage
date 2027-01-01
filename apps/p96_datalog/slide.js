@@ -58,6 +58,7 @@ const trusted = (q) => !q.spin && !(q.doubt && q.doubt.length);
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const WHEELS = ['FL', 'FR', 'RL', 'RR'];
 const MID = 32767;
+const LEARN_V = 2;                      // what learned() holds; see the constructor
 /** The forms a wheel's raw number can have: what it says as a count that is 0 when the wheel stands. */
 const FORMS = {
     plain: (x) => x,
@@ -177,9 +178,11 @@ class Quiet {
 class Slide {
     constructor(o) {
         const s = (o && o.saved) || {};
-        this.yawDir = new Direction(s.yaw); this.latDir = new Direction(s.lat);
+        // learned while the steering angle was read wrongly (F597): the directions and the ratio start again, the wheels' scale stays
+        const sure = s.v === LEARN_V;
+        this.yawDir = new Direction(sure ? s.yaw : 0); this.latDir = new Direction(sure ? s.lat : 0);
         this.scale = isNum(s.wheel) && s.wheel > 0 ? s.wheel : null; this.form = FORMS[s.form] ? s.form : 'plain';
-        this.ratios = {}; this.steerRatio = new SteerRatio(s.ratio); this.zero = new StraightZero();
+        this.ratios = {}; this.steerRatio = new SteerRatio(sure ? s.ratio : null); this.zero = new StraightZero();
         // points of a slide from before the multiplier counted a tenth
         this.list = ((o && o.list) || []).slice(-KEEP).map((q) => (q.v ? q : Object.assign({}, q, { v: SCORE_V, points: q.points * 10 })));
         this.tapes = ((o && o.tapes) || []).filter((q) => q && isNum(q.at) && Array.isArray(q.rows) && q.rows.length > 1);
@@ -191,7 +194,7 @@ class Slide {
     /** The steering ratio: this car's once learned (T415), RATIO until then. */
     get ratio() { return this.steerRatio.value || RATIO; }
     get best() { return this.list.reduce((a, s) => (trusted(s) && (!a || s.points > a.points) ? s : a), null); }
-    learned() { return { yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale, form: this.form, ratio: this.steerRatio.value }; }
+    learned() { return { v: LEARN_V, yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale, form: this.form, ratio: this.steerRatio.value }; }
 
     /** The clock was set: the slide going on is thrown away, the next sample starts a new count. */
     cut() { this.zero.win = null; this.live = null; this.tapeLive = null; this.recent.length = 0; this.t = null; this.yawAt = null; this.gapT = -Infinity; this.win = null; }

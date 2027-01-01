@@ -332,7 +332,7 @@ class Model {
         if (!this.demo) {
             this.demo = new Demo(7, t, null, car);
             this.demoLog = new RunLog({ file: null, length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, window: () => this.ownWindow(), air: () => this.v, onLaunch: (x) => this.lights.launch(x) });
-            this.demoSlide = new Slide({ saved: { yaw: 1, lat: 1, wheel: 0.0625 } });
+            this.demoSlide = new Slide({ saved: { v: 2, yaw: 1, lat: 1, wheel: 0.0625 } });
             this.demoDyno = new PullLog({ file: null, air: () => this.v });
             // two made up stops, so the Brakes page shows what it does (the demo is marked DEMO)
             const st = BR.starts(!!U.of(this.setting('units')).miles);

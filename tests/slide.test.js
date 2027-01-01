@@ -65,7 +65,7 @@ const wetDrift = (s, t0, secs, o) => {
     return drive(s, t0, secs, Object.assign({ kmh: 30, beta: beta, r: () => r, steer: steer }, o));
 };
 test('a drift does not turn a saved yaw direction round (F300)', () => {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     wetDrift(s, 0, 8);
     assert.strictEqual(s.learned().yaw, 1, 'counter-steer voted the sign round');
     assert.strictEqual(s.learned().lat, 1);
@@ -92,7 +92,7 @@ test('a quiet signal is gone only after 2 s through a change of turn, and back w
 });
 
 test('the yaw sensor\'s own error is learned while standing', () => {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     for (let t = 0; t < 10000; t += 50) s.feed(t, { speed: 0, yaw: 1.2, gLat: 0.01, steer: 0 });
     assert(Math.abs(s.bias - 1.2) < 0.05);
     const worst = drive(s, 10000, 10, { kmh: 100, bias: 1.2, r: () => 0, beta: () => 0, steer: () => 0, check: true });
@@ -100,14 +100,14 @@ test('the yaw sensor\'s own error is learned while standing', () => {
 });
 
 test('a g sensor that reads 0.6 g while standing', () => {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     for (let t = 0; t < 10000; t += 50) s.feed(t, { speed: 0, yaw: 0, gLat: 0.6, steer: 0 });
     for (let t = 10000; t < 20000; t += 50) s.feed(t, { speed: 80, yaw: 0, gLat: 0.6, steer: 0 });
     assert(Math.abs(s.now.angle) < 0.5, 'now ' + s.now.angle); assert.strictEqual(s.list.length, 0);
 });
 
 test('a long slide with a sensor that is a little off does not wander away', () => {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } }), v = 50 / 3.6, b = 35, r = 30;
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } }), v = 50 / 3.6, b = 35, r = 30;
     const beta = (t) => b * Math.min(1, t), steer = (t) => (Math.atan((-v * Math.tan(beta(t) * RAD) + 1.42 * r * RAD) / v) + r * RAD * v * 0.0062) * RATIO / RAD;
     drive(s, 0, 30, { kmh: 50, bias: 0.7, beta: beta, r: () => r, steer: steer });
     assert(Math.abs(s.now.angle - b) < 7, 'now ' + s.now.angle);
@@ -115,7 +115,7 @@ test('a long slide with a sensor that is a little off does not wander away', () 
 });
 
 test('a missing signal shows nothing instead of an old angle', () => {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     s.feed(0, { speed: 50, yaw: 0, gLat: 0, steer: 0 }); s.feed(50, { speed: 50, yaw: 0, gLat: 0, steer: 0 });
     assert(s.now);
     s.feed(100, { speed: 50, yaw: undefined, gLat: 0, steer: 0 });
@@ -141,6 +141,9 @@ test('wheel speeds: the scale from straight steady driving at different speeds, 
     assert.strictEqual(c.wheels(odd(0)).FL, 0, 'standing is 0, not a speed');
     assert(Math.abs(c.wheels(odd(90)).RR - 90) < 0.5);
     assert(Math.abs(new Slide({ saved: c.learned() }).wheels(odd(90)).RR - 90) < 0.5, 'the form is kept with the scale');
+    // learned while the steering angle was read wrongly (F597): the directions and the ratio start again, the wheels stay
+    const older = new Slide({ saved: { yaw: -1, lat: 1, ratio: 14, wheel: c.learned().wheel, form: c.learned().form } });
+    assert(!older.ready && older.ratio === RATIO, 'taught by a wrong steering angle'); assert(Math.abs(older.wheels(odd(90)).RR - 90) < 0.5);
 });
 
 test('start lights: five reds, a wait, green; the response split into you and the car', () => {
@@ -240,7 +243,7 @@ test('a waggle of the nose across 10 degrees is no change of side (F246)', () =>
 
 test('a turn rate at the end of its scale ends the slide as a spin (F246)', () => {
     [163.835, -163.84].forEach((top) => {
-        const s = new Slide({ saved: { yaw: 1, lat: 1 } }), v = 60 / 3.6, way = Math.sign(top);
+        const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } }), v = 60 / 3.6, way = Math.sign(top);
         const beta = (t) => way * 30 * Math.min(1, t), r = (t) => (t < 3 ? way * 28 : top);
         const steer = (t) => (Math.atan((-v * Math.tan(beta(t) * RAD) + 1.42 * way * 28 * RAD) / v) + way * 28 * RAD * v * 0.0062) * RATIO / RAD;
         drive(s, 0, 2.9, { kmh: 60, beta: beta, r: r, steer: steer });
@@ -254,7 +257,7 @@ test('a turn rate at the end of its scale ends the slide as a spin (F246)', () =
 test('straight driving with a noisy, biased yaw and g sensor and a wavering steering wheel shows no slide (F246)', () => {
     let seed = 7;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     let worst = 0;
     for (let t = 0; t < 60000; t += 20) {
         s.feed(t, { speed: 80 + 2 * rnd(), yaw: 0.8 + 3 * rnd(), gLat: 0.02 + 0.06 * rnd(), steer: 4 * rnd() });
@@ -268,7 +271,7 @@ test('straight driving with a noisy, biased yaw and g sensor and a wavering stee
  * arriving at yawAt(ms); gapAt: ms after the straight with no sample at all for 400 ms (the app held up).
  */
 function doubtRun(yawAt, gapAt) {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } }), v = 60 / 3.6;
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } }), v = 60 / 3.6;
     drive(s, 0, 4, { kmh: 60, r: () => 0, beta: () => 0, steer: () => 0, yawAt: yawAt });
     const t1 = 4000 + (gapAt ? 400 : 0);
     const beta = (t) => (t < 1 ? 30 * t * t * (3 - 2 * t) : t < 4 ? 30 : t < 5 ? 30 * (1 - (t - 4) * (t - 4) * (3 - 2 * (t - 4))) : 0);
@@ -314,7 +317,7 @@ const slowCorners = (s, t0, secs, k, o) => {
     return drive(s, t0, secs, { kmh: 30, r: r, beta: (t) => grip(r(t), 30).beta, steer: (t) => grip(r(t), 30).steer / RATIO * k + (p.zero || 0), check: p.check });
 };
 test('T415: the steering ratio is learned from gentle corners both ways, kept, and its wheel offset cancels', () => {
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     assert.strictEqual(s.ratio, RATIO); assert.strictEqual(s.learned().ratio, null);
     slowCorners(s, 0, 90, 12, { zero: 2 });
     assert(s.learned().ratio, 'not learned'); assert(Math.abs(s.ratio / 12 - 1) < 0.03, 'ratio ' + s.ratio);
@@ -323,39 +326,39 @@ test('T415: the steering ratio is learned from gentle corners both ways, kept, a
     assert(worst < 2.5, 'off by ' + worst); assert.strictEqual(s.list.length, 0, 'no slide');
 });
 test('T415: corners one way only, a slide, or a saved ratio out of range teach no ratio', () => {
-    const one = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const one = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     slowCorners(one, 0, 90, 12, { way: 1 });
     assert.strictEqual(one.learned().ratio, null); assert.strictEqual(one.ratio, RATIO);
-    const kept = new Slide({ saved: { yaw: 1, lat: 1, ratio: 14 } });
+    const kept = new Slide({ saved: { v: 2, yaw: 1, lat: 1, ratio: 14 } });
     wetDrift(kept, 0, 30);
     assert.strictEqual(kept.ratio, 14, 'a drift moved it');
     assert.strictEqual(kept.steerRatio.moments.length, 0, 'a drift gave a moment');
-    assert.strictEqual(new Slide({ saved: { yaw: 1, lat: 1, ratio: 40 } }).ratio, RATIO);
+    assert.strictEqual(new Slide({ saved: { v: 2, yaw: 1, lat: 1, ratio: 40 } }).ratio, RATIO);
 });
 
 test('T415: the yaw sensor\'s zero is trimmed on a straight, a sloped one too, not by a long gentle bend, not from far off', () => {
     let seed = 11;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
     // the app started on the move: no stop to read the zero, the sensor reads 0.6 degrees a second too much
-    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const s = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     for (let t = 0; t < 120000; t += 20) s.feed(t, { speed: 100 + rnd(), yaw: 0.6 + 0.6 * rnd(), gLat: 0.02 * rnd(), steer: 2 * rnd() });
     assert(Math.abs(s.bias - 0.6) < 0.08, 'bias ' + s.bias);
     const worst = drive(s, 120000, 10, { kmh: 100, bias: 0.6, r: () => 0, beta: () => 0, steer: () => 0, check: true });
     assert(worst < 0.5, 'off by ' + worst);
     // a road that slopes 2.5 % to its edge: the g sensor reads 0.025 g on the straight, the zero is still the sensor's
-    const slope = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const slope = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     for (let t = 0; t < 120000; t += 20) slope.feed(t, { speed: 100, yaw: -0.4 + 0.4 * rnd(), gLat: 0.025 + 0.01 * rnd(), steer: 1 });
     assert(Math.abs(slope.bias + 0.4) < 0.06, 'bias ' + slope.bias);
     // a motorway bend of 0.8 degrees a second for a minute: a true turn, its g says so, the zero stays
-    const bend = new Slide({ saved: { yaw: 1, lat: 1 } }), g = grip(0.8, 90);
+    const bend = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } }), g = grip(0.8, 90);
     drive(bend, 0, 60, { kmh: 90, r: () => 0.8, beta: () => g.beta, steer: () => g.steer });
     assert(Math.abs(bend.bias) < 0.05, 'bias ' + bend.bias);
     // 2 degrees a second off is more than a trim: left for the next stop
-    const far = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const far = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     drive(far, 0, 20, { kmh: 100, bias: 2, r: () => 0, beta: () => 0, steer: () => 0 });
     assert.strictEqual(far.bias, 0);
     // in a slide nothing is trimmed
-    const slid = new Slide({ saved: { yaw: 1, lat: 1 } });
+    const slid = new Slide({ saved: { v: 2, yaw: 1, lat: 1 } });
     wetDrift(slid, 0, 10);
     assert.strictEqual(slid.bias, 0);
 });

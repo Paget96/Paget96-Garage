@@ -71,9 +71,9 @@ mgu.run({
         // Settings, Send a report (lib/report.js), with the engine as found on this car
         // and a short self-test (selftest.js, T246): the engine unit's requests and answers, how long ago each signal came
         // the log to the phone takes the Car facts file with it (a missing file is skipped)
-        let pedalLines = () => [];
+        let busLines = () => [];
         m.report = Report.forApp(ctx, { files: () => [require('path').join(ctx.dataDir, 'carfacts.txt')], engineFacts: () => (detector ? detector.facts : engineStore.get()),
-            details: () => pedalLines().concat(require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, revLag: revLag, facts: m.facts ? m.facts.facts : null, now: Steady.now() })) });
+            details: () => busLines().concat(require('./selftest').lines({ demo: m.isDemo(), dme: dme, bank2: bank2, link: link, live: L, tyres: tyresSub, toLearn: toLearn, speedRate: speedRate, revLag: revLag, facts: m.facts ? m.facts.facts : null, now: Steady.now() })) });
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
@@ -113,7 +113,7 @@ mgu.run({
         // what the car sends on its own (lib/bus.js); sideways and forward g come with the car object (accel), the outside
         // air with the watch above, so they are not watched twice (F111: each needs its app.json signals entry)
         const bus = Bus.start(ctx, log, ['pedal', 'boost', 'steer']);
-        pedalLines = bus.pedalLines;
+        busLines = () => bus.pedalLines().concat(bus.steerLines());
         let pedalBus = false;   // L.pedal came from the bus: gone with it, never a last number kept
         // the car's boost is read before the throttle: its spike when the throttle snaps shut is held off (maths.js BoostGate, T241)
         const boostGate = new BoostGate();

@@ -112,6 +112,14 @@ t('the made-up drive: the fault found each time, the boost first, kept, Freeze, 
         const E2 = new DG.Diag({ fs, dir });
         assert.ok(E2.tests.length === 2 && E2.caught.length === E.caught.length && Object.keys(E2.A.lines).length >= 3 && E2.healthyAt === tm);
         assert.ok(E.caught.length <= DG.CAUGHT_MAX);
+        // kept by rule 2, with the steering angle read wrongly (F597): only what was learned of the steering goes
+        const old = JSON.parse(fs.readFileSync(path.join(dir, 'diagnose.json'), 'utf8'));
+        assert.ok(old.analyser.lines.steer && old.healthy.steer && old.analyser.lines.boost, 'the drive teaches the steering too');
+        old.v = 2; old.analyser.fired['steer|40 km/h'] = 3;
+        fs.writeFileSync(path.join(dir, 'diagnose.json'), JSON.stringify(old));
+        const E4 = new DG.Diag({ fs, dir });
+        assert.ok(!E4.A.lines.steer && !E4.healthy.steer && !('steer|40 km/h' in E4.A.fired), 'the steering starts again');
+        assert.ok(E4.A.lines.boost && E4.healthy.boost && Object.keys(E4.A.fired).length >= 1 && E4.caught.every((x) => !x.old), 'the rest stays');
         fs.writeFileSync(path.join(dir, 'diagnose.json'), '{ not json');
         fs.writeFileSync(path.join(dir, 'diagnose.json.bak'), 'nor this');
         const E3 = new DG.Diag({ fs, dir });
