@@ -48,6 +48,11 @@ function stateOf(v) {
     if (/STOP$/.test(s)) return 'stop';
     return 'unknown';
 }
+/**
+ * A metadata value's text. The car wraps it in an object that names its kind ({ stringValue: 'A song' }; a G30's log of
+ * 2026-12-31 has TITLE:object, F593), some send the text itself. A wrapped number, a picture's bytes or null is no text.
+ */
+const inner = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? (typeof v.stringValue === 'string' ? v.stringValue : typeof v.value === 'string' ? v.value : null) : v);
 const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, MAX_TEXT) : '');
 /** currentItemMetadata to { title, artist, album, cover }; the keys may come as numbers or as names. */
 function metaOf(v) {
@@ -56,7 +61,7 @@ function metaOf(v) {
     list.forEach((it) => {
         if (!it || typeof it !== 'object') return;
         const k = isNum(it.key) ? KEY[it.key] : typeof it.key === 'string' ? it.key.toUpperCase().replace(/^METADATA_KEY_|^KEY_/, '') : null;
-        if (k && !(k in o)) o[k] = it.value;
+        if (k && !(k in o)) o[k] = inner(it.value);
     });
     const cover = text(o.COVER_FILE);
     return { title: text(o.TITLE), artist: text(o.ARTIST) || text(o.ALBUM_ARTIST), album: text(o.ALBUM), cover: cover.charAt(0) === '/' ? cover : '' };
@@ -86,11 +91,16 @@ function coloursOf(m) {
     return [hsl(a, 0.7, 0.5), hsl(b, 0.65, 0.45)];
 }
 
+/** A value's kind for the log; an object with its field names and their kinds: the field is where the text stands (F593). */
+function kindIn(v) {
+    if (!v || typeof v !== 'object') return typeof v;
+    return 'object{' + Object.keys(v).slice(0, 4).map((k) => k.slice(0, 24) + ':' + typeof v[k]).join(',') + '}';
+}
 /** What a first currentItemMetadata looked like, for the log: its keys and kinds, never a title or an artist (F586). */
 function shapeOf(v) {
     const list = Array.isArray(v) ? v : v && Array.isArray(v.items) ? v.items : v && Array.isArray(v.metadata) ? v.metadata : null;
     if (!list) return v && typeof v === 'object' ? 'no list, fields ' + Object.keys(v).slice(0, 12).join(' ') : 'no list, ' + (v === null ? 'null' : typeof v);
-    return list.length + ' entries, keys ' + list.slice(0, 20).map((it) => (it && typeof it === 'object' ? String(it.key).slice(0, 40) + ':' + typeof it.value : typeof it)).join(' ');
+    return list.length + ' entries, keys ' + list.slice(0, 20).map((it) => (it && typeof it === 'object' ? String(it.key).slice(0, 40) + ':' + kindIn(it.value) : typeof it)).join(' ');
 }
 const FRESH_MS = 5000;         // a source that spoke this lately is there, whatever its provider says (F586)
 

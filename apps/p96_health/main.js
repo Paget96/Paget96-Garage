@@ -471,7 +471,7 @@ mgu.run({
                     p.dtcs.forEach((d) => u.dtcs.push(d));
                     units.set(addr, u);
                 });
-                const fm = await link.readMemory('fault', 0x0D);
+                const fm = await link.readMemory('fault', M.FAULT_MASK);
                 take(fm, 'fault');
                 // a unit that was busy, or silent though the last scan read it, is asked once more on its own; one that has
                 // no such memory (11, 12) is not
@@ -482,7 +482,7 @@ mgu.run({
                     for (const a of again.slice(0, Math.max(6, (must || []).length))) {
                         if (!shown) break;
                         try {
-                            const r = await link.readFaultsOf(a, 0x0D);
+                            const r = await link.readFaultsOf(a, M.FAULT_MASK);
                             if (r) take({ params: fm.params, replies: new Map([[a, r]]) }, 'fault');
                         } catch (e) { log.warn('fault memory of ' + a.toString(16) + ': ' + e); }
                     }
@@ -1489,7 +1489,9 @@ mgu.run({
         // and the page's own report (faults, battery, service, tyres) in the issue, the same lines Share shows (I46)
         V.report = Report.forApp(ctx, { vin: () => (/^[A-HJ-NPR-Z0-9]{17}$/.test(P.carKey || '') ? P.carKey : null),
             details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1)
-                .concat(M.codeLines(S.units, T.known), M.scanLine(P.lastScan), M.clearLines(P.lastClear), diag.lines(), RC.lines(recorder.list), IDS.missing(caps()), IDS.lines(caps().idents))) });
+                .concat(M.codeLines(S.units, T.known), M.scanLine(P.lastScan), M.clearLines(P.lastClear), diag.lines(), RC.lines(recorder.list), IDS.missing(caps()), IDS.lines(caps().idents))),
+            // the whole log's file holds every fault with its words: the report names the first six only (F594)
+            whole: () => (!S || S.demo ? null : M.faultLines(S.units, (c, a) => T.faultShort(c, false, a), P.seen)) });
         let S = null;
         /*
          * The PIN lock (lib/pin.js, T264): off until the driver sets a PIN in Settings. Locked, the three things Health
@@ -1509,7 +1511,7 @@ mgu.run({
             try { fs.mkdirSync(dir); } catch (e) { if (e.code !== 'EEXIST') throw e; }
             const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 16);
             // flushed to the disk before the rename, so a power cut keeps the whole report or none (T732, F402)
-            Durable.writeWhole(path.join(dir, 'health-' + stamp + '.txt'), [S.report].concat(M.codeLines(S.units, T.known)).join('\n') + '\n', { fs: fs });
+            Durable.writeWhole(path.join(dir, 'health-' + stamp + '.txt'), [S.report, ''].concat(M.faultLines(S.units, (c, a) => T.faultShort(c, false, a), P.seen)).join('\n') + '\n', { fs: fs });
             Durable.writeWhole(path.join(dir, 'scan-' + stamp + '.json'), JSON.stringify(S.units || []), { fs: fs });
             const files = fs.readdirSync(dir);
             M.oldReports(files, 20).forEach((f) => { try { fs.unlinkSync(path.join(dir, f)); } catch (e) { log.warn('old report ' + f + ': ' + e.message); } });

@@ -35,13 +35,18 @@ function plays(v) {
     if (num(v)) return v === 1 || v === 4 || v === 5;
     return /FAST_?FORWARD|FFWD|FAST_?BACKWARD|FBWD|REWIND|PLAY$/.test(String(v === null || v === undefined ? '' : v).toUpperCase());
 }
+/**
+ * A metadata value's text. The car wraps it in an object that names its kind ({ stringValue: 'A song' }; a G30's log of
+ * 2026-12-31 has TITLE:object, F593), some send the text itself. A wrapped number, a picture's bytes or null is no text.
+ */
+const inner = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? (typeof v.stringValue === 'string' ? v.stringValue : typeof v.value === 'string' ? v.value : null) : v);
 const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, MAX_TEXT) : '');
 function metaOf(v) {
     const list = Array.isArray(v) ? v : v && Array.isArray(v.items) ? v.items : v && Array.isArray(v.metadata) ? v.metadata : [], o = {};
     list.forEach((it) => {
         if (!it || typeof it !== 'object') return;
         const k = num(it.key) ? KEY[it.key] : typeof it.key === 'string' ? it.key.toUpperCase().replace(/^METADATA_KEY_|^KEY_/, '') : null;
-        if (k && !(k in o)) o[k] = it.value;
+        if (k && !(k in o)) o[k] = inner(it.value);
     });
     return { title: text(o.TITLE), artist: text(o.ARTIST) || text(o.ALBUM_ARTIST) };
 }

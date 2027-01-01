@@ -91,6 +91,13 @@ function faultCost(d) {
 
 /* ---------- fault replies ---------- */
 
+/*
+ * What a fault memory is asked for (19 02): pending (bit 2) and confirmed (bit 3), as BMW's own teleservice asks. With
+ * bit 0 (a test fails at this moment) in it, units also list tests they never took as a fault: the gateway names every
+ * bus and FlexRay branch a car does not have. A G30 showed 21 faults that way, other tools its 4 (F592).
+ */
+const FAULT_MASK = 0x0C;
+
 const hex6 = (n) => ('000000' + (n >>> 0).toString(16).toUpperCase()).slice(-6);
 
 /**
@@ -391,10 +398,18 @@ function addScan(log, scan) {
         if (f.events.length > 40) f.events.splice(0, f.events.length - 40);
         added.push({ key: key, kind: kind, code: f.code, addr: f.addr, mem: f.mem, t: scan.at });
     };
+    // entries an earlier version kept though no unit had stored them (FAULT_MASK, F592) go without a word: they were no faults
+    const forget = (key) => {
+        const f = log.faults[key];
+        if (!f || f.mem === 'perm' || typeof f.status !== 'number' || (f.status & FAULT_MASK)) return;
+        delete log.faults[key]; before.delete(key);
+    };
+    Array.from(before).forEach(forget);
     (scan.units || []).forEach((u) => u.dtcs.forEach((d) => {
         if (d.mem === 'info') return;                // info memory entries are notes, not faults: no history
         const key = fkey(u.addr, d);
         now.add(key);
+        forget(key);
         let f = log.faults[key];
         if (!f) {
             f = log.faults[key] = { addr: u.addr, code: d.code, mem: d.mem || 'fault', events: [], status: d.status };
@@ -446,6 +461,22 @@ function codeLines(units, known) {
         if (u.read === false) parts.push('fault memory not read');
         return parts.length ? hex2(u.addr) + ' ' + unitName(u.addr) + ': ' + parts.join('; ') : null;
     }).filter(Boolean);
+}
+/**
+ * Every entry of every unit, a line each, with its words: for the saved report and the whole log's file, where nothing
+ * has to fit (F594). textOf(code, addr): its short words or ''; seen: { code: { count } }.
+ * "10 Gateway: 801C76 Routing not clear, active, seen 6 times".
+ */
+function faultLines(units, textOf, seen) {
+    const all = ['fault', 'perm', 'info'].reduce((a, m) => a.concat(listOf(units, m)), []);
+    const out = all.map((d) => {
+        const words = (textOf && textOf(d.code, d.addr)) || '', n = seen && seen[d.code] ? seen[d.code].count : 0;
+        return hex2(d.addr) + ' ' + unitName(d.addr) + ': ' + d.code + (words && words !== 'Fault ' + d.code ? ' ' + words : '') + ', ' +
+            (d.mem === 'perm' ? 'permanent' : d.mem === 'info' ? 'info memory, not a fault' : isNote(d) ? 'a note, not a fault' : faultState(d.status)) +
+            (d.mem === 'fault' ? ', status ' + hex2(d.status & 0xFF) : '') + (n && !isNote(d) ? ', seen ' + (n === 1 ? 'once' : n + ' times') : '');
+    });
+    (units || []).forEach((u) => { if (u.read === false) out.push(hex2(u.addr) + ' ' + unitName(u.addr) + ': fault memory not read'); });
+    return out;
 }
 /**
  * One line for the Faults page from addScan's events: what is new and what is gone since the previous scan, or ''
@@ -1625,7 +1656,7 @@ module.exports = {
     derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE, HEADUNIT_PAGE, SELFCHECK_PAGE, ZF_PAGE, COMFORT_PAGE, HUNTER_PAGE, RULES_PAGE, DIAG_PAGE, RECORDER_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, frameField, contextRows, contextTrend, didRange, logDone, doneLine, LOG_MAX, ODO_PID, ODO_REFUSED, ODO_LIVE_MS, ODO_SOURCES, kmPerYear, KM_YEAR_GUESS, KM_YEAR_MIN_DAYS, yearLine, parseOdometer, parseClusterOdometer, odoOrder, odoReading, MODS, logMod, modsFitted, modLine, baselineOf, baselineDiff, BASE_SCORE, BASE_VOLTS, dayMonthYear, byUnit, listOf, CAR_SPOTS, CAR_LABELS, carMarks, spreadLabels, TEMP_BANDS, tempState,
     kmStale, KM_STALE_MS, TYRE_SETS, TYRE_FIELDS, TYRE_AXLES, tyreSetsOf, tyreStep, tyreSet, tyreSizeText, tyreSetText,
-    fkey, addScan, oldReports, scanSummary, clearResult, clearLines, clearStop, IGN_ON, scanLine, carStateWord, clearedWhat, noWords, codeLines, markCleared, historyRows, EVENT_WORDS,
+    fkey, addScan, oldReports, scanSummary, clearResult, clearLines, clearStop, IGN_ON, scanLine, carStateWord, clearedWhat, noWords, codeLines, faultLines, FAULT_MASK, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, dueMonth, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, engineKnownOff, engineKmSince, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,

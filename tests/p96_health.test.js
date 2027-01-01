@@ -65,6 +65,34 @@ test('fault replies: a unit that ignores the mask lists every code it knows; onl
     const r = M.parseDtcReply([0x59, 0x02, 0xFF, 1, 2, 3, 0x50, 1, 2, 4, 0x40, 1, 2, 5, 0x2F, 1, 2, 6, 0x08], [0x02, 0x0D], 'fault');
     assert.deepStrictEqual(r.dtcs.map((d) => d.code), ['010205', '010206']);
 });
+test('fault memory: only what a unit took as a fault is asked for and counted, as the car\'s own teleservice does (F592)', () => {
+    assert.strictEqual(M.FAULT_MASK, 0x0C);
+    // a gateway: a test that fails now and was never pending or confirmed, a confirmed one, a pending one
+    const r = M.parseDtcReply([0x59, 0x02, 0xFF, 0x80, 0x1C, 0x76, 0x21, 0xCD, 0x04, 0x0A, 0x01, 0x80, 0x41, 0x36, 0x04, 0xD1, 0xC6, 0x04, 0x2F], [0x02, M.FAULT_MASK], 'fault');
+    assert.deepStrictEqual(r.dtcs.map((d) => d.code), ['804136', 'D1C604']);
+    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    assert.ok(/readMemory\('fault', M\.FAULT_MASK\)/.test(src) && /readFaultsOf\(a, M\.FAULT_MASK\)/.test(src), 'both reads ask the same');
+});
+test('fault history: what an older version kept though no unit stored it goes without a word (F592)', () => {
+    const f = (code, status) => ({ addr: 0x10, code: code, mem: 'fault', status: status, events: [{ t: 1, km: null, kind: 'first' }] });
+    const log = { faults: { '16:CD040A:fault': f('CD040A', 0x21), '16:801C76:fault': f('801C76', 0x01), '16:CD0487:fault': f('CD0487', 0x08) },
+        last: ['16:CD040A:fault', '16:801C76:fault', '16:CD0487:fault'], units: [0x10], lastAt: 1 };
+    const added = M.addScan(log, { at: 2, units: [{ addr: 0x10, read: true, dtcs: [{ code: '801C76', status: 0x09, mem: 'fault' }] }] });
+    assert.deepStrictEqual(added.map((e) => e.code + ' ' + e.kind), ['801C76 first', 'CD0487 gone'], 'the one now stored is new, the real one is gone, the other says nothing');
+    assert.ok(!log.faults['16:CD040A:fault']);
+    assert.strictEqual(log.last.length, 1);
+});
+test('every fault as a line with its words, for the saved report and the whole log (F594)', () => {
+    const many = []; for (let i = 0; i < 40; i++) many.push({ code: 'CD04' + (16 + i).toString(16).toUpperCase(), status: 0x08, mem: 'fault' });
+    const L = M.faultLines([{ addr: 0x10, dtcs: many.concat([{ code: '801C76', status: 0x0D, mem: 'fault' }, { code: '801C77', status: 0x0D, mem: 'fault' }]) },
+        { addr: 0x12, read: false, dtcs: [{ code: 'P0420', status: 8, mem: 'perm' }, { code: '100104', status: 8, mem: 'info' }] }],
+    (c) => (c === '801C76' ? 'Routing not clear' : 'Fault ' + c), { '801C76': { count: 6 } });
+    assert.strictEqual(L.length, 45, 'nothing left out');
+    assert.strictEqual(L[0], '10 ' + M.unitName(0x10) + ': 801C76 Routing not clear, active, status 0D, seen 6 times');
+    assert.ok(L.some((x) => /801C77, a note, not a fault/.test(x)) && L.some((x) => /P0420, permanent$/.test(x)) && L.some((x) => /100104, info memory/.test(x)));
+    assert.ok(/fault memory not read$/.test(L[44]));
+    assert.deepStrictEqual(M.faultLines(null), []);
+});
 test('km: the speed is re-read every second, the car sends it only when it changes (F315)', () => {
     // main.js needs the head unit to start, so its watch options are read from the source
     const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');

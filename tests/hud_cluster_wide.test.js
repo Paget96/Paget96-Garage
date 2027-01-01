@@ -69,9 +69,9 @@ console.log('ok   cluster map: the layouts file');
 /* ---- the equalizer ---- */
 // the car's answers read as Standby reads them
 [1, 2, 3, 0, 4, 5, 9, null, 'PLAYER_STATE_PLAY', 'PLAYER_STATE_PAUSE', 'STOP', 'FAST_FORWARD', { value: 1 }, { value: 3 }, 'x'].forEach((v) => assert.strictEqual(MU.plays(v), NP.isPlaying(NP.stateOf(v)), JSON.stringify(v)));
-[[{ key: 3, value: 'A\u0001b' }, { key: 5, value: ' c ' }], { items: [{ key: 'METADATA_KEY_TITLE', value: 't' }, { key: 9, value: 'aa' }] }, null, 'x', [{ key: 3, value: 7 }], { metadata: [{ key: 'KEY_ARTIST', value: 'q' }] }].forEach((v) => { const a = MU.metaOf(v), b = NP.metaOf(v); assert.deepStrictEqual([a.title, a.artist], [b.title, b.artist]); });
+[[{ key: 3, value: 'A\u0001b' }, { key: 5, value: ' c ' }], { items: [{ key: 'METADATA_KEY_TITLE', value: 't' }, { key: 9, value: 'aa' }] }, null, 'x', [{ key: 3, value: 7 }], { metadata: [{ key: 'KEY_ARTIST', value: 'q' }] }, [{ key: 'TITLE', value: { stringValue: 'w' } }, { key: 'ARTIST', value: { intValue: 2 } }]].forEach((v) => { const a = MU.metaOf(v), b = NP.metaOf(v); assert.deepStrictEqual([a.title, a.artist], [b.title, b.artist]); });
 [{ elapsed: 5, total: 0 }, { elapsed: -1, total: 9 }, null, { elapsed: 1e12, total: 5 }].forEach((v) => assert.deepStrictEqual(MU.timeOf(v), NP.timeOf(v)));
-assert.deepStrictEqual(MU.SOURCES, NP.SOURCES); assert.strictEqual(MU.IFACE, NP.IFACE);
+assert.strictEqual(MU.metaOf([{ key: 'TITLE', value: { stringValue: 'w' } }]).title, 'w'); assert.deepStrictEqual(MU.SOURCES, NP.SOURCES); assert.strictEqual(MU.IFACE, NP.IFACE);
 {
     const m = new MU.Music(); let t = 1000; const h = m.handlers('CarPlayMedia', () => t), all = () => true;
     assert.strictEqual(m.frame(t, all), null); h.playerState(1); assert.strictEqual(m.frame(t, all), null, 'no name, no song');

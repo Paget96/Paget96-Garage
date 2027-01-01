@@ -740,6 +740,11 @@ test('now playing: metadata by number or by name, the time in ms, the play state
     assert.deepStrictEqual(NP.metaOf([{ key: 3, value: 'Song' }, { key: 5, value: '' }, { key: 9, value: 'Band' }, { key: 7, value: 'LP' }, { key: 17, value: '/tmp/c.jpg' }]),
         { title: 'Song', artist: 'Band', album: 'LP', cover: '/tmp/c.jpg' });
     assert.deepStrictEqual(NP.metaOf([{ key: 'TITLE', value: 'A\u0000B' }, { key: 'COVER_FILE', value: 'relative.jpg' }]), { title: 'A B', artist: '', album: '', cover: '' });
+    // as the car sends it: each text wrapped in an object that names its kind (F593)
+    const w = (s) => ({ stringValue: s });
+    assert.deepStrictEqual(NP.metaOf([{ key: 'ARTIST', value: w('Band') }, { key: 'TITLE', value: w('Song') }, { key: 'COVER_FILE', value: w('/tmp/c.jpg') }]),
+        { title: 'Song', artist: 'Band', album: '', cover: '/tmp/c.jpg' });
+    assert.strictEqual(NP.metaOf([{ key: 'TITLE', value: { intValue: 7 } }, { key: 'ARTIST', value: {} }]).title, '');
     assert.deepStrictEqual(NP.metaOf(null), { title: '', artist: '', album: '', cover: '' });
     assert.deepStrictEqual(NP.timeOf({ elapsed: 61000, total: 0 }), { elapsed: 61000, total: null }, 'a stream has no length');
     assert.deepStrictEqual(NP.timeOf({ elapsed: -1, total: 'x' }), { elapsed: null, total: null });
@@ -774,6 +779,8 @@ test('now playing: the source that played last shows, its time runs on while it 
     assert.strictEqual(p2.shown(6000, () => true).title, 'Another');
     assert.strictEqual(lines.length, 3, lines.join(' | '));
     assert.ok(/CarPlayMedia: metadata nothing in it \(0 entries/.test(lines[0]) && /CarPlayMedia: there, state play$/.test(lines[1]) && /metadata read \(1 entries, keys 3:string\)/.test(lines[2]), lines.join(' | '));
+    p2.handlers('ExternalDeviceBtA', () => u).currentItemMetadata([{ key: 'TITLE', value: { text: 'Secret song' } }]);
+    assert.ok(/keys TITLE:object\{text:string\}\)/.test(lines[3]), 'a kind not known yet names its field: ' + lines[3]);
     assert.ok(!/Secret|Another/.test(lines.join()), 'no title in the log');
     assert.deepStrictEqual(NP.coloursOf({ album: 'X', artist: 'Y' }), NP.coloursOf({ album: 'X', artist: 'Y' }), 'the same colours for the same album');
     assert.ok(/^#[0-9a-f]{6}$/.test(NP.coloursOf({ title: '' })[0]));
