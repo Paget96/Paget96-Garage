@@ -67,5 +67,59 @@ test('a long Settings list: the entry after the chosen one always shows whole, s
     }
     UI.setUp(null);
 });
+/* One < (owner 2027-01-02): a press goes back one level (a group's list to the main menu, the main menu out of the app),
+ * held it leaves the app from anywhere. */
+function app() {
+    const s = { left: 0, up: 0, page: 1, mode: 'main', rec: null };
+    const groups = [{ name: 'Now', icon: 'gauge', pages: [[0, 'Now']] }, { name: 'Gauges', icon: 'cockpit', pages: [[1, 'Cockpit'], [2, 'Boost']] }, { name: 'More', icon: 'list', pages: [[3, 'Log']] }];
+    UI.setBack(() => { s.left++; });
+    UI.look.railUp = false;
+    UI.look.tabFn = (i) => {
+        const v = UI.menuPick(null, i);
+        if (v === 'help' || v === 'settings') s.mode = v; else if (typeof v === 'number' && v >= 0) { s.page = v; s.mode = 'main'; }
+    };
+    s.draw = () => {
+        const r = s.rec = new Recorder(UI.W, UI.H); r.place = { full: true }; r._extra = 190;
+        UI.background(r);
+        UI.groupMenu(groups, s.page, s.mode, { extraIn: 'More' });
+        if (s.mode !== 'main') { UI.setUp(() => { s.up++; s.mode = 'main'; }, 'Settings'); UI.setSubRail([{ n: 'Display', icon: 'info' }, { n: 'About', icon: 'info' }], 0, () => {}); }
+        UI.title(r, 'TEST'); UI.header(r, {});
+        return r;
+    };
+    s.back = () => { const t = s.draw().targets.filter((q) => q.key === 'p96back' || q.key === 'p96up'); assert.strictEqual(t.length, 1, 'one < on the page'); return t[0]; };
+    s.names = () => { s.draw(); return UI.look.railItems.map((it) => it.n); };
+    return s;
+}
+test('one <: from a group to the main menu, from the main menu out of the app', () => {
+    const s = app();
+    assert.deepStrictEqual(s.names(), ['Gauges', 'Cockpit', 'Boost']);
+    assert.ok(!s.rec.targets.some((q) => q.key === 'p96rail|0'), 'the group\'s name is a heading, no second way back');
+    s.back().run();
+    assert.strictEqual(s.left, 0, 'the app stays open');
+    assert.deepStrictEqual(s.names(), ['Now', 'Gauges', 'More']);
+    s.back().run();
+    assert.strictEqual(s.left, 1);
+});
+test('one <: back from Settings is the main menu, then out', () => {
+    const s = app();
+    s.back().run(); s.draw();
+    UI.look.tabFn(2); s.draw();                  // More: its own list, with Settings at its end
+    assert.deepStrictEqual(s.names(), ['More', 'Log', 'How to use', 'Settings']);
+    UI.look.tabFn(3); s.draw();
+    assert.strictEqual(s.mode, 'settings');
+    s.back().run();
+    assert.strictEqual(s.up, 1);
+    assert.deepStrictEqual(s.names(), ['Now', 'Gauges', 'More']);
+    UI.look.tabFn(2); assert.deepStrictEqual(s.names(), ['More', 'Log', 'How to use', 'Settings'], 'a group still opens its list');
+    UI.look.tabFn(0); s.draw(); s.back().run();
+    assert.strictEqual(s.left, 1);
+});
+test('one <, held: out of the app from the main menu, a group and Settings', () => {
+    const s = app();
+    s.back().long(); assert.strictEqual(s.left, 1, 'a group\'s list');
+    s.mode = 'settings'; s.back().long(); assert.deepStrictEqual([s.left, s.up], [2, 0], 'Settings');
+    s.mode = 'main'; s.back().run(); s.back().long(); assert.strictEqual(s.left, 3, 'the main menu');
+    s.draw(); UI.setUp(null);
+});
 console.log(failed ? failed + ' failed' : 'all passed');
 process.exit(failed ? 1 : 0);

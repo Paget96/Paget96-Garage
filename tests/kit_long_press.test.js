@@ -4,7 +4,7 @@
 /**
  * The controller's long press on a page target (kit/runtime/display.js, I444): a target with long() acts on release
  * for a short press and runs long() once the press is held 800 ms or the car sends its long press state; a target
- * without long() still acts on press down, as before.
+ * without long() still acts on press down, as before. A finger held on such a target does the same (the page's <).
  *
  *   node tests/kit_long_press.test.js
  */
@@ -76,6 +76,45 @@ test('long(): a sheet opened while held takes neither', async () => {
     d._paintSheet = () => {}; d._sheetResult = () => {};
     ccu(0);
     assert.deepStrictEqual([seen.run, seen.long], [0, 0]);
+});
+
+/** The same with a finger: { d, seen, at(phase, x) }; two targets, a (0 to 100, long()) and b (200 to 300, none). */
+function glass() {
+    const seen = { run: 0, long: 0, other: 0, tap: 0 }, d = Object.create(Display.prototype);
+    Object.assign(d, {
+        place: { scale: 1, ox: 0, oy: 0, x: 0, h: 700 }, sheet: null, tabs: [], tabDown: -1, barOff: 0, log: { error: () => {}, info: () => {} },
+        pageTargets: [{ key: 'a', x: 0, y: 0, w: 100, h: 100, run: () => { seen.run++; }, long: () => { seen.long++; } }, { key: 'b', x: 200, y: 0, w: 100, h: 100, run: () => { seen.other++; } }],
+        own: () => true, buttons: () => [], barH: () => 0, _press: () => {}, onTap: () => { seen.tap++; },
+    });
+    return { d, seen, at: (phase, x) => d._touch(phase, x, 50) };
+}
+test('a finger on long(): a tap is run() on release, as on any target', async () => {
+    const { seen, at } = glass();
+    at(1, 50); await wait(100); at(2, 52); at(3, 52);
+    assert.deepStrictEqual([seen.run, seen.long], [1, 0]);
+    await wait(900);
+    assert.deepStrictEqual([seen.run, seen.long], [1, 0]);
+});
+test('a finger held 800 ms: long() once while it is down, lifting it does nothing more', async () => {
+    const { seen, at } = glass();
+    at(1, 50); await wait(400); at(2, 55); await wait(500);
+    assert.deepStrictEqual([seen.run, seen.long], [0, 1]);
+    await wait(900); at(2, 50); at(3, 50);
+    assert.deepStrictEqual(seen, { run: 0, long: 1, other: 0, tap: 0 });
+    at(1, 50); at(3, 50);
+    assert.strictEqual(seen.run, 1, 'the next tap works');
+});
+test('a finger moved off it, or a sheet opened meanwhile: no long()', async () => {
+    const { d, seen, at } = glass();
+    at(1, 50); at(2, 150); await wait(900); at(3, 150);
+    assert.deepStrictEqual([seen.run, seen.long], [0, 0]);
+    at(1, 50); d.sheet = {}; await wait(900);
+    assert.strictEqual(seen.long, 0);
+});
+test('a finger held on a target without long(): a tap, as before', async () => {
+    const { seen, at } = glass();
+    at(1, 250); await wait(900); at(3, 250);
+    assert.deepStrictEqual([seen.other, seen.long], [1, 0]);
 });
 
 (async function () {

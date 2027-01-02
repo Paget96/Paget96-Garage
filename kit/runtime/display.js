@@ -49,13 +49,14 @@ const TP = require('./touchpace');           // how fast the screen follows a fi
 
 // FrontCCU deflection: short / long push per direction (DREHGEBER enums as numbers)
 const TILT = { 1: 'N', 2: 'N', 4: 'E', 5: 'E', 7: 'S', 8: 'S', 10: 'W', 11: 'W' };
+const LEFT_LONG = 11;                        // WEST_LANG_GEDRUECKT: pushed left and held
 const PAGE = { w: 1600, h: 520 };
 // bar buttons that only turn pages (Next page, Previous page)
 const PAGER = ['BTN_PAGE', 'BTN_PREV'];
 // px between the header (and the screen's bottom) and a page with no bar under it
 const PAGE_GAP = 6;
 const PRESS_MS = 480, PRESS_FPS = 30;        // a press: lit and its ring this long, drawn this often (_press)
-const LONG_PRESS_MS = 800;                   // the controller held this long on a target with long(): a long press
+const LONG_PRESS_MS = 800;                   // the controller or a finger held this long on a target with long(): a long press
 
 /* HMI geometry on the 1920 x 720 centre display (measured on the unit's HMI) */
 const HMI7 = {
@@ -374,12 +375,15 @@ class Display {
     /**
      * Pushed left with nothing there: a page a level down (How to use, a detail) goes up one level, as the car's own
      * menus do; only the app's top level leaves the app (F336: the push left always left the app). onUp is the app's
-     * (lib/ui.js): true when it went up.
+     * (lib/ui.js): true when it went up. Held left (the car's own long state, 11) leaves the app from any level, as the
+     * page's < does when it is held (owner 2027-01-02); leftUp: this push went up a level already.
      */
-    _leftEdge() {
+    _leftEdge(held) {
         let up = false;
+        this.leftUp = false;
+        if (held) { this._back(); return; }
         try { up = !!(this.onUp && this.onUp()); } catch (e) { this.log.error('up', e); }
-        if (up) { this._focus(null); this._repaint(); this._ticks(); }
+        if (up) { this.leftUp = true; this._focus(null); this._repaint(); this._ticks(); }
         else this._back();
     }
     /** A sheet can be shown now (else the app falls back to the HMI's own screens). */
@@ -485,6 +489,8 @@ class Display {
         if (held && held.src === last) {
             if (!down(pb)) { this._holdEnd(); if (!held.long && !this.sheet) this._runTgt(held.p, 'run'); } else if (pb === 2) this._holdLong();
         }
+        if (TILT[df] !== 'W') this.leftUp = false;
+        else if (df === LEFT_LONG && !tilt && L.df !== df && this.leftUp && !this.sheet) { this._leftEdge(true); return; }
         const tl = this._tabList(), here = Math.max(0, tl.sel >= 0 ? tl.sel : tl.settings);
         if (this.sheet) {
             // pushed up: the header's tabs (the knob along them, press opens one); pushed down: back to the sheet
@@ -505,7 +511,7 @@ class Display {
         // pushed up / down / left / right: the nearest place that way; left with nothing there goes back (leaves the app)
         if (tilt) {
             const to = this._toward(tilt, here);
-            if (to) { this._focus(to); this._repaint(); } else if (tilt === 'W') this._leftEdge();
+            if (to) { this._focus(to); this._repaint(); } else if (tilt === 'W') this._leftEdge(df === LEFT_LONG);
             return;
         }
         // one row of places for the knob: the header's tabs, the page's buttons and rows, the bar
@@ -555,6 +561,27 @@ class Display {
         const h = this.ccuHold;
         if (h && h.timer) clearTimeout(h.timer);
         this.ccuHold = null;
+    }
+    /**
+     * A finger held LONG_PRESS_MS on a target with long() (the page's <, owner 2027-01-02): long() runs while it is still
+     * down, and lifting it does nothing more. Lifted sooner it is a tap as on any target; moved off it, neither.
+     */
+    _touchHold(key) {
+        const h = this.touchHeld = { key, timer: null };
+        h.timer = setTimeout(() => {
+            if (this.touchHeld !== h) return;
+            this.touchHeld = null;
+            const tgt = (this.pageTargets || []).find((q) => 'tgt:' + q.key === key);
+            if (this.sheet || !this.own() || this.ownDown !== key || !tgt || typeof tgt.long !== 'function') return;
+            this.ownDown = null; this.downAt = null;
+            this._runTgt({ k: key, tgt }, 'long');
+        }, LONG_PRESS_MS);
+        if (h.timer.unref) h.timer.unref();
+    }
+    _touchHoldEnd() {
+        const h = this.touchHeld;
+        if (h) clearTimeout(h.timer);
+        this.touchHeld = null;
     }
     /** A scrolling page (ctx.onScroll) moved by dy logical px; false when it was at its end already. */
     _scrollBy(dy) {
@@ -615,6 +642,7 @@ class Display {
      */
     _touch(phase, x, y) {
         const inside = (r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+        if (phase !== 2) this._touchHoldEnd();
         // the app takes a whole gesture (ctx.onTouch: a dial or a slider under the finger): every move goes to it, and no
         // tap, scroll or target follows from it
         if (this.own() && this.onTouch && !this.sheet && (phase === 1 || this.touchTaken)) {
@@ -647,7 +675,10 @@ class Display {
                 return;
             }
             // a finger moved on a sheet: its list follows (no tap then)
-            if (phase === 1) { this.ownDown = key; this.downAt = { x, y }; this.lastY = y; this.dragging = false; } else if (phase === 2) {
+            if (phase === 1) {
+                this.ownDown = key; this.downAt = { x, y }; this.lastY = y; this.dragging = false;
+                if (tgt && typeof tgt.long === 'function') this._touchHold(key);
+            } else if (phase === 2) {
                 if (!this.sheet && this.pageScroll && this.onScroll && !bar && !tab && this.downAt) {
                     if (!this.dragging && Math.abs(y - this.downAt.y) > 14) this.dragging = true;
                     if (this.dragging) this._scrollBy(this.lastY - y);
@@ -657,6 +688,7 @@ class Display {
                     if (this.dragging) { this.sheet.scroll(this.lastY - y); this._paintSheet(); }
                 }
                 this.lastY = y;
+                if (this.dragging || (this.touchHeld && this.touchHeld.key !== key)) this._touchHoldEnd();
             } else if (phase === 3) {
                 const was = this.ownDown;
                 this.ownDown = null;

@@ -28,6 +28,13 @@ The menu stands at the left, and every entry shows its name; icons alone do not 
 left edge. Never a menu, tab bar for the app's pages or dock at the top or the bottom: the car's own system bar already takes
 height from the content. A page's own views are a choice in its heading (`chooseField()` or a short row of words).
 
+**One <, and only one** (owner, 2027-01-02: "Treba samo jedna da bude gore"). The < at the top left is the only back arrow a page
+draws: a tap goes back one level (a detail, Settings or How to use, then a group's list, then the main menu), in the main menu it
+leaves the app; held 800 ms it leaves the app from anywhere. The controller pushed left at the edge does the same. An open
+group's name is a heading without an arrow. `lib/ui.js` does all of it (`levelUp`, `goBack`, `leaveApp`): an app calls `setUp(fn)`
+on a page a level down and never draws an arrow of its own. The larger < halfway down the left edge is the car's own, drawn
+over our page; we cannot take it away, and a tap on it does nothing.
+
 ## Sliders, not arrows (owner, 2026-12-23 22:51: "bez onih strelica gore-dole, tu idu slajderi")
 
 No up and down arrow buttons. A list or page that does not fit scrolls under the finger, with a slim bar at its side that can be

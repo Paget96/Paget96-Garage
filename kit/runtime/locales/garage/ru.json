@@ -7009,6 +7009,7 @@
   "clean": "чисто",
   "rich": "богатая",
   "lean": "бедная",
+  "One < at the top of every page: a tap goes back one level, in the main menu it leaves the app. Hold it to leave the app at once.": "Одна стрелка < вверху каждой страницы: касание возвращает на уровень назад, в главном меню закрывает приложение. Удержание сразу закрывает приложение.",
   "The steering angle is read the right way: a small move of the wheel no longer makes the number jump by hundreds of degrees.": "Угол поворота руля читается правильно: при небольшом движении руля число больше не прыгает на сотни градусов.",
   "Diagnose reads the steering angle the right way now and learns the steering afresh.": "Диагностика теперь правильно читает угол поворота руля и заново изучает рулевое управление.",
   "Side wind reads the steering angle the right way now, so it no longer takes small moves of the wheel for gusts.": "Боковой ветер теперь правильно читает угол поворота руля и не принимает небольшие движения руля за порывы.",

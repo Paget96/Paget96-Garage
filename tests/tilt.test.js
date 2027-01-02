@@ -60,15 +60,15 @@ test('nothing in line: the nearest off the line still counts (no place a tilt re
 });
 
 /** A display with nothing left of the focus: pushing left (deflection 10) runs onUp, else _back. */
-function pushLeft(onUp) {
+function pushLeft(onUp, states) {
     const seen = { back: 0, repaint: 0, tick: 0 };
     const d = Object.create(Display.prototype);
     Object.assign(d, {
         ccuLast: null, ccuCarLast: null, sheet: null, tabInfo: null, gpu: null, focusKey: 'tgt:first', onUp: onUp,
         tickHandlers: [() => seen.tick++], log: { error: () => {}, info: () => {} },
-        _toward: () => null, _back: () => seen.back++, _repaint: () => seen.repaint++,
+        _ring: () => [], _toward: () => null, _back: () => seen.back++, _repaint: () => seen.repaint++,
     });
-    d._ccu({ frontRotaryEncoderOperation: 0, frontRotaryEncoderPushButton: 0, frontRotaryEncoderDeflection: 10 });
+    (states || [10]).forEach((df) => d._ccu({ frontRotaryEncoderOperation: 0, frontRotaryEncoderPushButton: 0, frontRotaryEncoderDeflection: df }));
     seen.focus = d.focusKey;
     return seen;
 }
@@ -86,6 +86,17 @@ test('F336: at the top level (onUp false, missing or throwing) pushing left stil
     assert.strictEqual(pushLeft(() => false).back, 1);
     assert.strictEqual(pushLeft(null).back, 1);
     assert.strictEqual(pushLeft(() => { throw new Error('x'); }).back, 1);
+});
+
+test('held left (the long state, 11) leaves the app from any level, once; let go and pushed again goes up a level', () => {
+    let ups = 0;
+    const up = () => { ups++; return true; };
+    assert.deepStrictEqual([pushLeft(up, [0, 10, 11, 11, 0]).back, ups], [1, 1]);
+    ups = 0;
+    assert.deepStrictEqual([pushLeft(up, [0, 11, 0]).back, ups], [1, 0]);
+    ups = 0;
+    assert.deepStrictEqual([pushLeft(up, [0, 10, 0, 10, 0]).back, ups], [0, 2]);
+    assert.strictEqual(pushLeft(() => false, [0, 10, 11, 0]).back, 1, 'the main menu: left once, not twice');
 });
 
 test('F336: lib/ui.js gives the display onUp: up one level while a page a level down is shown, else false', () => {
