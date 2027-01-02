@@ -14,6 +14,10 @@ An app's title and description in other languages come from `tools/catalog_texts
 Store that knows them shows them in the car's language, others show the English.
 Under each description the catalog puts What's new: the version and the app's lines of `lib/news.js` (`tools/store_news.js`).
 
+`drive-store.json` tells [Drive Store](https://github.com/Paget96/drive-store) what each app reads, changes, keeps and sends, as
+[DATA.md](DATA.md) and [SAFE_USE.md](SAFE_USE.md) say it: a change there is a change in all three. Its screenshots are cut from
+the pictures of the pages with `python tools/store_shots.py`. The MGU Store does not read this file.
+
 Something does not install, a tile is gone after a software update, or the car does not answer?
 [docs/HELP.md](HELP.md) has the common Store and head unit problems with what to do.
 

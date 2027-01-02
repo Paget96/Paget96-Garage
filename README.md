@@ -3,7 +3,8 @@
 
 <p align="center">
   <b>The goal: 100+ apps in one place.</b> Search, pick, install, right on the car's screen, with no repository to hunt down first.<br>
-  We are building it now. It cannot be installed yet, but you can watch it grow: <a href="https://github.com/Paget96/drive-store"><b>follow it here</b></a>.
+  We are building it now. It cannot be installed yet, but you can watch it grow: <a href="https://github.com/Paget96/drive-store"><b>follow it here</b></a>.<br>
+  You make apps yourself? Please start from <a href="https://github.com/Paget96/drive-store-template"><b>our template</b></a>, so that every app is installed, updated and described the same way.
 </p>
 
 <p align="center">

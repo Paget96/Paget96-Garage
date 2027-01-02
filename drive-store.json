@@ -1,0 +1,360 @@
+{
+  "schema": 1,
+  "author": "Danijel Markov (Paget96)",
+  "report": "https://github.com/Paget96/Paget96-Garage/issues",
+  "license": "GPL-3.0-only",
+  "apps": [
+    {
+      "id": "p96_datalog",
+      "folder": "apps/p96_datalog",
+      "title": "Datalog",
+      "summary": "A strip, a track and a dyno in the car.",
+      "description": "402 m runs with splits and times corrected for the weather, a lap timer that learns any track, a dyno sheet, boost and wastegate, air, tyres, temperatures, the fuel mix, and a log of every run to compare.",
+      "category": "performance",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_datalog/runs.jpg",
+          "caption": "Runs over 402 m, with their splits"
+        },
+        {
+          "file": "screenshots/p96_datalog/laps.jpg",
+          "caption": "A lap timer that learns the track"
+        },
+        {
+          "file": "screenshots/p96_datalog/dyno.jpg",
+          "caption": "Power and torque of one pull"
+        },
+        {
+          "file": "screenshots/p96_datalog/warm-up.jpg",
+          "caption": "How far you may rev while it warms up"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "writes",
+      "reads": [
+        "Engine values, asked from the engine unit",
+        "Speed, engine speed, gear, pressures and temperatures",
+        "Where the car is, while a lap timer session runs"
+      ],
+      "writes": [
+        {
+          "what": "Turns xDrive off, only when you press it and confirm, on cars where that is confirmed",
+          "undo": "on again in the app where the car allows it, and always with the next ignition"
+        },
+        {
+          "what": "A temporary identifier in the engine unit, to read the ethanol share; off until you turn it on",
+          "undo": "cleared when you leave, and by the ignition"
+        }
+      ],
+      "stores": [
+        "Your settings and the app's log",
+        "Runs, laps and the tracks it learned",
+        "Places where you filled up, only with Remember E85 stations on"
+      ],
+      "sends": []
+    },
+    {
+      "id": "p96_electric",
+      "folder": "apps/p96_electric",
+      "title": "Electric",
+      "summary": "The real electric range, learned from your drives.",
+      "description": "For a plug-in hybrid or an electric car: the real electric range, electric and engine km of each drive, where the power goes, what braking gives back, the battery's cells, temperature and health, and every charge with its time and cost. On a 48 V mild hybrid, its 48 V battery.",
+      "category": "electric",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_electric/phev-energy.jpg",
+          "caption": "Where the power goes"
+        },
+        {
+          "file": "screenshots/p96_electric/phev-drives.jpg",
+          "caption": "Each drive, on electricity and on fuel"
+        },
+        {
+          "file": "screenshots/p96_electric/ev-charges.jpg",
+          "caption": "Every charge with its cost"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "writes",
+      "reads": [
+        "The battery's charge, cells, temperature and health",
+        "Speed, power, climate and the driving mode"
+      ],
+      "writes": [
+        {
+          "what": "Changes the driving mode of a plug-in hybrid by the helpers you turn on, both off at first",
+          "undo": "choose another mode in the car; each helper acts once a drive"
+        }
+      ],
+      "stores": [
+        "Your settings and the app's log",
+        "Drives, charges and what it learned about your range"
+      ],
+      "sends": []
+    },
+    {
+      "id": "p96_exhaust",
+      "folder": "apps/p96_exhaust",
+      "title": "Exhaust",
+      "summary": "The flap opens when you say so.",
+      "description": "The exhaust from the engine to the tail pipe: the flap with your own rules, the particulate filter and its regenerations, short drives and ash, the warm-up of the catalyst, and how the sound is made.",
+      "category": "engine",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_exhaust/flap.jpg",
+          "caption": "Your own rules for the flap"
+        },
+        {
+          "file": "screenshots/p96_exhaust/opf.jpg",
+          "caption": "The particulate filter and its last regenerations"
+        },
+        {
+          "file": "screenshots/p96_exhaust/sound.jpg",
+          "caption": "How the sound is made"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "writes",
+      "reads": [
+        "Engine speed, load, temperatures and the driving mode",
+        "The particulate filter, asked from the engine unit"
+      ],
+      "writes": [
+        {
+          "what": "Opens and closes the exhaust flap",
+          "undo": "CAR gives it back; the engine unit also lets go by itself after about 20 seconds without the app"
+        }
+      ],
+      "stores": [
+        "Your settings and the app's log",
+        "Regenerations, short drives and your rules"
+      ],
+      "sends": []
+    },
+    {
+      "id": "p96_health",
+      "folder": "apps/p96_health",
+      "title": "Health",
+      "summary": "The whole car in one score.",
+      "description": "One look at the whole car: faults by unit with their history, the emission readiness, the 12 V battery, service items, tyres and fluids, a score from 0 to 100, and a report to share as a QR code.",
+      "category": "health",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_health/charging.jpg",
+          "caption": "The 12 V battery and how it charges"
+        },
+        {
+          "file": "screenshots/p96_health/diagnose-timeline.jpg",
+          "caption": "What happened before something went wrong"
+        },
+        {
+          "file": "screenshots/p96_health/history.jpg",
+          "caption": "The score over twelve weeks"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "writes",
+      "reads": [
+        "Faults, service items and values of the control units",
+        "Tyre pressures and temperatures, fluids, the 12 V battery",
+        "The VIN, to tell one car from another; it stays on the head unit"
+      ],
+      "writes": [
+        {
+          "what": "Clears faults or the info memory of the units you tick, only when you press it and confirm",
+          "undo": "cannot be put back; the full report is saved first"
+        },
+        {
+          "what": "Resets a service item, only when you press it and confirm",
+          "undo": "cannot be put back; the app asks first"
+        }
+      ],
+      "stores": [
+        "Your settings and the app's log",
+        "The history of faults, service items and the score",
+        "The VIN"
+      ],
+      "sends": [
+        {
+          "to": "paget96.github.io",
+          "what": "A request for the words of a control unit's fault codes, only when you press Describe faults; never your codes or your VIN"
+        }
+      ]
+    },
+    {
+      "id": "p96_hud",
+      "folder": "apps/p96_hud",
+      "title": "HUD",
+      "summary": "The next turn, over the road.",
+      "description": "A head-up display of your own: the gear, the values you choose, the revs with a shift point, shift lights for the track, and the next turn of the route that your car or phone already guides.",
+      "category": "display",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_hud/hud.jpg",
+          "caption": "Ten layouts, shown as the driver sees them"
+        },
+        {
+          "file": "screenshots/p96_hud/hud-track.jpg",
+          "caption": "Shift lights for the track"
+        },
+        {
+          "file": "screenshots/p96_hud/panel-map.jpg",
+          "caption": "The same look on the instrument cluster"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "reads",
+      "reads": [
+        "Gear, speed, engine speed and the values you choose",
+        "The next turn of the route that is being guided"
+      ],
+      "writes": [],
+      "stores": [
+        "Your settings and the app's log"
+      ],
+      "sends": []
+    },
+    {
+      "id": "p96_lights",
+      "folder": "apps/p96_lights",
+      "title": "Lights",
+      "summary": "The cabin in any colour, for every drive mode.",
+      "description": "Any colour on the ambient light, by region and by drive mode, saved looks, and light shows while the car is parked.",
+      "category": "comfort",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_lights/party-edit.jpg",
+          "caption": "Your own light show, step by step"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "parked",
+      "reads": [
+        "The ambient light and the driving mode",
+        "Speed, so that shows run only while the car stands",
+        "The coding of the lights, only when you ask for it; it is never written"
+      ],
+      "writes": [
+        {
+          "what": "Changes the colour of the ambient light",
+          "undo": "The car's own colour, or Stop all"
+        },
+        {
+          "what": "Plays light shows with the outside lights, only while the car stands",
+          "undo": "Stop, or driving off"
+        }
+      ],
+      "stores": [
+        "Your settings and the app's log",
+        "Your looks and shows"
+      ],
+      "sends": []
+    },
+    {
+      "id": "p96_roadconditions",
+      "folder": "apps/p96_roadconditions",
+      "title": "Road Conditions",
+      "summary": "Ice and side wind, in one word.",
+      "description": "The risk of ice from the outside temperature and its last 30 minutes, and an estimate of the side wind from your steering on straight roads.",
+      "category": "navigation",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_roadconditions/now.jpg",
+          "caption": "Right now, in one word"
+        },
+        {
+          "file": "screenshots/p96_roadconditions/ice.jpg",
+          "caption": "The risk of ice over 30 minutes"
+        },
+        {
+          "file": "screenshots/p96_roadconditions/wind.jpg",
+          "caption": "Side wind, an estimate from your steering"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "reads",
+      "reads": [
+        "Outside temperature",
+        "Speed and the steering angle"
+      ],
+      "writes": [],
+      "stores": [
+        "Your settings and the app's log"
+      ],
+      "sends": []
+    },
+    {
+      "id": "p96_standby",
+      "folder": "apps/p96_standby",
+      "title": "Standby",
+      "summary": "A calm clock for the wait.",
+      "description": "A calm clock for waiting and for night drives, with the outside temperature, the 12 V battery and the range. A page with doors, seats and climate, the weather, a trip book, and a valet log behind a PIN.",
+      "category": "comfort",
+      "screenshots": [
+        {
+          "file": "screenshots/p96_standby/clock.jpg",
+          "caption": "A calm clock, its digits never move"
+        },
+        {
+          "file": "screenshots/p96_standby/trips.jpg",
+          "caption": "Every drive, and the months"
+        },
+        {
+          "file": "screenshots/p96_standby/weather.jpg",
+          "caption": "The weather, only when you turn it on"
+        }
+      ],
+      "mguHmi": [
+        "ID7",
+        "ID8"
+      ],
+      "risk": "writes",
+      "reads": [
+        "Outside temperature, battery, range, doors, seats and climate",
+        "Speed and distance, for the trip book",
+        "A place to about a kilometre, only for the weather"
+      ],
+      "writes": [
+        {
+          "what": "Turns the steering wheel heating on and off, off until you choose it",
+          "undo": "the same key again, or the car's own button"
+        }
+      ],
+      "stores": [
+        "Your settings and the app's log",
+        "Drives, the valet log and the last forecast"
+      ],
+      "sends": [
+        {
+          "to": "api.open-meteo.com",
+          "what": "A place to about a kilometre, or the place you picked, only with the Weather page on"
+        },
+        {
+          "to": "geocoding-api.open-meteo.com",
+          "what": "The letters you type when you search for a place"
+        }
+      ]
+    }
+  ]
+}

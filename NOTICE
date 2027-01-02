@@ -47,6 +47,10 @@ from the OBDb capture of the 3 Series plug-in hybrid (github.com/OBDb, CC BY-SA 
 limiter.js) adapts Redline's directions and limiter. Those parts are used under the MIT license below
 (Copyright (c) 2026 cauliflowermossgrape); the files say which parts they are.
 
+The 3D car in the apps' pictures is drawn by us in Blender from the model "BMW G20 330i" by Gerda on Sketchfab
+(sketchfab.com/3d-models/bmw-g20-330i-87c972d41e9e4717b2d2db206bf315ae, Sketchfab Free Standard license), with the roundels made
+plain. The model itself is not in this repository.
+
 The Store tool p96-player (player/) is our own program; its binary also contains FFmpeg 9.1 (ffmpeg.org, unchanged, built as
 LGPL version 3), OpenSSL 3.5.10 (openssl.org, Apache License 2.0) and zlib (zlib.net). player/docker/Dockerfile names the
 source archives and builds them, so the binary can be made again with another FFmpeg. Beside it, unchanged as released: yt-dlp
