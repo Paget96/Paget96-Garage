@@ -6,7 +6,8 @@
  * that leave the screen or lie on other letters, for what cannot be pressed with a finger, and for a page the controller
  * cannot walk. Each picture is a <name>.bin for the renderer (p96-renderd --replay, tools/salon_png.sh makes PNG files).
  *
- *   node tools/salon_shots.js [app, else every one] [--out folder] [--only part of a name] [--id8] [--lang ru] [--day | --night]
+ *   node tools/salon_shots.js [app, else every one] [--out folder] [--only part of a name] [--id8 | --full] [--lang ru] [--day | --night]
+ *   --full: the whole-screen page of iDrive 7, where the car's own < lies over the left edge: nothing of ours may be there.
  *   The states of an app are in tools/salon/<app>.js.
  */
 const fs = require('fs');
@@ -17,7 +18,7 @@ if (!process.argv[2] || /^--/.test(process.argv[2])) {             // every app 
     const all = fs.readdirSync(path.join(__dirname, 'salon')).filter((f) => /^p96_/.test(f)).map((f) => f.slice(0, -3));
     process.exit(all.map((a) => require('child_process').spawnSync(process.execPath, [__filename, a].concat(process.argv.slice(2)), { stdio: 'inherit' }).status).some(Boolean) ? 1 : 0);
 }
-const APP = process.argv[2], OUT = path.resolve(arg('out', path.join(ROOT, 'dist', 'salon', APP))), ONLY = arg('only'), ID8 = has('id8');
+const APP = process.argv[2], OUT = path.resolve(arg('out', path.join(ROOT, 'dist', 'salon', APP))), ONLY = arg('only'), ID8 = has('id8'), WHOLE = has('full');
 const record = require('../kit/runtime/record');
 const { RenderClient } = require('../kit/runtime/renderd');
 const UI = require('../lib/ui');
@@ -25,7 +26,8 @@ const I18N = require('../kit/runtime/i18n');
 if (arg('lang')) I18N.setLanguage(arg('lang'));
 const { HMI7, HMI8, barePlace } = require('../kit/runtime/display');
 const SCREEN = ID8 ? HMI8 : HMI7, AREA = SCREEN.area || { x: 0, y: 0, w: SCREEN.screen.w, h: SCREEN.screen.h };
-const PLACE = Object.assign({ x: AREA.x, y: AREA.y, w: AREA.w, h: AREA.h, full: true }, barePlace(AREA.w, AREA.h, SCREEN, { rail: 0, top: 0, column: true }));
+const PLACE = WHOLE ? Object.assign({ x: 0, y: 0, w: 1920, h: 720, full: true, fullEmbed: true }, barePlace(1920, 720, Object.assign({}, SCREEN, { left: 0, status: { h: 88 } }), { rail: 0, top: 0 }))
+    : Object.assign({ x: AREA.x, y: AREA.y, w: AREA.w, h: AREA.h, full: true }, barePlace(AREA.w, AREA.h, SCREEN, { rail: 0, top: 0, column: true }));
 const { face, states } = require('./salon/' + APP)({ sync: true });
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); if (!fs.existsSync(OUT)) fs.mkdirSync(OUT);
 
@@ -59,6 +61,8 @@ Object.keys(states).forEach((name) => [false, true].forEach((night) => {
     const keys = {};
     cv.targets.forEach((t) => { if (t.key) { if (keys[t.key]) say('two things are called ' + t.key); keys[t.key] = true; } });
     p.hits.forEach((t) => { if (!t.in && (t.h < 64 || t.w < 48)) say(t.key + ' is only ' + Math.round(t.w) + ' x ' + Math.round(t.h)); });
+    const at = face.salon.f;
+    if (WHOLE) boxes.forEach((b) => { const x = at.x + b.x0 * at.k; if (x < 104) say('"' + b.t.slice(0, 50) + "\" lies under the car's own < (" + Math.round(x) + ')'); });
     boxes.forEach((b, i) => {
         if (!b.clip && (b.x0 < 20 || b.x1 > 1920 - 20 || b.y0 < 0 || b.y1 > p.h - 4)) say('"' + b.t.slice(0, 50) + '" leaves the page');
         if (b.clip && (b.x1 > b.clip[2] + 1 || b.x0 < b.clip[0] - 1)) say('"' + b.t.slice(0, 50) + '" is cut');

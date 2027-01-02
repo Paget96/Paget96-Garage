@@ -391,7 +391,8 @@ class Scene {
         list.forEach((z) => {
             const p = z[0], q = z[1], u = q.age / q.life, r = (q.r + 1.5 * Math.pow(u, 0.65)) * f / p[2];
             // up close it thins out instead of covering the page
-            const k = Math.min(1, u * 9) * Math.pow(1 - u, 1.4) * q.k * clamp((p[2] - 2.6) / 3, 0, 1);
+            const k = Math.min(1, u * 9) * Math.pow(1 - u, 1.4) * q.k * clamp((p[2] - 2.6) / 3, 0, 1)
+                * (o.soft ? clamp((p[0] - r * 0.6 - o.left) / r + 0.4, 0, 1) * clamp((o.bottom - p[1] - r * 0.6) / r + 0.4, 0, 1) : 1);      // (no edge where the picture ends)
             if (k < 0.05 || p[0] < o.left - 30 || p[0] > o.right + 30 || p[1] < o.top || p[1] > o.bottom + r * 0.4) return;
             UI.faded(cv, k * 0.5, () => cv.image(PUFF_ID + q.s, p[0] - r, p[1] - r, 2 * r, 2 * r));
         });

@@ -6,8 +6,8 @@ tab bar, the part higher up wins.
 
 ## Salon, the look every app moves to (owner, 2027-01-02)
 
-The owner's final look for Drive Store and for every Garage app, moved one app at a time. **Standby and Road Conditions have it**;
-the others keep the look below until their turn. Where an app is in Salon, this part wins over everything further down, also over
+The owner's final look for Drive Store and for every Garage app, moved one app at a time. **Standby, Road Conditions, Exhaust Now and Datalog
+Live have it**; the others keep the look below until their turn. Where an app is in Salon, this part wins over everything further down, also over
 the menu at the left.
 
 - **One large thing on a page**, 190 to 330 high in the heaviest letters at the left, one sentence under it, at most three smaller
@@ -21,6 +21,10 @@ the menu at the left.
   shown; a graph is drawn only from what was really recorded.
 - **Settings are wide rows** at least 96 high: two to four choices in one round bar, more of them on a page of their own.
 - **While the car drives** nothing moves by itself, and what is tapped is at least 80 high.
+- **The left edge belongs to the car's own <** on the whole-screen page of iDrive 7 (104 of 1920 px): no word and no button of ours
+  lies there, the picture behind goes on to the edge. `lib/salonapp.js` keeps it free for every app; `tools/salon_shots.js --full` checks it.
+- **The look is the library's.** Background, light, things, the colours of rows and buttons come from `salon/` and `lib/salonapp.js`
+  (`p.c`, `S.plate`), never from an app's own file, so that the look can change in one place.
 - **Nothing is lost.** Everything the app showed or could do has its place, if need be one tap further down.
 
 How it is made:
@@ -29,10 +33,14 @@ How it is made:
   letters, rooms, things. Something it lacks is added so that the store can take it over.
 - `lib/salonapp.js` is what the Garage apps share on top of it: the head row, Settings, How to use, What's new, About, Send a report,
   the explanations, lists, dialogs and the keyboard. An app adds only `apps/<id>/face.js`, its pages; its `pages.js` stays as it is.
+  A large app splits it: Datalog has `facekit.js` (what its pages share) and one file for each word in the head row.
+- Ready in it for a page: `list()` with `line()` and `row()`, `recent()` (an explanation with the real last readings), `sheet()` (a panel for
+  seconds over any page), `pin()` (the driver's PIN), `art()` (a drawing of the other look in this one's letters), `head()` with its own name
+  and words for pages a level down. `say()`, `said()`, `cap()` and `sense()` put turned texts together.
 - `app.json` names the rooms and things it needs: `"salon": {"objects": ["standby"], "rooms": "tg"}`; `tools/build.py` takes only those along.
 - **The other look stays in the app** for a screen that is not wholly ours (the Standard layout, software drawing, a renderer that
   hands on no touch). `Face.render()` decides it for every picture.
-- Every state of every page is drawn by `node tools/salon_shots.js <app>` (`--id8`, `--lang ru`): it says what lies on something
+- Every state of every page is drawn by `node tools/salon_shots.js <app>` (`--id8`, `--full`, `--lang ru`): it says what lies on something
   else or reaches out of its place. The states are in `tools/salon/<app>.js`; a new page or state gets its line there.
   `tools/salon_png.sh` makes pictures of them, `node tools/salon_live.js <app> ...` runs the built app and taps it.
 

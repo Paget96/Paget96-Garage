@@ -96,7 +96,7 @@ const does = (r) => R.pieces(r).map((a) => say.apply(null, a)).join('');
 function ruleRow(p, f, face, r, n, holds) {
     const c = p.c, w = 1776, calm = f.st.moving, text = p.lines(n + '  ' + tr(r.name), 32, w - 330, Object.assign({}, heavy, RAW), 2), subs = p.lines(does(r), 27, w - 330, RAW, 2), inner = text.length * 38 + 4 + subs.length * 32, h = Math.max(108, inner + 34), on = 'on|' + r.id, open = 'rule|' + r.id;
     return { high: h, keys: [open, on], draw: (x, y) => {
-        p.cv.roundRect(x, y, w, h, 30, c.night ? c.soft : [255, 255, 255, 200]);
+        p.cv.roundRect(x, y, w, h, 30, S.plate(c));
         const ty = p.block(text, x + 30, y + (h - inner) / 2, 32, 38 / 32, c.ink, heavy);
         p.block(subs, x + 30, ty + 4, 27, 32 / 27, c.mute);
         const sx = x + w - 122, k = p.m.to('sw-' + r.id, r.on ? 1 : 0, 220);

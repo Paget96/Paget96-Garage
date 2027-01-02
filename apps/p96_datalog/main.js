@@ -37,6 +37,7 @@ const E = require('./garage_engine');
 const CT = require('./garage_time');   // the car's time (the head unit keeps UTC)
 const UI = require('./garage_ui');
 const P = require('./pages');
+const face = require('./face')();          // the Salon look, where the whole screen is ours (lib/salonapp.js)
 const Report = require('./garage_report');
 const G = (function () { try { return require('./garage_guard'); } catch (e) { return require('../../lib/guard'); } })();   // own timers guarded (F286)
 const { PlaceShare } = (function () { try { return require('./garage_placeshare'); } catch (e) { return require('../../lib/placeshare'); } })();   // about where the car is, for the weather
@@ -53,7 +54,7 @@ mgu.run({
         // a crash wipes its data folder (lib/guard.js)
         const appGuard = new G.Guard(log, { tag: 'datalog' });
         const safe = (name, fn) => appGuard.wrap(name, fn);
-        UI.attach(ctx);         // the layout setting, and touch in the Standard layout
+        face.attach(ctx);       // the layout setting, and touch in the Standard layout
         CT.source(() => settings.get('timeZone'));   // times shown in the car's zone (Display card, Time zone)
         CT.watchCluster(ctx.signals, log);           // Auto: the offset of the cluster's own clock, once it sends it
         let car = null;
@@ -574,6 +575,12 @@ mgu.run({
         /* ---------- drawing: every screen refresh, at the frame rate set ---------- */
         const t0 = Steady.now(), glide = new (require('./glide').Glide)();
         let last = 0;
+        /* what the Salon look needs to know and to do (face.js); the pages keep their own state in m.ui, as in the other look */
+        const faceSet = {};
+        UI.DISPLAY_SETTINGS.concat(require('./model').APP_ROWS, [{ key: 'demoCar' }]).forEach((r) => Object.defineProperty(faceSet, r.key, { enumerable: true, get: () => m.setting(r.key) }));
+        const faceAct = { tab: (n) => { m.ui.view = 'main'; m.ui.page = n; }, help: () => { m.ui.view = 'help'; }, settings: () => { m.ui.view = 'settings'; }, back: () => { m.ui.view = 'main'; },
+            set: (k, v) => P.shared.setting(m, k, v), demoOff: () => settings.set('demo', 'off', 'user') };
+        const faceState = () => ({ page: m.ui.xwarn || m.ui.dwarn || m.ui.xmsg ? 'main' : m.ui.view, tab: m.ui.page, settings: faceSet, report: m.report, demo: m.isDemo() && !m.ui.xdOff, keys: m.keyPage, moving: !m.isDemo() && !!m.v && m.v.speed > 3 });
         let render = async function () {
             const now = Steady.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now >= last && now - last < 1000 / fps - 4) return null;      // (before last: the clock was set back)
@@ -583,8 +590,13 @@ mgu.run({
             // the 200 ms rest redraw (owner 2026-12-05: the gauges were slow next to other apps)
             // drawn from the newest readings, not from the clock's last step (m.fresh); a value that comes slowly glides to
             // its reading (glide.js, T459); m.v keeps its own values for everything but this frame's drawing
-            const raw = m.v, v = glide.view(m.fresh() || {}, now), r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : x);
-            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque), r1(v.slip), m.lights.phase, m.lights.lit, m.ui.page === 'Laps' && m.laps().state === 'lap' ? Math.floor(m.lapNow() / 100) : 0]);
+            const raw = m.v, v = glide.view(m.fresh() || {}, now), r1 = (x, step) => (typeof x === 'number' ? Math.round(x / (face.full ? step : 0.01)) : x);      // (the Salon look: as fine as it shows them)
+            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm, 10), r1(v.boost, 0.01), r1(v.speed, 1), r1(v.pedal, 1), r1(v.gLat, 0.02), r1(v.gLong, 0.02), r1(v.steer, 1), r1(v.torque, 1), r1(v.slip, 1), m.lights.phase, m.lights.lit, m.ui.page === 'Laps' && m.laps().state === 'lap' ? Math.floor(m.lapNow() / 100) : 0]);
+            const st = faceState(), sent0 = face.sent;
+            let turn;
+            if (raw) m.v = v;      // (it draws before its first wait, so the model has its own values again before anything else runs)
+            try { turn = face.render({ v: m, st: st, act: faceAct, t: (now - t0) / 1000, sig: sig, moving: st.moving }); } finally { if (raw) m.v = raw; }
+            if (await turn) { if (face.sent !== sent0) revLag.drawn(Steady.now()); return null; }
             if (!UI.frameDue(sig, now)) return null;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs in its header too and routes their taps to ctx.onTab

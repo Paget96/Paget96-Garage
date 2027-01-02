@@ -39,20 +39,20 @@ const open = (h) => h.screens.length > 0;
         assert.strictEqual(h.mode, 'full');
         await h.sees('Side wind');
         assert.ok(h.texts().indexOf('Right now') < 0, 'the other look drew');
-        await h.tap(561, 133);
+        await h.tap(601, 132);
         await h.sees('Outside, the last 30 minutes');
-        await h.tap(1740, 133);
+        await h.tap(1745, 132);
         await h.sees('Colour of the room');
-        await h.tap(96, 133);                                    // one level up: still in the app
+        await h.tap(149, 132);                                    // one level up: still in the app
         await h.sleep(600);
         assert.ok(open(h), 'the arrow in Settings leaves the app');
-        await h.tap(96, 133);
+        await h.tap(149, 132);
         await h.until(() => !open(h), 'the arrow on the first page leaves the app');
     }),
     test('the arrow held leaves the app from anywhere', {}, async (h) => {
-        await h.tap(1740, 133);
+        await h.tap(1745, 132);
         await h.sees('Colour of the room');
-        await h.tap(96, 133, 1000);
+        await h.tap(149, 132, 1000);
         await h.until(() => !open(h), 'left');
     }),
     test('the knob goes from the page shown to the next one and opens it', {}, async (h) => {

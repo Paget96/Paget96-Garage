@@ -88,4 +88,4 @@ function pageEconomy(cv, m, o) {
     });
 }
 
-module.exports = { pageEconomy };
+module.exports = { pageEconomy, KIND, SLOPES, ORDER, SCOPE, BAND };

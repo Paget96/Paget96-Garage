@@ -361,4 +361,6 @@ function pageDrift(cv, m, o) {
     else pageLive(cv, m, o);
 }
 
-module.exports = { pageDrift, colour, thousands };
+module.exports = { pageDrift, colour, thousands,
+    // for the Salon look (facetrack.js): the same scene, the same slide played again
+    live, play, dataOf, events, plain, lacks, open, seek, tapeData, steadyAt, VIEWS, SPEEDS, DSC, END_MS };

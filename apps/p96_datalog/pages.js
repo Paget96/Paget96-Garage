@@ -2659,6 +2659,31 @@ function pageCapture(cv, m) {
 
 const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Laps: pageLaps, 'Lap times': pageLapTimes, Drift: pageDrift, Steering: pageSteering, Dyno: pageDyno, Shifts: pageShifts, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, xDrive: pageXdrive, Incline: pageIncline, Boost: pageBoost, Temps: pageTemps, Efficiency: (cv, m) => EP.pageEconomy(cv, m, { U: units(m), info: INFO }), 'Fuel mix': pageFuel, Engine: pageEngine, Log: pageLog, Compare: pageCompare, Clips: pageClips };
 
+/** How to use, for this car. */
+function topicsFor(m) {
+    return TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : tp.needs === 'economy' ? tabsFor(m).indexOf('Efficiency') >= 0 : tp.needs === 'xdrive' ? tabsFor(m).indexOf('xDrive') >= 0 : tp.needs === 'incline' ? tabsFor(m).indexOf('Incline') >= 0 : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
+}
+/** The app's own settings, for this car: [rows]. */
+function rowsFor(m) {
+    const ui = m.ui;
+    return (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : r.key === 'tankSize' || r.key === 'e85Stations' ? hasPetrol(m) : true)))
+        // the xDrive switch's line under it: what the hold does now, while it is on (the status readout)
+        .map((r) => (r.key === XD.SETTING && m.xd && (m.xd.on || m.xd.view().off) ? Object.assign({}, r, { hint: ui.keyTaken ? 'Another app answers to this key. Choose another one below' : m.xd.view().text }) : r))
+        // the key's own name (lib/keypage.js)
+        .map((r) => (r.key === 'xdriveKey' ? Object.assign({}, r, { options: [['try', ui.keyName || 'Cancel key'], ['pick', 'Choose']] }) : r))
+        // the driver's own warnings (T590): only for a value this car shows; temperatures named in °F for Imperial
+        .filter((r) => { const w = WR.ROWS.filter((x) => x.key === r.key)[0]; return !w || m.has(w.value === 'tyreLow' ? 'tyres' : w.value); })
+        .map((r) => (r.warnTemp && units(m).imp ? Object.assign({}, r, { options: r.options.map((o) => (o[0] ? [o[0], Math.round(units(m).temp(o[0])) + ' ' + units(m).tempU] : o)) }) : r));
+}
+/** A setting changed on the Settings page; what writes to the car asks first. */
+function setting(m, k, val) {
+    const ui = m.ui;
+    if (k === 'xdriveKey') { if (m.keyPage) m.keyPage.open(val); return; }
+    // xDrive by a held key (I50): turning it on asks first; it stays Off until the warning is confirmed
+    if (k === XD.SETTING && val === true && m.setting(k) !== true) { ui.xwarn = true; return; }
+    if (k === DS.SETTING && val === true && m.setting(k) !== true) { ui.dwarn = true; return; }
+    if (m.settings) m.settings.set(k, val);
+}
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 /* the pages of the black look (black.js): the same values and the same taps, drawn anew; a page it has not yet falls back to PAGES */
 const OWN_BLACK = { Cockpit: 1, Laps: 1, 'Lap times': 1, Drift: 1 };
@@ -2672,7 +2697,7 @@ function draw(cv0, m, t) {
     const cv = UI.look.black && (ui.view === 'help' || ui.view === 'settings') ? UI.bigType(cv0) : cv0;
     ART.setEngine(m.car());
     if (ui.view === 'help') {
-        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : tp.needs === 'economy' ? tabsFor(m).indexOf('Efficiency') >= 0 : tp.needs === 'xdrive' ? tabsFor(m).indexOf('xDrive') >= 0 : tp.needs === 'incline' ? tabsFor(m).indexOf('Incline') >= 0 : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
+        const topics = topicsFor(m);
         if (ui.topic >= topics.length) ui.topic = 0;
         UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; }, demo: m.isDemo() && !m.ui.xdOff, onDemo: () => { if (m.settings && m.settings.set) m.settings.set('demo', 'off', 'user'); },
             onBack: () => { ui.view = 'main'; }, onSettings: () => { ui.view = 'settings'; } });
@@ -2682,21 +2707,8 @@ function draw(cv0, m, t) {
         const vals = {};
         UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { vals[r.key] = m.setting(r.key); });
         vals.demoCar = m.setting('demoCar');
-        const rows = (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : r.key === 'tankSize' || r.key === 'e85Stations' ? hasPetrol(m) : true)))
-            // the xDrive switch's line under it: what the hold does now, while it is on (the status readout)
-            .map((r) => (r.key === XD.SETTING && m.xd && (m.xd.on || m.xd.view().off) ? Object.assign({}, r, { hint: ui.keyTaken ? 'Another app answers to this key. Choose another one below' : m.xd.view().text }) : r))
-            // the key's own name (lib/keypage.js)
-            .map((r) => (r.key === 'xdriveKey' ? Object.assign({}, r, { options: [['try', ui.keyName || 'Cancel key'], ['pick', 'Choose']] }) : r))
-            // the driver's own warnings (T590): only for a value this car shows; temperatures named in °F for Imperial
-            .filter((r) => { const w = WR.ROWS.filter((x) => x.key === r.key)[0]; return !w || m.has(w.value === 'tyreLow' ? 'tyres' : w.value); })
-            .map((r) => (r.warnTemp && units(m).imp ? Object.assign({}, r, { options: r.options.map((o) => (o[0] ? [o[0], Math.round(units(m).temp(o[0])) + ' ' + units(m).tempU] : o)) }) : r));
-        UI.settingsPage(cv, rows, vals, (k, val) => {
-            if (k === 'xdriveKey') { if (m.keyPage) m.keyPage.open(val); return; }
-            // xDrive by a held key (I50): turning it on asks first; it stays Off until the warning is confirmed
-            if (k === XD.SETTING && val === true && m.setting(k) !== true) { ui.xwarn = true; return; }
-            if (k === DS.SETTING && val === true && m.setting(k) !== true) { ui.dwarn = true; return; }
-            if (m.settings) m.settings.set(k, val);
-        }, { car: true, title: NAME, appLabel: 'Datalog', demo: m.isDemo() && !m.ui.xdOff, onDemo: () => { if (m.settings && m.settings.set) m.settings.set('demo', 'off', 'user'); },
+        const rows = rowsFor(m);
+        UI.settingsPage(cv, rows, vals, (k, val) => setting(m, k, val), { car: true, title: NAME, appLabel: 'Datalog', demo: m.isDemo() && !m.ui.xdOff, onDemo: () => { if (m.settings && m.settings.set) m.settings.set('demo', 'off', 'user'); },
             onBack: () => { ui.view = 'main'; }, onHelp: () => { ui.view = 'help'; }, onReport: m.report ? () => m.report.open() : null, onLog: m.report ? () => m.report.openLog() : null });
         UI.dialogHold(cv, 'dlxdrive', ui.xwarn ? xdriveWarning(m) : null, t);
         UI.dialogHold(cv, 'dldsc', ui.dwarn ? dscWarning(m) : null, t);
@@ -2713,4 +2725,7 @@ function draw(cv0, m, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, tabsFor, groupsFor, menuOpt, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords, warnOn, tileSpec, heldRpm, engineLinkState, engineOff, OPEN_MS };
+module.exports = { draw, TABS, tabsFor, groupsFor, menuOpt, NAME, units, splitRows, PAGES, CK, sets, fuelInputs, coolingWords, warnOn, tileSpec, heldRpm, engineLinkState, engineOff, OPEN_MS,
+    // for the Salon look (face.js): the same values, words and actions
+    shared: { GROUPS, topicsFor, rowsFor, setting, nowCards, runWords, trend, warnCard, dayName, clock, secs, fix, signed, thin, runLabels, traceOver, column, sheet, hpOf, ORD, rpmText, tyreColour, inclineNow, xdNow, wastegateSamples, brakesText, CLIP_WHY,
+        bnValue, engineValue, engineWhy, ethanolNow, mhdLine, FUEL_IN, FILL_WORDS, GAL, WARM_NAME, HOLDS, etaWords, warmJump, xdriveWarning, xdriveMessage, dscWarning, altitudeOf, hasPetrol, need, E, IN, XV, XVM, XD, BN_STATE, BN_LIVE, ENGINE_ROWS, DME, CAP, capNum, Clip, SB, SLW, LP, DH, DR } };

@@ -72,7 +72,8 @@ function heading(pts) {
     }
     return 0;
 }
-function drawRoad(cv, l, car, x, y, w, h) {
+/** ink (the Salon look, facetrack.js): { under, line, text, plate, thick, dot(p) } in place of this look's colours. */
+function drawRoad(cv, l, car, x, y, w, h, ink) {
     const pts = l.path.map((q) => [q.x, q.y]), now = Steady.now(), at = car || pts[pts.length - 1], dir = heading(car ? pts.concat([car]) : pts);
     // between two positions the road glides on
     const f = cam.of === l && now - cam.t < 1000 ? 1 - Math.exp(-(now - cam.t) / 250) : 1, turn = Math.atan2(Math.sin(dir - cam.a), Math.cos(dir - cam.a));
@@ -80,16 +81,16 @@ function drawRoad(cv, l, car, x, y, w, h) {
     const k = h / VIEW_M, cx = x + w / 2, cy = y + h * 0.3, c = Math.cos(cam.a), s = Math.sin(cam.a);
     const to = (p) => { const u = p[0] - cam.x, v = p[1] - cam.y; return [cx + (u * c - v * s) * k, cy - (u * s + v * c) * k]; };
     const line = pieces(pts.concat(car ? [car] : []).map(to), [x, y, x + w, y + h]);
-    line.forEach((r) => UI.curve(cv, r, 17, '#0b2a5c'));
-    line.forEach((r) => UI.curve(cv, r, 6, C.accent));
-    if (car) carDot(cv, to(car));
+    line.forEach((r) => UI.curve(cv, r, ink ? 26 : 17, ink ? ink.under : '#0b2a5c'));
+    line.forEach((r) => UI.curve(cv, r, ink ? 10 : 6, ink ? ink.line : C.accent));
+    if (car) { if (ink) ink.dot(to(car)); else carDot(cv, to(car)); }
     if (Math.abs(at[0] - cam.x) + Math.abs(at[1] - cam.y) > 0.5 || Math.abs(turn) > 0.01) UI.motion();
     // the whole way so far, small
     if (l.run - (l.path[0].run || 0) > VIEW_M) {
         const mw = Math.min(170, w * 0.28), mh = mw * 0.75, mx = x + w - mw, small = fit(pts, mx + 12, y + 12, mw - 24, mh - 24), n = Math.max(1, Math.ceil(pts.length / 120));
-        cv.roundRect(mx, y, mw, mh, 10, UI.withAlpha(C.text, 0.07));
-        UI.curve(cv, pts.filter((q, i) => i % n === 0 || i === pts.length - 1).map(small), 3, C.soft);
-        const e = small(at); cv.circle(e[0], e[1], 6, C.accent);
+        cv.roundRect(mx, y, mw, mh, ink ? 24 : 10, ink ? ink.plate : UI.withAlpha(C.text, 0.07));
+        UI.curve(cv, pts.filter((q, i) => i % n === 0 || i === pts.length - 1).map(small), 3, ink ? ink.text : C.soft);
+        const e = small(at); cv.circle(e[0], e[1], 6, ink ? ink.line : C.accent);
     }
 }
 /** The track from u to v (0 to 1 of the lap) as points on the screen. */
@@ -229,4 +230,6 @@ function trackArt(cv, x, y, w, h, t) {
     cv.text(lapTime(u * 96, 1, true), x + w / 2, y + h - 22, 34, C.text, { font: 'num', align: 'center', literal: true });
 }
 
-module.exports = { pageLaps, pageTimes, newSession, trackArt, lapTime, fit, pieces, heading };
+module.exports = { pageLaps, pageTimes, newSession, trackArt, lapTime, fit, pieces, heading,
+    // for the Salon look (facetrack.js)
+    drawRoad, piece, place, behind, gap, length, N };
