@@ -1,3 +1,11 @@
+<!-- Drive Store: this block is the only place here that speaks of it. Once it can be installed: "Try out OUR store with N apps", N from its index.json -->
+<h2 align="center"><a href="https://github.com/Paget96/drive-store">Drive Store is coming: OUR store for BMW iDrive 7 and 8</a></h2>
+
+<p align="center">
+  <b>The goal: 100+ apps in one place.</b> Search, pick, install, right on the car's screen, with no repository to hunt down first.<br>
+  We are building it now. It cannot be installed yet, but you can watch it grow: <a href="https://github.com/Paget96/drive-store"><b>follow it here</b></a>.
+</p>
+
 <p align="center">
   <img src="docs/brand/hero.webp" width="100%" alt="Paget96 Garage. Datalog's Drift page in the wide iDrive screen of a dark cabin: the car slides, with smoke and its tracks.">
 </p>
