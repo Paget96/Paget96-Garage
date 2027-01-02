@@ -37,6 +37,7 @@ function watch(p, boxes) {
     p.within = function (x, y, w, h) { c = [x, y, x + w, y + h]; within.apply(this, arguments); c = null; };
     const note = (t, x, y, size, o, w) => { const l = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x; boxes.push({ t: String(t), x0: l, x1: l + w, y0: y - size * 0.7, y1: y + (size > 60 ? 0 : size * 0.12), clip: c }); };
     p.large = function (t, x, y, size) { const was = p.text; p.text = text; large.apply(this, arguments); p.text = was; note(t, x, y, size, {}, this.width(t, size, { w: 900, sp: -0.05 })); if (/[gjpqy]/.test(t)) boxes[boxes.length - 1].y1 += size * 0.15; };
+    p.covered = (x, y, w, h) => { for (let i = boxes.length; i--;) if (Math.min(boxes[i].x1, x + w) > Math.max(boxes[i].x0, x) && Math.min(boxes[i].y1, y + h) > Math.max(boxes[i].y0, y)) boxes.splice(i, 1); };   // (a panel over the page)
     p.text = function (t, x, y, size, col, o) { const w = text.apply(this, arguments); if (String(t).trim()) note(t, x, y, size, o || {}, w); return w; };
 }
 Object.keys(states).forEach((name) => [false, true].forEach((night) => {

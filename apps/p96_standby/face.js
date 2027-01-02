@@ -23,12 +23,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const SKY = { sun: 'sun', partly: 'some', cloud: 'cloud', fog: 'fog', drizzle: 'rain', rain: 'rain', showers: 'rain', sleet: 'snow', snow: 'snow', storm: 'storm' };
 const heavy = { w: 800, sp: -0.01 }, CLOCK = 0, CAR = 1, DRIVES = 2, TRIPS = 3, VALET = 4, PLAYING = 5;
 let U = X.units({});
-const cap = (s) => { const t = tr(s); return t.charAt(0).toUpperCase() + t.slice(1); };
 const rgb = (c) => (typeof c === 'string' ? S.Salon.hex(c) : c.slice(0, 3));
-/** Words that are turned one by one and then put together. */
-const said = (l) => l.filter(Boolean).map((t) => tr(t)).join(' ');
-/** A text whose figures are put in after it is turned: say('{0} to {1}', a, b). Each figure is turned by itself. */
-function say(t) { const a = arguments; return tr(t).replace(/\{(\d)\}/g, (m, i) => tr(String(a[+i + 1]))); }
+const say = S.say, said = S.said, cap = S.cap, line = S.line;
 /** What a colour of the other look is worth here: amber and red only where something is wrong. */
 const inkOf = (p, c) => (c === 'bad' ? p.c.bad : c === 'warm' ? p.c.warn : p.c.ink);
 const quoted = (km, d) => { const q = X.dist(km, d).split(' '); return { value: q[0], unit: q[1] }; };
@@ -105,14 +101,7 @@ function clock(p, f, face) {
 /* ---------- what a value means, with what it was in the last minutes ---------- */
 function explain(face, v, info, live) {
     const hist = info === INFO.outside ? { l: v.outsideHist, t: (n) => U.temp(n), u: U.tempU, d: 0, name: 'Outside' } : info === INFO.battery && v.has('volts') ? { l: v.voltsHist, t: (n) => n, u: 'V', d: 1, name: '12 V battery' } : null;
-    const l = hist && hist.l ? hist.l.map((n) => (isNum(n) ? hist.t(n) : null)) : [], real = l.filter(isNum);
-    if (real.length < 2) { face.explain(info, live); return; }
-    face.explain(Object.assign({}, info, { chart: (p, x, y, w, h) => {
-        const lo0 = Math.min.apply(null, real), hi0 = Math.max.apply(null, real), more = Math.max(0, 2 - (hi0 - lo0)) / 2, lo = lo0 - more, hi = hi0 + more, at = (n) => (n - lo) / (hi - lo), runs = [[]], n0 = Math.max(60, l.length);
-        l.forEach((n, i) => { if (n === null) runs.push([]); else runs[runs.length - 1].push([(n0 - l.length + i) / (n0 - 1), at(n)]); });
-        p.text(hist.name, x, y - 26, 28, p.c.mute);
-        p.graph(x, y, w, h, { runs: runs.filter((r) => r.length), levels: [lo, hi].map((n) => ({ at: at(n), text: n.toFixed(hist.d) + ' ' + hist.u })), foot: [[0, '10 min ago'], [1, 'now']] });
-    } }), live);
+    face.recent(info, live, hist && { name: hist.name, list: (hist.l || []).map((n) => (isNum(n) ? hist.t(n) : null)), unit: hist.u, d: hist.d, from: '10 min ago' });
 }
 
 /* ---------- Car ---------- */
@@ -145,19 +134,6 @@ function car(p, f, face) {
     });
     if (rows.length) face.list(p, 'car', rows.map((r) => line(p, r, 900)), { x: 920, w: 900, top: Math.max(112, 112 + (p.h - 150 - rows.length * 120) / 2) });
     else if (cards.length > 1) face.thing(p, 'standby', 1380, 556, 400);
-}
-/** One thing the car says: its name with what belongs to it, and the value large at the right. */
-function line(p, r, w) {
-    const c = p.c, lead = r.thing ? 104 : 0, bw = r.big ? p.width(r.big, 46, { w: 900, sp: -0.035 }) : r.pen ? 60 : 0, room = w - 60 - lead - bw - 30, a = p.lines(r.name, 32, room, Object.assign({ raw: r.raw }, heavy)), b = r.sub ? p.lines(r.sub, 27, room) : [], inner = a.length * 38 + (b.length ? 4 + b.length * 32 : 0), h = Math.max(108, inner + 34);
-    return { high: h, keys: [r.key], draw: (x, y) => {
-        p.cv.roundRect(x, y, w, h, 30, c.night ? c.soft : [255, 255, 255, 200]);
-        if (r.thing) p.stage.put(S.Salon.thing(r.thing), x + 66, y + h / 2 + 36, 72, { still: true });
-        const ty = p.block(a, x + 30 + lead, y + (h - inner) / 2, 32, 38 / 32, c.ink, heavy);
-        if (b.length) p.block(b, x + 30 + lead, ty + 4, 27, 32 / 27, c.mute);
-        if (r.big) p.text(r.big, x + w - 30, y + h / 2 + 16, 46, r.c || c.ink, { w: 900, sp: -0.035, align: 'right' });
-        if (r.pen) p.icon('pen', x + w - 66, y + h / 2 - 18, 36);
-        p.ring(r.key, x, y, w, h, 30); p.press(x, y, w, h, r.key, r.run, 30);
-    } };
 }
 
 /* ---------- Drives ---------- */
@@ -389,20 +365,9 @@ function valet(p, f, face) {
 
 /* ---------- what is answered or typed ---------- */
 function pin(p, f, face) {
-    const q = f.st.pin, c = p.c, act = f.act, title = X.PIN_TITLE[q.mode] || '', msg = q.wait ? 'Wait ' + q.wait + ' s' : q.msg || '', x = 1030, gap = 14, kw = (818 - 2 * gap) / 3, kh = (p.h - 22 - 108 + gap) / 4 - gap;
-    p.stage.room('g');
-    face.sub(p, 'Valet log');
-    p.rise(face.t0, (dy) => p.title(title, 74, 130 + dy, 860, 2, 80));
-    for (let i = 0; i < 4; i++) { const cx = 124 + i * 120; p.cv.circle(cx, 380, 44, c.night ? c.soft : [255, 255, 255, 225]); p.cv.circle(cx, 380, i < q.text.length ? 20 : 6, i < q.text.length ? c.ink : c.faint); }
-    if (msg) p.text(msg, 82, 482, 34, c.warn, Object.assign({ most: 860 }, heavy));
-    p.pills(72, p.h - 110, [{ key: 'ok', text: q.mode === 'stop' ? 'Show the log' : 'OK', run: act.pinOk }, { key: 'no', text: 'Cancel', quiet: true, run: act.pinCancel }]);
-    [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['', '0', 'delete']].forEach((r, i) => r.forEach((k, j) => {
-        if (!k) return;
-        const kx = x + j * (kw + gap), ky = 108 + i * (kh + gap), del = k === 'delete';
-        p.cv.roundRect(kx, ky, kw, kh, 34, c.night ? c.soft : [255, 255, 255, 215]);
-        p.text(k, kx + kw / 2, ky + kh / 2 + (del ? 11 : 18), del ? 32 : 52, c.ink, { w: del ? 800 : 900, align: 'center', raw: !del });
-        p.ring('pin|' + k, kx, ky, kw, kh, 34); p.press(kx, ky, kw, kh, 'pin|' + k, () => act.pinKey(k), 34);
-    }));
+    const q = f.st.pin, act = f.act;
+    face.pad(p, { name: 'Valet log', title: X.PIN_TITLE[q.mode] || '', count: q.text.length, msg: q.wait ? 'Wait ' + q.wait + ' s' : q.msg || '', key: act.pinKey,
+        buttons: [{ key: 'ok', text: q.mode === 'stop' ? 'Show the log' : 'OK', run: act.pinOk }, { key: 'no', text: 'Cancel', quiet: true, run: act.pinCancel }] });
 }
 function place(p, f, face) {
     const e = f.st.wxEdit, w = f.st.wxFind || {}, act = f.act, moving = !!f.st.moving;

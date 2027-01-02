@@ -113,6 +113,21 @@ function describe(r) {
     if (r.flap && r.flap !== 'both') s += ' (' + r.flap + ' flap)';
     return s;
 }
+/** The same line in pieces a catalog can turn: [[template, value, value], ...], joined as they are. */
+function pieces(r) {
+    const c = r.when, h = hystOf(c), a = { OPEN: 'Open ', CLOSED: 'Close ', OEM: 'Car decides ' }[r.action];
+    const cond = (q, first) => {
+        const gear = q.kind === 'gear';
+        if (q.kind === 'mode') return [first + 'in {0}', valueText(q)];
+        if (q.kind === 'time') return [first + 'from {0} to {1}', hhmm(q.value[0]), hhmm(q.value[1])];
+        return [first + ({ load: 'when the load is ', coolant: 'while the coolant is ', egt: 'while the exhaust is ' }[q.kind] || '') + q.op + ' {0}', valueText(q) + (gear ? ' gear' : '')];
+    };
+    const l = [cond(c, a)];
+    if (h && (c.op === 'above' || c.op === 'below')) { l[0][0] += ', back ' + (c.op === 'above' ? 'below' : 'above') + ' {1}'; l[0][2] = thousands(toShown(KINDS[c.kind], c.op === 'above' ? c.value - h : c.value + h)); }
+    if (r.and) l.push(cond(r.and, ', and '));
+    if (r.flap && r.flap !== 'both') l.push([' (' + r.flap + ' flap)']);
+    return l;
+}
 /** A short name for a new rule: "Above 3 000 rpm", "Coolant below 50 °C", "Sport mode", "22:00 to 06:00". */
 function autoName(r) {
     const c = r.when;
@@ -290,5 +305,5 @@ function setCond(c, shown, part) {
     return c;
 }
 
-module.exports = { slideOf, setCond, isPhevMode, hybridRule, KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
+module.exports = { slideOf, setCond, isPhevMode, hybridRule, KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe, pieces,
     autoName, defaults, Rules, draft, condFor, stepCond, hystOf, thousands, hhmm, setUnits, amountText };

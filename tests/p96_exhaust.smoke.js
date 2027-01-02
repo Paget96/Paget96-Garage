@@ -31,25 +31,9 @@ const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96ex-')), 'p96_exh
 fs.mkdirSync(dir);
 const APP = path.join(ROOT, 'apps', 'p96_exhaust');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
-fs.writeFileSync(path.join(dir, 'garage_ui.js'), fs.readFileSync(path.join(ROOT, 'lib', 'ui.js')));
-fs.writeFileSync(path.join(dir, 'garage_engine.js'), fs.readFileSync(path.join(ROOT, 'lib', 'engine.js')));
-fs.writeFileSync(path.join(dir, 'garage_render.js'), fs.readFileSync(path.join(ROOT, 'lib', 'render.js')));
-fs.writeFileSync(path.join(dir, 'garage_qr.js'), fs.readFileSync(path.join(ROOT, 'lib', 'qr.js')));
-fs.writeFileSync(path.join(dir, 'garage_news.js'), fs.readFileSync(path.join(ROOT, 'lib', 'news.js')));
-fs.writeFileSync(path.join(dir, 'garage_report.js'), fs.readFileSync(path.join(ROOT, 'lib', 'report.js')));
-fs.writeFileSync(path.join(dir, 'garage_logshare.js'), fs.readFileSync(path.join(ROOT, 'lib', 'logshare.js')));
-fs.writeFileSync(path.join(dir, 'garage_time.js'), fs.readFileSync(path.join(ROOT, 'lib', 'cartime.js')));
-fs.writeFileSync(path.join(dir, 'garage_paints.js'), fs.readFileSync(path.join(ROOT, 'lib', 'paints.js')));
-fs.writeFileSync(path.join(dir, 'garage_car3d.js'), fs.readFileSync(path.join(ROOT, 'lib', 'car3d.js')));
-fs.writeFileSync(path.join(dir, 'garage_warmup.js'), fs.readFileSync(path.join(ROOT, 'lib', 'warmup.js')));
-fs.writeFileSync(path.join(dir, 'garage_units.js'), fs.readFileSync(path.join(ROOT, 'lib', 'units.js')));
-fs.writeFileSync(path.join(dir, 'garage_live.js'), fs.readFileSync(path.join(ROOT, 'lib', 'live.js')));
-fs.writeFileSync(path.join(dir, 'garage_reads.js'), fs.readFileSync(path.join(ROOT, 'lib', 'reads.js')));
-fs.writeFileSync(path.join(dir, 'garage_drivemode.js'), fs.readFileSync(path.join(ROOT, 'lib', 'drivemode.js')));
-fs.writeFileSync(path.join(dir, 'garage_ambient.js'), fs.readFileSync(path.join(ROOT, 'lib', 'ambient.js')));
-fs.writeFileSync(path.join(dir, 'garage_guard.js'), fs.readFileSync(path.join(ROOT, 'lib', 'guard.js')));
-fs.writeFileSync(path.join(dir, 'garage_regenshare.js'), fs.readFileSync(path.join(ROOT, 'lib', 'regenshare.js')));
-['pin', 'wheelkey', 'buttons', 'keypage', 'flapshare'].forEach((n) => fs.writeFileSync(path.join(dir, 'garage_' + n + '.js'), fs.readFileSync(path.join(ROOT, 'lib', n + '.js'))));
+// the shared files under the names the build gives them (tools/build.py LIB), so a file missing there fails here
+{ const map = /^LIB = \{([^}]*)\}/m.exec(fs.readFileSync(path.join(ROOT, 'tools', 'build.py'), 'utf8'))[1], re = /'([^']+)': '([^']+)'/g;
+  let m; while ((m = re.exec(map))) fs.writeFileSync(path.join(dir, m[2]), fs.readFileSync(path.join(ROOT, 'lib', m[1]))); }
 // every string drawn, so a test can look at the words on the page
 const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }

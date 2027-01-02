@@ -19,7 +19,12 @@ const C = UI.C;
 // (lib/ui.js tint), the theme's ones (C) follow a theme change
 // by day (the black look's light page) the drawing is light with darker lines: the night's dark blue stood as heavy blocks
 const DAY = () => !!(UI.look && UI.look.black && UI.look.day);
-const K = { get DIM() { return DAY() ? UI.blackInk(0.86) : C.dim; }, get LINE() { return UI.tint(DAY() ? '#9fb0c6' : '#33496d'); }, get GREY() { return UI.tint(DAY() ? '#3c5f86' : '#8ec2ef'); }, get PIPE() { return UI.tint(DAY() ? '#8fa6c4' : '#1d4a80'); }, get GRID() { return UI.tint(DAY() ? '#c2cedd' : '#22365a'); }, get BODY() { return UI.tint(DAY() ? '#dde5f0' : '#0a2d58'); }, get INNER() { return UI.tint(DAY() ? '#b3c4da' : '#1d4f86'); }, get DOT() { return UI.tint(DAY() ? '#3f6fa6' : '#7fb0de'); }, get DOT2() { return UI.tint(DAY() ? '#2a5488' : '#a8cdf0'); } };
+const BLUES = { get DIM() { return DAY() ? UI.blackInk(0.86) : C.dim; }, get LINE() { return UI.tint(DAY() ? '#9fb0c6' : '#33496d'); }, get GREY() { return UI.tint(DAY() ? '#3c5f86' : '#8ec2ef'); }, get PIPE() { return UI.tint(DAY() ? '#8fa6c4' : '#1d4a80'); }, get GRID() { return UI.tint(DAY() ? '#c2cedd' : '#22365a'); }, get BODY() { return UI.tint(DAY() ? '#dde5f0' : '#0a2d58'); }, get INNER() { return UI.tint(DAY() ? '#b3c4da' : '#1d4f86'); }, get DOT() { return UI.tint(DAY() ? '#3f6fa6' : '#7fb0de'); }, get DOT2() { return UI.tint(DAY() ? '#2a5488' : '#a8cdf0'); } };
+// another look's own tones instead, while draw() runs (face.js: { BODY, GREY, PIPE, .. }); what has a meaning keeps its colour
+let TONES = null;
+const K = {};
+Object.keys(BLUES).forEach((k) => Object.defineProperty(K, k, { get: () => (TONES && TONES[k]) || BLUES[k] }));
+function inTones(tones, draw) { TONES = tones; try { return draw(); } finally { TONES = null; } }
 const ease = (p) => p * p * (3 - 2 * p);
 const loop = (t, s) => (t % s) / s;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -607,4 +612,4 @@ ART.scr = function (cv, x, y, w, h, t) {
 };
 function artFor(key) { return ART[key] || ART.path; }
 
-module.exports = { exhaustPath, layout, pipeRows, setEngine, setUnits, engineBlock, flapGlyph, wave, heat, levelColour, artFor, ART, tempAt };
+module.exports = { inTones, exhaustPath, layout, pipeRows, setEngine, setUnits, engineBlock, flapGlyph, wave, heat, levelColour, artFor, ART, tempAt };

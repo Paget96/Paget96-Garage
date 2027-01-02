@@ -35,6 +35,7 @@ const M = require('./model');
 const R = require('./rules');
 const F = require('./flap');
 const VIEW = require('./view');
+const face = require('./face')();          // the Salon look, where the whole screen is ours (lib/salonapp.js)
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
 const CK = require('./cancelkey');       // the flap on the cruise control's Cancel key (I505)
@@ -71,7 +72,7 @@ mgu.run({
         const warned = {};
         const appGuard = new G.Guard(log, { tag: 'exhaust' });
         const safe = (name, fn) => appGuard.wrap(name, fn);
-        UI.attach(ctx);         // the layout setting, and touch in the Standard layout
+        face.attach(ctx);       // the layout setting, and touch in the Standard layout
         const t0 = Steady.now();
         // the car on Home turns with a finger, sideways only, 35 degrees either way (owner 2026-12-01 22:35, 23:13: 70 in all)
         const C3 = (() => { try { return require('./garage_car3d'); } catch (e) { try { return require('../../lib/car3d'); } catch (e2) { return null; } } })();
@@ -584,7 +585,8 @@ mgu.run({
                 guard[side] = dd.paused;
                 decided[side] = dd;
                 const f = ctl.flaps[side];
-                if (d || !caps().flap) return;
+                if (d) { if (f.requested !== dd.action) ctl.set(side, dd.action, true); return; }      // the demo's own flap does what its rules say
+                if (!caps().flap) return;
                 if (!awake()) { weekOff(); return; }              // switched off: goes when it is on
                 weekOn(side, dd, r);
                 if (dd.action === f.sent && !f.busy) return;
@@ -839,6 +841,7 @@ mgu.run({
 
         /* ---------- drawing ---------- */
         let lastFrame = 0;
+        const faceAct = Object.assign({}, A, { set: A.setting });
         async function render() {
             const now = Steady.now(), fps = UI.frameFps(settings.get('fps'), now);
             if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
@@ -851,6 +854,8 @@ mgu.run({
             const vv = S.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
             const live = Object.keys(vv).sort().map((k) => r1(vv[k]));
             const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView, lock.sig(), keyPage.sig(), S.sign, S.keyList, S.keySeen], ['values', 'lock', 'keys']);
+            const st = { page: V.mode, tab: V.page, settings: V.values, report: V.report, demo: S.demo, keys: V.keys, lock: lock, moving: !S.demo && vv.speed > 3, edit: V.edit, dialog: V.dialog };
+            if (await face.render({ v: S, st: st, act: faceAct, t: (now - t0) / 1000, sig: sig, moving: st.moving })) { if (V.dialog && !V.dialog.open) V.dialog = null; return; }
             if (!UI.frameDue(sig, now)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             const pages = M.pagesFor(S.caps, S.engine), names = M.tabsFor(S.engine);
@@ -889,7 +894,7 @@ mgu.run({
                 // back after a minute or more: Home, the flap's buttons in reach (owner 2026-11-27 22:20, proposed (claude))
                 if (hiddenAt && Steady.now() - hiddenAt > 60000 && V.mode === 'main' && !V.dialog) V.page = M.HOME;
                 openAction();
-            } else { V.dialog = null; keyPage.close(); lock.hidden(); save(); hiddenAt = Steady.now(); }
+            } else { V.dialog = null; V.edit = null; keyPage.close(); lock.hidden(); save(); hiddenAt = Steady.now(); }
             changed();
         }
         /** The app opened: what the settings say a press on its favourite button does to the flap. */

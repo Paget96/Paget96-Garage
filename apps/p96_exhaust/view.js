@@ -54,13 +54,13 @@ const fname = () => { const n = E.filterName(ENG && ENG.fuel ? ENG : { filter: '
 /** A text for this engine: OPF named as this car's filter, the petrol words for a diesel's. */
 function forEngine(str) {
     if (!str || fname() === 'OPF') return str;
-    return String(str).replace(/OPF/g, 'DPF').replace(/petrol particulate filter/g, 'diesel particulate filter');
+    return String(str).replace(/OPF on a petrol, DPF on a diesel/g, 'DPF').replace(/OPF/g, 'DPF').replace(/petrol particulate filter/g, 'diesel particulate filter');
 }
 function info(key) {
     const k = key + '|' + fname();
     if (!infos[k]) {
         const i = T.INFO[key] || { label: key, title: key, text: '' };
-        infos[k] = Object.assign({}, i, { label: forEngine(i.label), title: forEngine(i.title), text: forEngine(i.text), note: forEngine(i.note), draw: ART.artFor(i.art || key) });
+        infos[k] = Object.assign({}, i, { label: forEngine(i.label), title: forEngine(i.title), text: forEngine(i.text), note: forEngine(i.note), draw: ART.artFor(i.art || key) }, i.salon ? { salon: { text: forEngine(i.salon.text) } } : null);
         if (key === 'opfLoad' && ENG && ENG.filter === 'dpf') infos[k].note = 'A diesel filter holds far more soot than a petrol one: the engine unit burns it off with extra fuel near the mark, on a longer drive at steady speed (an estimate, BMW gives no figures).';
         // the HUD app can show this on BMW's cluster (its Settings, Filter cleaning on cluster; I500)
         if (key === 'regen' && ENG && ENG.filter === 'dpf') infos[k].note = 'During one: keep driving if you can, avoid switching off. The HUD app can show it on BMW\'s cluster: in its Settings, Filter cleaning on cluster.';
@@ -633,6 +633,7 @@ function enginePage(cv, S, V, A, t) {
     }
     if (bottom.length) row(cv, y2, bottom);
 }
+const noticeText = (n) => (n.kind === 'near' && n.km != null ? 'About ' + dist(Math.max(10, n.km), 10) + ' to the next one. ' + n.text : n.text);
 /* the diesel filter's message (T453): a strip over the bottom of the page for 20 s, tap to put it away */
 function noticeStrip(cv, S, A) {
     const n = S.notice;
@@ -642,8 +643,7 @@ function noticeStrip(cv, S, A) {
     cv.roundRect(x, y, w, h, 10, C.bar);
     cv.roundRect(x, y, 8, h, 4, c);
     cv.text(n.title, x + 28, y + 36, 22, c, { font: 'bold', literal: true });
-    const text = n.kind === 'near' && n.km != null ? 'About ' + dist(Math.max(10, n.km), 10) + ' to the next one. ' + n.text : n.text;
-    UI.fitText(cv, text, x + 28, y + 66, 16, C.text, { literal: true }, w - 56);
+    UI.fitText(cv, noticeText(n), x + 28, y + 66, 16, C.text, { literal: true }, w - 56);
     if (cv.target) cv.target(x, y, w, h, A.noticeOff, 'ex|notice', 10);
 }
 
@@ -860,7 +860,7 @@ let topicsFor = null;
 function helpTopics() {
     if (!topics || topicsFor !== fname()) {
         topicsFor = fname();
-        topics = T.TOPICS.map((tp) => Object.assign({}, tp, { title: forEngine(tp.title), text: forEngine(tp.text), draw: ART.artFor(tp.art) })).concat([UI.DEMO_TOPIC]);
+        topics = T.TOPICS.map((tp) => Object.assign({}, tp, { title: forEngine(tp.title), text: forEngine(tp.text), draw: ART.artFor(tp.art) }, tp.salon ? { salon: Object.assign({}, tp.salon, { text: forEngine(tp.salon.text) }) } : null)).concat([UI.DEMO_TOPIC]);
         topics.push({ title: 'Which cars', art: 'path', text: T.WORKS_WITH, draw: ART.artFor('path'), wide: true });
         topics.push(UI.REPORT_TOPIC, UI.DATA_TOPIC);
     }
@@ -915,17 +915,21 @@ const carBox = { box: null };
 const BLACK = require('./black')({ UI: UI, M: M, R: R, ART: ART, has: has, info: info, fname: fname, deg: (c) => deg(c), dist: (km, step) => dist(km, step), temps: (a) => temps(a), units: () => U, flapShown: flapShown,
     flapSays: flapSays, heldDigits: heldDigits, Steady: Steady, exhaustSmoke: exhaustSmoke, car3d: car3d, carBox: carBox, actionWord: actionWord, regenLine: regenLine, dpText: dpText, asked: asked, SETUP_SHORT: SETUP_SHORT });
 
+/** The engine and the units the texts are for, set each frame: values stay metric, only the screen converts. Returns the units. */
+function setFor(S, vals) {
+    ENG = S.engine || null;
+    ART.setEngine(ENG);
+    // Units with the Pressure choice beside it (lib/units.js fromSettings, T721); an older units.js: Units alone
+    U = UNITS.fromSettings ? UNITS.fromSettings({ get: (k) => vals[k] }) : UNITS.of(vals.units);
+    ART.setUnits(U);
+    R.setUnits(U);
+    return U;
+}
 function draw(cv0, S, V, A, t) {
     const bk = UI.look.black;
     // the shared Settings and How to use pages in the black look: no type under 22
     const cv = bk && (V.mode === 'help' || V.mode === 'settings') ? UI.bigType(cv0) : cv0;
-    ENG = S.engine || null;
-    ART.setEngine(ENG);
-    // Units with the Pressure choice beside it (lib/units.js fromSettings, T721); an older units.js: Units alone
-    const vals = V.values || {};
-    U = UNITS.fromSettings ? UNITS.fromSettings({ get: (k) => vals[k] }) : UNITS.of(vals.units);
-    ART.setUnits(U);
-    R.setUnits(U);
+    setFor(S, V.values || {});
     if (V.mode === 'help') {
         UI.howToUse(cv, helpTopics(), V.helpSel || 0, t, { title: 'EXHAUST', onSelect: A.helpTopic, onBack: A.back, onSettings: A.settings });
     } else if (V.mode === 'settings' && V.report && V.report.active()) {
@@ -947,4 +951,6 @@ function draw(cv0, S, V, A, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { flapShown, flapSays, carBox, draw, OWN_KEYS, APP_ROWS, appRowsFor, NO_LIST, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };
+/* what the Salon look (face.js) says and counts with: the same words and the same figures */
+const shared = { setFor, has, deg, dist, temps, fname, info, regenLine, dpText, asked, SETUP_SHORT, noticeText, warmTop, heldDigits };
+module.exports = { shared, flapShown, flapSays, carBox, draw, OWN_KEYS, APP_ROWS, appRowsFor, NO_LIST, ruleDialog, info, helpTopics, PAGES, heldDigits, DIGIT_HOLD_MS };
