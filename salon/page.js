@@ -164,7 +164,7 @@ Page.prototype.chip = function (x, y, b, measure) {
     return w;
 };
 /**
- * The head row. h: {name, mark (an icon before the name: the store's own unless another is named, false for none), home: run of
+ * The head row. h: {name, mark (an icon before the name: the store's own where it is there, unless another is named; false for none), home: run of
  * the name, back: {text, run}, tabs: [{key, text, on, run}], right: [{key, text, icon, chip, on, run}]}
  * back with a name and no text is an app's own head: the arrow with the name of the page is one button, the words of the pages
  * follow. What is too long for the row loses first the words of the right ones that have an icon, then the name.
@@ -188,7 +188,7 @@ Page.prototype.head = function (h) {
         this.ring('up', x, y + 2, w, 64, 32); this.press(x, y - 8, w, 84, 'up', h.back.run, 32);
         x += w + 10;
     } else if (h.name || h.mark) {
-        const mark = h.mark === undefined ? 'mark' : h.mark, ic = mark ? 48 : 0;
+        const mark = h.mark === undefined ? (ICON.mark ? 'mark' : false) : h.mark, ic = mark ? 48 : 0;
         if (mark) this.icon(mark, x + 8, mid - 18, 36);
         const long = tabs.length && right.some((r) => r.chip) ? '' : h.name, w = 8 + (mark ? 34 : 0) + (long ? (mark ? 14 : 0) + this.width(long, 35, oN) + 26 : 10);
         if (long) this.text(long, x + 8 + ic, mid + 12, 35, c.ink, oN);
@@ -206,16 +206,21 @@ Page.prototype.head = function (h) {
     right.slice().reverse().forEach((t) => {
         if (t.chip) { const w = this.chip(0, 0, t, true); this.chip(rx - w, mid - 30, t); rx -= w + 10; return; }
         const word = t.text && !(bare && t.icon) ? t.text : '', w = (t.icon ? 32 : 0) + (t.icon && word ? 12 : 0) + (word ? this.width(word, 28, o) : 0) + 34;
-        if (t.icon) this.icon(t.icon, rx - w + 17, mid - 16, 32, t.c);
+        if (t.icon) { const d = this.panel(), m = rx - w + 33; this.icon(t.icon, rx - w + 17, mid - 16, 32, d && m > d[0] && m < d[1] ? this.onPanel(d, true, t.c) : t.c); }
         if (word) this.across(word, rx - 17 - this.width(word, 28, o), mid + 10, 28, true, o, t.c);
         if (t.run) { this.ring(t.key, rx - w, y + 2, w, 64, 32); this.press(rx - w, y - 8, w, 84, t.key, t.run, 32); }
         rx -= w + 6;
     });
 };
+/** From where to where the round panel stands behind the head row by day, and whether it needs light letters; else null. */
+Page.prototype.panel = function () { return this.stage && this.stage.dark ? this.stage.dark() : null; };
+/** The colour for a word or an icon that lies on it. own: the colour it has elsewhere (the amber of DEMO). */
+Page.prototype.onPanel = function (d, on, own) { const v = d[2] ? 255 : 0; return own ? (v ? [255, 206, 122] : own) : [v, v, v, on ? 255 : v ? 205 : 175]; };
 /** A word of the head row. Where it reaches over the round panel by day, that part of it is light or dark as the panel needs. own: its own colour (the amber of DEMO). */
 Page.prototype.across = function (t, x, y, size, on, o, own) {
-    const c = this.c, d = this.stage && this.stage.dark ? this.stage.dark() : null, w = this.width(t, size, o), ink = own || (on ? c.ink : c.mute), v = d && d[2] ? 255 : 0, light = own ? (v ? [255, 206, 122] : own) : [v, v, v, on ? 255 : v ? 205 : 175];
+    const c = this.c, d = this.panel(), w = this.width(t, size, o), ink = own || (on ? c.ink : c.mute);
     if (!d || x + w <= d[0] || x >= d[1]) { this.text(t, x, y, size, ink, o); return; }
+    const light = this.onPanel(d, on, own);
     if (x >= d[0] && x + w <= d[1]) { this.text(t, x, y, size, light, o); return; }
     const cv = this.cv, edge = x < d[0] ? d[0] : d[1], l = x < d[0] ? [ink, light] : [light, ink], h = size * 1.5;
     cv.clip(x - 4, y - size, edge - x + 4, h); this.text(t, x, y, size, l[0], o); cv.noclip();

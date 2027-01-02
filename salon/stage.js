@@ -59,13 +59,14 @@ function split(im, tight) {
 }
 /**
  * A strip of the room as wide as `w` that goes on where it ends, left (-1) or right (1): what comes after the edge is what is at
- * the other end, and close to the edge it turns into the mirror of this one, so that no line shows.
+ * the other end, and close to the edge it turns into the mirror of this one, so that no line shows. own: only the mirror, for a
+ * room with something standing at its other end.
  */
-function beside(im, w, side) {
+function beside(im, w, side, own) {
     const o = blank(w, im.h), soft = Math.min(90, w);
     for (let y = 0; y < im.h; y++) for (let x = 0; x < w; x++) {
         const from = side < 0 ? w - 1 - x : x, a = (y * im.w + (side < 0 ? from : im.w - 1 - from)) * 4, b = (y * im.w + (side < 0 ? im.w - 1 - from : from)) * 4;
-        const k = Math.min(1, from / soft), m = k * k * (3 - 2 * k), i = (y * w + x) * 4;
+        const k = own ? 0 : Math.min(1, from / soft), m = k * k * (3 - 2 * k), i = (y * w + x) * 4;
         for (let c = 0; c < 4; c++) o.data[i + c] = im.data[a + c] * (1 - m) + im.data[b + c] * m;
     }
     return o;
@@ -109,7 +110,7 @@ Stage.prototype._ready = function (key) {
     const n = this.pics.parts('room'), s = this.p.sides.map((w) => (w > 0.5 ? Math.ceil(w) : 0)), wide = n > 2 && !!(s[0] || s[1]), over = n > 3 && this.p.above > 0.5, more = wide || over;
     const a = this.pics.get('room', key + (more ? s : ''), at('rooms', key + '.png'), more ? (im) => {
         require('./png').premultiplied(im);
-        const l = beside(im, s[0] || 1, -1), r = beside(im, s[1] || 1, 1);
+        const l = beside(im, s[0] || 1, -1, key[0] === 't'), r = beside(im, s[1] || 1, 1);
         return [im, l, r].concat(n > 3 ? [line([l, im, r])] : []);
     } : undefined);
     const b = PARTS.rooms[key] ? this.pics.get('light', key, at('rooms', key + '_light.png'), (im) => { const q = split(im, this.pics.tight); return this.pics.parts('light') > 3 ? q.concat(q.map((v) => line([v]))) : q; }) : true;
