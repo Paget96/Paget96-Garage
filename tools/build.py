@@ -40,7 +40,7 @@ def stage_ignore(folder, names):
     return set(n for n in names if os_junk(n) or n == 'README.md')
 
 
-LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js', 'tile_art_data.js': 'garage_tile_art.js', 'paints.js': 'garage_paints.js', 'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js', 'bus.js': 'garage_bus.js', 'reads.js': 'garage_reads.js', 'volts.js': 'garage_volts.js', 'gearoil.js': 'garage_gearoil.js', 'ice.js': 'garage_ice.js', 'drivemode.js': 'garage_drivemode.js', 'ambient.js': 'garage_ambient.js', 'uplink.js': 'garage_uplink.js', 'sound.js': 'garage_sound.js', 'shiftband.js': 'garage_shiftband.js', 'lastminute.js': 'garage_lastminute.js', 'jpeg.js': 'garage_jpeg.js', 'guard.js': 'garage_guard.js', 'regenshare.js': 'garage_regenshare.js', 'battshare.js': 'garage_battshare.js', 'placeshare.js': 'garage_placeshare.js', 'turnside.js': 'garage_turnside.js', 'pin.js': 'garage_pin.js', 'wheelkey.js': 'garage_wheelkey.js', 'keypage.js': 'garage_keypage.js', 'buttons.js': 'garage_buttons.js', 'flapshare.js': 'garage_flapshare.js', 'logshare.js': 'garage_logshare.js', 'news.js': 'garage_news.js'}
+LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js', 'tile_art_data.js': 'garage_tile_art.js', 'paints.js': 'garage_paints.js', 'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js', 'bus.js': 'garage_bus.js', 'reads.js': 'garage_reads.js', 'volts.js': 'garage_volts.js', 'gearoil.js': 'garage_gearoil.js', 'ice.js': 'garage_ice.js', 'drivemode.js': 'garage_drivemode.js', 'ambient.js': 'garage_ambient.js', 'uplink.js': 'garage_uplink.js', 'sound.js': 'garage_sound.js', 'shiftband.js': 'garage_shiftband.js', 'lastminute.js': 'garage_lastminute.js', 'jpeg.js': 'garage_jpeg.js', 'guard.js': 'garage_guard.js', 'regenshare.js': 'garage_regenshare.js', 'battshare.js': 'garage_battshare.js', 'placeshare.js': 'garage_placeshare.js', 'turnside.js': 'garage_turnside.js', 'pin.js': 'garage_pin.js', 'wheelkey.js': 'garage_wheelkey.js', 'keypage.js': 'garage_keypage.js', 'buttons.js': 'garage_buttons.js', 'flapshare.js': 'garage_flapshare.js', 'logshare.js': 'garage_logshare.js', 'news.js': 'garage_news.js', 'salonapp.js': 'garage_salon.js'}
 
 
 def with_buttons(spec):
@@ -56,6 +56,27 @@ def with_buttons(spec):
         signals.setdefault(iface, {'_optional': b['why']})['_find'] = {'names': names, 'mode': 's'}
     if want == 'all':
         spec['findAny'] = b['any']
+    return spec
+
+
+def with_salon(spec, dst):
+    """app.json "salon": {"objects": [...], "rooms": "tg"}: the look library (salon/) goes along with the app, with only the
+    objects and rooms it draws."""
+    want = spec.pop('salon', None)
+    if not want:
+        return spec
+    src = os.path.join(ROOT, 'salon')
+    keep = {'objects': tuple(o + '_' for o in want['objects']), 'rooms': tuple(want['rooms'])}
+    for part, names in keep.items():
+        for n in names:
+            if not any(f.startswith(n) for f in os.listdir(os.path.join(src, part))):
+                sys.exit('salon/%s has no %s' % (part, n.rstrip('_')))
+
+    def leave(folder, names):
+        k = keep.get(os.path.relpath(folder, src))
+        # the licences stay with what they are for (fonts/OFL-*.txt, LICENSE)
+        return set(n for n in names if os_junk(n) or n == 'README.md' or (k and not n.startswith(k)))
+    shutil.copytree(src, os.path.join(dst, 'salon'), ignore=leave)
     return spec
 
 
@@ -92,12 +113,14 @@ def stage(ids):
         manifest = os.path.join(dst, 'app.json')
         with open(manifest, encoding='utf-8') as f:
             text = f.read()
-        if '"buttons"' in text:
-            spec = json.loads(text)
-            with open(manifest, 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(with_buttons(spec), f, ensure_ascii=False, indent=2)
         for name, as_name in LIB.items():
             shutil.copy(os.path.join(ROOT, 'lib', name), os.path.join(dst, as_name))
+        if '"salon"' not in text:
+            os.remove(os.path.join(dst, LIB['salonapp.js']))      # an app in the other look alone does not carry it
+        if '"buttons"' in text or '"salon"' in text:
+            spec = with_salon(with_buttons(json.loads(text)), dst)
+            with open(manifest, 'w', encoding='utf-8', newline='\n') as f:
+                json.dump(spec, f, ensure_ascii=False, indent=2)
         # the rendered car is not in the app: p96-renderd installs one copy for every app (owner 2026-12-03 10:52;
         # the 57 MB file in each app package never reached the car, ENOENT). lib/car3d.js reads it from there.
 

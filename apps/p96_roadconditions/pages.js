@@ -393,7 +393,9 @@ function draw(cv0, v, st, t, act) {
 }
 
 /** Every setting's default: the Display block and the app's own rows. */
-const DEFAULTS = {};
+const DEFAULTS = { panel: 'app' };       // the colour of the room in the Salon look (face.js)
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, evaluate, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE };
+/** What the Salon look (face.js) says and measures as these pages do. units(s): the Units choice and the ice line of this frame. */
+const shared = { units: (s) => { U = UNITS.of((s || {}).units); ICE_AT = lineOf(s); return U; }, WIND, deg, fast, trendText, windText, axisTop };
+module.exports = { draw, evaluate, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, shared };

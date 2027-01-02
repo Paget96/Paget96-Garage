@@ -48,6 +48,7 @@ const Volts = require('./garage_volts');
 const BS = require('./garage_battshare');   // one battery reader per car among our own apps (T710, I217)
 const M = require('./model');
 const P = require('./pages');
+const face = require('./face')();          // the Salon look, where the whole screen is ours (lib/salonapp.js)
 const Trips = require('./trips');
 const PK = require('./parked');
 const WH = require('./wheelheat');
@@ -71,7 +72,7 @@ mgu.run({
         // uncaught, the kit ends the app, and on the head unit a crash can wipe its data folder
         const guard = new G.Guard(log, { tag: 'standby' });
         const safe = (name, fn) => guard.wrap(name, fn);
-        UI.attach(ctx);         // the layout setting, and touch in the Standard layout
+        face.attach(ctx);       // the layout setting, and touch in the Standard layout
         const cfg = ctx.spec.config || {}, S = cfg.scaling || {};
         const sc = (k, raw) => M.scaled(S[k], raw);   // the car's fields are mapped in model.js, each tested (F230)
         const val = (k) => {
@@ -563,6 +564,8 @@ mgu.run({
             if (st.pin) st.pin.wait = vlt().waitS(mono());
             const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20),
                 st.noteEdit, parkShown(), st.pin && [st.pin.mode, st.pin.text.length, st.pin.msg, st.pin.wait], vlt().sig(), npSig, st.tabs.length, weather.ver, weather.canRefresh(), st.wxEdit && st.wxEdit.text, !!st.wxEdit, st.wxEdit && st.moving, st.wxNet && st.wxNet.title, st.keys.sig(), st.keyName, st.keyListed, st.keyTaken]);
+            st.wheelMsgA = msgA;
+            if (await face.render({ v: () => values(t), st: st, act: act, t: (t - t0) / 1000, sig: sig + '|' + Math.round(st.menuA * 20) + '|' + Math.round(st.nightP * 24), moving: st.moving })) return;
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

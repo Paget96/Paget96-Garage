@@ -236,7 +236,7 @@ test('every app: always the whole screen (no layout setting anywhere, owner 2026
         assert.ok(!spec(id).settings.some((x) => x.key === 'layout'), id + ': a layout setting');
         const src = fs.readdirSync(path.join(ROOT, 'apps', id)).filter((f) => /\.js$/.test(f))
             .map((f) => fs.readFileSync(path.join(ROOT, 'apps', id, f), 'utf8')).join('\n');
-        ['UI.attach(ctx)', 'forApp(ctx', 'UI.reportPage(', 'onReport', 'REPORT_TOPIC', 'DATA_TOPIC'].forEach((k) => assert.ok(src.indexOf(k) >= 0, id + ': no ' + k));
+        ['.attach(ctx)', 'forApp(ctx', 'UI.reportPage(', 'onReport', 'REPORT_TOPIC', 'DATA_TOPIC'].forEach((k) => assert.ok(src.indexOf(k) >= 0, id + ': no ' + k));
     });
 });
 

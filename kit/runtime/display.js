@@ -330,8 +330,9 @@ class Display {
         const h = geometryFor(g && g.screen);
         return !!(g && g.ready && g.native && g.touch && this.layout() === 'full' && g.screen.w === h.screen.w && g.screen.h === h.screen.h);
     }
-    /** Settings is the header's last tab where the kit runs the screen (the app has a Settings button). */
-    hasSettings() { return !!(this.screen && (this.screen.buttons || []).some((b) => b[0] === 'BTN_SETTINGS')); }
+    /** Settings is the header's last tab where the kit runs the screen (the app has a Settings button). Not where the app
+     *  draws its own way to them (FULL.bare): the knob would stop on a tab nobody sees. */
+    hasSettings() { return !!(!FULL.bare && this.screen && (this.screen.buttons || []).some((b) => b[0] === 'BTN_SETTINGS')); }
     /** The header's tabs: the app's, then Settings. { tabs, sel, badges, settings: index or -1 } */
     _tabList() {
         const base = this.tabInfo || { tabs: [], sel: -1, badges: [] };
@@ -519,9 +520,9 @@ class Display {
         let i = ring.findIndex((p) => p.k === this.focusKey);
         if (d && i >= 0 && ring[i].scroll && this._scrollBy(d * 70)) return;
         if (d && ring.length) {
-            // the first turn lands on the page shown (or the first place there is)
+            // the first turn lands on the page shown (its tab, or the target the app calls home), or the first place there is
             const sel = this._tabList().sel;
-            i = i < 0 ? Math.max(0, ring.findIndex((p) => p.tab === sel)) : Math.max(0, Math.min(ring.length - 1, i + d));
+            i = i < 0 ? Math.max(0, ring.findIndex((p) => (p.tgt ? p.tgt.home : p.tab === sel))) : Math.max(0, Math.min(ring.length - 1, i + d));
             this._focus(ring[i]);
             this._repaint();
         }

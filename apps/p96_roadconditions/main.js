@@ -24,6 +24,7 @@ const Bus = require('./garage_bus');
 const Report = require('./garage_report');
 const M = require('./model');
 const P = require('./pages');
+const face = require('./face')();          // the Salon look, where the whole screen is ours (lib/salonapp.js)
 let G; try { G = require('./garage_guard'); } catch (e) { G = require('../../lib/guard'); }   // built app, repo
 
 const SAMPLE_MS = 1000;
@@ -36,7 +37,7 @@ mgu.run({
         // uncaught, the kit ends the app, and on the head unit a crash can wipe its data folder
         const guard = new G.Guard(log, { tag: 'roadconditions' });
         const safe = (name, fn) => guard.wrap(name, fn);
-        UI.attach(ctx);
+        face.attach(ctx);
         const val = (k) => {
             const v = settings.get(k);
             return v !== undefined && v !== null ? v : P.DEFAULTS[k];
@@ -119,6 +120,7 @@ mgu.run({
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || heard;
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = t; st.date = Date.now();
+            if (await face.render({ v: () => values(t), st: st, act: act, t: (t - t0) / 1000, sig: UI.frameSig([st.topic, st.settings, st.demo]), moving: live.speed > 3 })) return;
             // draw only what changed (D36)
             const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo]);
             if (!UI.frameDue(sig, t)) return;

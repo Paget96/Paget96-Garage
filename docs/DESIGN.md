@@ -1,13 +1,46 @@
 # Design: the Paget96 Garage look
 
-Every Paget96 Garage app looks like this since 24 December 2026 (the owner chose it from two trial looks that day and said yes
-to the finished pages). Where a rule further down names a card, a tile or a tab bar, this part wins.
+Two looks stand here: Salon, which the apps move to one by one, and the one every app has had since 24 December 2026 (the owner
+chose it from two trial looks that day and said yes to the finished pages). Where a rule further down names a card, a tile or a
+tab bar, the part higher up wins.
+
+## Salon, the look every app moves to (owner, 2027-01-02)
+
+The owner's final look for Drive Store and for every Garage app, moved one app at a time. **Standby and Road Conditions have it**;
+the others keep the look below until their turn. Where an app is in Salon, this part wins over everything further down, also over
+the menu at the left.
+
+- **One large thing on a page**, 190 to 330 high in the heaviest letters at the left, one sentence under it, at most three smaller
+  values 72 high under that, and the app's own thing on the turntable at the right (`salon/objects/`). No page full of cards.
+- **The pages are words in the head row**, five at most, short and without capitals; a sixth goes under More. Beside the < stands the
+  app's name, at the right ? and Settings. The one < works as written under The menu.
+- **The round panel behind the thing has the app's colour**: Standby `#4B35C4`, Road Conditions `#5FB4F5`, Exhaust `#FF5A1F`, Datalog
+  `#E5007D`, Health `#FF8F66`, HUD `#B9A4FF`, Electric `#12C46B`, Lights the cabin's own. Settings, Colour of the room, takes the
+  cabin light instead. By day the room is light, at night dark; it follows the same Theme setting as the other apps.
+- **Green, amber and red only with a meaning and a word beside them.** Every value has its unit. What the car does not send is not
+  shown; a graph is drawn only from what was really recorded.
+- **Settings are wide rows** at least 96 high: two to four choices in one round bar, more of them on a page of their own.
+- **While the car drives** nothing moves by itself, and what is tapped is at least 80 high.
+- **Nothing is lost.** Everything the app showed or could do has its place, if need be one tap further down.
+
+How it is made:
+
+- `salon/` is the library (MIT, the same files as in Paget96/drive-store, which is where it is made; `salon/README.md`): pages,
+  letters, rooms, things. Something it lacks is added so that the store can take it over.
+- `lib/salonapp.js` is what the Garage apps share on top of it: the head row, Settings, How to use, What's new, About, Send a report,
+  the explanations, lists, dialogs and the keyboard. An app adds only `apps/<id>/face.js`, its pages; its `pages.js` stays as it is.
+- `app.json` names the rooms and things it needs: `"salon": {"objects": ["standby"], "rooms": "tg"}`; `tools/build.py` takes only those along.
+- **The other look stays in the app** for a screen that is not wholly ours (the Standard layout, software drawing, a renderer that
+  hands on no touch). `Face.render()` decides it for every picture.
+- Every state of every page is drawn by `node tools/salon_shots.js <app>` (`--id8`, `--lang ru`): it says what lies on something
+  else or reaches out of its place. The states are in `tools/salon/<app>.js`; a new page or state gets its line there.
+  `tools/salon_png.sh` makes pictures of them, `node tools/salon_live.js <app> ...` runs the built app and taps it.
+
+## The look since 24 December 2026
 
 | By day | By night |
 |---|---|
 | ![Health by day](media/theme-day.png) | ![Health by night](media/theme-night.png) |
-
-## The look
 
 - **One lit room.** `setBlack(true, true)` turns it on in an app (`UI.setBlack` in its pages file). One soft light behind the page,
   never plain black by night and really light by day (`sceneTones()`).

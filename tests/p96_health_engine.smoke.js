@@ -22,6 +22,7 @@ fs.mkdirSync(dir);
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
 fs.readdirSync(LIB).filter((f) => /\.js$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, 'garage_' + (f === 'cartime.js' ? 'time.js' : f)), fs.readFileSync(path.join(LIB, f))));
 fs.mkdirSync(path.join(dir, 'kit'));
+fs.symlinkSync(path.join(ROOT, 'salon'), path.join(dir, 'salon'), 'junction');      // the look library, as tools/build.py with_salon puts it
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
 fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');
 fs.mkdirSync(path.join(dir, 'data'));

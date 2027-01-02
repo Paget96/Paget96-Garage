@@ -17,6 +17,7 @@ const ROOT = path.join(__dirname, '..'), RT = path.join(ROOT, 'kit', 'runtime'),
 const { Recorder } = require(path.join(RT, 'record'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-')), dir = path.join(tmp, 'p96_hud');
 fs.mkdirSync(dir); fs.mkdirSync(path.join(dir, 'data')); fs.mkdirSync(path.join(dir, 'kit'));
+fs.symlinkSync(path.join(ROOT, 'salon'), path.join(dir, 'salon'), 'junction');      // the look library, as tools/build.py with_salon puts it
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
 const NAMES = { 'cartime.js': 'garage_time.js', 'tile_art_data.js': 'garage_tile_art.js' };
 fs.readdirSync(path.join(ROOT, 'lib')).filter((f) => /\.js$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, NAMES[f] || 'garage_' + f), fs.readFileSync(path.join(ROOT, 'lib', f))));

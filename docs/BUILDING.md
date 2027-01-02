@@ -97,5 +97,7 @@ How the pieces fit:
 - `kit/` is our app kit: runtime, GPU renderer client, build tools ([Credits](../README.md#credits)).
 - `tools/build.py` stages the apps with the kit and runs the kit's build.
 - `lib/ui.js` is the Paget96 Garage look on top of the kit ([docs/DESIGN.md](DESIGN.md)).
+- `salon/` is the newer look, shared with Drive Store (MIT, [salon/README.md](../salon/README.md)), and `lib/salonapp.js` what the
+  apps drawn in it have in common ([docs/DESIGN.md](DESIGN.md)).
 - `mgu-repo.json` tells the MGU Store how to build each app.
 - Icons follow one template ([docs/ICONS.md](ICONS.md)).

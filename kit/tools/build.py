@@ -1005,6 +1005,9 @@ def build(app_id, language='en', preview_only=False):
         elif f == 'cluster-map-layouts.json':
             # the sizes this app wants of the phone's map: Maps on cluster looks for it beside package.json
             shutil.copy(os.path.join(adir, f), os.path.join(src, f))
+        elif os.path.isfile(os.path.join(adir, f, 'index.js')):
+            # a library of its own (Paget96 Garage: the look, salon/): code and pictures, read where they lie
+            shutil.copytree(os.path.join(adir, f), os.path.join(src, 'javascript', f))
         elif os.path.isdir(os.path.join(adir, f)):
             # data folders go along as one compressed file, read with kit/runtime/pack.js
             # (e.g. dtc_scanner/dtc_db, the fault text database -> dtc_db.pack)

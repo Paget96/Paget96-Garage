@@ -10,6 +10,7 @@
  *
  *   node tools/odd_values.js                 every app in apps/, each in a process of its own
  *   node tools/odd_values.js p96_hud ...     these apps only
+ *   An app in the Salon look (app.json "salon") runs a second time with the whole screen its own, every page walked.
  *   ODD_TRACE=1 node tools/odd_values.js --one p96_hud    one app here, each field and step as it goes (stderr)
  *
  * Exit code 1 when an app threw or did not draw; each problem is one line: the app, the field, the value, the error.
@@ -55,7 +56,7 @@ const ODD_FRAMES = [
 ];
 
 /* ---------- one app, in this process ---------- */
-async function one(id) {
+async function one(id, salon) {
     process.env.GARAGE_MENU = 'off';
     const RT = path.join(ROOT, 'kit', 'runtime');
     const { Recorder } = require(path.join(RT, 'record'));
@@ -73,6 +74,7 @@ async function one(id) {
         LIB_AS['apps/' + id + '/' + as] = 'lib/' + f;    // an error in a copy is said where it is in the repo
     });
     fs.mkdirSync(path.join(dir, 'kit'));
+    fs.symlinkSync(path.join(ROOT, 'salon'), path.join(dir, 'salon'), 'junction');      // the look library, as tools/build.py with_salon puts it
     fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f), fs.statSync(path.join(RT, f)).isDirectory() ? 'junction' : 'file'); });
     fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');
     fs.mkdirSync(path.join(dir, 'data'));
@@ -99,15 +101,19 @@ async function one(id) {
     };
     const store = {}, changes = [];
     const settings = { get: (k) => store[k], set: (k, v) => { store[k] = v; changes.forEach((f) => f(k)); }, onChange: (f) => changes.push(f) };
-    let drawnFrames = 0, visible = null;
+    let drawnFrames = 0, visible = null, shown = null;
     const loops = [];
     let widgetFn = null;
     const quiet = () => {};
     const ui = new Proxy({
-        image: () => { drawnFrames++; return Promise.resolve(); },
+        image: (n, cv) => { drawnFrames++; shown = cv || shown; return Promise.resolve(); },
         onVisible: (f) => { visible = f; }, isVisible: () => true,
     }, { get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' || k === 'then' ? undefined : () => Promise.resolve()) });
+    // the whole screen, as display.js gives it to a renderer that can (tools/salon_shots.js draws for the same place)
+    const { HMI7, barePlace } = require(path.join(RT, 'display')), A = { x: 0, y: 0, w: HMI7.screen.w, h: HMI7.screen.h };
+    const display = salon ? { focusKey: null, place: Object.assign({ x: A.x, y: A.y, w: A.w, h: A.h, full: true }, barePlace(A.w, A.h, HMI7, { rail: 0, top: 0, column: true })) } : undefined;
     const ctx = new Proxy({
+        display: display,
         log: { info: quiet, warn: quiet, error: quiet, debug: quiet }, settings: settings, signals: signals, dataDir: path.join(dir, 'data'),
         spec: JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')), ui: ui,
         canvas: (w, h) => new Recorder(w, h),
@@ -127,20 +133,27 @@ async function one(id) {
     // the watches an app sets up after its start (some wait for others): until none came for 1.5 s, 10 s at most
     for (let n = -1, i = 0; i < 20 && n !== watched.length + frameFns.length; i++) { n = watched.length + frameFns.length; await sleep(1500); }
 
-    async function draw(when) {
+    async function draw(when, deep) {
         phase = 'drawing ' + when;
         if (process.env.ODD_TRACE) console.error(process.uptime() + ' ' + phase);
         for (const l of loops) {
             const before = drawnFrames;
             let ok = false;
             for (let i = 0; i < 20 && !ok; i++) {
+                if (salon) display.focusKey = display.focusKey ? null : 'tgt:up';       // (the same picture twice is not sent)
                 try { await l.fn(); } catch (e) { say('drawing ' + l.name + ' ' + when + ': ' + first(e)); break; }
                 ok = drawnFrames > before;
                 if (!ok) await sleep(25);
             }
             if (!ok) say('drawing ' + l.name + ' ' + when + ': no frame');
         }
-        if (widgetFn) for (const big of [false, true]) {
+        // every page behind the first one, one level down and back
+        if (salon && !deep) for (const t of (shown && shown.targets || []).filter((q) => q.key !== 'up')) {
+            try { t.run(); } catch (e) { say('pressing ' + t.key + ' ' + when + ': ' + first(e)); continue; }
+            await draw(when + ', ' + t.key, true);
+            if (/^(help|settings)$/.test(t.key) || !(shown.targets || []).some((q) => q.key === t.key)) display.onUp();
+        }
+        if (widgetFn && !deep) for (const big of [false, true]) {
             try { if (!widgetFn({ spawnId: 1, big: big })) say('widget ' + when + ': no picture'); } catch (e) { say('widget ' + when + ': ' + first(e)); }
         }
     }
@@ -176,18 +189,19 @@ function first(e) {
 
 /* ---------- every app, each in a process of its own ---------- */
 if (process.argv[2] === '--one') {
-    one(process.argv[3]).then((p) => { console.log(JSON.stringify(p)); process.exit(0); },
+    one(process.argv[3], process.argv[4] === 'salon').then((p) => { console.log(JSON.stringify(p)); process.exit(0); },
         (e) => { console.log(JSON.stringify(['the run: ' + first(e)])); process.exit(0); });
 } else {
     const ids = process.argv.length > 2 ? process.argv.slice(2)
         : fs.readdirSync(APPS).filter((a) => fs.existsSync(path.join(APPS, a, 'main.js'))).sort();
     let bad = 0;
-    const run = (id) => spawnSync(process.execPath, [__filename, '--one', id], { encoding: 'utf8', timeout: 240000 });
+    const run = (id) => spawnSync(process.execPath, [__filename, '--one'].concat(id.split(' ')), { encoding: 'utf8', timeout: 240000 });
     // a child stopped from outside (exit 143 or a signal) before it printed anything: a busy machine, not the app (F448).
     // It runs once more and says so; a second stop, our own 240 s limit (a hang) or a child that ran and failed is
     // reported as it is.
     const killed = (r) => !r.error && !String(r.stdout || '').trim() && (r.status === 143 || r.status === 137 || !!r.signal);
-    ids.forEach((id) => {
+    const inSalon = (id) => !!JSON.parse(fs.readFileSync(path.join(APPS, id, 'app.json'), 'utf8')).salon;
+    ids.reduce((l, id) => l.concat(inSalon(id) ? [id, id + ' salon'] : [id]), []).forEach((id) => {
         let r = run(id);
         if (killed(r)) {
             console.log('note ' + id + ': stopped from outside with no result (' + (r.signal || 'exit ' + r.status) + '), run once more');

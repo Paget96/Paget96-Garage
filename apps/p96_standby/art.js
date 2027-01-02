@@ -46,14 +46,14 @@ function slotsArt(cv, x, y, w, h, t) {
 
 /** Day to night: the sky turns, the sun sets and the moon rises, the clock fades to the app's own colour, dim. */
 function nightArt(cv, x, y, w, h, t) {
-    const p = ease(tri(t, 6)), cx = x + w / 2, night = M.nightFigure(hex(C.accent), 60);
+    const p = ease(tri(t, 6)), cx = x + w / 2, night = M.nightFigure(hex(C.accent), 60), by = y + Math.min(230, h - 88);
     const sun = [x + 56, y + 44 + p * 60], moon = [x + w - 56, y + 104 - p * 60];
     cv.circle(sun[0], sun[1], 26, M.mixColour('#ffba46', UI.tint('#2a3f63'), p));
     cv.circle(moon[0], moon[1], 24, M.mixColour(UI.tint('#2a3f63'), UI.tint('#c3d0e3'), p));
     cv.circle(moon[0] + 12, moon[1] - 8, 20, UI.tint('#06102a'));
-    cv.line(x + 40, y + 230, x + w - 40, y + 230, 3, K.DARK);
-    cv.text('21:47', cx, y + 204, 84, M.mixColour(C.text, night, p), { font: 'num', align: 'center', literal: true });
-    cv.text(p > 0.5 ? 'night: the app\'s colour, dim' : 'day: bright white', cx, y + 264, 17, C.dim, lit);
+    cv.line(x + 40, by, x + w - 40, by, 3, K.DARK);
+    cv.text('21:47', cx, by - 26, 84, M.mixColour(C.text, night, p), { font: 'num', align: 'center', literal: true });
+    cv.text(p > 0.5 ? 'night: the app\'s colour, dim' : 'day: bright white', cx, by + 34, 17, C.dim, lit);
     cv.text('the car\'s own day / night, else 20:00 to 07:00', cx, y + h - 26, 15, C.dim, lit);
 }
 
@@ -102,6 +102,16 @@ function menuArt(cv, x, y, w, h, t) {
         cv.circle(cx + 120, y + 260, 10, C.amber);
     }
     cv.text(a > 0.5 ? 'tap: the menu is back' : 'after a few seconds only the clock stays', cx, y + h - 26, 15, C.dim, lit);
+}
+
+/** The same for the look with its pages in a row at the top (face.js). */
+function rowArt(cv, x, y, w, h, t) {
+    const ph = t % 7, a = ph < 0.8 ? 0 : ph < 1.1 ? (ph - 0.8) / 0.3 : ph < 5 ? 1 : Math.max(0, 1 - (ph - 5) / 0.8), ink = (k) => UI.withAlpha(C.text, k), cx = x + w / 2;
+    cv.roundRect(x + 16, y + 24, w - 32, h - 90, 18, ink(0.07));
+    if (a > 0.02) [54, 38, 46, 60].reduce((at, q, i) => { cv.roundRect(at, y + 48, q, 8, 4, ink((i ? 0.3 : 0.9) * a)); return at + q + 20; }, x + 42);
+    cv.text('21:47', cx, y + h / 2 + 24, 84, C.text, { font: 'num', align: 'center', literal: true });
+    if (ph < 1.1) { const r = 14 + 30 * (ph / 1.1); cv.arc(cx + 130, y + h / 2 + 60, r - 3, r, 0, 360, ink(0.7 * (1 - ph / 1.1))); }
+    cv.text(a > 0.5 ? 'tap: the row is back' : 'after a few seconds only the clock stays', cx, y + h - 26, 15, C.dim, lit);
 }
 
 /** A thermometer falling past 3 °C, and an ice crystal growing on the road under it. */
@@ -414,4 +424,4 @@ function weatherArt(cv, x, y, w, h, t) {
     });
 }
 
-module.exports = { sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, packArt, rangeArt, doorsArt, heatArt, keyArt, climateArt, dayArt, driveArt, valetArt };
+module.exports = { rowArt, sky, weatherArt, carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, packArt, rangeArt, doorsArt, heatArt, keyArt, climateArt, dayArt, driveArt, valetArt };

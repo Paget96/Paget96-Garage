@@ -52,6 +52,7 @@ const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.
     'drivemode.js': 'garage_drivemode.js', 'ambient.js': 'garage_ambient.js', 'guard.js': 'garage_guard.js', 'battshare.js': 'garage_battshare.js' };
 Object.keys(LIB).forEach((f) => fs.writeFileSync(path.join(dir, LIB[f]), fs.readFileSync(path.join(ROOT, 'lib', f))));
 fs.mkdirSync(path.join(dir, 'kit'));
+fs.symlinkSync(path.join(ROOT, 'salon'), path.join(dir, 'salon'), 'junction');      // the look library, as tools/build.py with_salon puts it
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
 fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');
 fs.mkdirSync(path.join(dir, 'data'));

@@ -55,6 +55,7 @@ const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
 ['garage_car.bin', 'garage_cabin.bin'].forEach((n) => { if (fs.existsSync(path.join(ROOT, 'renderer', 'prebuilt', n))) fs.copyFileSync(path.join(ROOT, 'renderer', 'prebuilt', n), path.join(dir, n)); });
 fs.mkdirSync(path.join(dir, 'kit'));
+fs.symlinkSync(path.join(ROOT, 'salon'), path.join(dir, 'salon'), 'junction');      // the look library, as tools/build.py with_salon puts it
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
 let app = null;
 fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');

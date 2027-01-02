@@ -163,7 +163,7 @@ test('every app has the shared settings and gets what they need from the car', (
     fs.readdirSync(path.join(ROOT, 'apps')).filter((d) => fs.existsSync(path.join(ROOT, 'apps', d, 'app.json'))).forEach((id) => {
         const dir = path.join(ROOT, 'apps', id), s = JSON.parse(fs.readFileSync(path.join(dir, 'app.json'), 'utf8'));
         const code = fs.readdirSync(dir).filter((f) => /\.js$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join(' ');
-        assert(/UI\.attach\(ctx\)/.test(code), id + ': main.js does not call UI.attach(ctx)');
+        assert(/(UI|face)\.attach\(ctx\)/.test(code), id + ': main.js does not call UI.attach(ctx), nor lib/salonapp.js for it');
         assert(/UI\.settingsPage\(/.test(code), id + ': its Settings are not UI.settingsPage');
         ['followAmbient', 'units'].forEach((k) => assert((s.settings || []).some((q) => q.key === k), id + ': app.json has no ' + k));
         assert((s.signals['de.bmw.infotainment.vehicle.Vehicle'] || {}).statusDayNightChangeOver, id + ': Sunrise / sunset never hears the car');

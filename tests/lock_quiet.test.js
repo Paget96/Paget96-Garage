@@ -126,6 +126,7 @@ async function one(id) {
         LIB_AS['apps/' + id + '/' + as] = 'lib/' + f;
     });
     fs.mkdirSync(path.join(dir, 'kit'));
+    fs.symlinkSync(path.join(ROOT, 'salon'), path.join(dir, 'salon'), 'junction');      // the look library, as tools/build.py with_salon puts it
     fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f), fs.statSync(path.join(RT, f)).isDirectory() ? 'junction' : 'file'); });
     fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');
     fs.mkdirSync(path.join(dir, 'data'));

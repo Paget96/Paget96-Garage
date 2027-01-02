@@ -923,7 +923,8 @@ const TOPICS = [
         text: 'Standby is a calm screen for waiting in the car and for night drives. The big clock keeps every digit in its own slot, so nothing on the screen moves when a minute passes.\n\n' +
             'Under it: the date, and the outside temperature, the 12 V battery and the range, each when your car reports it.' },
     { title: 'The menu fades', draw: A.menuArt,
-        text: 'On the Clock page the menu on the left slides away after a few seconds (Settings: Hide the menu after). Tap anywhere and it is back.' },
+        text: 'On the Clock page the menu on the left slides away after a few seconds (Settings: Hide the menu after). Tap anywhere and it is back.',
+        salon: { text: 'On the Clock page the row at the top fades after a few seconds (Settings: Hide the menu after). Tap anywhere, or turn the knob, and it is back.', draw: A.rowArt } },
     { title: 'Night', draw: A.nightArt,
         text: 'At night the clock turns to the app\'s own colour, dim, so it does not dazzle; with Follow ambient lighting on, that is the colour of the light in your cabin. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
     { title: 'The quiet night clock', draw: A.brightArt,
@@ -1025,7 +1026,9 @@ function wheelNote(cv, msg, a) {
 }
 
 /** Every setting's default: the Display block and Standby's own rows. */
-const DEFAULTS = {};
+const DEFAULTS = { panel: 'app' };       // the colour of the room in the Salon look (face.js)
 UI.DISPLAY_SETTINGS.concat(APP_ROWS, [E.DEMO_ROW]).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, wheelNote, TABS, PLAYING_TAB, WEATHER_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog, placeDialog, netDialog, heatColour, rowsFor };
+/** What the Salon look (face.js) takes from here: the same values, words and helpers. */
+const shared = { units: (s) => { U = UNITS.of((s || {}).units); return U; }, f, hm, deg, dist, hex, whole, dayName, heatColour, msWord, distWord, valetEvent, limitsWord, sleeve, PIN_TITLE, NAME_MAX: WX.NAME_MAX };
+module.exports = { shared, draw, wheelNote, TABS, PLAYING_TAB, WEATHER_TAB, CHARGING_TAB, tabsOf, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE, pinDialog, placeDialog, netDialog, heatColour, rowsFor };
